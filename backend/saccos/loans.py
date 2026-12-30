@@ -33,6 +33,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 
 from saccos.community import SaccoError, _admin_ctx, _date, _member_ctx, _money, _name, _sacco, ensure_profile, is_sacco_admin, membership
+from saccos.whitelabel import brand_of
 from saccos.models import (
     ContributionKind,
     Members,
@@ -154,7 +155,7 @@ def settle(loan):
     if loan.status == S.DISBURSED and paid(loan) >= loan.total_payable:
         loan.status, loan.repaid_at = S.REPAID, timezone.now()
         loan.save(update_fields=["status", "repaid_at", "updated"])
-        _tell([loan.member.user] + [g.member.user for g in loan.guarantors.filter(status=Guarantor.Status.ACCEPTED)],
+        _tell(loan.sacco, [loan.member.user] + [g.member.user for g in loan.guarantors.filter(status=Guarantor.Status.ACCEPTED)],
               f"{loan.sacco.title}: loan repaid", [f"The loan of KES {loan.amount:,.0f} to {loan.member.display_name()} is fully repaid. Guarantees on it are released."])
     return loan
 
@@ -402,9 +403,9 @@ def apply(user, data):
     who = member.display_name()
     if guarantors:
         for m, a in guarantors:
-            _tell([m.user], f"{sacco.title}: {who} asks you to guarantee a loan",
+            _tell(sacco, [m.user], f"{sacco.title}: {who} asks you to guarantee a loan",
                   [f"{who} applied for a loan of KES {amount:,.0f} and asks you to guarantee KES {a:,.0f} of it from your savings.",
-                   "Open Loans in the NIF SACCO app to accept or decline."], sms=True)
+                   f"Open Loans in {brand_of(sacco).where if brand_of(sacco) else 'the app'} to accept or decline."], sms=True)
     else:
         _tell_officials(loan, f"{sacco.title}: loan application", [f"{who} applied for a loan of KES {amount:,.0f} over {months} months. Review it in the console."])
     return loan_json(loan, detail=True)
@@ -436,7 +437,7 @@ def add_guarantor(user, data):
         g.save()
     else:
         Guarantor.objects.create(loan=loan, member=m, amount=a)
-    _tell([m.user], f"{sacco.title}: {member.display_name()} asks you to guarantee a loan",
+    _tell(sacco, [m.user], f"{sacco.title}: {member.display_name()} asks you to guarantee a loan",
           [f"{member.display_name()} asks you to guarantee KES {a:,.0f} of a loan of KES {loan.amount:,.0f}.", "Open Loans in the app to accept or decline."], sms=True)
     return loan_json(loan, detail=True)
 
@@ -516,13 +517,13 @@ def respond(user, data):
     g.note, g.responded_at = (str(data.get("note") or "").strip()[:300] or None), timezone.now()
     g.save()
     if not accept:
-        _tell([loan.member.user], f"{sacco.title}: {who} declined to guarantee your loan",
+        _tell(sacco, [loan.member.user], f"{sacco.title}: {who} declined to guarantee your loan",
               [f"{who} declined to guarantee KES {g.amount:,.0f} of your loan." + (f" Reason: {g.note}" if g.note else ""), "Add another guarantor in the app."])
     covered = loan.guarantors.filter(status=Guarantor.Status.ACCEPTED).aggregate(s=Sum("amount"))["s"] or Decimal("0")
     if accept and covered >= loan.guarantee_needed:
         loan.status, loan.submitted_at = S.SUBMITTED, timezone.now()
         loan.save(update_fields=["status", "submitted_at", "updated"])
-        _tell([loan.member.user], f"{sacco.title}: your loan is fully guaranteed", ["Your guarantors have accepted. The loan is now with the officials for approval."])
+        _tell(sacco, [loan.member.user], f"{sacco.title}: your loan is fully guaranteed", ["Your guarantors have accepted. The loan is now with the officials for approval."])
         _tell_officials(loan, f"{sacco.title}: loan application", [f"{applicant} applied for a loan of KES {loan.amount:,.0f} over {loan.months} months, now fully guaranteed. Review it in the console."])
     return loan_json(loan, detail=True)
 
@@ -573,13 +574,13 @@ def decide(user, data):
     if decision == "REJECT":
         loan.status, loan.decided_at, loan.decision_note = S.REJECTED, timezone.now(), note
         loan.save()
-        _tell([loan.member.user], f"{sacco.title}: your loan was not approved", [f"Your loan of KES {loan.amount:,.0f} was not approved.", f"Reason: {note}"], sms=True)
+        _tell(sacco, [loan.member.user], f"{sacco.title}: your loan was not approved", [f"Your loan of KES {loan.amount:,.0f} was not approved.", f"Reason: {note}"], sms=True)
         return loan_json(loan, detail=True)
     needed = loan.product.approvals_required or ensure_profile(sacco).approvals_required or 1
     if loan.approvals.filter(decision="APPROVE").count() >= needed:
         loan.status, loan.decided_at, loan.decision_note = S.APPROVED, timezone.now(), note
         loan.save()
-        _tell([loan.member.user], f"{sacco.title}: your loan is approved",
+        _tell(sacco, [loan.member.user], f"{sacco.title}: your loan is approved",
               [f"Your loan of KES {loan.amount:,.0f} is approved. The treasurer will send the money and you'll be told when it is paid out."], sms=True)
         _tell_officials(loan, f"{sacco.title}: loan approved, to pay out", [f"The loan of KES {loan.amount:,.0f} to {loan.member.display_name()} is approved. Send it and record the payout in the console."])
     return loan_json(loan, detail=True)
@@ -600,7 +601,7 @@ def disburse(user, data):
     loan.status, loan.disbursed_amount, loan.disbursed_reference = S.DISBURSED, loan.amount, reference
     loan.disbursed_at, loan.disbursed_by, loan.first_due_on = timezone.now(), user, add_months(paid_on, 1)
     loan.save()
-    _tell([loan.member.user], f"{sacco.title}: your loan has been paid out",
+    _tell(sacco, [loan.member.user], f"{sacco.title}: your loan has been paid out",
           [f"KES {loan.amount:,.0f} was sent to you (reference {reference}).",
            f"Repay KES {loan.instalment:,.0f} a month for {loan.months} months; the first instalment is due on {loan.first_due_on:%d %b %Y}."], sms=True)
     return loan_json(loan, detail=True)
@@ -629,7 +630,7 @@ def record_repayment(user, data):
         reference_number=reference, loan=loan, notified=True,
     )
     settle(loan)
-    _tell([loan.member.user], f"{sacco.title}: loan repayment received",
+    _tell(sacco, [loan.member.user], f"{sacco.title}: loan repayment received",
           [f"KES {amount:,.0f} was recorded against your loan (reference {reference}).", f"Left to repay: KES {max(left - amount, Decimal('0')):,.0f}."])
     return loan_json(loan, detail=True)
 
@@ -703,12 +704,13 @@ def loan_json(loan, *, detail=False, viewer=None):
     return out
 
 
-def _tell(users, subject, lines, *, sms=False):
+def _tell(sacco, users, subject, lines, *, sms=False):
     try:
         from core.notify import later, notify_users
 
         people = [u for u in users if u is not None]
-        later(lambda: notify_users(people, subject, lines, sms=sms))
+        brand = brand_of(sacco)
+        later(lambda: notify_users(people, subject, lines, sms=sms, brand=brand))
     except Exception:  # noqa: BLE001
         pass
 
@@ -716,4 +718,4 @@ def _tell(users, subject, lines, *, sms=False):
 def _tell_officials(loan, subject, lines):
     from saccos.community import _officials
 
-    _tell(_officials(loan.sacco), subject, lines)
+    _tell(loan.sacco, _officials(loan.sacco), subject, lines)

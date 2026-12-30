@@ -216,8 +216,49 @@ def _preheader(content_html, preheader=None):
     )
 
 
-def branded_html(subject, content_html, footer=None, preheader=None):
-    """Wrap inner HTML in the WaziPOS layout (a full HTML document)."""
+def _sacco_html(subject, content_html, footer, preheader, look):
+    """The same layout for a white-label SACCO's email (saccos/whitelabel.Brand): its name, main
+    colour and contacts, and none of WaziPOS's. Colours were checked (#rrggbb) when saved."""
+    lead = re.compile(rf"^\s*{re.escape(look.name)}\s*[·:\-|]\s*", re.IGNORECASE)
+    title = escape(lead.sub("", str(subject or "")).strip() or look.name)
+    name, color = escape(look.name), look.primary
+    # The building blocks are drawn in WaziPOS's colours: recolour them.
+    content_html = content_html.replace(COBALT, color).replace(SKY, color)
+    help_ = []
+    if look.support_email:
+        help_.append(f'write to <a href="mailto:{escape(look.support_email)}" style="color:{color};text-decoration:none;font-weight:600">{escape(look.support_email)}</a>')
+    if look.support_phone:
+        tel = re.sub(r"[^\d+]", "", look.support_phone)
+        help_.append(f'call <a href="tel:{tel}" style="color:{color};text-decoration:none;font-weight:600;white-space:nowrap">{escape(look.support_phone)}</a>')
+    contact = " or ".join(help_)
+    contact = f"Need help? {contact[0].upper()}{contact[1:]}" if contact else f"Need help? Contact {name}."
+    site = f'<a href="{escape(look.site_url)}" style="color:{MUTED};text-decoration:none;font-weight:700">{name}</a>' if look.site_url else f"<b>{name}</b>"
+    return f"""<!DOCTYPE html>{BRAND_MARK}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>{title}</title></head>
+<body style="margin:0;padding:0;background:{PAGE};-webkit-text-size-adjust:100%">
+{_preheader(content_html, preheader)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{PAGE}" style="background:{PAGE}">
+<tr><td align="center" style="padding:28px 12px 36px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;font-family:{FONT}">
+<tr><td bgcolor="{color}" style="background:{color};border-bottom:4px solid {look.secondary};border-radius:18px 18px 0 0;padding:22px 28px;font-size:20px;font-weight:800;color:#ffffff;font-family:{FONT}">{name}</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 28px 12px;border-left:1px solid {LINE};border-right:1px solid {LINE}">
+  <h1 style="margin:0 0 18px;font-size:23px;line-height:1.3;font-weight:800;color:{color};font-family:{FONT}">{title}</h1>
+  {content_html}
+</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:6px 28px 26px;border:1px solid {LINE};border-top:0;border-radius:0 0 18px 18px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid {LINE};padding-top:16px;font-size:13px;line-height:1.6;color:{MUTED};font-family:{FONT}">{contact}</td></tr></table>
+</td></tr>
+<tr><td align="center" style="padding:20px 18px 0;font-size:12px;line-height:1.6;color:{MUTED};font-family:{FONT}">{escape(footer or f"You're getting this email because you have an account with {look.title}.")}<br>{site}</td></tr>
+</table>
+</td></tr></table>
+</body></html>"""
+
+
+def branded_html(subject, content_html, footer=None, preheader=None, brand=None):
+    """Wrap inner HTML in the WaziPOS layout (a full HTML document), or in a white-label SACCO's."""
+    if brand is not None:
+        return _sacco_html(subject, content_html, footer, preheader, brand)
     title = escape(title_from_subject(subject))
     foot = escape(footer or DEFAULT_FOOTER)
     support = escape(SUPPORT_EMAIL)
@@ -261,8 +302,8 @@ def branded_html(subject, content_html, footer=None, preheader=None):
 </body></html>"""
 
 
-def brand(subject, body=None, html_body=None, footer=None):
+def brand(subject, body=None, html_body=None, footer=None, brand=None):
     """The branded HTML for an email: keeps already-branded HTML, wraps anything else."""
     if html_body and BRAND_MARK in html_body:
         return html_body
-    return branded_html(subject, html_body if html_body else text_to_html(body), footer)
+    return branded_html(subject, html_body if html_body else text_to_html(body), footer, brand=brand)

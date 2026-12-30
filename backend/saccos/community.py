@@ -35,6 +35,8 @@ from django.db.models import Max, Q, Sum
 from django.utils import timezone
 
 from authentication.models import Entities, Users
+from saccos import bills
+from saccos.whitelabel import brand_of
 from saccos.models import (
     ContributionFrequency,
     ContributionKind,
@@ -430,7 +432,7 @@ def _contribution_json(c):
         "plan_kind": narrative_of(c.plan.kind) if c.plan_id else None,
         "narrative": c.narrative, "narrative_label": ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else c.narrative,
         "member_name": _name(c.member.user) if c.member.user_id else c.member.display_name(), "cycle": c.cycle.number if c.cycle_id else None,
-        "kind": c.kind, "amount": str(c.amount), "purpose": c.purpose, "status": c.status,
+        "kind": c.kind, "amount": str(c.amount), "fee": str(c.fee), "total": str(c.amount + c.fee), "purpose": c.purpose, "status": c.status,
         "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else c.reference_number,
         "method": c.method, "welfare_case": str(c.welfare_case_id) if c.welfare_case_id else None,
         "loan": str(c.loan_id) if c.loan_id else None,
@@ -524,14 +526,14 @@ def request_to_join(user, data):
         raise SaccoError("You are already a member")
     require_identity(user)
     if not profile.accepts_join_requests:
-        raise SaccoError(f"{sacco.title} is not taking requests to join on WaziPOS. Contact the sacco.")
+        raise SaccoError(f"{sacco.title} is not taking requests to join online. Contact the sacco.")
     if SaccoJoinRequests.objects.filter(sacco=sacco, user=user, status=SaccoJoinRequests.Status.PENDING).exists():
         raise SaccoError("Your request is already with the sacco")
     req = SaccoJoinRequests.objects.create(sacco=sacco, user=user, note=(str(data.get("note") or "").strip()[:300] or None))
     try:
         from core.notify import notify_users
 
-        notify_users(_officials(sacco), f"{sacco.title}: request to join", [f"{_name(user)} ({user.phone or user.email}) asked to join {sacco.title}.", "Approve or decline it in the Sacco console."])
+        notify_users(_officials(sacco), f"{sacco.title}: request to join", [f"{_name(user)} ({user.phone or user.email}) asked to join {sacco.title}.", "Approve or decline it in the Sacco console."], brand=brand_of(sacco))
     except Exception:  # noqa: BLE001
         pass
     return {"id": str(req.id), "status": req.status}
@@ -599,7 +601,7 @@ def set_auto_request(user, data):
     if not plan.is_scheduled:
         raise SaccoError("Flexible plans have no due dates to schedule")
     on = _bool(data.get("on"))
-    if on:
+    if on and not brand_of(sacco):  # a white-label SACCO's members pay by phone: the due day only reminds them
         from payments.models import JambopayAccounts
 
         if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exists():
@@ -623,25 +625,40 @@ def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, 
     telco, msisdn = user_wallets._msisdn(str(phone or member.user.phone or ""))
     if not telco:
         raise SaccoError("Pay from a Safaricom or Airtel number")
+    fee, total = bills.with_fee(sacco, amount)  # the member's fee, on top of what the sacco gets
+    if brand_of(sacco):
+        _no_prompt_waiting(member, plan, cycle, welfare_case, loan)
     narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
     reference = f"SAC{timezone.now():%y%m%d%H%M%S}{str(member.pk)[:4].upper()}"
     try:
-        account_to = collection_target(sacco, reference, amount=amount, payer=msisdn, channel="STK")
+        account_to = collection_target(sacco, reference, amount=total, payer=msisdn, channel="STK")
     except EntityWalletError as e:
         raise SaccoError(f"{sacco.title} can't take M-Pesa payments yet.", [str(e)])
     what = f"{plan.title} {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or narrative))
-    errors, result, _ = push_to_account(account_to, reference, int(amount), msisdn, f"{narrative} {what}"[:40])
+    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn, f"{narrative} {what}"[:40])
     if errors:
         raise SaccoError("The payment prompt was not sent", errors)
     return SaccoContributions.objects.create(
-        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=amount, purpose=purpose,
+        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=amount, fee=fee, purpose=purpose,
         status=SaccoContributions.Status.PENDING, method=SaccoContributions.Method.MOBILE, reference_number=reference,
         psp_reference=str((result or {}).get("ref") or "")[:120] or None, phone=msisdn, welfare_case=welfare_case, loan=loan,
     )
 
 
+def _no_prompt_waiting(member, plan, cycle, welfare_case, loan):
+    """One phone prompt at a time for the same bill, so a double tap can't charge a member twice."""
+    recent = SaccoContributions.objects.filter(
+        member=member, plan=plan, cycle=cycle, welfare_case=welfare_case, loan=loan, method=SaccoContributions.Method.MOBILE,
+        status=SaccoContributions.Status.PENDING, created__gt=timezone.now() - timedelta(minutes=2),
+    )
+    if recent.exists():
+        raise SaccoError("A payment prompt was just sent. Check your phone, or try again in two minutes.")
+
+
 def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None, method=None, phone=None, welfare_case=None, loan=None):
-    if str(method or "").upper() == SaccoContributions.Method.MOBILE:
+    # A white-label SACCO's members pay only by phone: into its wallet, from which the treasurer
+    # pays the bank with the chairperson's approval (saccos/payouts.py).
+    if str(method or "").upper() == SaccoContributions.Method.MOBILE or brand_of(sacco):
         return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case, loan=loan)
     from payments.utils import user_wallets
 
@@ -857,12 +874,14 @@ def _notify_paid(c):
         sacco, user = c.sacco, c.member.user
         label = ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else "Payment"
         what = f"{label}: " + (f"{c.plan.title} (cycle {c.cycle.number})" if (c.plan_id and c.cycle_id) else (c.plan.title if c.plan_id else (c.purpose or label.lower())))
-        ref = c.wallet_transaction.reference_number if c.wallet_transaction_id else str(c.pk)
+        ref = c.wallet_transaction.reference_number if c.wallet_transaction_id else (c.reference_number or str(c.pk))
         officials = _officials(sacco)
+        brand = brand_of(sacco)
+        went = "It is in the sacco's collection wallet." if (brand and c.method == SaccoContributions.Method.MOBILE) else "It went straight to the sacco's payout account."
 
         def build():
-            deliver_to_users(officials, f"{sacco.title}: {money(c.amount)} received", [f"{_name(user)} paid {money(c.amount)} for {what}.", f"Reference: {ref}. It went straight to the sacco's payout account."])
-            deliver_to_users([user], f"Receipt - {sacco.title}", [f"You paid {money(c.amount)} to {sacco.title} for {what}.", f"Reference: {ref}"])
+            deliver_to_users(officials, f"{sacco.title}: {money(c.amount)} received", [f"{_name(user)} paid {money(c.amount)} for {what}.", f"Reference: {ref}. {went}"], brand=brand)
+            deliver_to_users([user], f"Receipt - {sacco.title}", [f"You paid {money(c.amount)} to {sacco.title} for {what}.", *([f"Transaction fee: {money(c.fee)}. Total: {money(c.amount + c.fee)}."] if c.fee else []), f"Reference: {ref}"], brand=brand)
 
         later(build)
     except Exception:  # noqa: BLE001 - a notice never breaks a payment
@@ -1015,7 +1034,12 @@ def _welcome(sacco, person, by):
     try:
         from core.notify import notify_users
 
-        notify_users([person], f"Welcome to {sacco.title}", [f"{_name(by)} made you a member of {sacco.title} on WaziPOS.", "Open Community -> My saccos to see its plans and pay from your wallet."])
+        brand = brand_of(sacco)
+        if brand:
+            lines = [f"{_name(by)} made you a member of {sacco.title}.", f"Sign in at {brand.where} to see its plans and pay."]
+        else:
+            lines = [f"{_name(by)} made you a member of {sacco.title} on WaziPOS.", "Open Community -> My saccos to see its plans and pay from your wallet."]
+        notify_users([person], f"Welcome to {sacco.title}", lines, brand=brand)
     except Exception:  # noqa: BLE001
         pass
 
@@ -1097,7 +1121,7 @@ def decide_request(user, data):
         try:
             from core.notify import notify_users
 
-            notify_users([r.user], f"{sacco.title}: request to join", [f"{sacco.title} did not accept your request to join on WaziPOS.", r.decision_note or ""])
+            notify_users([r.user], f"{sacco.title}: request to join", [f"{sacco.title} did not accept your request to join.", r.decision_note or ""], brand=brand_of(sacco))
         except Exception:  # noqa: BLE001
             pass
     return {"id": str(r.id), "status": r.status}
@@ -1218,7 +1242,7 @@ def record_payout(user, data):
         try:
             from core.notify import money, notify_users
 
-            notify_users([c.recipient.member.user], f"{sacco.title}: your payout", [f"{sacco.title} recorded paying you {money(c.paid_out_amount)} from {plan.title} (cycle {c.number}).", f"Reference: {c.paid_out_reference or '-'}"])
+            notify_users([c.recipient.member.user], f"{sacco.title}: your payout", [f"{sacco.title} recorded paying you {money(c.paid_out_amount)} from {plan.title} (cycle {c.number}).", f"Reference: {c.paid_out_reference or '-'}"], brand=brand_of(sacco))
         except Exception:  # noqa: BLE001
             pass
     return _cycle_json(c)
@@ -1262,21 +1286,27 @@ def send_scheduled_requests(today=None):
             owed = c.amount_per_member - _paid(e.member, c)
             if owed < MIN_AMOUNT or SaccoContributions.objects.filter(member=e.member, cycle=c, status__in=["AWAITING_PIN", "PENDING"]).exists():
                 continue
+            brand = brand_of(plan.sacco)
+            where = f"at {brand.where}" if brand else "in Community > My saccos"
+            if brand:  # paid by phone: remind only, the member starts the prompt
+                made += 1
+                _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}.", brand)
+                continue
             try:
                 _start(plan.sacco, e.member, owed, SaccoContributions.Kind.SCHEDULED, plan=plan, cycle=c, auto=True)
             except SaccoError as err:
-                _sms(e.member.user, f"WaziPOS: your {plan.sacco.title} {plan.title} payment of KES {owed:,.0f} could not be prepared ({err.message}). Pay it in Community > My saccos.")
+                _sms(e.member.user, f"Your {plan.sacco.title} {plan.title} payment of KES {owed:,.0f} could not be prepared ({err.message}). Pay it {where}.", brand)
                 continue
             made += 1
-            _sms(e.member.user, f"WaziPOS: KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Open Community > My saccos, ask for the OTP and enter it to pay.")
+            _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}: ask for the OTP and enter it.", brand)
     return made
 
 
-def _sms(user, text):
+def _sms(user, text, brand=None):
     try:
         from core.notify import notify_users
 
-        notify_users([user], "Sacco payment", [text], email=False, sms=True, sms_text=text)
+        notify_users([user], "Sacco payment", [text], email=False, sms=True, sms_text=text, brand=brand)
     except Exception:  # noqa: BLE001
         pass
 

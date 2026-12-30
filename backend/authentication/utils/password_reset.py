@@ -92,7 +92,7 @@ def send_code(identifier, ip=""):
     phone = str(user.phone or "")
     if phone and not phone.upper().startswith(("WZ", "SYS")) and normalize_phone(phone):
         try:
-            send_sms(phone, f"Your WaziPOS password reset code is {code}. It works for 10 minutes. Never share it.")
+            send_sms(phone, f"Your {_app()[0]} password reset code is {code}. It works for 10 minutes. Never share it.")
         except Exception:
             pass
     if user.email and not str(user.email).endswith("@users.wazipos.co.ke"):
@@ -101,6 +101,14 @@ def send_code(identifier, ip=""):
         except Exception:
             pass
     return [], SENT
+
+
+def _app():
+    """(name, Brand or None) the person knows us by: the white-label SACCO whose site they are on, else WaziPOS."""
+    from saccos.whitelabel import site_brand
+
+    brand = site_brand()
+    return (brand.name, brand) if brand else ("WaziPOS", None)
 
 
 def _lock_key(user_id):
@@ -253,19 +261,21 @@ def _email_code(user, code):
     from core.utils import send_email
 
     name = user.first_name.title() if user.first_name else "there"
+    app, brand = _app()
     body = (
-        f"Hello {name},\n\nYour WaziPOS password reset code is {code}.\n"
+        f"Hello {name},\n\nYour {app} password reset code is {code}.\n"
         "It works for 10 minutes. If you didn't ask for it, ignore this email: your password stays the same."
     )
     html = branded_html(
         "Reset your password",
         paragraph(f"Hello {name},")
-        + paragraph("Use this code in WaziPOS to set a new password:")
+        + paragraph(f"Use this code in {app} to set a new password:")
         + code_block(code)
         + paragraph("It works for 10 minutes. If you didn't ask for it, ignore this email: your password stays the same.", muted=True),
         preheader=f"Your code is {code}",
+        brand=brand,
     )
-    send_email(to=user.email, subject="Your WaziPOS password reset code", body=body, html_body=html)
+    send_email(to=user.email, subject=f"Your {app} password reset code", body=body, html_body=html, brand=brand)
 
 
 def _tell_locked(user):
@@ -291,14 +301,15 @@ def _tell_changed(user):
     """Security notice, by every channel the account has."""
     from core.utils import send_email, send_sms
 
-    text = "Your WaziPOS password was just changed, and every signed-in device was signed out. If this wasn't you, reset it again now and contact WaziPOS."
+    app, brand = _app()
+    text = f"Your {app} password was just changed, and every signed-in device was signed out. If this wasn't you, reset it again now and contact {app}."
     try:
         if user.phone and not str(user.phone).upper().startswith(("WZ", "SYS")):
             send_sms(user.phone, text)
         if user.email and not str(user.email).endswith("@users.wazipos.co.ke"):
             from core.email_layout import branded_html, paragraph
 
-            send_email(to=user.email, subject="Your WaziPOS password was changed", body=text,
-                       html_body=branded_html("Your password was changed", paragraph(text)))
+            send_email(to=user.email, subject=f"Your {app} password was changed", body=text,
+                       html_body=branded_html("Your password was changed", paragraph(text), brand=brand), brand=brand)
     except Exception:
         pass

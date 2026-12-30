@@ -38,6 +38,9 @@
 #     officials RaiseWelfareCase {member, event_type? (BEREAVEMENT|ILLNESS|ACCIDENT|DISASTER|OTHER), title?, relation?, deceased_name?, date_of_death?, amount_per_member, due_on, description?}
 #     · SaccoWelfareCases {status?} · WelfareCaseDetail {case} · CloseWelfareCase {case, paid_out_amount?, reference?}
 #     · SetupCollections {savings_amount?, welfare_amount?} (monthly, mandatory savings — the amount is the minimum — and monthly welfare, KES 500)
+#   White-label sites (saccos/whitelabel.py): SaccoSession {} (who I am at this SACCO: member, role, permissions)
+#     · SaveSaccoBrand {tagline?, logo_url?, primary_color?, secondary_color?, support_email?, support_phone?, terms_url?, privacy_url?}
+#     On a SACCO's own site `sacco` may be left out of every action: it is that SACCO. Its public look: GET /api/v1/saccos/brand
 #   PaySacco also takes method: WALLET (default, OTP) | MOBILE {phone?} (M-Pesa / Airtel prompt into the
 #     collection account, settled to the sacco's payout account; follow it with RefreshSaccoPayment).
 
@@ -45,13 +48,13 @@ import logging
 
 from django.http import JsonResponse
 from rest_framework import permissions
-from rest_framework.decorators import api_view, permission_classes, renderer_classes, throttle_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, renderer_classes, throttle_classes
 from rest_framework.renderers import JSONRenderer
-from rest_framework.throttling import UserRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
 from core.responses import custom_errors_response, custom_success_message
 from saccos import community as sc
-from saccos import loans, officials, onboarding, welfare
+from saccos import bills, loans, officials, onboarding, payouts, welfare, whitelabel
 from saccos.roles import check_action
 
 log = logging.getLogger(__name__)
@@ -71,6 +74,17 @@ ROUTES = {
     "JoinPlan": (sc.join_plan, "You joined the plan", "enrollment"),
     "LeavePlan": (sc.leave_plan, "You left the plan", "result"),
     "SetPlanAutoRequest": (sc.set_auto_request, "Scheduled payments updated", "enrollment"),
+    "MyBills": (bills.my_bills, "Your bills", "result"),
+    "PaymentQuote": (bills.quote, "Fee", "quote"),
+    # The SACCO's wallet: treasurer asks, chairperson approves (saccos/payouts.py)
+    "SaccoWallet": (payouts.wallet, "Wallet", "wallet"),
+    "RequestSaccoPayout": (payouts.request, "Payout requested. The chairperson has been told.", "payout"),
+    "ApproveSaccoPayout": (payouts.approve, "Payout approved", "payout"),
+    "SendSaccoPayoutOtp": (payouts.send_otp, "OTP sent", "payout"),
+    "AuthorizeSaccoPayout": (payouts.authorize, "Payout sent to the bank", "payout"),
+    "RejectSaccoPayout": (payouts.reject, "Payout rejected", "payout"),
+    "CancelSaccoPayout": (payouts.cancel, "Payout cancelled", "payout"),
+    "RefreshSaccoPayout": (payouts.refresh, "Payout", "payout"),
     "PaySacco": (sc.pay, "Enter the OTP sent to your phone to pay", "contribution"),
     "AuthorizeSaccoPayment": (sc.authorize, "Payment sent", "contribution"),
     "CancelSaccoPayment": (sc.cancel, "Payment cancelled", "contribution"),
@@ -78,6 +92,8 @@ ROUTES = {
     "RefreshSaccoPayment": (sc.refresh, "Payment", "contribution"),
     "MySaccoConsoles": (sc.my_consoles, "Saccos you run", "result"),
     "SaccoConsole": (sc.console, "Sacco", "console"),
+    "SaccoSession": (whitelabel.session, "Session", "session"),
+    "SaveSaccoBrand": (whitelabel.save_brand, "Look saved", "brand"),
     "SaveSaccoProfile": (sc.save_profile, "Sacco details saved", "sacco"),
     "SaccoMembers": (sc.members, "Members", "result"),
     "MemberStatement": (sc.member_statement, "Statement", "statement"),
@@ -138,8 +154,9 @@ def saccoCommunityAPIView(request):
         return custom_errors_response(1, "Check the details", [f"Action {action or ''} is unknown".strip()])
     fn, message, key = ROUTES[action]
     try:
+        data = whitelabel.pin(request, data)  # on a SACCO's own site: that SACCO only
         check_action(request.user, data, action)  # officials' permissions by role (saccos/roles.py)
-        return custom_success_message(0, message, fn(request.user, data), key)
+        return custom_success_message(0, message, whitelabel.only_site(request, action, fn(request.user, data)), key)
     except sc.SaccoError as e:
         return custom_errors_response(1, e.message, e.errors)
     except Exception as e:  # noqa: BLE001 - last line of defence
@@ -151,3 +168,22 @@ def saccoCommunityAPIView(request):
         except Exception:
             pass
         return JsonResponse({"response_code": 1, "response_message": "Server problem", "errors": ["Something went wrong on our side. Please try again shortly."]}, status=500)
+
+
+class SaccoBrandThrottle(AnonRateThrottle):
+    rate = "60/min"
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([permissions.AllowAny])
+@renderer_classes([JSONRenderer])
+@throttle_classes([SaccoBrandThrottle])
+def saccoBrandAPIView(request):
+    """GET /api/v1/saccos/brand (no sign-in): the name, colours, logo and contacts of the SACCO whose
+    site is calling, or of ?sacco=<code or id>. White-label SACCOs only (saccos/whitelabel.py)."""
+    wanted = request.query_params.get("sacco")
+    sacco = whitelabel.by_code(wanted) if wanted else whitelabel.site_sacco(request)
+    if sacco is None:
+        return JsonResponse({"response_code": 1, "response_message": "Sacco not found", "errors": ["Sacco not found"]}, status=404)
+    return custom_success_message(0, "Sacco", whitelabel.public_json(sacco), "brand")

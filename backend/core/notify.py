@@ -12,6 +12,9 @@
 # database transaction commits, on a background thread, so a slow mail server never
 # slows the request and nothing is sent for work that was rolled back.
 #
+# `brand` (saccos/whitelabel.Brand): the email and SMS go out under a white-label SACCO's name
+# instead of WaziPOS's.
+#
 # Rule of thumb used across WaziPOS (notifications/signals.py):
 #   email  every order, payment, pay-in receipt and payout — the business record
 #   live   every message, to whoever has the app open (websocket; the app then
@@ -58,10 +61,10 @@ def _real_email(user):
         return bool(getattr(user, "email", None))
 
 
-def _html(subject, lines, footer):
+def _html(subject, lines, footer, brand=None):
     from core.email_layout import branded_html, lines_to_html
 
-    return branded_html(subject, lines_to_html(lines), footer)
+    return branded_html(subject, lines_to_html(lines), footer, brand=brand)
 
 
 def _broadcast(people, subject, lines, data):
@@ -92,7 +95,7 @@ def _broadcast(people, subject, lines, data):
         create_log("error", f"Live alert '{subject}' failed: {e}")
 
 
-def _deliver(people, subject, lines, email, sms, push, sms_text, data):
+def _deliver(people, subject, lines, email, sms, push, sms_text, data, brand=None):
     from core.utils import send_email, send_push_notification, send_sms
 
     # Everyone told about it also gets it live if their app is connected right now.
@@ -100,15 +103,19 @@ def _deliver(people, subject, lines, email, sms, push, sms_text, data):
 
     body = "\n\n".join(str(l) for l in lines if l)
     footer = "You get this because you run this account on WaziPOS."
+    sender = "WaziPOS"
+    if brand is not None:
+        sender, subject = brand.name, brand.subject(subject)
+        footer = f"You get this because you have an account with {brand.title}."
     emails = sorted({u.email.strip() for u in people if email and _real_email(u)})
     if emails:
         # One email per person keeps addresses private.
         for address in emails:
-            send_email(to=address, subject=f"WaziPOS · {subject}", body=f"{body}\n\n{footer}", html_body=_html(subject, lines, footer))
+            send_email(to=address, subject=f"{sender} · {subject}", body=f"{body}\n\n{footer}", html_body=_html(subject, lines, footer, brand), brand=brand)
     if sms:
         text = (sms_text or f"{subject}. {lines[0] if lines else ''}").strip()
         for phone in sorted({str(u.phone) for u in people if getattr(u, "phone", None) and str(u.phone) not in ("", "None")}):
-            send_sms(phone, f"WaziPOS: {text}"[:300])
+            send_sms(phone, f"{sender}: {text}"[:300])
     if push:
         for u in people:
             token = getattr(u, "notification_token", None)
@@ -116,7 +123,7 @@ def _deliver(people, subject, lines, email, sms, push, sms_text, data):
                 send_push_notification(token, subject, (lines[0] if lines else subject)[:180], data or {})
 
 
-def notify_users(users, subject, lines, *, email=True, sms=False, push=False, sms_text=None, data=None):
+def notify_users(users, subject, lines, *, email=True, sms=False, push=False, sms_text=None, data=None, brand=None):
     """Tell these people (after commit, off the request thread). Never raises."""
     people = [u for u in (users or []) if u is not None]
     if not people:
@@ -124,7 +131,7 @@ def notify_users(users, subject, lines, *, email=True, sms=False, push=False, sm
 
     def run():
         try:
-            _deliver(people, subject, list(lines or []), email, sms, push, sms_text, data)
+            _deliver(people, subject, list(lines or []), email, sms, push, sms_text, data, brand)
         except Exception as e:
             create_log("error", f"Notification '{subject}' failed: {e}")
         finally:
@@ -150,11 +157,11 @@ def later(build):
     transaction.on_commit(lambda: threading.Thread(target=run, daemon=True).start())
 
 
-def deliver_to_users(users, subject, lines, *, email=True, sms=False, push=False, sms_text=None, data=None):
+def deliver_to_users(users, subject, lines, *, email=True, sms=False, push=False, sms_text=None, data=None, brand=None):
     """Send right now (use inside later())."""
     people = [u for u in (users or []) if u is not None]
     if people:
-        _deliver(people, subject, list(lines or []), email, sms, push, sms_text, data)
+        _deliver(people, subject, list(lines or []), email, sms, push, sms_text, data, brand)
 
 
 def deliver_to_entity(entity, subject, lines, **channels):

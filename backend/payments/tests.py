@@ -206,6 +206,78 @@ class PayoutStateWordsTests(SimpleTestCase):
             self.assertEqual(op.payout_lookup(row, "token"), ("UNKNOWN", None, None))
 
 
+class UnknownPayoutOutcomeTests(SimpleTestCase):
+    """A payout whose authorisation got no clear answer may have been paid: it is never sent twice."""
+
+    def _call(self, *replies):
+        return mock.patch.object(pc, "_call", side_effect=list(replies))
+
+    def _escrow(self):
+        for name, value in (("_escrow_pin_allowed", True), ("till_pin", "1234")):
+            p = mock.patch.object(pc, name, return_value=value)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch("payments.utils.collection.collection_account_or_none", return_value="TILL")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _release(self, saved):
+        return pc.release_from_escrow(100, "TILL", "555", None, "WZ1", "test", on_created=saved.append)
+
+    def test_server_errors_while_authorising_are_unknown_not_refused(self):
+        for status in (500, 502, 504, 520, 524):
+            with self._call((status, {"message": "x"})), self.assertRaises(pc.PayoutUnreachable):
+                pc.authorize("JP1", "1234", kind="TILL")
+
+    def test_a_clear_refusal_is_still_a_refusal(self):
+        with self._call((400, {"message": ["Wrong OTP"]})), self.assertRaises(pc.PayoutError):
+            pc.authorize("JP1", "1234", kind="TILL")
+
+    def test_calls_held_back_on_our_side_were_not_sent(self):
+        busy = {"message": ["Busy"], "error_code": pc.jambopay.ERROR_CODE}
+        with self._call((503, busy)), self.assertRaises(pc.PayoutNotSent):
+            pc.authorize("JP1", "1234", kind="TILL")
+
+    def test_the_reference_is_saved_before_authorising(self):
+        self._escrow()
+        for failure, error in ((pc.PayoutUnreachable("timeout"), pc.PayoutUnreachable), ((504, {}), pc.PayoutUnreachable)):
+            saved = []
+            with self._call((201, {"ref": "JP1"}), failure), self.assertRaises(error):
+                self._release(saved)
+            self.assertEqual(saved, ["JP1"])
+
+    def test_nothing_is_authorised_when_the_reference_cannot_be_saved(self):
+        self._escrow()
+        with self._call((201, {"ref": "JP1"})) as call, self.assertRaises(RuntimeError):
+            pc.release_from_escrow(100, "TILL", "555", None, "WZ1", "test", on_created=mock.Mock(side_effect=RuntimeError))
+        self.assertEqual(call.call_count, 1)  # created (held), never authorised
+
+    def test_our_own_cool_down_is_not_a_refused_pin(self):
+        self._escrow()
+        busy = {"message": ["Busy"], "error_code": pc.jambopay.ERROR_CODE}
+        with self._call((201, {"ref": "JP1"}), (503, busy)), self.assertRaises(pc.PayoutNotSent):
+            self._release([])
+
+    def _stale_row(self, psp_reference):
+        return SimpleNamespace(
+            psp_reference=psp_reference, reference_number="WZ1", order_kind="customer", order_reference="A1", amount=Decimal("100"),
+            attempts=1, status="PROCESSING", note="", updated=op.timezone.now() - op.timedelta(minutes=20), save=mock.Mock(),
+        )
+
+    def test_a_payout_jambopay_may_have_paid_is_never_resent(self):
+        row = self._stale_row("JP1")
+        with mock.patch("payments.utils.system_till.fetch_transaction", return_value=None), mock.patch.object(op, "_alert_ops") as alert:
+            self.assertEqual(op.apply_payout_status(row, "token"), "UNKNOWN")
+        self.assertEqual((row.status, row.psp_reference), ("PROCESSING", "JP1"))
+        alert.assert_called_once()
+
+    def test_a_payout_never_authorised_is_sent_again(self):
+        row = self._stale_row(None)
+        with mock.patch("payments.utils.system_till.fetch_transaction", return_value=None):
+            op.apply_payout_status(row, "token")
+        self.assertEqual(row.status, op.OrderPayouts.Status.DUE)
+
+
 class PayInRouteTests(SimpleTestCase):
     """User rule (2026-12-12): assured fulfilment -> the business wallet; delivery still to come -> WaziPOS escrow."""
 

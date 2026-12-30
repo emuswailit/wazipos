@@ -452,10 +452,13 @@ def notify_wallet_payout(p):
     outcome (paid / failed / rejected) is emailed to the business admins and the wallet's roles.
     """
     from payments.models import EntityWalletPayouts as W
-    from payments.utils.entity_wallets import administrator_of, checker_ids, maker_ids, waiting_for
+    from payments.utils.entity_wallets import _person, administrator_of, checker_ids, maker_ids, waiting_for
+
+    from saccos.whitelabel import brand_of
 
     w = p.wallet
     title = p.entity.title
+    brand = brand_of(p.entity)
     what = f"{money(p.amount)} to {p.destination_name or p.destination_number}"
     data = {"type": "collection_wallet_payout", "payout": str(p.pk)}
     verbs = {W.Status.PENDING_MAKER: "consent to (as a maker)", W.Status.PENDING_CHECKER: "check",
@@ -467,7 +470,11 @@ def notify_wallet_payout(p):
         subject = f"{title}: payout waiting for you"
         lines = [f"Please {verbs[p.status]} the payout of {what} from {title}'s collection wallet.",
                  "Open WaziPOS → Profile → Business wallet."]
-        deliver_to_users(people, subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data)
+        if brand:  # a SACCO with its own site: the treasurer asked, the chairperson approves there
+            by = _person(p.requested_by)["name"] if p.requested_by_id else "The treasurer"
+            lines = [f"{by} asked to pay {what}. Please {'release' if p.status == W.Status.PENDING_ADMIN else 'approve'} or reject it.",
+                     f"Open {brand.where}."]
+        deliver_to_users(people, subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data, brand=brand)
         return
     if p.status not in (W.Status.SUCCESS, W.Status.FAILED, W.Status.REJECTED):
         return
@@ -485,7 +492,7 @@ def notify_wallet_payout(p):
     for u in [p.requested_by, administrator_of(w)] + list(Users.objects.filter(pk__in=maker_ids(w) | checker_ids(w))):
         if u is not None:
             people.setdefault(u.pk, u)
-    deliver_to_users(list(people.values()), subject, lines, email=True, sms=False, push=True, data=data)
+    deliver_to_users(list(people.values()), subject, lines, email=True, sms=False, push=True, data=data, brand=brand)
 
 
 def _wallet_payout_saved(sender, instance, created, **kwargs):

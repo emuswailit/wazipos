@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from saccos import bills
 from saccos.community import (
     SaccoError,
     _admin_ctx,
@@ -226,7 +227,7 @@ def app_json(app, *, full=True):
         "id": str(app.id), "sacco": str(app.sacco_id), "sacco_title": app.sacco.title,
         "applicant": _name(app.user), "phone": app.user.phone, "status": app.status,
         "fee_amount": str(app.fee_amount or profile.registration_fee), "fee_status": app.fee_status,
-        "fee_reference": app.fee_reference, "fee_paid_at": app.fee_paid_at.isoformat() if app.fee_paid_at else None,
+        "fee_charge": str(app.fee_charge), "fee_reference": app.fee_reference, "fee_paid_at": app.fee_paid_at.isoformat() if app.fee_paid_at else None,
         "submitted_at": app.submitted_at.isoformat() if app.submitted_at else None,
         "decided_at": app.decided_at.isoformat() if app.decided_at else None,
         "decision_note": app.decision_note, "membership_number": app.membership_number,
@@ -457,15 +458,17 @@ def pay_fee(user, data):
     telco, msisdn = uw._msisdn(str(data.get("phone") or _form(app).get("personal", {}).get("mobile") or user.phone or ""))
     if not telco:
         raise SaccoError("Pay from a Safaricom or Airtel number")
+    charge, total = bills.with_fee(sacco, amount)  # the applicant's fee, on top of what the SACCO gets
     reference = f"NIFR{timezone.now():%y%m%d%H%M%S}{str(app.id)[:4].upper()}"
     try:
-        account_to = collection_target(sacco, reference, amount=amount, payer=msisdn, channel="STK")
+        account_to = collection_target(sacco, reference, amount=total, payer=msisdn, channel="STK")
     except EntityWalletError as e:
         raise SaccoError("The SACCO can't take payments yet. Please try again later.", [str(e)])
-    errors, result, _ = push_to_account(account_to, reference, int(amount), msisdn, "SACCO REGISTRATION")
+    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn, "SACCO REGISTRATION")
     if errors:
         raise SaccoError("The payment prompt was not sent", errors)
     app.fee_amount, app.fee_status, app.fee_reference = amount, App.FeeStatus.PENDING, reference
+    app.fee_charge = charge
     app.fee_psp_reference = str((result or {}).get("ref") or "")[:120] or None
     app.fee_phone, app.fee_requested_at = msisdn, timezone.now()
     app.save()
@@ -528,8 +531,10 @@ def _submit(app):
         sacco = app.sacco
         officials = [sacco.owner] if sacco.owner_id else []
         officials += [o.user for o in SaccoOfficers.objects.current().filter(sacco=sacco).select_related("user")]
-        name = _name(app.user)
-        later(lambda: notify_users(officials, f"{sacco.title}: new membership application", [f"{name} applied to join {sacco.title} and paid the registration fee.", "Review it in the SACCO console."]))
+        from saccos.whitelabel import brand_of
+
+        name, brand = _name(app.user), brand_of(sacco)
+        later(lambda: notify_users(officials, f"{sacco.title}: new membership application", [f"{name} applied to join {sacco.title} and paid the registration fee.", "Review it in the SACCO console."], brand=brand))
     except Exception:  # noqa: BLE001 - never block on a notification
         pass
 
@@ -645,6 +650,9 @@ def _tell_applicant(app, subject, lines):
     try:
         from core.notify import later, notify_users
 
-        later(lambda: notify_users([app.user], subject, lines, sms=True))
+        from saccos.whitelabel import brand_of
+
+        brand = brand_of(app.sacco)
+        later(lambda: notify_users([app.user], subject, lines, sms=True, brand=brand))
     except Exception:  # noqa: BLE001
         pass

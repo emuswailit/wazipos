@@ -453,7 +453,9 @@ def apply_payout_status(row, token):
       FAILED   -> DUE again under a fresh reference (FAILED after MAX_ATTEMPTS)
       PENDING  -> stays PROCESSING; JamboPay's own status kept in the note
                   (e.g. "awaiting authorization")
-      UNKNOWN  -> after 15 min with no JamboPay reference: never registered, resend
+      UNKNOWN  -> after 15 min with no JamboPay reference: never authorised (the reference is
+                  saved before authorising), resend. WITH a reference it may have been paid:
+                  never resent, the super admin is told to check it at JamboPay
     """
     state, tx, by = payout_lookup(row, token)
     raw = str((tx or {}).get("status") or "").upper()
@@ -485,6 +487,12 @@ def apply_payout_status(row, token):
         row.status = OrderPayouts.Status.DUE if row.attempts < MAX_ATTEMPTS else OrderPayouts.Status.FAILED
         row.reference_number, row.note = None, "Payout not registered at JamboPay; retrying"
         row.save(update_fields=["status", "reference_number", "note", "updated"])
+    elif row.psp_reference and row.updated <= timezone.now() - timedelta(minutes=15):
+        # It reached JamboPay and may have been paid: only JamboPay's own answer moves it on.
+        _alert_ops("outcome-unknown", "a payout's outcome is unknown",
+                   f"Payout {row.reference_number} (JamboPay ref {row.psp_reference}), KES {row.amount:,.2f}, was sent to "
+                   "JamboPay but its status can't be read. It may have been paid, so WaziPOS will not send it again. "
+                   "Check that reference with JamboPay.")
     return state
 
 
@@ -760,12 +768,22 @@ def _auto_release_escrow():
                         else "Released automatically from the WaziPOS escrow")
             row.save(update_fields=["reference_number", "psp_reference", "attempts", "status", "note", "updated"])
         kind, number, ref = dest
+
+        def save_ref(created_ref, row_id=row.id):
+            # Before authorising: from here on the payout may be paid, so it is never resent blindly.
+            if not OrderPayouts.objects.filter(id=row_id, status=OrderPayouts.Status.PROCESSING).update(
+                psp_reference=created_ref[:120], updated=timezone.now()
+            ):
+                raise payout_core.PayoutError("The payout changed while it was being sent")
+
         try:
             psp_ref = payout_core.release_from_escrow(row.amount, kind, number, ref, row.reference_number, narration,
-                                                      name=getattr(account, "account_name", None))
-        except payout_core.PayoutUnreachable:
-            # Outcome unknown: stays PROCESSING; the run checks JamboPay (and resends after 15 min if it never registered).
-            continue
+                                                      name=getattr(account, "account_name", None), on_created=save_ref)
+        except payout_core.PayoutUnreachable as e:
+            # Stays PROCESSING. With JamboPay's ref saved it may have been paid: the run only asks how it
+            # ended. Without one it was never authorised, and is sent again after 15 min.
+            create_log("error", f"Escrow payout {row.reference_number}: outcome unknown ({e}); checking its status")
+            break  # JamboPay is having trouble: leave the rest for the next run
         except payout_core.EscrowPinRefused as e:
             OrderPayouts.objects.filter(id=row.id).update(
                 status=OrderPayouts.Status.DUE, reference_number=None, psp_reference=None,
@@ -782,7 +800,6 @@ def _auto_release_escrow():
             if _source_refused(reason):
                 break  # the escrow itself is refused: the rest would be too
             continue
-        OrderPayouts.objects.filter(id=row.id).update(psp_reference=psp_ref[:120], updated=timezone.now())
         create_log("info", f"Escrow payout {row.reference_number} ({row.get_payee_kind_display()} {row.order_reference}) released automatically (ref {psp_ref})")
         sent += 1
     return sent

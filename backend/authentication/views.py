@@ -5294,25 +5294,31 @@ def verifyEmailLinkView(request):
     if request.method != "GET":
         return HttpResponseNotAllowed(["GET"])
     errors, confirmed = au.confirm_email(request.GET.get("u"), request.GET.get("t"))
+    # &s=<code>: the link was asked for on a white-label SACCO's site (saccos/whitelabel.py).
+    from saccos.whitelabel import brand_of, by_code
+
+    brand = brand_of(by_code(request.GET.get("s")))
+    app = brand.name if brand else "WaziPOS"
+    app_url, accent = ((brand.site_url or au.APP_URL), brand.primary) if brand else (au.APP_URL, "#2563eb")
     if errors:
         title, message, color, code = "Email not confirmed", escape(errors[0]), "#b91c1c", 400
-        hint = "Open WaziPOS and tap “Send a new link” on your profile to get a new one."
+        hint = f"Open {app} and tap “Send a new link” on your profile to get a new one."
     else:
         title, message, color, code = "Email confirmed", "Thank you — your email is confirmed.", "#15803d", 200
         # Often opened in another app or browser than the one signing up (e.g. from the
         # Facebook app): that page moves on by itself (GetStartedWizard checks every few seconds).
         hint = "Go back to where you were signing up (for example the Facebook app): it moves on by itself. You can close this page."
         if getattr(confirmed, "staff_password_sent", False):
-            hint = "Your new WaziPOS password has been sent to your phone by SMS and to this email. The earlier one no longer works."
+            hint = f"Your new {app} password has been sent to your phone by SMS and to this email. The earlier one no longer works."
     page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · WaziPOS</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} · {escape(app)}</title>
 <style>body{{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;
 display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}}
 .card{{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;max-width:420px;width:100%;text-align:center}}
 h1{{font-size:20px;margin:0 0 8px;color:{color}}}p{{margin:8px 0;line-height:1.5}}.hint{{color:#64748b;font-size:14px}}
-a{{display:inline-block;margin-top:16px;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none}}</style>
+a{{display:inline-block;margin-top:16px;background:{accent};color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none}}</style>
 </head><body><div class="card"><h1>{title}</h1><p>{message}</p><p class="hint">{hint}</p>
-<a href="{escape(au.APP_URL)}">Open WaziPOS</a></div></body></html>"""
+<a href="{escape(app_url)}">Open {escape(app)}</a></div></body></html>"""
     return HttpResponse(page, status=code, content_type="text/html; charset=utf-8")
 
 

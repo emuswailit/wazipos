@@ -140,10 +140,13 @@ def raise_case(user, data):
             opening = f"We are saddened by the passing of {who}."
         else:
             opening = f"{sacco.title} is collecting for: {title}."
+        from saccos.whitelabel import brand_of
+
+        brand = brand_of(sacco)
         ask = f"Each member is asked to contribute {money(amount)} by {due_on:%d %b %Y}."
         later(lambda: notify_users(people, f"{sacco.title}: welfare contribution", [
-            opening, f"{ask} Pay in the app under Welfare.",
-        ], sms=True))
+            opening, f"{ask} Pay {f'at {brand.where}' if brand else 'in the app'} under Welfare.",
+        ], sms=True, brand=brand))
     except Exception:  # noqa: BLE001
         pass
     return case_json(case)

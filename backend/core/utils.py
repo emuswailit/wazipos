@@ -261,7 +261,7 @@ def send_push_notification(expo_token, title, body, data=None):
     return [], result
 
 
-def _from_address():
+def _from_address(brand=None):
     """
     "WaziPOS <no-reply@wazipos.co.ke>". The address is DEFAULT_FROM_EMAIL, but a mail server
     (cPanel / Exim, Gmail) only sends as the mailbox it signed in with, so a From on another
@@ -278,6 +278,8 @@ def _from_address():
         addr = login
     if not addr:
         return None
+    if brand is not None:  # a white-label SACCO: its name, still our mailbox
+        return formataddr((brand.name, addr))
     return formataddr((name or getattr(settings, "EMAIL_FROM_NAME", "") or "WaziPOS", addr))
 
 
@@ -290,12 +292,13 @@ def _reply_to(reply_to):
 
 
 def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
-               cc=None, bcc=None, reply_to=None, attachments=None):
+               cc=None, bcc=None, reply_to=None, attachments=None, brand=None):
     """
     Send one email. `to` may be a single address or a list.
     `attachments` is a list of (filename, content, mimetype) tuples.
     The legacy dict form still works:
         send_email({"to_email": ..., "email_subject": ..., "email_body": ...})
+    `brand` (saccos/whitelabel.Brand): sent under a white-label SACCO's name and colours.
     Returns (errors, sent).
     """
     if data:
@@ -314,9 +317,9 @@ def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
     # Every WaziPOS email carries the branded layout (core/email_layout.py):
     # plain text is laid out as paragraphs, unbranded HTML is wrapped.
     try:
-        from core.email_layout import brand
+        from core.email_layout import brand as lay_out
 
-        html_body = brand(subject, body, html_body)
+        html_body = lay_out(subject, body, html_body, brand=brand)
     except Exception as e:  # never lose an email over its styling
         create_log("error", f"Email branding for '{subject}' failed: {e}")
 
@@ -324,11 +327,11 @@ def send_email(data=None, *, to=None, subject=None, body=None, html_body=None,
         email = EmailMultiAlternatives(
             subject=subject,
             body=body or "",
-            from_email=_from_address(),
+            from_email=_from_address(brand),
             to=recipients,
             cc=cc,
             bcc=bcc,
-            reply_to=_reply_to(reply_to),
+            reply_to=_reply_to(reply_to or (brand.support_email if brand is not None else None)),
         )
         if html_body:
             email.attach_alternative(html_body, "text/html")

@@ -141,7 +141,10 @@ def takes_payments(entity):
     if is_demo_pay_in(entity):
         return True
     from payments.utils.collection import collect_all_on
+    from saccos.whitelabel import is_whitelabel
 
+    if is_whitelabel(entity):
+        return collection_wallet(entity) is not None  # its members' money goes nowhere else
     if collect_all_on():
         return True  # collect-all mode: WaziPOS collects; payouts wait for a payout account
     return collection_wallet(entity) is not None
@@ -307,23 +310,41 @@ def _still_serving(row, ids):
     return {i for i in ids if i in members and i != entity.owner_id and (admin is None or i != admin.pk)}
 
 
+def _sacco_rules(entity):
+    """White-label SACCOs: the treasurer asks, the chairperson approves (saccos/payouts.py)."""
+    from saccos.whitelabel import is_whitelabel
+
+    return is_whitelabel(entity)
+
+
 def maker_ids(row):
-    """Every maker still at the business (the owner's list)."""
+    """Every maker still at the business (the owner's list). A white-label SACCO's maker is its treasurer."""
     if row is None or row.pk is None:
         return set()
+    if _sacco_rules(row.entity):
+        from saccos.payouts import treasurer_ids
+
+        return treasurer_ids(row.entity)
     return _still_serving(row, set(row.makers.values_list("pk", flat=True)))
 
 
 def checker_ids(row):
-    """Every checker still at the business."""
+    """Every checker still at the business. A white-label SACCO's checker is its chairperson, unless
+    they hold the wallet: then releasing the payout with their OTP is the approval."""
     if row is None or row.pk is None:
         return set()
+    if _sacco_rules(row.entity):
+        from saccos.payouts import chair_ids
+
+        return chair_ids(row.entity) - {row.entity.owner_id}
     return _still_serving(row, set(row.checkers.values_list("pk", flat=True)))
 
 
 def business_admin(entity):
     """The business administrator when it is someone other than the owner (an active employee), else None."""
     if entity is None or not getattr(entity, "administrator_id", None) or entity.administrator_id == entity.owner_id:
+        return None
+    if _sacco_rules(entity):  # the treasurer and the chairperson, nobody else
         return None
     if entity.administrator_id not in _member_ids(entity):
         return None
@@ -675,9 +696,17 @@ def route_for(entity, order=None):
     EntityWalletError (the buyer is told to pay cash, or on credit).
     """
     from payments.utils.collection import collect_all_on, collection_account
+    from saccos.whitelabel import is_whitelabel
 
     if is_demo_pay_in(entity):
         return "DEMO", demo_account()
+    # A white-label SACCO (saccos/whitelabel.py): its members' money goes straight into its own
+    # wallet, in collect-all mode too. Never into WaziPOS's account: nothing pays it on from there.
+    if is_whitelabel(entity):
+        wallet = collection_wallet(entity)
+        if not wallet:
+            raise EntityWalletError(f"{entity.title} hasn't opened its collection wallet yet. Pay at its office or bank for now.")
+        return "DIRECT", wallet.account_number
     if collect_all_on():
         return "COLLECT", collection_account()  # paid out to the business's payout account
     wallet = collection_wallet(entity)
@@ -955,9 +984,11 @@ def _consent(p, user, role):
         p.checker_approved_by, p.checker_approved_at = user, now
 
 
-def _open_wallet_for(user, data=None):
-    entity = user.entity
-    if user.is_staff and (data or {}).get("entity"):
+def _open_wallet_for(user, data=None, entity=None):
+    """`entity`: set by server code that already chose the business (saccos/payouts.py), never from a request."""
+    given = entity is not None
+    entity = entity or user.entity
+    if not given and user.is_staff and (data or {}).get("entity"):
         from authentication.models import Entities
 
         entity = Entities.objects.filter(id=str(data.get("entity"))).first()
@@ -969,22 +1000,22 @@ def _open_wallet_for(user, data=None):
     return entity, w
 
 
-def _payout(data, user):
+def _payout(data, user, entity=None):
     from payments.models import EntityWalletPayouts
 
-    entity, w = _open_wallet_for(user, data)
+    entity, w = _open_wallet_for(user, data, entity)
     p = EntityWalletPayouts.objects.select_related("wallet", "wallet__entity").filter(id=str(data.get("payout") or ""), entity=entity).first()
     if p is None:
         raise EntityWalletError("Payout does not exist")
     return p
 
 
-def request_payout(data, user):
+def request_payout(data, user, entity=None):
     """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?}."""
     from payments.models import EntityWalletPayouts
     from payments.utils.user_wallets import account_balance
 
-    entity, w = _open_wallet_for(user, data)
+    entity, w = _open_wallet_for(user, data, entity)
     roles = _roles_of(w, user)
     if not ({"MAKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(roles)):
         raise EntityWalletError("Only a maker, the business administrator or the owner can ask for a payout")
@@ -1005,6 +1036,12 @@ def request_payout(data, user):
     mine = [r for r, role in (("MAKER", "MAKER"), ("BUSINESS_ADMIN", "BUSINESS_ADMINISTRATOR")) if role in roles]
     p.status = waiting_for(p, {r: {user.pk} for r in mine})[0]
     with transaction.atomic():
+        if _sacco_rules(entity):
+            from payments.models import JambopayAccounts
+            from saccos.payouts import check_request
+
+            JambopayAccounts.objects.select_for_update().get(pk=w.pk)  # two requests can't both take the last shilling
+            check_request(w, user, amount, acct)
         p.save()
         for r in mine:
             _consent(p, user, r)
@@ -1055,9 +1092,9 @@ def system_payout(entity, amount, kind, number, name, narration, requested_by=No
     return p
 
 
-def approve_payout(data, user):
+def approve_payout(data, user, entity=None):
     """ApproveCollectionWalletPayout {payout}: a maker's, a checker's or the business administrator's consent."""
-    p = _payout(data, user)
+    p = _payout(data, user, entity)
     if p.status not in WAITING:
         raise EntityWalletError("This payout is no longer waiting for consent")
     roles = set(_roles_of(p.wallet, user))
@@ -1078,9 +1115,9 @@ def approve_payout(data, user):
     return p
 
 
-def reject_payout(data, user):
+def reject_payout(data, user, entity=None):
     """RejectCollectionWalletPayout {payout, reason?}: the maker, checker or administrator."""
-    p = _payout(data, user)
+    p = _payout(data, user, entity)
     P = type(p).Status
     if p.status not in WAITING:
         raise EntityWalletError("This payout can no longer be rejected")
@@ -1093,9 +1130,9 @@ def reject_payout(data, user):
     return p
 
 
-def cancel_payout(data, user):
+def cancel_payout(data, user, entity=None):
     """CancelCollectionWalletPayout {payout}: whoever asked for it, or the administrator."""
-    p = _payout(data, user)
+    p = _payout(data, user, entity)
     P = type(p).Status
     if p.status not in WAITING:
         raise EntityWalletError("This payout can no longer be cancelled")
@@ -1106,7 +1143,22 @@ def cancel_payout(data, user):
     return p
 
 
-def send_payout_otp(data, user):
+def _still_approved(p):
+    """White-label SACCOs, before money moves: both officials are in office and, if they changed since,
+    the ones in office now have approved."""
+    if not _sacco_rules(p.entity):
+        return
+    from saccos.payouts import gate_problem
+
+    problem = gate_problem(p.entity)
+    if problem:
+        raise EntityWalletError(problem)
+    step, people = waiting_for(p)
+    if step != "PENDING_ADMIN":
+        raise EntityWalletError(f"Still waiting for {', '.join(_person(u)['name'] for u in people)} to approve")
+
+
+def send_payout_otp(data, user, entity=None):
     """
     SendCollectionWalletPayoutOtp {payout}: the administrator, once the maker and checker (where
     set) have consented. JamboPay holds the payout and SMSes an OTP to the wallet's number.
@@ -1114,11 +1166,12 @@ def send_payout_otp(data, user):
     """
     from payments.utils import payout_core
 
-    p = _payout(data, user)
+    p = _payout(data, user, entity)
     P = type(p).Status
     if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
         raise EntityWalletError("Only the business owner, who holds the wallet, can generate the OTP")
     _advance(p)
+    _still_approved(p)
     if p.status in (P.PENDING_MAKER, P.PENDING_CHECKER, P.PENDING_BIZ_ADMIN):
         _step, people = waiting_for(p)
         names = ", ".join(_person(u)["name"] for u in people)
@@ -1231,23 +1284,27 @@ def release_payout_with_pin(data, user):
     return p
 
 
-def authorize_payout(data, user):
+def authorize_payout(data, user, entity=None):
     """AuthorizeCollectionWalletPayout {payout, otp}: the administrator releases the payout."""
     from payments.utils import payout_core
 
-    p = _payout(data, user)
+    p = _payout(data, user, entity)
     P = type(p).Status
     if "ADMINISTRATOR" not in _roles_of(p.wallet, user):
         raise EntityWalletError("Only the wallet's administrator can authorise payouts")
     if p.status != P.OTP_SENT or not p.psp_reference:
         raise EntityWalletError("Generate the OTP first")
+    _still_approved(p)
     try:
         payout_core.authorize(p.psp_reference, str(data.get("otp") or ""), kind=p.destination_type, verification="OTP")
     except payout_core.PayoutError as e:
         raise EntityWalletError("Payout not authorised", e.errors)
     except payout_core.PayoutUnreachable:
         p.note = "JamboPay could not be reached while authorising; checking how it ended"
-        p.save(update_fields=["note", "updated"])
+        if _sacco_rules(p.entity):
+            # It may have gone through: no new OTP, cancelling or re-use of the money until JamboPay says.
+            p.status = P.PROCESSING
+        p.save(update_fields=["status", "note", "updated"])
         raise EntityWalletError("Could not reach JamboPay. Refresh the payout to see whether it went through.")
     p.status, p.authorized_by, p.authorized_at = P.PROCESSING, user, timezone.now()
     p.note = "Sent — waiting for confirmation"
@@ -1275,8 +1332,8 @@ def refresh(p):
     return p
 
 
-def refresh_payout(data, user):
-    return refresh(_payout(data, user))
+def refresh_payout(data, user, entity=None):
+    return refresh(_payout(data, user, entity))
 
 
 def payout_json(p):
@@ -1330,6 +1387,8 @@ def set_roles(data, user):
     entity = user.entity
     if entity is None or entity.owner_id != user.pk:
         raise EntityWalletError("Only the business owner can set the makers and checkers")
+    if _sacco_rules(entity):
+        raise EntityWalletError("The treasurer asks for payouts and the chairperson approves them. Change them under the SACCO's officials.")
     row = setup_row(entity)
     if row is None:
         raise EntityWalletError("Open the business wallet first, then add its makers and checkers")

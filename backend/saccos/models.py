@@ -2327,6 +2327,40 @@ class SaccoProfiles(models.Model):
         return self.sacco.title
 
 
+class SaccoBrands(models.Model):
+    """
+    A SACCO's own website / app on the WaziPOS API (saccos/whitelabel.py), e.g. nifsacco.co.ke.
+    Active: its site may use the API, messages carry its name and colours, and phone payments go
+    into its own collection wallet. Turned on by WaziPOS staff (manage.py whitelabel_sacco).
+    Its addresses are SaccoProfiles.signup_sites.
+    """
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.OneToOneField(Entities, related_name="sacco_brand", on_delete=models.CASCADE)
+    is_active = models.BooleanField(default=False)
+    app_name = models.CharField(max_length=40)  # "NIF SACCO": in SMS, email subjects and the site
+    tagline = models.CharField(max_length=120, blank=True, default="")
+    logo_url = models.CharField(max_length=500, blank=True, default="")
+    primary_color = models.CharField(max_length=7, default="#2a6ff3")  # must be readable under white text
+    secondary_color = models.CharField(max_length=7, default="#22b8f0")
+    site_url = models.CharField(max_length=200, blank=True, default="")
+    # What members pay on top of a bill when paying by phone: [[up to, fee or "1%"], ...] (saccos/bills.py).
+    # Empty: no fee. Not set (null): phone payments wait until staff set it.
+    fee_bands = models.JSONField(null=True, blank=True)
+    support_email = models.CharField(max_length=254, blank=True, default="")
+    support_phone = models.CharField(max_length=20, blank=True, default="")
+    terms_url = models.CharField(max_length=500, blank=True, default="")
+    privacy_url = models.CharField(max_length=500, blank=True, default="")
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Brands"
+
+    def __str__(self):
+        return f"{self.app_name} ({self.sacco.title})"
+
+
 class SaccoOfficerQuerySet(models.QuerySet):
     def current(self, on=None):
         """Officials in office on a day (default today): active, and either a tenure covering
@@ -2528,6 +2562,8 @@ class SaccoContributions(models.Model):
     # What the payment is for, always one of: REGISTRATION, SHARES, WELFARE, LOAN_REPAYMENT, OTHER.
     narrative = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.OTHER)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    # Transaction fee the member paid on top of `amount` (saccos/bills.py). Never the SACCO's money.
+    fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     purpose = models.CharField(max_length=140, null=True, blank=True)
     status = models.CharField(max_length=14, choices=Status.choices, default=Status.AWAITING_PIN)
     wallet_transaction = models.OneToOneField(
@@ -2589,6 +2625,7 @@ class SaccoMembershipApplications(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     form = EncryptedTextField(blank=True, default="{}")
     fee_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    fee_charge = models.DecimalField(max_digits=8, decimal_places=2, default=0)  # transaction fee paid on top (saccos/bills.py)
     fee_status = models.CharField(max_length=8, choices=FeeStatus.choices, default=FeeStatus.UNPAID)
     fee_reference = models.CharField(max_length=60, null=True, blank=True, unique=True)
     fee_psp_reference = models.CharField(max_length=120, null=True, blank=True)

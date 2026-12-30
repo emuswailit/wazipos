@@ -523,7 +523,7 @@ def authorize_send(kind, psp_reference, otp):
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors, raw=e.raw)
     except payout_core.PayoutUnreachable:
-        raise WalletError("Could not reach JamboPay. Try again shortly.")
+        raise WalletError("JamboPay didn't confirm whether this was sent. Check that it hasn't gone through before you send it again.")
 
 
 def check_wallet_number(number):

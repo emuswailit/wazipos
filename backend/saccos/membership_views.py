@@ -22,6 +22,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from core.responses import custom_errors_response, custom_success_message
 from saccos import membership as ms
+from saccos import whitelabel
 from saccos.community import SaccoError
 from saccos.roles import check_action
 
@@ -62,6 +63,7 @@ def membershipAPIView(request):
         return custom_errors_response(1, "Check the details", [f"Action {action or ''} is unknown".strip()])
     fn, message, key = ROUTES[action]
     try:
+        data = whitelabel.pin(request, data)  # on a SACCO's own site: that SACCO only
         check_action(request.user, data, action)  # officials' permissions by role (saccos/roles.py)
         return custom_success_message(0, message, fn(request.user, data), key)
     except SaccoError as e:
@@ -77,7 +79,8 @@ def membershipAPIView(request):
 @throttle_classes([MembershipThrottle])
 def membershipDocumentsAPIView(request):
     try:
-        doc = ms.add_document(request.user, request.data.get("sacco"), request.data.get("kind"), request.data.get("label"), request.FILES.get("file"))
+        sacco = whitelabel.pin(request, {"sacco": request.data.get("sacco")}).get("sacco")
+        doc = ms.add_document(request.user, sacco, request.data.get("kind"), request.data.get("label"), request.FILES.get("file"))
         return custom_success_message(0, "Document added", doc, "document")
     except SaccoError as e:
         return custom_errors_response(1, e.message, e.errors)

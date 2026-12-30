@@ -119,6 +119,16 @@ def request_contact_consent(user, requested_by=None):
         "allows WaziPOS vendors and their staff to SMS and call this number. "
         "Ignore this message if you did not ask to register."
     )
+    from saccos.whitelabel import site_brand
+
+    brand = site_brand()
+    if brand:  # asked for on a white-label SACCO's site; the consent itself is the same, so it says so
+        message = (
+            f"{brand.name}: {user.first_name.title() if user.first_name else 'Hello'}, your code is {code}. "
+            f"Entering it at {brand.where} confirms your number and allows {brand.name}, "
+            "and WaziPOS vendors and their staff, to SMS and call it. "
+            "Ignore this message if you did not ask to register."
+        )
     errors, _ = send_sms(phone, message)
     consent.sms_sent_at = timezone.now() if not errors else None
     consent.sms_error = "; ".join(errors)[:255] if errors else None
@@ -202,10 +212,18 @@ def request_email_verification(user):
     user.save(update_fields=["email_token_hash", "email_token_expires_at"])
     # Opened on the API (always reachable), not the web app: verifyEmailLinkView.
     link = f"{API_URL}/api/v1/authentication/users/verify-email?u={user.id}&t={token}"
+    from saccos.whitelabel import site_brand
+
+    brand = site_brand()  # asked for on a white-label SACCO's site: its name, and a way back to it
+    app = brand.name if brand else "WaziPOS"
+    if brand:
+        from urllib.parse import quote
+
+        link += f"&s={quote(brand.code)}"
     name = user.first_name.title() if user.first_name else "there"
     body = (
         f"Hello {name},\n\n"
-        f"Please confirm that {user.email} is your email address for WaziPOS:\n\n{link}\n\n"
+        f"Please confirm that {user.email} is your email address for {app}:\n\n{link}\n\n"
         f"The link works for {EMAIL_TOKEN_TTL.days} days. If you did not expect this, ignore this email."
     )
     from core.email_layout import branded_html, button, paragraph
@@ -213,12 +231,13 @@ def request_email_verification(user):
     html = branded_html(
         "Confirm your email",
         paragraph(f"Hello {name},")
-        + paragraph(f"Please confirm that {user.email} is your email address for WaziPOS.")
+        + paragraph(f"Please confirm that {user.email} is your email address for {app}.")
         + button("Confirm my email", link)
         + paragraph(f"The link works for {EMAIL_TOKEN_TTL.days} days. If you did not expect this, ignore this email."),
+        brand=brand,
     )
     try:
-        errors, sent = send_email(to=user.email, subject="Confirm your email for WaziPOS", body=body, html_body=html)
+        errors, sent = send_email(to=user.email, subject=f"Confirm your email for {app}", body=body, html_body=html, brand=brand)
     except Exception as e:  # never fail a save over email
         create_log("error", f"Email verification for {user.id} failed: {e}")
         errors, sent = ["We couldn't send the email just now. Please try again in a few minutes."], False

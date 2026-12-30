@@ -45,6 +45,9 @@ ACTION_PERMISSIONS = {
     "SaccoConsole": "console.view", "SaccoMembers": "console.view", "MemberStatement": "console.view",
     "SaccoJoinRequests": "console.view", "PlanDetail": "console.view", "SaccoCollections": "console.view",
     "SaccoOfficers": "console.view", "OfficerTenures": "console.view", "SaccoLoans": "console.view",
+    # the wallet: seeing it. Who may ask, approve and release is checked in payments/utils/entity_wallets.py
+    **{a: "console.view" for a in ("SaccoWallet", "RequestSaccoPayout", "ApproveSaccoPayout", "SendSaccoPayoutOtp",
+                                   "AuthorizeSaccoPayout", "RejectSaccoPayout", "CancelSaccoPayout", "RefreshSaccoPayout")},
     "SaccoWelfareCases": "console.view", "WelfareCaseDetail": "console.view",
     "MembershipApplications": "console.view", "ApplicationDetail": "console.view",
     # members
@@ -60,7 +63,7 @@ ACTION_PERMISSIONS = {
     "RaiseWelfareCase": "welfare.raise",
     # plans and settings
     "SavePlan": "plans.manage", "EnrollMember": "plans.manage", "ReorderPlan": "plans.manage", "SetupCollections": "plans.manage",
-    "SaveSaccoProfile": "settings.manage", "SaveLoanProduct": "settings.manage",
+    "SaveSaccoProfile": "settings.manage", "SaveSaccoBrand": "settings.manage", "SaveLoanProduct": "settings.manage",
     # officials
     "SaveSaccoOfficer": "officials.manage", "UpdateOfficerTenure": "officials.manage", "RemoveSaccoOfficer": "officials.manage",
 }

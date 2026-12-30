@@ -64,6 +64,10 @@ class PayoutUnreachable(Exception):
     """JamboPay could not be reached: the outcome is UNKNOWN (never treat it as failed and resend)."""
 
 
+class PayoutNotSent(PayoutError):
+    """Our own client held the call back (cool-down, rate limit, no token): JamboPay never acted on it."""
+
+
 class PinNotSet(PayoutError):
     def __init__(self):
         super().__init__(
@@ -280,6 +284,13 @@ def authorize(ref, pin=None, account_from=None, kind=None, verification=None):
     path = authorize_path(kind)
     body = {"otp": otp, "ref": str(ref)} if path == PAYOUT_AUTHORIZE_PATH else {"otp": otp, "ref": str(ref), "verificationType": v}
     status, data = _call(path, body)
+    if data.get("error_code") == jambopay.ERROR_CODE:
+        # Held back on our side (client._fake_response): nothing was authorised.
+        raise PayoutNotSent("Not authorised", reasons(data, "JamboPay is busy; try again shortly"))
+    if status >= 500:
+        # A gateway / server error can come after JamboPay has already released the money: the
+        # outcome is unknown, never "refused" (a refused payout is sent again).
+        raise PayoutUnreachable(f"JamboPay answered HTTP {status} while authorising")
     if status >= 400 or ("statusCode" in data) or (data.get("message") and not data.get("ref") and not data.get("status")):
         raise PayoutError("Not authorised", reasons(data, "Wrong or expired OTP, or JamboPay refused it"), raw=raw_reply("POST", path, status, data))
     return data
@@ -330,12 +341,15 @@ def mark_till_pin_refused(reason):
         pass
 
 
-def release_from_escrow(amount, kind, number, ref, reference, narration, name=None):
+def release_from_escrow(amount, kind, number, ref, reference, narration, name=None, on_created=None):
     """
     Automatic release from the WaziPOS escrow (no person in the loop): create the payout with
     "verificationType": "PIN", then authorise it with the escrow's PIN from backend/.env.
     Returns JamboPay's ref. Raises PayoutError (create refused: nothing moved), EscrowPinRefused
     (created but the PIN was refused: the held attempt is abandoned), or PayoutUnreachable.
+    `on_created(psp_ref)` runs after JamboPay holds the payout and BEFORE it is authorised: the
+    caller saves the ref there, so a dropped connection while authorising can always be looked up
+    and is never mistaken for a payout that was not registered. If it raises, nothing is authorised.
     """
     from payments.utils.collection import collection_account_or_none
 
@@ -343,8 +357,12 @@ def release_from_escrow(amount, kind, number, ref, reference, narration, name=No
     if not escrow or not _escrow_pin_allowed(escrow):
         raise PayoutError("Automatic escrow release is off or the escrow PIN is not set")
     psp_ref = create(escrow, amount, kind, number, ref, reference, narration, name=name, verification="PIN")
+    if on_created is not None:
+        on_created(psp_ref)
     try:
         authorize(psp_ref, account_from=escrow, kind=kind, verification="PIN")
+    except PayoutNotSent:
+        raise  # not a PIN problem: the held attempt is abandoned and the payout goes again later
     except PayoutError as e:
         raise EscrowPinRefused("; ".join(m for m in e.errors if m) or "PIN refused", psp_ref) from e
     return psp_ref

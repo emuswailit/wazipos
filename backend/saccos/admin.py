@@ -1,10 +1,11 @@
 from django.contrib import admin
 from saccos.models import (
+    SaccoBrands,
     ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoLoanApprovals, SaccoLoanGuarantors,
     SaccoLoanProducts, SaccoLoans, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles,
 )
 
-for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles,
+for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles, SaccoBrands,
            SaccoLoanProducts, SaccoLoans, SaccoLoanGuarantors, SaccoLoanApprovals):
     try:
         admin.site.register(_m)
