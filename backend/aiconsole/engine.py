@@ -309,6 +309,12 @@ class Run:
         self.model = model or self.model
 
 
+def _account_problem(ex):
+    """True when Claude refused because of our own account (no credit, key without a workspace), not the question."""
+    s = str(ex).lower()
+    return getattr(ex, "status_code", None) == 402 or "credit balance" in s or "scoped to a workspace" in s
+
+
 def _cancelled(turn_id):
     from django.core.cache import cache
 
@@ -382,6 +388,9 @@ def converse(turn, tier, transcript, container_id, live, run, afford, asked):
             if container_id and not retried_container and "container" in str(ex).lower():
                 container_id, retried_container = "", True  # expired container: a fresh one
                 continue
+            if _account_problem(ex):
+                log.error("WaziPOS AI is down for everyone: Anthropic account problem (credit or key), see platform.claude.com Billing: %s", ex)
+                raise ConsoleError("WaziPOS AI is unavailable right now, please tell WaziPOS support")
             log.warning("Console request rejected: %s", ex)
             raise ConsoleError("The AI couldn't take this request — try a shorter question or a new chat")
         except anthropic.RateLimitError:
@@ -392,6 +401,9 @@ def converse(turn, tier, transcript, container_id, live, run, afford, asked):
             log.error("Anthropic credentials rejected")
             raise ConsoleError("WaziPOS AI isn't set up correctly yet")
         except anthropic.APIStatusError as ex:
+            if _account_problem(ex):
+                log.error("WaziPOS AI is down for everyone: Anthropic account problem (credit or key), see platform.claude.com Billing: %s", ex)
+                raise ConsoleError("WaziPOS AI is unavailable right now, please tell WaziPOS support")
             log.warning("Anthropic API error %s: %s", getattr(ex, "status_code", None), ex)
             raise ConsoleError("WaziPOS AI couldn't answer just now — try again")
         run.add(r.model or t["model"], r.usage)
