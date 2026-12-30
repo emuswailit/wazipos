@@ -48,6 +48,7 @@ export interface CreateStaffRetailerOrderPayload {
         draft_id: string;
         /** Made offline on the business admin's device: free of tokens, sent only while the business has tokens. */
         offline?: boolean;
+        made_at?: string;
         order_terms: string;
         payment_method_id?: string;
         mobile_money_phone?: string | null;

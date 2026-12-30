@@ -13,3 +13,7 @@ class NotificationsConfig(AppConfig):
         signals.connect()
         # WaziPOS emailed on new businesses and wallets opened (notifications/admin_notices.py).
         admin_notices.connect()
+        # Owners told when an employee signs in (sign-outs: tasks.staff_sign_outs).
+        from notifications import staff_sign_ins
+
+        staff_sign_ins.connect()

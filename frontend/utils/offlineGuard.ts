@@ -5,8 +5,8 @@
 // 1. Who may work offline, and for how long (canWorkOffline):
 //      - only the business admin's device (login claim can_work_offline: its administrator,
 //        else its owner; one account = one device) or the desktop the admin approved as the
-//        shop desktop (claim, or the last billing status if approved since sign-in); every
-//        other staff device works only online and only while the business has tokens;
+//        shop desktop (claim, or the last billing status if approved since sign-in); other
+//        staff devices only while the business is out of tokens (user rule, 2026-12-30);
 //      - out of tokens, those devices still save cash sales here; they are sent (free) once
 //        tokens are bought (businessOutOfTokens);
 //      - only businesses that keep inventory the server can catch up with later
@@ -55,7 +55,9 @@ export async function canWorkOffline(user: any): Promise<{ ok: boolean; reason: 
     // (backend billing.services.can_work_offline). Being out of tokens doesn't stop them:
     // the sales wait on the device until tokens are bought.
     const billing = await cachedBilling(user);
-    const allowed = String(user?.can_work_offline ?? '').toLowerCase() === 'true' || billing?.can_work_offline === true;
+    // Out of tokens, every employee's device may too. The last billing status decides: the login
+    // claim may have been made during an earlier outage.
+    const allowed = typeof billing?.can_work_offline === 'boolean' ? billing.can_work_offline : String(user?.can_work_offline ?? '').toLowerCase() === 'true';
     if (!allowed) {
         return { ok: false, reason: t("You're offline. Only the business admin's device and the shop desktop can sell offline — connect to the internet and try again.") };
     }
@@ -80,7 +82,7 @@ async function cachedBilling(user: any): Promise<any> {
 export async function businessOutOfTokens(user: any): Promise<{ out: boolean; reason: string | null }> {
     const billing = await cachedBilling(user);
     if (billing && billing.can_operate === false) {
-        return { out: true, reason: billing.blocked_reason || t('Sorry, selling is paused for now. Please contact your business admin.') };
+        return { out: true, reason: billing.blocked_reason || t('Selling is paused for now. Contact your administrator.') };
     }
     return { out: false, reason: null };
 }

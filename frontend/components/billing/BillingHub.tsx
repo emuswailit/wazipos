@@ -9,6 +9,7 @@
 import { SearchBar } from '@/components/common/SearchBar';
 import billingApi, { type BillingStatus, type LedgerEntry, type TokenPack, type TokenPaymentRow, type TokenPaymentsPage, type TopUp, type WalletRow } from '@/api/billingApi';
 import { AdminSheet } from '@/components/common/listScreen';
+import WaitingDevicesCard from '@/components/billing/WaitingDevicesCard';
 import PaymentStatusModal from '@/components/common/PaymentStatusModal';
 import { toast } from '@/components/common/Toast';
 import { InlineNotice, OfflineNotice, PosCard, PosHeader, PrimaryCTA, Segmented, SoftButton, StatusPill } from '@/components/ui/pos';
@@ -120,7 +121,7 @@ export default function BillingHub() {
                         message={
                             status.can_operate
                                 ? tx('Selling is on. WaziPOS tokens are managed by your business\'s owner and admins.')
-                                : status.blocked_reason || tx('Sorry, selling is paused for now. Please contact your business admin.')
+                                : status.blocked_reason || tx('Selling is paused for now. Contact your administrator.')
                         }
                     />
                 ) : shown === 'overview' ? (
@@ -220,6 +221,7 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
 
     return (
         <View style={{ gap: 14 }}>
+            <WaitingDevicesCard onBuy={onBuy} />
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
                 {/* Balance */}
                 <View style={{ flex: 1.1, borderRadius: 22, padding: 20, backgroundColor: theme.navy, gap: 10, overflow: 'hidden' }}>

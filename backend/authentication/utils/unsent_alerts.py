@@ -1,7 +1,8 @@
 # authentication/utils/unsent_alerts.py
 #
-# Work that may be stuck on a staff device. Only the business admin's device works offline
-# (billing.services.can_work_offline); anyone else's device that holds unsent work is a risk
+# Work that may be stuck on a staff device. The business admin's device and the shop desktop work
+# offline; employees' devices only while the business is out of tokens (billing.services.can_work_offline,
+# billing/outage.py, which reminds the admins then). At other times anyone else's device that holds unsent work is a risk
 # the admins should know about. Three alerts, by email to the business's admins
 # (core.notify.deliver_to_entity; no SMS, notification policy):
 #
@@ -80,8 +81,8 @@ def refused(user, entity, what="sales made offline"):
     name = _name(user)
     _tell(entity, f"{_biz(entity)}: offline sales from {name} were refused", [
         f"{name}'s device tried to send {what} to {_biz(entity)}, and WaziPOS refused them.",
-        f"Only {_admin_name(entity)}'s device can sell offline. These sales are not recorded: "
-        f"they must be made again online, and the stock and cash checked.",
+        f"Only {_admin_name(entity)}'s device and the shop desktop can sell offline; other staff devices can only while "
+        "the business is out of tokens. These sales are not recorded: they must be made again online, and the stock and cash checked.",
         "They stay on that device; they are never wiped.",
     ], "unsent_refused", user)
 
@@ -130,8 +131,8 @@ def record(user, request, data):
         name = _name(user)
         _tell(entity, f"{_biz(entity)}: unsent work on {name}'s device", [
             f"{name}'s {describe(s)} holds work not yet sent to WaziPOS: {_what(items)}.",
-            f"Only {_admin_name(entity)}'s device can sell offline, so any sales made offline there will be refused "
-            "and must be made again online.",
+            f"Cash sales kept there while {_biz(entity)} was out of tokens, or up to a day after, are sent by themselves. "
+            "Other sales made offline there are refused and must be made again online.",
             f"Other work (stock received, orders to suppliers, requests) is sent once {name} is online on that device.",
         ], "unsent_reported", user)
     return {"total": total, "kept": True}
@@ -169,7 +170,8 @@ def sweep():
             _tell(entity, f"{_biz(entity)}: {name} left work unsent on a device", [
                 f"{name} {how}, and their {describe(s)} still held work not sent to WaziPOS: {_what(s.unsent_items)}.",
                 f"Only {name}, signing in again on that same device, can send it. It is kept there, never wiped.",
-                "Sales made offline on a staff device will be refused: make them again online and check the stock and cash.",
+                f"Sales kept there while {_biz(entity)} was out of tokens, or up to a day after, are then recorded. Other sales made "
+                "offline on a staff device are refused: make them again online and check the stock and cash.",
             ], "unsent_left", user)
             told += 1
         except Exception as e:

@@ -26,6 +26,7 @@ from analytics.routing import analytics_websocket_urlpatterns   # NEW
 from notifications.routing import notifications_websocket_urlpatterns
 from wifi.routing import wifi_websocket_urlpatterns
 from payments.routing import payments_websocket_urlpatterns
+from billing.routing import billing_websocket_urlpatterns
 
 
 routes = (
@@ -41,6 +42,7 @@ routes = (
     + notifications_websocket_urlpatterns
     + wifi_websocket_urlpatterns
     + payments_websocket_urlpatterns
+    + billing_websocket_urlpatterns
 )
 
 

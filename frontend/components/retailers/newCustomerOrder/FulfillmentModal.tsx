@@ -43,6 +43,8 @@ interface FulfillmentControlsProps {
     loadDeliveryOptions: (() => Promise<any>) | null;
     deliveryOptionsKey: string;
     deliveryNotReadyHint?: string;
+    /** Shown right under the payment methods. */
+    belowMethods?: React.ReactNode;
 }
 
 
@@ -62,7 +64,7 @@ function pressHandlers(onPress: () => void, stopPropagation = false) {
 export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
     paymentMethodsList, selectedPaymentMethodId, setSelectedPaymentMethodId,
     isPaymentSyncing, paymentDetails, setPaymentDetails, totals,
-    delivery, destination, setDestination, shopCenter, loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint,
+    delivery, destination, setDestination, shopCenter, loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint, belowMethods,
 }) => {
     const { theme } = useAuth();
     const currentMethodObj = paymentMethodsList.find((m) => m.id === selectedPaymentMethodId);
@@ -120,6 +122,7 @@ export const FulfillmentControls: React.FC<FulfillmentControlsProps> = ({
                         onChange={(id) => setSelectedPaymentMethodId(id)}
                     />
                 </View>
+                {belowMethods}
 
                 {normalizedPaymentTitle === 'MOBILE MONEY' && (
                     <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 12, gap: 6 }}>

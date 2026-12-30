@@ -1,8 +1,8 @@
 // components/shopguard/MyShift.tsx
 //
 // Staff: clock in when you start (your location is checked against the shop's),
-// clock out when you finish by counting the cash drawer. The count is blind: you
-// don't see what the system expects until you've entered what you counted.
+// clock out when you finish by counting the cash drawer. What the system expects is
+// shown only after you've entered what you counted.
 // Also your sales commission this month and last month (if the owner set one).
 
 import { apiError, isOk } from '@/api/deliveriesApi';
@@ -11,10 +11,11 @@ import { SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { Ionicons } from '@expo/vector-icons';
 import { getDeviceLocation, openLocationSettings } from '@/utils/deviceLocation';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
+import { since } from './shiftTime';
 
 /**
  * Where the till is, for the shift record. Location off / refused / on a computer: explain how
@@ -35,13 +36,10 @@ async function here(what: 'clock in' | 'clock out'): Promise<{ latitude: number;
     );
 }
 
-const since = (iso: string) => {
-    const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    return tx("{value} h {value2} min", { value: Math.floor(mins / 60), value2: mins % 60 });
-};
-
 export default function MyShift() {
     const { theme, border, chipBg } = useListTokens();
+    // Sent here to clock in from New sale / Customer orders: go back there afterwards.
+    const { back } = useLocalSearchParams<{ back?: string }>();
     const [shift, setShift] = useState<Shift | null>(null);
     const [canClock, setCanClock] = useState(false);
     const [loaded, setLoaded] = useState(false);
@@ -81,6 +79,7 @@ export default function MyShift() {
                 setShift(res.data.shift);
                 setClosed(null);
                 setFloat('');
+                if (back && router.canGoBack()) router.back();
             } else setError(apiError(res, tx("Could not clock in.")));
         } finally {
             setBusy(false);

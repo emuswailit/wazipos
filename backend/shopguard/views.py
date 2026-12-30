@@ -56,6 +56,8 @@ def shopGuardAPIView(request):
         shift = sg.open_shift(user, entity)
         return custom_success_message(0, "Shift", {
             "shift": sg.shift_out(shift) if shift else None,
+            "summary": sg.shift_summary(shift) if shift else None,
+            "must_clock_in": shift is None and sg.must_be_on_shift(user, entity),
             "can_clock_in": bool(sg._employee(user, entity) or sg.is_shop_admin(user, entity)),
             "geofence_m": sg.settings_for(entity).geofence_m,
         }, "data")

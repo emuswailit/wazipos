@@ -9,6 +9,7 @@
 
 import billingApi, { type BillingStatus } from '@/api/billingApi';
 import { useAuth } from '@/context/AuthContext';
+import { useTokenState } from '@/hooks/useTokenLink';
 import { displayName } from '@/utils/displayName';
 import { isServerOk } from '@/utils/serverResponse';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
@@ -29,6 +30,9 @@ export function TokenBanner() {
     const [s, setS] = useState<BillingStatus | null>(null);
     const [hidden, setHidden] = useState(false);
     const entityType: string = user?.entity_type || '';
+    const live_ = useTokenState();
+    const canOperateNow = live_?.can_operate; // tokens bought or run out: ask again at once
+    const waiting = (live_?.devices ?? []).reduce((n, d) => n + d.total, 0);
     const applies = !!user && !NO_BILLING.has(entityType);
 
     useEffect(() => {
@@ -52,7 +56,7 @@ export function TokenBanner() {
             live = false;
             clearInterval(t);
         };
-    }, [applies, user?.entity]);
+    }, [applies, user?.entity, canOperateNow]);
 
     if (!applies) return null;
     // Billing status for another business (cached from before a switch) is ignored.
@@ -67,16 +71,22 @@ export function TokenBanner() {
     let Icon = Coins;
     let text = '';
     const bal = Number(status?.balance) || 0;
-    const isAdmin = !!status?.is_admin;
+    const contactAdmin = !!status?.contact_admin && !status.can_operate;
+    const isAdmin = !!status?.is_admin && !contactAdmin;
     if (!status || hidden) {
         // no billing message: shop details only
+    } else if (contactAdmin) {
+        // Out of tokens, for everyone but the owner and administrator.
+        tone = 'danger';
+        Icon = AlertTriangle;
+        text = status.can_work_offline ? tx('Contact your administrator. Only cash sales, saved on this device, can be made for now.') : tx('Contact your administrator.');
     } else if (!isAdmin) {
         // Staff: no balances or top-up prompts — only a polite note when selling is paused
         // (the server words it: "…please contact your business admin").
         if (!status.can_operate) {
             tone = 'danger';
             Icon = AlertTriangle;
-            text = withShopName(status.blocked_reason || 'Sorry, selling is paused for now. Please contact your business admin.');
+            text = withShopName(status.blocked_reason || tx('Selling is paused for now. Contact your administrator.'));
         }
     } else if (status.mode === 'SETUP') {
         tone = 'info';
@@ -90,7 +100,9 @@ export function TokenBanner() {
         if (!status.can_operate) {
             tone = 'danger';
             Icon = AlertTriangle;
-            text = withShopName(status.blocked_reason || tx("Out of tokens — top up to keep selling"));
+            text = waiting
+                ? tx('Out of tokens. {waiting} records wait on staff devices: buy tokens to receive them', { waiting })
+                : withShopName(status.blocked_reason || tx("Out of tokens — top up to keep selling"));
         } else if (bal <= 0) {
             tone = 'danger';
             Icon = AlertTriangle;
@@ -123,7 +135,7 @@ export function TokenBanner() {
                 {text ? (
                     <>
                         <Icon size={15} color={color} />
-                        <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
+                        <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={2}>
                             {text}
                         </Text>
                     </>
@@ -132,6 +144,17 @@ export function TokenBanner() {
                 )}
                 <ChevronRight size={15} color={color} />
             </Pressable>
+            {live_?.online ? (
+                <Pressable
+                    onPress={() => router.push('/(tabs)/profile' as any)}
+                    accessibilityRole="button"
+                    accessibilityLabel={tx('Devices online now: {count}', { count: live_.online.length })}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: theme.panel }}
+                >
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.success }} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('{count} online', { count: live_.online.length })}</Text>
+                </Pressable>
+            ) : null}
             {tone && tone !== 'danger' ? (
                 <Pressable onPress={() => setHidden(true)} hitSlop={10} accessibilityLabel={tx('Hide')}>
                     <X size={14} color={color} />

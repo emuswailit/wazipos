@@ -24,9 +24,10 @@ class EntitySubscriptionPermission(permissions.BasePermission):
             return True
         entity = request.user.entity
         try:
-            from billing.services import can_operate
+            from billing.services import can_operate, reason_for
 
             ok, reason = can_operate(entity)
+            reason = reason_for(request.user, entity, reason)  # staff: contact your administrator
         except Exception:
             # Billing must never lock everyone out: fall back to the subscription check.
             ok = Subscription.objects.filter(entity=entity, end_date__gte=timezone.now()).exists()

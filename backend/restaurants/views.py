@@ -1304,7 +1304,7 @@ def diningAPIView(request):
     if str(request.data.get("offline") or "").lower() in ("true", "1"):
         from billing.services import offline_problem
 
-        problem = offline_problem(request.user, getattr(request.user, "entity", None))
+        problem = offline_problem(request.user, getattr(request.user, "entity", None), request.data.get("made_at"))
         if problem:
             return fail("Not sent", [problem])
 

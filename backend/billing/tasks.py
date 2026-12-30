@@ -8,4 +8,7 @@ def billing_daily():
 
     out = {"welcome": welcome_daily(), "topups": topup_daily()}
     low_balance_daily()  # after the expiries, which can bring a balance down
+    from billing.outage import remind_daily
+
+    remind_daily()  # work waiting on staff devices of businesses out of tokens
     return out

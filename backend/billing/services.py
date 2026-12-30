@@ -77,12 +77,16 @@ def is_entity_admin(user, entity):
 
 def staff_blocked_message(entity):
     """What other staff see when the business can't operate: no balances, no buying — just who to ask."""
-    return (f"Sorry, selling at {_name(entity) or 'this business'} is paused for now. "
-            "Please contact your business admin.")
+    return f"Selling at {_name(entity) or 'this business'} is paused for now. Contact your administrator."
 
 
 def reason_for(user, entity, reason):
-    """The refusal in words for this person: the full reason for owners/admins, a polite note for staff."""
+    """The refusal in words for this person: the full reason for owners/admins, a polite note for staff.
+    Out of tokens, everyone but the owner and administrator is staff (billing/outage.py)."""
+    from billing.outage import is_employee
+
+    if reason and is_employee(user, entity):
+        return staff_blocked_message(entity)
     if not reason or is_entity_admin(user, entity) or is_platform_admin(user):
         return reason
     return staff_blocked_message(entity)
@@ -179,9 +183,21 @@ def is_shop_device(entity, device_id):
 
 
 def can_work_offline(user, entity=None, device_id=None):
-    """May this person, on this device, work offline for the business? Its administrator (else
-    owner) on their own device, or anyone working there on its approved shop desktop. Every
-    other staff device works only online and only while the business has tokens.
+    """May this person, on this device, work offline for the business now? Its offline devices
+    always (offline_device); while the business is out of tokens every employee too: cash sales
+    kept on their device until tokens are bought (user rule, 2026-12-30)."""
+    entity = entity if entity is not None else getattr(user, "entity", None)
+    if offline_device(user, entity, device_id):
+        return True
+    from billing.outage import is_employee, out_of_tokens
+
+    return bool(entity is not None and getattr(user, "entity_id", None) == entity.pk
+                and is_employee(user, entity) and out_of_tokens(entity))
+
+
+def offline_device(user, entity=None, device_id=None):
+    """The business's own offline devices: its administrator's (else owner's), and its approved
+    shop desktop whoever works on it.
     `device_id`: the device to judge (default: the current request's X-Device-Id)."""
     entity = entity if entity is not None else getattr(user, "entity", None)
     if entity is None or not getattr(user, "pk", None):
@@ -204,19 +220,23 @@ def sign_in_problem(user):
     if str(getattr(entity, "entity_type", "") or "").lower() == "default":
         return None
     ok, _reason = can_operate(entity)
-    if ok or is_entity_admin(user, entity) or is_platform_admin(user) or can_work_offline(user, entity):
+    if ok or is_entity_admin(user, entity) or is_platform_admin(user) or offline_device(user, entity):
         return None
     return (f"Sorry, {_name(entity) or 'this business'} has no WaziPOS tokens, so its staff can't sign in. "
-            "Please ask your business admin to buy tokens.")
+            "Contact your administrator.")
 
 
-def offline_problem(user, entity):
-    """Why sales made offline can't be sent now, or None. Only the business admin's device and its
-    approved shop desktop work offline (can_work_offline), and sending needs tokens: the sales
-    themselves are free."""
+def offline_problem(user, entity, made_at=None):
+    """Why sales made offline can't be sent now, or None. Taken from the business admin's device and
+    its approved shop desktop, and from employees when made (`made_at`, the device's time) while the
+    business was out of tokens or within a day after. Sending needs tokens: the sales are free."""
     if entity is None:
         return "You are not working in any business"
-    if not can_work_offline(user, entity):
+    from billing.outage import is_employee, was_out
+
+    if not can_work_offline(user, entity) and not (
+        getattr(user, "entity_id", None) == entity.pk and is_employee(user, entity) and was_out(entity, made_at)
+    ):
         try:  # the business's admins are told (once a day per person)
             from authentication.utils.unsent_alerts import refused
 
@@ -928,6 +948,8 @@ def _entry(e):
 
 def status(user):
     """Everything the Billing screen shows for the user's current business."""
+    from billing.outage import is_employee
+
     entity = getattr(user, "entity", None)
     if not entity:
         raise BillingError("No business", ["You are not working in any business"])
@@ -944,6 +966,7 @@ def status(user):
             "blocked_reason": reason_for(user, entity, reason) or None,
             "approval": approval_status(entity),
             "is_admin": False,
+            "contact_admin": not ok and is_employee(user, entity),
             # This person on this device may sell offline (the admin's device or the shop desktop).
             "can_work_offline": can_work_offline(user, entity),
         }
@@ -975,7 +998,9 @@ def status(user):
         "entity": {"id": str(entity.id), "title": entity.title, "entity_type": entity.entity_type},
         "mode": m,
         "can_operate": ok,
-        "blocked_reason": reason or None,
+        "blocked_reason": reason_for(user, entity, reason) or None,
+        # Out of tokens: everyone but the owner and administrator is told to contact them.
+        "contact_admin": not ok and is_employee(user, entity),
         "approval": approval_status(entity),
         "can_work_offline": can_work_offline(user, entity),
         "balance": _s(w.balance),

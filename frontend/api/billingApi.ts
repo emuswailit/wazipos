@@ -58,6 +58,10 @@ export interface BillingStatus {
     mode: BillingMode;
     can_operate: boolean;
     blocked_reason: string | null;
+    /** Out of tokens, and not the owner or administrator: "Contact your administrator". */
+    contact_admin?: boolean;
+    /** This person may keep cash sales on this device now. */
+    can_work_offline?: boolean;
     approval: 'SETUP' | 'PENDING' | 'APPROVED' | 'REJECTED' | null;
     balance: string;
     low_balance_at: string;

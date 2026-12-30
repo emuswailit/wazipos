@@ -3,6 +3,7 @@
 import ContactLinks from '@/components/common/ContactLinks';
 import { useNotificationTaps, usePushRegistration } from '@/hooks/usePushRegistration';
 import { useLiveAlerts } from '@/hooks/useLiveAlerts';
+import { useTokenLink } from '@/hooks/useTokenLink';
 import LiveAlertsHost from '@/components/common/LiveAlertsHost';
 import { TokenBanner } from '@/components/billing/TokenBanner';
 import WaziposCollectionLinkBanner from '@/components/admin/jambopay/WaziposCollectionLinkBanner';
@@ -117,7 +118,8 @@ const MOBILE_TABS = [
 const LEGAL_SEGMENTS = ['privacy', 'terms', 'data-deletion'];
 
 function GlobalAppShellLayout() {
-  useOfflineOrderSync();
+  const { forceManualSyncTrigger } = useOfflineOrderSync();
+  useTokenLink(forceManualSyncTrigger); // tokens bought: this device sends what it kept, at once
   // Web: remember the marketing link (utm_* / ref) of the first visit, before any redirect.
   useEffect(() => {
     void captureCampaignSource();

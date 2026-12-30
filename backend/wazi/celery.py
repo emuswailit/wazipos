@@ -49,6 +49,8 @@ app.conf.beat_schedule = {
     "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
     "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},
     "billing_daily": {"task": "billing.tasks.billing_daily", "schedule": crontab(hour=9, minute=0)},
+    # Owners told when an employee signs out (sign-ins are told at once).
+    "staff_sign_outs": {"task": "notifications.tasks.staff_sign_outs", "schedule": 60.0},
     # Unsent work left on staff devices whose sign-in ended or lapsed: the admins are emailed.
     "unsent_work_sweep": {"task": "authentication.tasks.unsent_work_sweep", "schedule": 900.0},
     # Agent network: activation, retention, usage share; closes the payout cycle when it's due.

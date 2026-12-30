@@ -346,6 +346,8 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 9, title: 'Money & books', route: '/farm?tab=books', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Banknote', tint: TINTS.emerald },
             { id: 10, title: 'Sell at the gate', route: '/newCustomerOrder?tab=newCustomerOrder', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.emerald },
             { id: 11, title: 'Buyers’ orders', route: '/customerOrders?tab=customerOrders', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Receipt', tint: TINTS.emerald },
+            // Farm staff sell at the gate only while clocked in (backend shopguard must_be_on_shift).
+            { id: 97, title: 'My shift', route: '/myShift?tab=myShift', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.emerald },
             { id: 12, title: 'My farm work', route: '/myFarmWork', allowedRoles: FARM_PEOPLE, showInSidebar: true, icon: 'UserCircle', tint: TINTS.emerald },
             { id: 13, title: 'Add a person', route: '/addStaff', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'UserPlus', tint: TINTS.emerald },
             { id: 14, title: 'Post & hire', route: '/jobAdverts', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'Megaphone', tint: TINTS.emerald },

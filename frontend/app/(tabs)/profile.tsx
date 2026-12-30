@@ -13,6 +13,7 @@ import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
 import SessionsCard from '@/components/account/SessionsCard';
 import MyJambopayAccountsCard from '@/components/wallet/MyJambopayAccountsCard';
+import OnlineDevicesCard from '@/components/account/OnlineDevicesCard';
 import TeamPresenceCard from '@/components/account/TeamPresenceCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import LocalePickers from '@/components/common/LocalePicker';
@@ -562,6 +563,7 @@ export default function ProfileScreen() {
                 {/* One device at a time: every sign-in, and sign out a device you don't recognise. */}
                 <SessionsCard />
                 {/* Owners & admins: who in the business is online, idle or offline, and why. */}
+                <OnlineDevicesCard />
                 <TeamPresenceCard />
                 <DemoModeCard />
                 <DeleteAccountCard />

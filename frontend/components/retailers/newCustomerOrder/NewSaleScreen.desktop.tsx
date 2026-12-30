@@ -36,13 +36,17 @@ import { BigButton, Chip, Keypad, kes, Label, Segments, Sheet, Tap, tileColor } 
 import DispensingPanel from '@/components/retailers/dispensing/DispensingPanel';
 import { FulfillmentControls } from '@/components/retailers/newCustomerOrder/FulfillmentModal';
 import { OfflineNotice, paymentMethodIcon } from '@/components/ui/pos';
+import ShiftCard from '@/components/shopguard/ShiftCard';
+import { useMyShift } from '@/hooks/useMyShift';
+import { OwnerWalletReminder, useOwnerWalletReminder } from '@/components/business/OwnerWalletReminder';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { useCreateOrder } from '@/hooks/useCreateOrder';
 import { partLabel, sellsInParts, stockLabel, totalParts } from '@/utils/parts';
 import { sellRungs, stockRung } from '@/utils/units';
-import { useFocusEffect } from 'expo-router';
-import { AlertTriangle, CheckCircle2, Camera, Minus, PackageSearch, Plus, Printer, Search, ShoppingCart, Trash2, UserRound, X } from 'lucide-react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { canOpen } from '@/utils/routeAccess';
+import { AlertTriangle, CheckCircle2, Camera, ListOrdered, Minus, PackageSearch, Plus, Printer, Search, ShoppingCart, Trash2, UserRound, X } from 'lucide-react-native';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
@@ -80,6 +84,10 @@ function addDays(n: number) {
 
 export default function NewSaleScreenDesktop() {
     const { theme, user } = useAuth() as any;
+    const router = useRouter();
+    const walletReminder = useOwnerWalletReminder();
+    const canSeeOrders = canOpen('/customerOrders', user, 'customerOrders');
+    const openOrders = () => router.push('/customerOrders?tab=customerOrders' as any);
     const { isOnline } = useNetworkStatus();
     const sale = useCreateOrder();
     const {
@@ -91,6 +99,13 @@ export default function NewSaleScreenDesktop() {
         isRetryingPayment, handleRetryPayment, handlePaymentSuccess,
         delivery, destination, setDestination, shopCenter, loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint,
     } = sale as any;
+    const myShift = useMyShift(`${lastOrder?.id ?? ''}|${wsStatus ?? ''}|${successMessage ? 1 : 0}`);
+    // Over the counter only on shift; the server refuses it too. Offline sales go on (they are sent later).
+    const offShift = () => {
+        if (!isOnline || !myShift.mustClockIn || isRetryingPayment || delivery.method === 'DELIVERY') return false;
+        setErrorMessage(tx("You're not on shift. Clock in, then save the order."));
+        return true;
+    };
 
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
@@ -227,6 +242,7 @@ export default function NewSaleScreenDesktop() {
             toast.warning(tx("Not enough cash"), tx("The sale is KES {value}.", { value: kes(total) }));
             return;
         }
+        if (offShift()) return;
         pending.current = snapshot(m, given);
         void handleSaveOrder();
     };
@@ -407,6 +423,13 @@ export default function NewSaleScreenDesktop() {
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 19, color: theme.text }}>{tx('Current sale')}</Text>
                         <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{itemCount} {itemCount === 1 ? tx('item') : tx('items')}{isRetryingPayment ? tx(' · payment to retry') : ''}</Text>
                     </View>
+                    {canSeeOrders ? (
+                        <Tap onPress={openOrders} accessibilityLabel={tx('View orders')} style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: theme.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <ListOrdered size={18} color={theme.primary} />
+                            {/* Icon only once Clear is showing: the header has no room for both labels. */}
+                            {!cart.length ? <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.primary }}>{tx('View orders')}</Text> : null}
+                        </Tap>
+                    ) : null}
                     {cart.length ? (
                         <Tap onPress={() => { handleClearSale(); setDone(null); }} style={{ height: 46, paddingHorizontal: 16, borderRadius: 14, backgroundColor: theme.dangerSoft, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Trash2 size={18} color={theme.danger} />
@@ -416,6 +439,7 @@ export default function NewSaleScreenDesktop() {
                 </View>
 
                 <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14, gap: 10 }}>
+                    <ShiftCard state={myShift} />
                     {!cart.length ? (
                         <View style={{ alignItems: 'center', paddingVertical: 70, gap: 10, paddingHorizontal: 30 }}>
                             <ShoppingCart size={46} color={theme.border} />
@@ -531,6 +555,7 @@ export default function NewSaleScreenDesktop() {
                             );
                         })}
                     </View>
+                    <OwnerWalletReminder state={walletReminder} />
                 </View>
             </View>
 

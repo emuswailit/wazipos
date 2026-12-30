@@ -9,6 +9,10 @@ import { useAuth } from '@/context/AuthContext';
 import { CustomerOrder } from '@/databases/types';
 import { uploadPendingCustomerOrders } from '@/services/customerOrderUploader';
 import { Ionicons } from '@expo/vector-icons';
+import ShiftCard from '@/components/shopguard/ShiftCard';
+import { useMyShift } from '@/hooks/useMyShift';
+import { useRouter } from 'expo-router';
+import { canOpen } from '@/utils/routeAccess';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
@@ -56,6 +60,7 @@ function buildConfig(onRetryUpload: () => void, isUploading: boolean): AdminList
     return {
         title: tx('Customer orders'),
         noun: ['order', 'orders'],
+        addLabel: 'New order',
         icon: 'receipt-outline',
         searchPlaceholder: tx('Order, customer or phone'),
         emptyTitle: tx('No orders yet'),
@@ -142,7 +147,9 @@ function orderTimestamp(o: any): number {
  * ======================================================= */
 
 export default function CustomerOrdersList() {
-    const { token, isLoading: isAuthLoading } = useAuth();
+    const { theme, token, user, isLoading: isAuthLoading } = useAuth() as any;
+    const router = useRouter();
+    const canSell = canOpen('/newCustomerOrder', user, 'newCustomerOrder');
     // Paginated table only on wide web screens. Native apps (phones and tablets) and
     // narrow web always get the card list, which has no pagination.
     const isLarge = useIsWide();
@@ -201,6 +208,8 @@ export default function CustomerOrdersList() {
             byMethod,
         };
     }, [orders, visible.length, onlyUnpaid, query]);
+
+    const myShift = useMyShift(`${counts.total}|${counts.unpaid}`);
 
     const totalValue = useMemo(
         () =>
@@ -313,6 +322,10 @@ export default function CustomerOrdersList() {
                 onRetry={onRetryUpload}
             />
 
+            {myShift.shift || myShift.mustClockIn ? (
+                <View className="px-4 pt-3" style={{ backgroundColor: theme.background }}><ShiftCard state={myShift} /></View>
+            ) : null}
+
             <DetailsDock
                 placeholder={tx('Pick an order to see its invoice here.')}
                 pane={
@@ -330,6 +343,7 @@ export default function CustomerOrdersList() {
                     setQuery={onQueryChange}
                     onRefresh={onRefresh}
                     refreshing={isRefreshing}
+                    onOpenCreate={canSell ? () => router.push('/newCustomerOrder?tab=newCustomerOrder' as any) : undefined}
                     sourceLabel={!isOnline ? tx('Offline · on this device') : isConnected ? tx('Live sync') : tx('Saved on this device')}
                     sourceTone={isConnected ? 'server' : 'cache'}
                     lastSyncedTime={lastSynced ?? undefined}

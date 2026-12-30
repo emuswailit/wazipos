@@ -146,7 +146,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
             <View style={{ gap: 6 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Shop desktop')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {tx('Staff devices work only online, and only while the business has tokens. Your own device and the shop desktop can also take cash sales offline or when tokens run out; those are sent once you’re online with tokens.')}
+                    {tx('Staff devices work online. When tokens run out they can only keep cash sales on the device until you buy more. Your own device and the shop desktop can also take cash sales offline or when tokens run out; those are sent once you’re online with tokens.')}
                 </Text>
                 {(team.shop_devices || []).length === 0 ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>

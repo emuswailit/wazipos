@@ -967,7 +967,7 @@ def create_retailer_order(data, user):
     if sold_offline:
         from billing.services import offline_problem
 
-        problem = offline_problem(user, wholesaler_obj)
+        problem = offline_problem(user, wholesaler_obj, order_details.get("made_at"))
         if problem:
             return [problem], None
 

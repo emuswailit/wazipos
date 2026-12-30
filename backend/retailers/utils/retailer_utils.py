@@ -3476,7 +3476,7 @@ def create_customer_order(data, user):
     if sold_offline:
         from billing.services import offline_problem
 
-        problem = offline_problem(user, entity)
+        problem = offline_problem(user, entity, details.get("made_at"))
         if problem:
             errors.append(problem)
             return errors, None
@@ -3492,6 +3492,12 @@ def create_customer_order(data, user):
         blocked = remote_order_errors(entity, user)
         if blocked:
             return blocked, None
+    elif not sold_offline:  # offline sales are sent later, maybe after the shift: never lose them
+        from shopguard.services import counter_sale_problem
+
+        off_shift = counter_sale_problem(user, entity, details.get("delivery_method"))
+        if off_shift:
+            return [off_shift], None
 
     payment_account_number = details.get("payment_account_number")
 
@@ -3913,6 +3919,12 @@ def create_express_customer_order_data(data, user):
     if not data.get("customer_order_items"):
         errors.append("Customer order items are required")
         return errors, None
+
+    from shopguard.services import counter_sale_problem
+
+    off_shift = counter_sale_problem(user, user.entity)
+    if off_shift:
+        return [off_shift], None
 
     customer_order_items = data["customer_order_items"]
     if any((e or {}).get("sku") for e in customer_order_items):

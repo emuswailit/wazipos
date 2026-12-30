@@ -510,6 +510,8 @@ export function useCreateOrder() {
                     draft_id: draftId,
                     // Made offline: free of tokens; the server takes it only from the business admin.
                     offline: true,
+                    // When: employees' sales are taken only if made while the business was out of tokens.
+                    made_at: nowIso,
                     customer_name: paymentDetails?.customerName || 'Walk-in Customer',
                     customer_phone: paymentDetails?.customerPhone || momoNumber || '',
                     credit_due_date: null, // offline sales are CASH only

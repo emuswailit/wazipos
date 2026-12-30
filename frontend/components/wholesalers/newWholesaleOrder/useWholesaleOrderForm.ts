@@ -430,6 +430,7 @@ export function useWholesaleOrderForm(
                 const allowed = await canWorkOfflineNow();
                 if (!allowed.ok) return { ok: false, message: allowed.reason || t('Connect to the internet to sell.') };
                 payload.retailer_order_details.payment_method_id = opts.offlineCashMethodId;
+                payload.retailer_order_details.made_at = new Date().toISOString();
                 payload.retailer_order_details.delivery_method = 'SELF';
                 payload.retailer_order_details.delivery_option = null;
                 payload.retailer_order_details.delivery_agent = null;

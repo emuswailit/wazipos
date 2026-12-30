@@ -187,7 +187,8 @@ def shift_out(s, owner_view=False):
         "auto_closed": s.auto_closed,
         "note": s.note,
     }
-    # Staff never see the expected cash before they've counted (blind count).
+    # The expected cash and the variance come only after they've counted. (Their cash sales so far
+    # are shown to them while on shift: shift_summary, user rule 2026-12-30.)
     if owner_view or s.status == StaffShifts.Status.CLOSED:
         out.update({
             "opening_float": str(s.opening_float),
@@ -203,6 +204,44 @@ def shift_out(s, owner_view=False):
 
 def open_shift(user, entity):
     return StaffShifts.objects.filter(user=user, entity=entity, status=StaffShifts.Status.OPEN).first()
+
+
+def must_be_on_shift(user, entity):
+    """
+    Employees make over-the-counter orders only while clocked in (user rule, 2026-12-30). An employee
+    is anyone on the business's staff list except its owner: shop staff often hold the shop's
+    SuperAdmin role too, so the role says nothing here.
+    """
+    if entity is None or getattr(user, "is_superuser", False) or entity.owner_id == user.pk:
+        return False
+    return _employee(user, entity) is not None
+
+
+def counter_sale_problem(user, entity, delivery_method=None):
+    """Why this person can't make this order now, or None. Orders to deliver aren't over the counter."""
+    if str(delivery_method or "").strip().upper() in ("DELIVERY", "COURIER"):
+        return None
+    if must_be_on_shift(user, entity) and not open_shift(user, entity):
+        return "You're not on shift. Clock in under My shift, then make the order."
+    return None
+
+
+def shift_summary(shift):
+    """What the person has done on this open shift so far: orders made, cash and mobile money received."""
+    from retailers.models import CustomerOrders
+
+    now = timezone.now()
+    orders = CustomerOrders.objects.filter(
+        entity=shift.entity, created__range=(shift.clock_in_at, now),
+    ).filter(Q(employee__user=shift.user) | Q(employee__isnull=True, owner=shift.user)).exclude(status="CANCELLED")
+    payments = _payments_by(shift.user, shift.entity, shift.clock_in_at, now)
+    mobile = payments.filter(payment_method__title__iexact="MOBILE MONEY")
+    return {
+        "orders_count": orders.distinct().count(),
+        "cash_collected": str(_q(payments.filter(payment_method__title__iexact=CASH).aggregate(t=Sum("amount"))["t"])),
+        "mobile_money_orders": mobile.values("customer_order").distinct().count(),
+        "mobile_money_total": str(_q(mobile.aggregate(t=Sum("amount"))["t"])),
+    }
 
 
 def _where(entity, settings, lat, lng):

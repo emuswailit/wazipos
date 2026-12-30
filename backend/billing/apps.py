@@ -11,3 +11,7 @@ class BillingConfig(AppConfig):
         from billing import signals
 
         signals.connect()
+        # Out of tokens: staff devices told live when tokens arrive (billing/outage.py).
+        from billing import outage
+
+        outage.connect_signals()

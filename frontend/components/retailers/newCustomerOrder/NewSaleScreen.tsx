@@ -7,10 +7,15 @@ import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import PaymentStatusModal from '@/components/common/PaymentStatusModal';
 import { UniversalScannerModal } from '@/components/common/UniversalScannerModal';
 import { FulfillmentControls, FulfillmentModal, saveButtonStyle } from '@/components/retailers/newCustomerOrder/FulfillmentModal';
-import { ChevronRight, ScanLine, ShoppingBag } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { canOpen } from '@/utils/routeAccess';
+import { ChevronRight, ListOrdered, ScanLine, ShoppingBag } from 'lucide-react-native';
 import { OfflineNotice } from '@/components/ui/pos';
 import { toast } from '@/components/common/Toast';
 import { OrderMainSection } from '@/components/retailers/newCustomerOrder/OrderMainSection';
+import ShiftCard from '@/components/shopguard/ShiftCard';
+import { useMyShift } from '@/hooks/useMyShift';
+import { OwnerWalletReminder, useOwnerWalletReminder } from '@/components/business/OwnerWalletReminder';
 import { useAuth } from '@/context/AuthContext';
 import { useCreateOrder } from '@/hooks/useCreateOrder';
 import DispensingPanel from '@/components/retailers/dispensing/DispensingPanel';
@@ -30,6 +35,10 @@ import { t as tx } from '@/utils/i18n';
 
 export default function CreateOrderScreen() {
     const { theme, user } = useAuth() as any;
+    const router = useRouter();
+    const walletReminder = useOwnerWalletReminder();
+    const canSeeOrders = canOpen('/customerOrders', user, 'customerOrders');
+    const openOrders = () => router.push('/customerOrders?tab=customerOrders' as any);
     const { isOnline } = useNetworkStatus();
     const scrollRef = useRef<ScrollView>(null);
     const rowCoordinatesRef = useRef<Record<string, number>>({});
@@ -46,8 +55,18 @@ export default function CreateOrderScreen() {
         setSuccessMessage, isSaving, wsStatus, wsDescription, resetWsState,
         isRetryingPayment, handleRetryPayment, handlePaymentSuccess,
         delivery, destination, setDestination, shopCenter,
-        loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint,
+        loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint, lastOrder,
     } = useCreateOrder();
+    const myShift = useMyShift(`${lastOrder?.id ?? ''}|${wsStatus ?? ''}|${successMessage ? 1 : 0}`);
+    // Over the counter only on shift; the server refuses it too. Offline sales go on (they are sent later).
+    const offShift = () => {
+        if (!isOnline || !myShift.mustClockIn || isRetryingPayment || delivery.method === 'DELIVERY') return false;
+        setErrorMessage(tx("You're not on shift. Clock in, then save the order."));
+        return true;
+    };
+    const saveOrder = () => {
+        if (!offShift()) void handleSaveOrder();
+    };
     const fulfilmentProps = { delivery, destination, setDestination, shopCenter, loadDeliveryOptions, deliveryOptionsKey, deliveryNotReadyHint };
 
     const lastRowId = lineItems[lineItems.length - 1]?.id;
@@ -100,6 +119,11 @@ export default function CreateOrderScreen() {
                         {!isOnline ? (
                             <OfflineNotice message={tx('Sales are saved on this device (stock is taken off locally) and sent to the server as soon as the connection is back.')} />
                         ) : null}
+                        {myShift.shift || myShift.mustClockIn ? <View className="w-full mb-3"><ShiftCard state={myShift} /></View> : null}
+                        {/* Phones: the payment methods are in a sheet, so the owner's reminder is on the page itself. */}
+                        {walletReminder !== 'none' ? (
+                            <View className="lg:hidden w-full mb-3"><OwnerWalletReminder state={walletReminder} /></View>
+                        ) : null}
                         <View className="w-full flex-row justify-between gap-3 items-center mb-4 relative z-40" style={{ gap: 12 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
                                 <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -114,6 +138,12 @@ export default function CreateOrderScreen() {
                                     </Text>
                                 </View>
                             </View>
+                            {canSeeOrders ? (
+                                <TouchableOpacity onPress={openOrders} accessibilityRole="button" accessibilityLabel={tx('View orders')} style={{ backgroundColor: theme.primarySoft, gap: 8 }} className="flex px-4 h-11 rounded-xl active:opacity-90 flex-row items-center">
+                                    <ListOrdered size={16} color={theme.primary} strokeWidth={2.4} />
+                                    <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.primary }}>{tx('View orders')}</Text>
+                                </TouchableOpacity>
+                            ) : null}
                             <TouchableOpacity onPress={() => setIsScannerOpen(true)} style={{ backgroundColor: theme.navy, gap: 8 }} className="hidden lg:flex px-4 h-11 rounded-xl active:opacity-90 flex-row items-center">
                                 <ScanLine size={16} color="#fff" strokeWidth={2.4} />
                                 <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{tx('Scan barcodes')}</Text>
@@ -146,11 +176,12 @@ export default function CreateOrderScreen() {
                             >
                                 <FulfillmentControls
                                     {...fulfilmentProps}
+                                    belowMethods={<OwnerWalletReminder state={walletReminder} />}
                                     paymentMethodsList={paymentMethodsList} selectedPaymentMethodId={selectedPaymentMethodId}
                                     setSelectedPaymentMethodId={setSelectedPaymentMethodId} isPaymentSyncing={isPaymentSyncing}
                                     paymentDetails={paymentDetails} setPaymentDetails={setPaymentDetails} totals={totals}
                                 />
-                                <TouchableOpacity onPress={handleSaveOrder} disabled={isSaving || !selectedPaymentMethodId} style={[saveButtonStyle(theme), { opacity: (isSaving || !selectedPaymentMethodId) ? 0.5 : 1 }]} className="mt-5 w-full h-[52px] rounded-2xl flex-row items-center justify-center">
+                                <TouchableOpacity onPress={saveOrder} disabled={isSaving || !selectedPaymentMethodId} style={[saveButtonStyle(theme), { opacity: (isSaving || !selectedPaymentMethodId) ? 0.5 : 1 }]} className="mt-5 w-full h-[52px] rounded-2xl flex-row items-center justify-center">
                                     {isSaving ? <ActivityIndicator size="small" color="#fff" /> : (
                                         <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: '#fff' }}>
                                             {isRetryingPayment ? tx('Retry payment') : tx('Save order · KES {grandTotalLabel}', { grandTotalLabel })}
@@ -196,7 +227,7 @@ export default function CreateOrderScreen() {
                         paymentMethodsList={paymentMethodsList} selectedPaymentMethodId={selectedPaymentMethodId}
                         setSelectedPaymentMethodId={setSelectedPaymentMethodId} isPaymentSyncing={isPaymentSyncing}
                         paymentDetails={paymentDetails} setPaymentDetails={setPaymentDetails}
-                        onSave={handleSaveOrder} totals={totals} theme={theme} isSaving={isSaving}
+                        onSave={saveOrder} totals={totals} theme={theme} isSaving={isSaving}
                         isRetryingPayment={isRetryingPayment}
                     />
 

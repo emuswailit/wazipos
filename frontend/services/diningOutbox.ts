@@ -63,7 +63,7 @@ export async function submitDining(action: string, payload: Record<string, any>,
     const queue = async () => {
         const list = await readAll();
         // Marked as made offline: the server takes it only from the business admin (and while it has tokens).
-        if (!list.some((e) => e.draft_id === body.draft_id)) list.push({ draft_id: body.draft_id, action, payload: { ...body, offline: true }, label, created: new Date().toISOString() });
+        if (!list.some((e) => e.draft_id === body.draft_id)) list.push({ draft_id: body.draft_id, action, payload: { ...body, offline: true, made_at: new Date().toISOString() }, label, created: new Date().toISOString() });
         await writeAll(list);
         return { ok: true, queued: true, res: null as any, error: null as string | null };
     };

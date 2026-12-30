@@ -30,6 +30,14 @@ export interface Shift {
     sales_total?: string;
 }
 
+/** The open shift so far. */
+export interface ShiftSummary {
+    orders_count: number;
+    cash_collected: string;
+    mobile_money_orders: number;
+    mobile_money_total: string;
+}
+
 export interface GuardSettings {
     alerts_enabled: boolean;
     commissions_enabled: boolean;
