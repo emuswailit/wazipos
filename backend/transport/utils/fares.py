@@ -91,7 +91,9 @@ def charge_fare(vehicle, amount, phone, reference, description="FARE"):
                                    payer=phone, order_kind="fare", order_id=str(getattr(vehicle, "pk", "") or ""))
     except Exception as e:  # noqa: BLE001 - e.g. collection account not configured
         return [str(e)], None, None, None
-    errors, result, telco = push_to_account(account_to, reference, Decimal(str(amount)), phone, description)
+    # A boda rider's fare loads the rider's own wallet; every other fare pays a collection account.
+    errors, result, telco = push_to_account(account_to, reference, Decimal(str(amount)), phone, description,
+                                            top_up=getattr(row, "kind", None) == "PERSONAL")
     return errors, result, row, telco
 
 

@@ -1214,7 +1214,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
                 "provider": "Mpesa",
                 "data": {
                     "phoneNumber": formatted_phone_number,
-                    "serviceType": "TOPUP"
+                    "serviceType": "MERCHANTPAYMENT"
                 }
                 })
         elif telco=="AIRTELMONEY":
@@ -1229,7 +1229,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
                 "provider": "AIRTELMONEY",
                 "data": {
                     "phoneNumber": formatted_phone_number,
-                    "serviceType": "TOPUP" 
+                    "serviceType": "MERCHANTPAYMENT" 
                 }
                 })
         create_log("info",f"Payload at payment: {payload}", )
@@ -1281,7 +1281,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",
                         "data": {
-                                "serviceType": "TOPUP",
+                                "serviceType": "MERCHANTPAYMENT",
                                 "accountNo": administrator_account.account_number
                         }
                         }

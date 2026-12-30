@@ -564,7 +564,7 @@ def top_up(data, user):
     from payments.utils.system_till import push_to_account
 
     reference = _reference("WZWT")
-    errors, result, _ = push_to_account(wallet.account_number, reference, amount, msisdn, "WALLET TOPUP")
+    errors, result, _ = push_to_account(wallet.account_number, reference, amount, msisdn, "WALLET TOPUP", top_up=True)
     if errors:
         raise WalletError("Top-up not started", errors)
     return UserWalletTransactions.objects.create(

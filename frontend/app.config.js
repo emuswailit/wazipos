@@ -20,6 +20,7 @@ function warnMissing() {
         ['EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID', 'Google sign-in on iOS'],
         ['EXPO_PUBLIC_FACEBOOK_APP_ID', 'Facebook sign-in'],
         ['EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN', 'Facebook sign-in on Android/iOS'],
+        ['EXPO_PUBLIC_GOOGLE_MAPS_API_KEY', 'Google Maps on Android and web'],
         ['EXPO_PUBLIC_GOOGLE_MAPS_IOS_API_KEY', 'Google Maps on iOS'],
     ].filter(([k]) => !env(k));
     if (missing.length) {
@@ -65,7 +66,7 @@ module.exports = ({ config }) => {
         ]);
     }
 
-    // Google Maps keys from .env (app.json keeps the Android key as the fallback).
+    // Google Maps keys from .env (no key is kept in app.json).
     const mapsKey = env('EXPO_PUBLIC_GOOGLE_MAPS_API_KEY');
     const iosMapsKey = env('EXPO_PUBLIC_GOOGLE_MAPS_IOS_API_KEY');
     const android = { ...(config.android || {}) };

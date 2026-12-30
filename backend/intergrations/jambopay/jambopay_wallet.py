@@ -1090,13 +1090,21 @@ def iprs_verify(idNumber):
             data=data,
             headers=headers,
         )
-    result_json=_safe_json(result)
-    print("rj at iprs", result_json)
-    if 'statusCode' in result_json and "message" in result_json:
-        errors=result_json["message"]
-        return errors, None
-    else:
-        return [], result_json
+    # Never print or log the reply: it is the person's register entry.
+    return iprs_result(result.status_code, _safe_json(result))
+
+
+def iprs_result(http_status, body):
+    """
+    (errors, record) from an /iprs/verify reply. JamboPay's documented error is
+    {"status": 404, "message": [..]} (older ones say "statusCode"). Callers check the record's fields.
+    """
+    if http_status == 429 or http_status >= 500:
+        return ["The ID register could not be reached. Try again in a few minutes."], None
+    if http_status >= 400 or "statusCode" in body or str(body.get("status", "")).strip().isdigit():
+        message = body.get("message") or "No record was found for that ID number"
+        return [str(m) for m in message if m] if isinstance(message, list) else [str(message)], None
+    return [], body
 
 
 def mpesa_checkout(amount,phone_number, reference_number):

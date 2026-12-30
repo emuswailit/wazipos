@@ -174,3 +174,9 @@ node_modules
 
 # Demo product photos downloaded by load_demo_data (Open Food Facts family, CC BY-SA)
 backend/fixtures/demo_images/kenya/
+
+# Database dumps (kept on disk, never in git)
+/backend/wazi.sql
+/backend/wazi.sql.gz
+/backend/dump.rdb
+/backend/temp-*.rdb

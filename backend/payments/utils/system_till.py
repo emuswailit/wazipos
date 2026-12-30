@@ -87,11 +87,13 @@ def push_to_seller(entity, order_id, amount, phone, description="TOPUP", order=N
     return push_to_account(account_to, order_id, amount, phone, description)
 
 
-def push_to_account(account_to, order_id, amount, phone, description="TOPUP"):
+def push_to_account(account_to, order_id, amount, phone, description="TOPUP", top_up=False):
     """
     STK push of `amount` from `phone` straight into `account_to` (a JamboPay wallet).
     Used where money must not pass through WaziPOS, e.g. loan repayments that go
     directly to the lender's own wallet. Same return shape as push_to_system_till.
+    `top_up`: the money loads a wallet (JamboPay's serviceType TOPUP). Everything else is a
+    payment into a collection account (MERCHANTPAYMENT).
     """
     system_till = str(account_to or "").strip()
     if not system_till:
@@ -108,7 +110,7 @@ def push_to_account(account_to, order_id, amount, phone, description="TOPUP"):
         "accountTo": system_till,
         "description": description,
         "modeOfPayment": "MOBILE_MONEY",
-        "data": {"phoneNumber": formatted_phone, "serviceType": "TOPUP"},
+        "data": {"phoneNumber": formatted_phone, "serviceType": "TOPUP" if top_up else "MERCHANTPAYMENT"},
     }
     if telco == "MPESA":
         payload = {**base, "amount": int(amount), "provider": "Mpesa"}

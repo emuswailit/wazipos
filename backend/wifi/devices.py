@@ -178,7 +178,7 @@ def start_stk(entity, router, tariff, phone, mac):
         "orderId": reference, "amount": int(tariff.price), "accountTo": account_to,
         "description": f"WiFi TV - {mac}", "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
-        "data": {"phoneNumber": formatted, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url(),
+        "data": {"phoneNumber": formatted, "serviceType": "MERCHANTPAYMENT"}, "callBackUrl": jambopay_callback_url(),
     }
     if telco == "AIRTELMONEY":
         payload["currency"] = "KES"

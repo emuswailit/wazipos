@@ -94,7 +94,7 @@ def _get_page(style, page, size):
         res = jambopay.get("/wallet/accounts", params=PAGING_STYLES[style](page, size), wait_up_to=10)
     except Exception as e:
         return f"JamboPay could not be reached ({type(e).__name__}).", None, []
-    if res.status_code != 200:
+    if not 200 <= res.status_code < 300:  # JamboPay documents 201 for reads too
         try:
             body = res.json() or {}
             message = body.get("response_message") or body.get("message") or res.reason

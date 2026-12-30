@@ -403,7 +403,7 @@ def top_up(user, data):
     if not telco:
         raise AccountError("Pay from a Safaricom or Airtel number")
     reference = user_wallets._reference("WZAT")
-    errors, result, _ = push_to_account(number, reference, amount, msisdn, "WALLET TOPUP")
+    errors, result, _ = push_to_account(number, reference, amount, msisdn, "WALLET TOPUP", top_up=True)
     if errors:
         raise AccountError("Top-up not started", errors)
     record_route(reference, "USER_WALLET", number, amount=amount, payer=msisdn, user=user, order_kind="top_up")

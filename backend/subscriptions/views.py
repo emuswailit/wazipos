@@ -174,7 +174,7 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
             "description": "TOPUP",
             "modeOfPayment": "MOBILE_MONEY", 
             "provider": "Mpesa",
-            "data": {"phoneNumber": formatted_phone_number, "serviceType": "TOPUP"},
+            "data": {"phoneNumber": formatted_phone_number, "serviceType": "MERCHANTPAYMENT"},
         })
     elif telco == "AIRTELMONEY":
         payload = json.dumps({
@@ -186,7 +186,7 @@ def start_subscription_payment(entity, payer, phone, months=1, amount=None, purp
             "description": "TOPUP", 
             "modeOfPayment": "MOBILE_MONEY", 
             "provider": "AIRTELMONEY",
-            "data": {"phoneNumber": formatted_phone_number, "serviceType": "TOPUP"},
+            "data": {"phoneNumber": formatted_phone_number, "serviceType": "MERCHANTPAYMENT"},
         })
     else:
         return custom_error_response(1, f"Unsupported telco: {telco}")

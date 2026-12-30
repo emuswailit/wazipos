@@ -81,9 +81,12 @@ class PinNotSet(PayoutError):
 
 def _call(path, body):
     """POST through the shared client. Returns (status, body). Raises PayoutUnreachable on network errors."""
+    # The client sends every payout as OTP unless told otherwise: only a payout from the WaziPOS
+    # account, with automatic release on and its PIN set, may keep "verificationType": "PIN".
+    allow_pin = body.get("verificationType") == "PIN" and _escrow_pin_allowed(body.get("accountFrom"))
     try:
         res = jambopay.request(
-            "POST", path, data=json.dumps(body),
+            "POST", path, data=json.dumps(body), allow_pin=allow_pin,
             headers={"Content-Type": "application/json", "Accept": "*/*"}, timeout=30,
         )
     except Exception as e:
@@ -169,6 +172,19 @@ def _payout_amount(kind, amount, number=None):
     return str(whole)
 
 
+# Our banks carry the Kenyan clearing codes ("01", "60"); JamboPay's own list (its API document,
+# "Payout bank codes") has no leading zeros and gives SBM Bank 30.
+_BANK_CODES = {"60": "30"}
+
+
+def jambopay_bank_code(code):
+    """A bank's code as JamboPay lists it: "01" -> "1", SBM "60" -> "30", "11" -> "11"."""
+    code = str(code or "").strip()
+    if code.isdigit():
+        code = str(int(code))
+    return _BANK_CODES.get(code, code)
+
+
 VERIFICATIONS = {"PIN", "OTP"}
 
 
@@ -241,7 +257,7 @@ def create(account_from, amount, kind, number, ref, reference, narration, name=N
             "TILL": ("MOMO_B2B", {"accountNumber": number}),
             # accountNumber = the PAYBILL (business) number, accountRef = the account at that paybill.
             "PAYBILL": ("MOMO_B2B", {"accountRef": number, "accountNumber": str(ref or "")}),
-            "BANK": ("BANK", {"accountRef": holder, "accountNumber": number, "bankCode": str(ref or "")}),
+            "BANK": ("BANK", {"accountRef": holder, "accountNumber": number, "bankCode": jambopay_bank_code(ref)}),
         }[kind]
         path, body = "/payout", {
             # Amount as in JamboPay's /payout examples (see _payout_amount).

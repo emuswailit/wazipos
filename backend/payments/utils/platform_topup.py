@@ -75,7 +75,7 @@ def top_up(user, data):
     from payments.utils.system_till import push_to_account
 
     reference = f"WZTU{which[:4]}{timezone.now():%y%m%d%H%M%S}"
-    errors, result, _telco = push_to_account(number, reference, amount, phone, description=f"{ACCOUNTS[which][2]} top-up"[:60])
+    errors, result, _telco = push_to_account(number, reference, amount, phone, description=f"{ACCOUNTS[which][2]} top-up"[:60], top_up=True)
     if errors:
         raise TopUpError("Prompt not sent", errors)
     record_route(reference, "WAZIPOS", number, amount=amount, payer=phone, user=user, order_kind="platform_topup",

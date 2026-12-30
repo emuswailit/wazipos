@@ -104,7 +104,7 @@ def rent_4(splitted,msisdn):
                     "provider": "Mpesa",
                     "data": {
                         "phoneNumber": formatted_phone_number,
-                        "serviceType": "TOPUP"
+                        "serviceType": "MERCHANTPAYMENT"
                     }
                     })
             elif telco=="AIRTELMONEY":
@@ -119,7 +119,7 @@ def rent_4(splitted,msisdn):
                     "provider": "AIRTELMONEY",
                     "data": {
                         "phoneNumber": formatted_phone_number,
-                        "serviceType": "TOPUP" 
+                        "serviceType": "MERCHANTPAYMENT" 
                     }
                     })
             # print("Result payload", payload)

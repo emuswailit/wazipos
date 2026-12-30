@@ -27,6 +27,8 @@ const NAVY = PALETTE.navy;
 const [G1, G2] = BRAND_GRADIENT;
 
 const photo = (id: string, w = 1200) => ({ uri: `https://images.unsplash.com/${id}?w=${w}&q=75&auto=format&fit=crop` });
+/* Brand tagline; the middle phrase is the emphasised one. */
+const TAGLINE = ['Everyone buys.', 'Anyone sells.', 'Even offline.'] as const;
 const HERO_PHOTO = 'photo-1687422808311-a776f467a468'; // shopkeeper at her counter
 
 const gradient = (a: string, b: string, angle = 135): any => (isWeb ? { backgroundImage: `linear-gradient(${angle}deg, ${a}, ${b})` } : { backgroundColor: a });
@@ -264,6 +266,21 @@ export default function WelcomeScreen() {
                                 <Text style={{ flexShrink: 1, color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('WaziPOS AI: ask anything, pay by M-Pesa')}</Text>
                                 <Ionicons name="arrow-forward" size={15} color="#facc15" />
                             </Pressable>
+                            {/* brand tagline: one Text per phrase, so a narrow screen wraps between phrases, never inside one */}
+                            <View
+                                accessible
+                                accessibilityLabel={TAGLINE.map((p) => tx(p)).join(' ')}
+                                style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: wide ? 8 : 6, justifyContent: wide ? 'flex-start' : 'center' }}
+                            >
+                                {TAGLINE.map((phrase, i) => (
+                                    <Text
+                                        key={phrase}
+                                        style={[{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 26 : 21, lineHeight: wide ? 32 : 27, letterSpacing: -0.5 }, i === 1 ? gradientText(theme.primary) : null]}
+                                    >
+                                        {tx(phrase)}
+                                    </Text>
+                                ))}
+                            </View>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: wide ? 56 : 36, lineHeight: wide ? 62 : 42, letterSpacing: wide ? -1.8 : -1, textAlign: wide ? 'left' : 'center' }}>
                                 {tx('Your business,')}
                                 <Text style={gradientText(theme.primary)}> {tx('on your phone.')}</Text>

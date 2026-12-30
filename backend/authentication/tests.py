@@ -147,6 +147,10 @@ class IprsReplyTests(SimpleTestCase):
     def test_date_of_birth_formats(self):
         self.assertEqual(iprs._dob("1990-05-17"), date(1990, 5, 17))
         self.assertEqual(iprs._dob("17/05/1990"), date(1990, 5, 17))
+        self.assertEqual(iprs._dob("17-05-1990"), date(1990, 5, 17))
+        self.assertEqual(iprs._dob("05-04-1990"), date(1990, 4, 5))  # day first
+        self.assertEqual(iprs._dob("1990-05-17T00:00:00"), date(1990, 5, 17))
+        self.assertIsNone(iprs._dob("31-02-1990"))
         self.assertIsNone(iprs._dob("1990-13-40"))
         self.assertIsNone(iprs._dob(None))
 

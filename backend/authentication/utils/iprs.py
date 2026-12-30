@@ -84,7 +84,8 @@ def _dob(raw):
             return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         except ValueError:
             return None
-    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(raw or ""))
+    # Day first, as IPRS writes it: 18-05-1980 or 18/05/1980.
+    m = re.search(r"(\d{1,2})[/-](\d{1,2})[/-](\d{4})", str(raw or ""))
     if m:
         try:
             return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))

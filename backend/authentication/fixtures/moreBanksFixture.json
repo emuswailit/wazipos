@@ -1,0 +1,64 @@
+[
+  {
+    "model": "authentication.Entities",
+    "pk": "48e967f9-8a04-56c5-8b67-371ef3f44a29",
+    "fields": {
+      "title": "Choice Microfinance Bank Limited",
+      "categories": [],
+      "phone": "",
+      "bank_code": "36",
+      "road": "",
+      "building": "",
+      "entity_type": "Bank",
+      "town": "",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "registration": "",
+      "created": "2026-12-30 00:00:00",
+      "updated": "2026-12-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Entities",
+    "pk": "dcef9559-011f-50f1-b8c3-5a50122dad8b",
+    "fields": {
+      "title": "Stima SACCO Society Limited",
+      "categories": [],
+      "phone": "",
+      "bank_code": "89",
+      "road": "",
+      "building": "",
+      "entity_type": "Bank",
+      "town": "",
+      "country": "b4d0e91b-1600-4e1d-b147-f3f1c7e2f35f",
+      "registration": "",
+      "created": "2026-12-30 00:00:00",
+      "updated": "2026-12-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Branches",
+    "pk": "35311463-b48a-5f91-8024-61baee014e5b",
+    "fields": {
+      "entity": "48e967f9-8a04-56c5-8b67-371ef3f44a29",
+      "title": "HEAD OFFICE",
+      "branch_code": null,
+      "is_verified": "true",
+      "is_active": "true",
+      "created": "2026-12-30 00:00:00",
+      "updated": "2026-12-30 00:00:00"
+    }
+  },
+  {
+    "model": "authentication.Branches",
+    "pk": "68e90e8a-0817-5a65-b184-35fe6c4bf44f",
+    "fields": {
+      "entity": "dcef9559-011f-50f1-b8c3-5a50122dad8b",
+      "title": "HEAD OFFICE",
+      "branch_code": null,
+      "is_verified": "true",
+      "is_active": "true",
+      "created": "2026-12-30 00:00:00",
+      "updated": "2026-12-30 00:00:00"
+    }
+  }
+]

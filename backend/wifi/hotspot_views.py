@@ -194,7 +194,7 @@ def hotspot_login_view(request):
                                        payer=formatted_phone_number, order_kind="wifi", order_id=str(tariff_obj.pk)),
             "description": f"WiFi Sub - {mac}", "modeOfPayment": "MOBILE_MONEY",
             "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",
-            "data": {"phoneNumber": formatted_phone_number, "serviceType": "TOPUP"}, "callBackUrl": jambopay_callback_url()
+            "data": {"phoneNumber": formatted_phone_number, "serviceType": "MERCHANTPAYMENT"}, "callBackUrl": jambopay_callback_url()
         }
         if telco == "AIRTELMONEY": 
             payload_data["currency"] = "KES"

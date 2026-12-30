@@ -33,6 +33,8 @@ _PREFIX = "wazipos:jambopay:"
 _BLOCK_KEY = _PREFIX + "blocked_until"
 _STRIKES_KEY = _PREFIX + "strikes"
 _STATUS_KEY = _PREFIX + "tx:"
+_REF_KEY = _PREFIX + "ref:"    # our orderId -> JamboPay's ref, for payments we asked for
+_REF_TTL = 7 * 24 * 3600
 
 # Settings that decide WHICH JamboPay client / profile we act as. The token and everything
 # cached from JamboPay is kept under a fingerprint of them, so changing the client id /
@@ -570,14 +572,16 @@ def _sign_in():
 # ------------------------------------------------------------------ requests
 
 # Every payout out of a wallet (to M-Pesa / Airtel / bank / till / paybill, or wallet to wallet)
-# is released with the OTP JamboPay SMSes to the paying account holder — the WaziPOS system till
-# included (2026-12-11). Whatever code built the request, it goes to JamboPay with
-# "verificationType": "OTP" (payments/utils/payout_core.py).
+# is released with the OTP JamboPay SMSes to the paying account holder. Whatever code built the
+# request, it goes to JamboPay with "verificationType": "OTP".
+# One exception (2026-12-17): automatic releases from the WaziPOS account are created with "PIN".
+# Only payments/utils/payout_core.py may ask for that, with request(..., allow_pin=True), after
+# checking the paying account; a "PIN" in the body of any other request is still sent as OTP.
 _PIN_PATHS = ("/payout", "/wallet/transaction/transfer")
 
 
-def _force_pin_verification(path, kwargs):
-    """Set verificationType OTP on every payout request (the name is kept for its caller)."""
+def _force_otp_verification(path, kwargs):
+    """Set verificationType OTP on a payout request (nothing else is touched)."""
     if path.split("?")[0].rstrip("/") not in _PIN_PATHS:
         return
     if isinstance(kwargs.get("json"), dict):
@@ -596,11 +600,12 @@ def _force_pin_verification(path, kwargs):
             kwargs["data"] = _json.dumps(body)
 
 
-def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
+def request(method, url, *, auth=True, wait_up_to=None, allow_pin=False, **kwargs):
     """
     requests.request() for JamboPay: shared token, rate limit and cool-down.
     `url` may be a full URL or a path ("/wallet/account"). Never raises for a local refusal;
     network errors raise as with `requests`.
+    `allow_pin`: payout_core only — keep the payout's own verificationType (see _PIN_PATHS).
     """
     if url.startswith("/"):
         url = _base_url() + url
@@ -608,8 +613,8 @@ def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
     kwargs.setdefault("timeout", _DEFAULT_TIMEOUT)
 
     path = _path(url)
-    if method == "POST":
-        _force_pin_verification(path, kwargs)
+    if method == "POST" and not allow_pin:
+        _force_otp_verification(path, kwargs)
     wait = blocked_for()
     if wait:
         _log("warning", f"{method} {path} not sent: cooling down ({wait}s left)", key=f"cool:{method}:{path}", every=30)
@@ -655,8 +660,28 @@ def request(method, url, *, auth=True, wait_up_to=None, **kwargs):
             _unreachable(f"HTTP {res.status_code} on {method} {path}")
         else:
             _reachable()
+        if method == "POST" and path.split("?")[0].rstrip("/") == "/checkout/express" and _ok(res):
+            _remember_ref(kwargs, res)
         return res
     return res
+
+
+def _ok(res):
+    """Any 2xx: JamboPay documents 201 for nearly every success, reads included, and also sends 200."""
+    return 200 <= res.status_code < 300
+
+
+def _remember_ref(kwargs, res):
+    """Keep JamboPay's ref of a payment just asked for, so its status is checked by that ref. Never raises."""
+    try:
+        body = kwargs.get("json") or kwargs.get("data")
+        if isinstance(body, (str, bytes)):
+            body = _json.loads(body)
+        order_id, ref = body.get("orderId"), (res.json() or {}).get("ref")
+        if order_id and ref:
+            _rset(_REF_KEY + str(order_id), str(ref), _REF_TTL)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def get(url, **kwargs):
@@ -747,16 +772,38 @@ def transaction_status(order_id, max_age=15, force=False):
         _rdel(lock)
 
 
+def _fetch_status(order_id):
+    """
+    JamboPay's answer for one payment, or None. JamboPay documents GET /wallet/transaction/{ref}
+    with ITS ref, so that is asked first when we know it; our orderId (which JamboPay also
+    answers to, but doesn't document) is asked when the ref is unknown or not found.
+    """
+    ref = str(_rget(_REF_KEY + order_id) or "").strip()
+    for lookup in ([ref] if ref and ref != order_id else []) + [order_id]:
+        res = get(f"/wallet/transaction/{lookup}")
+        if not _ok(res):
+            if res.status_code in (400, 404):
+                continue  # not known by this reference
+            return None   # busy, down or refused: a second call would not help
+        data = res.json() or {}
+        if not isinstance(data, dict):
+            continue
+        if str(data.get("status", "")).strip().isdigit():
+            continue      # JamboPay's error body, {"status": 404, "message": [...]}: not a payment state
+        if lookup != order_id and str(data.get("orderId") or order_id) != order_id:
+            _log("error", f"status check for {order_id}: ref {lookup} belongs to another order, ignored")
+            continue
+        return data
+    return None
+
+
 def _check_status(order_id, key, max_age):
     try:
-        res = get(f"/wallet/transaction/{order_id}")
-        if res.status_code != 200:
-            return None
-        data = res.json() or {}
+        data = _fetch_status(order_id)
     except Exception as e:
         _log("error", f"status check for {order_id} failed ({type(e).__name__}): {e}")
         return None
-    if not isinstance(data, dict):
+    if data is None:
         return None
     data["status"] = str(data.get("status", "")).upper()
     final = data["status"] not in ("", "PENDING")

@@ -5,11 +5,14 @@
 # Logic tests (SimpleTestCase): no database, no JamboPay. What they cover:
 #   phone numbers -> mobile-money network (core/phone_number_utils, used for every payout)
 #   payout_core   amounts in JamboPay's formats, OTP-only release, JamboPay error messages
+#   JamboPay's API document: status by ref, 2xx, error bodies, serviceType, bank codes, IPRS replies
+#   what JamboPay really receives: PIN only for automatic releases from the WaziPOS account
 #   JamboPay tariff bands (user wallet payouts)
 #   business wallets: who may have one, payout amounts, and the consent order (maker -> every
 #                     checker -> business administrator -> owner's OTP)
 #   order payouts: how JamboPay's transaction words map to PAID / FAILED
 
+import json
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
@@ -204,6 +207,126 @@ class PayoutStateWordsTests(SimpleTestCase):
         row = SimpleNamespace(psp_reference="JP1", reference_number="WZ1")
         with mock.patch("payments.utils.system_till.fetch_transaction", return_value=None):
             self.assertEqual(op.payout_lookup(row, "token"), ("UNKNOWN", None, None))
+
+
+class PayoutVerificationSentTests(SimpleTestCase):
+    """The body that leaves for JamboPay (through client.request, only the network is mocked)."""
+
+    def setUp(self):
+        client = pc.jambopay
+        self.pin_on = True
+        reply = mock.Mock(status_code=201, content=b"{}", text="{}", headers={})
+        reply.json.return_value = {"ref": "JP1"}
+        for p in (
+            mock.patch.object(client, "get_token", return_value=(None, "token")),
+            mock.patch.object(client, "blocked_for", return_value=0),
+            mock.patch.object(client, "_take_slot", return_value=True),
+            mock.patch.object(client, "_reachable"),
+            mock.patch.object(client, "_is_rate_limited", return_value=False),
+            mock.patch.object(pc, "till_pin", return_value="0000"),
+            mock.patch.object(pc, "escrow_auto_release_on", side_effect=lambda: self.pin_on),
+            mock.patch("payments.utils.collection.collection_account_or_none", return_value="TILL"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(client.requests, "request", return_value=reply)
+        self.sent = p.start()
+        self.addCleanup(p.stop)
+
+    def _bodies(self):
+        return [json.loads(c.kwargs["data"]) for c in self.sent.call_args_list]
+
+    def test_automatic_release_reaches_jambopay_as_pin(self):
+        for kind in ("TILL", "WALLET"):  # /payout and /wallet/transaction/transfer
+            self.sent.reset_mock()
+            self.assertEqual(pc.release_from_escrow(100, kind, "555", None, "WZ1", "test"), "JP1")
+            created, authorised = self._bodies()
+            self.assertEqual((created["accountFrom"], created["verificationType"]), ("TILL", "PIN"))
+            self.assertEqual(authorised["ref"], "JP1")
+
+    def test_every_other_payout_reaches_jambopay_as_otp(self):
+        for account in ("TILL", "OTHER"):
+            for kind in ("TILL", "WALLET"):
+                self.sent.reset_mock()
+                pc.create(account, 100, kind, "555", None, "WZ1", "test")
+                self.assertEqual(self._bodies()[0]["verificationType"], "OTP")
+
+    def test_a_pin_asked_for_outside_the_payout_core_is_sent_as_otp(self):
+        for path in ("/payout", "/wallet/transaction/transfer"):
+            for account in ("TILL", "OTHER"):
+                self.sent.reset_mock()
+                pc.jambopay.post(path, data=json.dumps({"accountFrom": account, "verificationType": "PIN"}))
+                self.assertEqual(self._bodies()[0]["verificationType"], "OTP")
+
+    def test_the_payout_core_cannot_send_a_pin_for_another_account_or_when_off(self):
+        pc._call("/payout", {"accountFrom": "OTHER", "verificationType": "PIN"})
+        self.pin_on = False
+        pc._call("/payout", {"accountFrom": "TILL", "verificationType": "PIN"})
+        self.assertEqual([b["verificationType"] for b in self._bodies()], ["OTP", "OTP"])
+
+
+class JamboPayDocumentTests(SimpleTestCase):
+    """The rules of JamboPay's API document (v1.1, July 2023)."""
+
+    def setUp(self):
+        self.redis = {}
+        client = pc.jambopay
+        for name, new in (("_rget", self.redis.get), ("_rset", lambda k, v, ttl=None: self.redis.__setitem__(k, v)), ("_settle", mock.Mock())):
+            p = mock.patch.object(client, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _reply(self, status, body):
+        return mock.Mock(status_code=status, json=mock.Mock(return_value=body))
+
+    def _status(self, *replies):
+        with mock.patch.object(pc.jambopay, "get", side_effect=list(replies)) as get:
+            data = pc.jambopay._check_status("ORD1", "key", 15)
+        return data, [c.args[0].rsplit("/", 1)[1] for c in get.call_args_list]
+
+    def _paid(self, status=201, **extra):
+        return self._reply(status, {"status": "success", "orderId": "ORD1", **extra})
+
+    def test_status_accepts_200_and_201(self):
+        for code in (200, 201):
+            self.assertEqual(self._status(self._paid(code))[0]["status"], "SUCCESS")
+
+    def test_status_is_asked_by_jambopays_ref_first(self):
+        pc.jambopay._remember_ref({"data": json.dumps({"orderId": "ORD1"})}, self._reply(201, {"ref": "JP9"}))
+        data, asked = self._status(self._paid())
+        self.assertEqual((data["status"], asked), ("SUCCESS", ["JP9"]))
+
+    def test_status_falls_back_to_the_order_id(self):
+        pc.jambopay._remember_ref({"data": json.dumps({"orderId": "ORD1"})}, self._reply(201, {"ref": "JP9"}))
+        for first in (self._reply(404, {}), self._paid(orderId="ANOTHER")):
+            data, asked = self._status(first, self._paid())
+            self.assertEqual((data["status"], asked), ("SUCCESS", ["JP9", "ORD1"]))
+
+    def test_an_error_body_is_not_a_payment_state(self):
+        self.assertIsNone(self._status(self._reply(200, {"status": 404, "message": ["Resource not found"]}))[0])
+        self.assertIsNone(self._status(self._reply(503, {"message": ["down"]}))[0])
+
+    def test_bank_codes_as_jambopay_lists_them(self):
+        for ours, theirs in (("01", "1"), ("07", "7"), ("11", "11"), ("68", "68"), ("60", "30"), (None, "")):
+            self.assertEqual(pc.jambopay_bank_code(ours), theirs)
+
+    def test_service_type(self):
+        from payments.utils import system_till as st
+
+        for top_up, expected in ((False, "MERCHANTPAYMENT"), (True, "TOPUP")):
+            with mock.patch.object(st.jambopay, "post", return_value=self._reply(201, {"ref": "JP1"})) as post:
+                errors, _result, _telco = st.push_to_account("154", "ORD1", 10, "0712345678", top_up=top_up)
+            self.assertEqual((errors, json.loads(post.call_args.kwargs["data"])["data"]["serviceType"]), ([], expected))
+
+    def test_iprs_replies(self):
+        from intergrations.jambopay.jambopay_wallet import iprs_result
+
+        person = {"id": 0, "firstName": "JANE", "lastName": "DOE", "idNumber": "1", "gender": "F"}
+        self.assertEqual(iprs_result(201, person), ([], person))
+        self.assertEqual(iprs_result(404, {"status": 404, "message": ["Not found"]}), (["Not found"], None))
+        self.assertEqual(iprs_result(200, {"status": "404", "message": ["Not found"]}), (["Not found"], None))
+        self.assertEqual(iprs_result(200, {"statusCode": 400, "message": "Bad ID"}), (["Bad ID"], None))
+        self.assertIn("could not be reached", iprs_result(503, {"message": ["x"]})[0][0])
 
 
 class UnknownPayoutOutcomeTests(SimpleTestCase):
