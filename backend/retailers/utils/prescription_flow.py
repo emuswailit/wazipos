@@ -692,6 +692,10 @@ def delivery_available(quotation):
     """Can the customer have this quotation's medicines delivered?"""
     if quotation.pickup_required:
         return False
+    from core.shop_status import takes_delivery
+
+    if not takes_delivery(quotation.entity):  # no delivery persons, switched off or closed today
+        return False
     return bool(quotation.prescription.origin_point and _pharmacy_point(quotation.entity))
 
 

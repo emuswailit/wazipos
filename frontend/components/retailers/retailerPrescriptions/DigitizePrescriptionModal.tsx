@@ -27,6 +27,7 @@ import { QuoteItemSheet } from './QuoteItemSheet';
 import { FulfilmentChoiceSheet, type FulfilmentChoice } from './FulfilmentChoiceSheet';
 import { StockAdviceCard, useStockAdvice } from './StockAdvice';
 import type { PrescriptionNormalized } from './RetailerPrescriptionsList';
+import { useDeliveryAvailability } from '@/components/deliveries/useDeliveryAvailability';
 import { errorText } from '@/utils/apiFeedback';
 import { t as tx } from '@/utils/i18n';
 
@@ -76,6 +77,8 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
     const [fulfilFor, setFulfilFor] = useState<'done' | 'send' | null>(null);
     const [fulfilError, setFulfilError] = useState<string | null>(null);
     const [approveAll, setApproveAll] = useState(false);
+    // Patients are offered delivery only when this pharmacy has delivery persons.
+    const delivery = useDeliveryAvailability(visible ? {} : null);
 
     useEffect(() => {
         setCurrent(prescription);
@@ -263,7 +266,8 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
         setFulfilFor('send');
     };
 
-    const canDeliver = !!(current.origin_point || current.origin_latitude);
+    const hasOrigin = !!(current.origin_point || current.origin_latitude);
+    const canDeliver = hasOrigin && delivery.available;
 
     const bottomBar = items.length > 0 ? (
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + (isLarge ? 0 : insets.bottom), borderTopWidth: 1, borderTopColor: divider, backgroundColor: theme.panel }}>
@@ -541,6 +545,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     initialPickupRequired={quotation?.pickup_required}
                     initialReason={quotation?.pickup_reason}
                     canDeliver={canDeliver}
+                    noDeliveryReason={delivery.available ? null : delivery.reason}
                     submitting={!!busy}
                     error={fulfilError}
                     onClose={() => setFulfilFor(null)}

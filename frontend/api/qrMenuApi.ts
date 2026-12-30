@@ -65,6 +65,8 @@ export interface WalkInOrder {
     tab: WalkInTab | null;
     total: string;
     due: string;
+    /** False: no open business wallet, so guests pay the waiter. */
+    takes_mobile_money?: boolean;
     /** Staff POS: the payment just taken / being followed. */
     payment?: WalkInPayment;
 }

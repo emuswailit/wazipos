@@ -184,6 +184,13 @@ def _orders(token, entity=None):
     return food.first(), tabs.first()
 
 
+def _takes_mobile_money(entity):
+    """Guests are offered mobile money only when the business has an open business wallet."""
+    from core.shop_status import takes_mobile_money
+
+    return takes_mobile_money(entity)
+
+
 def status(token, entity=None):
     """Returns (errors, {token, restaurant, food_order, tab, total, due}) for a walk-in order."""
     food, tab = _orders(str(token or "").strip(), entity)
@@ -204,6 +211,7 @@ def status(token, entity=None):
         "tab": tab_out,
         "total": str(total),
         "due": str(due),
+        "takes_mobile_money": _takes_mobile_money(ent),
     }
 
 

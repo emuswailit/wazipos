@@ -4,6 +4,7 @@ import retailerPrescriptionsApi from '@/api/retailerPrescriptionsApi';
 import retailersApi from '@/api/retailersApi';
 import wholesalersApi from '@/api/wholesalersApi';
 import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
+import { isMobileMoney, useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { t as tx } from '@/utils/i18n';
 
@@ -180,6 +181,8 @@ export function useRecordPayment(
     const { paymentMethodsList, isPaymentSyncing, paymentMethodsError, triggerPaymentMethodsFetch } = usePaymentMethodsSync();
 
     const allowed = config.allowedMethodTitles;
+    // No fixed list = the seller's own staff recording a payment: no mobile money without a business wallet.
+    const takesMobileMoney = useTakesMobileMoney(!allowed);
     const paymentMethods = useMemo(() => {
         // Titles compared loosely ("Mobile Money" = "MOBILE MONEY"), so a stored
         // copy or a renamed method is not filtered out of the dialog.
@@ -188,8 +191,9 @@ export function useRecordPayment(
         return paymentMethodsList
             .filter((m) => m.active !== false)
             .filter((m) => !allowedSet || allowedSet.has(norm(m.title)))
+            .filter((m) => takesMobileMoney || !isMobileMoney(m))
             .map((m) => ({ id: String(m.id), title: String(m.title) }));
-    }, [paymentMethodsList, allowed]);
+    }, [paymentMethodsList, allowed, takesMobileMoney]);
     const methodsError = paymentMethods.length === 0 ? paymentMethodsError : null;
 
     const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);

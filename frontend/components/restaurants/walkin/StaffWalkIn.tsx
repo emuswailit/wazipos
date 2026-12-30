@@ -13,7 +13,7 @@ import { InlineNotice, liftShadow, PaymentMethodCards, PrimaryCTA } from '@/comp
 import CreditOffer from '@/components/credit/CreditOffer';
 import { Check, Smartphone } from 'lucide-react-native';
 import { CustomTextField } from '@/components/common/CustomTextField';
-import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
+import { useStaffPaymentMethods } from '@/hooks/useStaffPaymentMethods';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -28,7 +28,7 @@ import { t as tx } from '@/utils/i18n';
 /** Take payment for a placed walk-in order (everything due, food and drinks together). */
 function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: WalkInOrder) => void }) {
     const { theme, border } = useListTokens();
-    const { paymentMethodsList } = usePaymentMethodsSync();
+    const { paymentMethodsList } = useStaffPaymentMethods();
     // Staff take any method except credit (an unpaid order is simply left unpaid).
     const methods = useMemo(() => {
         const list = (paymentMethodsList ?? []).filter((m: any) => m?.active !== false && String(m?.title ?? '').toUpperCase() !== 'CREDIT');
@@ -42,7 +42,7 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
     const [payment, setPayment] = useState<WalkInPayment | null>(null);
 
     useEffect(() => {
-        if (!methodId && methods.length) setMethodId(String(methods[0].id));
+        if (methods.length && !methods.some((m: any) => String(m.id) === methodId)) setMethodId(String(methods[0].id));
     }, [methods, methodId]);
     const method: any = methods.find((m: any) => String(m.id) === methodId);
     const isMomo = String(method?.title ?? '').toUpperCase() === 'MOBILE MONEY';

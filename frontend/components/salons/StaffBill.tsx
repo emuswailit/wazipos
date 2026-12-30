@@ -8,7 +8,7 @@
 import salonsApi, { errorText, isOk, kes, type SalonInvoice, type SalonProduct, type SalonServiceItem } from '@/api/salonsApi';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
-import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
+import { useStaffPaymentMethods } from '@/hooks/useStaffPaymentMethods';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -30,7 +30,7 @@ export default function StaffBill({
     canAdd?: boolean;
 }) {
     const { theme, border } = useListTokens();
-    const { paymentMethodsList } = usePaymentMethodsSync();
+    const { paymentMethodsList } = useStaffPaymentMethods();
     const [adding, setAdding] = useState<'PRODUCT' | 'SERVICE' | null>(null);
     const [qty, setQty] = useState<Record<string, number>>({});
     const [busy, setBusy] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export default function StaffBill({
         return [...list].sort((a: any, b: any) => rank(String(a.title).toUpperCase()) - rank(String(b.title).toUpperCase()));
     }, [paymentMethodsList]);
     useEffect(() => {
-        if (!methodId && methods.length) setMethodId(String(methods[0].id));
+        if (methods.length && !methods.some((m: any) => String(m.id) === methodId)) setMethodId(String(methods[0].id));
     }, [methods, methodId]);
     const method: any = methods.find((m: any) => String(m.id) === methodId);
     const isMomo = String(method?.title ?? '').toUpperCase() === 'MOBILE MONEY';

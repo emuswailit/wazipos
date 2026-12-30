@@ -13,6 +13,7 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
 import LocationPinPicker from '@/components/common/LocationPinPicker';
 import type { LatLng } from '@/components/common/locationPinShared';
+import { useDeliveryAvailability } from '@/components/deliveries/useDeliveryAvailability';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -41,6 +42,8 @@ const todayISO = () => {
 export function FoodCheckout({ visible, onClose, restaurant, items, cart, initialService, onPlaced }: Props) {
     const { theme, border } = useListTokens();
     const { user } = useAuth() as any;
+    // Delivery is offered only when the restaurant has delivery persons.
+    const delivers = useDeliveryAvailability(visible ? { entity: restaurant.id } : null).available;
     const lines = useMemo(() => items.filter((i) => cart[i.id]).map((i) => ({ item: i, qty: cart[i.id] })), [items, cart]);
     // The customer's priced custom dishes here — optionally added to this order.
     const [quoted, setQuoted] = useState<CustomRecipe[]>([]);
@@ -188,7 +191,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                 <View style={{ gap: 16 }}>
                     <ChoiceChips<ServiceType>
                         label={t('How do you want it?')}
-                        options={(Object.keys(SERVICE_META) as ServiceType[]).map((s) => ({ value: s, label: SERVICE_META[s].label, icon: SERVICE_META[s].icon as any }))}
+                        options={(Object.keys(SERVICE_META) as ServiceType[]).filter((s) => s !== 'DELIVERY' || delivers).map((s) => ({ value: s, label: SERVICE_META[s].label, icon: SERVICE_META[s].icon as any }))}
                         value={service}
                         onChange={setService}
                         hint={tr(SERVICE_META[service].hint)}

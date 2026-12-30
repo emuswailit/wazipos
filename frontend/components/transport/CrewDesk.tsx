@@ -15,6 +15,7 @@ import transportApi, { errorOf, isOk, ksh, personnelLabel, SLOT_LABEL, type Boda
 import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAlert } from '@/components/common/AlertProvider';
+import { useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -215,6 +216,9 @@ function SellSheet({ vehicle, onClose, onDone }: { vehicle: DeskVehicle; onClose
         const [fares, methods] = await Promise.all([transportApi.fares(), transportApi.paymentMethods()]);
         return { fares: fares.filter((f: Fare) => f.route === trip.route), methods };
     }, [trip.route]);
+    // M-Pesa needs the vehicle's own wallet, or its company's.
+    const companyTakes = useTakesMobileMoney();
+    const canPrompt = !!vehicle.wallet?.account_number || companyTakes;
     const { v, set, bind } = useFields({ fare: '', count: '1', method: 'CASH', phone: '', name: '', seat: '' });
     const s = useSubmit();
     const fare = data?.fares.find((f) => f.id === v.fare);
@@ -264,7 +268,7 @@ function SellSheet({ vehicle, onClose, onDone }: { vehicle: DeskVehicle; onClose
                 <CustomTextField label={t('Passenger name')} placeholder="optional" {...bind('name')} />
             </FormSection>
             <FormSection title={t('Payment')}>
-                <ChoiceChips options={[{ value: 'CASH', label: t('Cash') }, { value: 'MOBILE', label: t('M-Pesa prompt') }]} value={v.method} onChange={(x) => set('method', x)} />
+                <ChoiceChips options={[{ value: 'CASH', label: t('Cash') }, ...(canPrompt ? [{ value: 'MOBILE', label: t('M-Pesa prompt') }] : [])]} value={v.method} onChange={(x) => set('method', x)} />
                 {v.method === 'MOBILE' ? <CustomTextField label={t('Passenger’s M-Pesa number')} keyboardType="phone-pad" placeholder={t('07XX XXX XXX')} {...bind('phone')} /> : <Muted>{t('Record cash only once you have it.')}</Muted>}
             </FormSection>
         </AdminFormSheet>

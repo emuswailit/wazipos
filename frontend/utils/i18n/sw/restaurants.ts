@@ -380,6 +380,7 @@ const SW: Record<string, string> = {
     "AMOUNT DUE": "KIASI KINACHODAIWA",
     "Take payment": "Pokea malipo",
     "PAID BY": "IMELIPWA KWA",
+    "Pay your waiter.": "Mlipe mhudumu wako.",
     "Payment methods aren’t loaded on this device yet — it will be recorded as cash.": "Njia za malipo bado hazijapakiwa kwenye kifaa hiki — itarekodiwa kama pesa taslimu.",
     "Customer’s mobile money number": "Nambari ya pesa za simu ya mteja",
     "Prompt sent. Waiting for the customer to enter their mobile money PIN…": "Ombi limetumwa. Inasubiri mteja aweke PIN yake ya pesa za simu…",

@@ -117,15 +117,14 @@ export function StaffDeliveryPlanner({ state, loadOptions, optionsKey, notReadyH
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [wantsDelivery, optionsKey, !!loadOptions]);
 
-    const segment = (m: StaffFulfilment, label: string, icon: keyof typeof Ionicons.glyphMap, disabled = false) => {
+    const segment = (m: StaffFulfilment, label: string, icon: keyof typeof Ionicons.glyphMap) => {
         const active = state.method === m;
         return (
             <Pressable
                 key={m}
-                onPress={() => !disabled && state.setMethod(m)}
-                disabled={disabled}
+                onPress={() => state.setMethod(m)}
                 className="flex-1 flex-row items-center justify-center gap-1.5 h-10 rounded-lg"
-                style={{ backgroundColor: active ? theme.panel : 'transparent', opacity: disabled ? 0.4 : 1, borderWidth: active ? 1 : 0, borderColor: border }}
+                style={{ backgroundColor: active ? theme.panel : 'transparent', borderWidth: active ? 1 : 0, borderColor: border }}
             >
                 <Ionicons name={icon} size={15} color={active ? theme.primary : theme.textDark} />
                 <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
@@ -137,7 +136,8 @@ export function StaffDeliveryPlanner({ state, loadOptions, optionsKey, notReadyH
         <View style={{ gap: 10 }}>
             <View className="flex-row p-1 rounded-xl" style={{ backgroundColor: chipBg, gap: 4 }}>
                 {segment('PICKUP', pickupLabel, 'storefront-outline')}
-                {segment('DELIVERY', 'Delivery', 'bicycle-outline', !availability.available)}
+                {/* Left out, not greyed: no delivery persons (or no location) = pickup only. */}
+                {availability.available ? segment('DELIVERY', tx('Delivery'), 'bicycle-outline') : null}
             </View>
             {!availability.loading && !availability.available && availability.reason ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{availability.reason}</Text>

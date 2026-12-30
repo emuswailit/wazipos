@@ -1361,6 +1361,13 @@ def close_prescription_order(data,user):
     if len(errors)>0:
         return errors, None
     else:
+        # No open business wallet: refused while the order is still open.
+        if payment_method and payment_method.title=="MOBILE MONEY":
+            from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+            if not takes_payments(prescription_order.entity):
+                return [offline_only_message(prescription_order.entity, buyer=False)], None
+
         prescription_order.status="CLOSED"
         prescription_order.save()
         

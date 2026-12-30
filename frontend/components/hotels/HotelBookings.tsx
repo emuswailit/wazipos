@@ -12,7 +12,7 @@ import { AdminBadgePill, AdminListView, AdminSheet, ChoiceChips, SheetButton, us
 import type { PageSize } from '@/components/common/PaginationBar';
 import { kes, when } from '@/components/restaurants/shared';
 import { useAuth } from '@/context/AuthContext';
-import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
+import { useStaffPaymentMethods } from '@/hooks/useStaffPaymentMethods';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
@@ -203,7 +203,7 @@ export default function HotelBookings() {
 /** One stay: who, when, what's due, and what to do next. */
 function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBooking | null; onClose: () => void; onChanged: (b: RoomBooking) => void; today: string }) {
     const { theme, border } = useListTokens();
-    const { paymentMethodsList } = usePaymentMethodsSync();
+    const { paymentMethodsList } = useStaffPaymentMethods();
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [methodId, setMethodId] = useState<string>('');
@@ -216,7 +216,7 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
         return [...list].sort((a: any, b: any) => rank(String(a.title).toUpperCase()) - rank(String(b.title).toUpperCase()));
     }, [paymentMethodsList]);
     useEffect(() => {
-        if (!methodId && methods.length) setMethodId(String(methods[0].id));
+        if (methods.length && !methods.some((m: any) => String(m.id) === methodId)) setMethodId(String(methods[0].id));
     }, [methods, methodId]);
     if (!booking) return null;
 

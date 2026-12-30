@@ -29,6 +29,8 @@ interface Props {
     initialReason?: string | null;
     /** False when the prescription has no upload location (delivery can't be priced). */
     canDeliver: boolean;
+    /** Why the pharmacy itself can't deliver (e.g. no delivery persons). */
+    noDeliveryReason?: string | null;
     submitting: boolean;
     error?: string | null;
     onClose: () => void;
@@ -37,7 +39,7 @@ interface Props {
 
 const REASONS = ['Guided administration', 'Counselling on how to use it', 'Further advice from the pharmacist', 'Needs cold-chain handover'];
 
-export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPickupRequired, initialReason, canDeliver, submitting, error, onClose, onConfirm }: Props) {
+export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPickupRequired, initialReason, canDeliver, noDeliveryReason, submitting, error, onClose, onConfirm }: Props) {
     const { theme, chipBg } = useListTokens();
     const [pickupRequired, setPickupRequired] = useState(false);
     const [reason, setReason] = useState('');
@@ -54,7 +56,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
             title: t('The patient chooses'),
             body: canDeliver
                 ? t("They pick collection or delivery when paying. If they want delivery, they pay the shipping from your pharmacy to their location.")
-                : t("Not available: this prescription was uploaded without a location, so delivery can’t be priced."),
+                : noDeliveryReason || t("Not available: this prescription was uploaded without a location, so delivery can’t be priced."),
             icon: 'bicycle-outline',
             disabled: !canDeliver,
         },

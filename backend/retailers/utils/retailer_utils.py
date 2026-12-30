@@ -3521,6 +3521,14 @@ def create_customer_order(data, user):
             errors.append("Online orders can only be paid by mobile money")
             return errors, None
 
+        # No open business wallet: refused before the order exists, so none is left unpaid.
+        if str(payment_method.title or "").strip().upper() == "MOBILE MONEY":
+            from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+            if not takes_payments(entity):
+                errors.append(offline_only_message(entity, buyer=not is_seller_staff))
+                return errors, None
+
     delivery_method = details.get("delivery_method")
     if not delivery_method:
         errors.append("Delivery method is required")
@@ -3955,6 +3963,12 @@ def create_express_customer_order_data(data, user):
         ):
             errors.append("Mobile money phone number is required")
             return errors, None
+        if payment_method.title == "MOBILE MONEY":  # no open business wallet: refused before the order exists
+            from payments.utils.entity_wallets import offline_only_message, takes_payments
+
+            if not takes_payments(user.entity):
+                errors.append(offline_only_message(user.entity, buyer=False))
+                return errors, None
         payment_account_number = data.get("payment_account_number")
 
     if data.get("order_origin"):

@@ -674,6 +674,12 @@ def paymentMethodsAPIView(request):
         # if  request.user.entity.administrator:
         if models.PayoutAccounts.objects.filter(entity=request.user.entity,is_active="true").exists():
             allowed_payment_methods = models.PaymentMethods.objects.all()
+        # Mobile money only with an open business wallet, whatever the payout accounts say.
+        from payments.utils.entity_wallets import takes_payments
+
+        allowed_payment_methods = [m for m in allowed_payment_methods if str(m.title or "").strip().upper() != "MOBILE MONEY"]
+        if takes_payments(request.user.entity):
+            allowed_payment_methods += list(models.PaymentMethods.objects.filter(title__iexact="MOBILE MONEY"))
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(allowed_payment_methods, request)
         serializer = serializers.PaymentMethodsSerializer(

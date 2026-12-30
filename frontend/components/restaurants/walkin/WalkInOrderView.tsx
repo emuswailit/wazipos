@@ -85,6 +85,7 @@ export default function WalkInOrderView({
     );
     const paidPill = (paid: boolean) => <AdminBadgePill badge={paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Not paid'), tone: 'warning' }} />;
     const waiting = payment?.status === 'PENDING';
+    const canPay = mode === 'guest' && order.takes_mobile_money !== false;
 
     return (
         <View style={{ gap: 12 }}>
@@ -101,7 +102,7 @@ export default function WalkInOrderView({
                         {food.status === 'CANCELLED' ? null : paidPill(foodDue <= 0)}
                     </View>
                     <BillTaxNote tax={(food as any).tax} />
-                    {mode === 'guest' && foodDue > 0 ? (
+                    {canPay && foodDue > 0 ? (
                         <SheetButton label={t('Pay food with mobile money · {foodDue}', { foodDue: kes(foodDue) })} icon="phone-portrait-outline" loading={paying === 'FOOD'} loadingLabel={t('Sending prompt…')} disabled={waiting || !!paying} onPress={() => void pay('FOOD')} />
                     ) : null}
                 </View>
@@ -120,7 +121,7 @@ export default function WalkInOrderView({
                         {tab.status === 'CANCELLED' ? null : paidPill(tabDue <= 0)}
                     </View>
                     <BillTaxNote tax={(tab as any).tax} />
-                    {mode === 'guest' && tabDue > 0 ? (
+                    {canPay && tabDue > 0 ? (
                         <SheetButton label={t('Pay drinks with mobile money · {tabDue}', { tabDue: kes(tabDue) })} icon="phone-portrait-outline" loading={paying === 'DRINKS'} loadingLabel={t('Sending prompt…')} disabled={waiting || !!paying} onPress={() => void pay('DRINKS')} />
                     ) : null}
                 </View>
@@ -128,9 +129,9 @@ export default function WalkInOrderView({
 
             {mode === 'guest' && foodDue + tabDue > 0 ? (
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
-                    <CustomTextField label={t('Mobile money number to charge')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" />
+                    {canPay ? <CustomTextField label={t('Mobile money number to charge')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" /> : null}
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                        {food && tab ? t('Food and drinks are paid separately. ') : ''}{t('You can also pay your waiter.')}
+                        {!canPay ? t('Pay your waiter.') : `${food && tab ? t('Food and drinks are paid separately. ') : ''}${t('You can also pay your waiter.')}`}
                     </Text>
                 </View>
             ) : null}

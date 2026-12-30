@@ -82,8 +82,17 @@ def delivery_off_message(entity):
     return DELIVERY_OFF_MESSAGE.format(name=entity.title)
 
 
+def takes_mobile_money(entity) -> bool:
+    """It has an open business wallet (user rule, 2026-12-30): otherwise mobile money isn't offered."""
+    from payments.utils.entity_wallets import takes_payments
+
+    return takes_payments(entity)
+
+
 def status(entity):
     return {
+        # No open business wallet: the app leaves mobile money out of the payment methods.
+        "takes_mobile_money": takes_mobile_money(entity),
         "open_today": is_open(entity),
         "delivery_enabled": bool(getattr(entity, "delivery_enabled", True)),
         "takes_delivery": takes_delivery(entity),

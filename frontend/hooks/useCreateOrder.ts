@@ -8,7 +8,7 @@ import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
 import { useInventorySync } from '@/context/InventorySyncContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
-import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
+import { useStaffPaymentMethods } from '@/hooks/useStaffPaymentMethods';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
 import { RetailerReceipt } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
@@ -111,7 +111,7 @@ export function useCreateOrder() {
     const { retailerReceipts: stockLines, triggerManualFetch, deductLocalInventory } = useInventorySync();
     // One row per SKU (utils/skuGroups.ts); lines without a SKU yet stay as they are.
     const retailerReceipts = useMemo(() => groupBySku(stockLines), [stockLines]);
-    const { paymentMethodsList, isPaymentSyncing } = usePaymentMethodsSync();
+    const { paymentMethodsList, isPaymentSyncing } = useStaffPaymentMethods();
 
     const submitApi = useApi(retailersApi.retailStaffAction);
 
@@ -405,12 +405,12 @@ export function useCreateOrder() {
         setErrorMessage(null);
         setSuccessMessage(null);
 
-        if (!selectedPaymentMethodId) {
+        const currentMethod = paymentMethodsList.find(m => m.id === selectedPaymentMethodId);
+        if (!selectedPaymentMethodId || !currentMethod) {
             setErrorMessage(t('Please select a payment method.'));
             return;
         }
 
-        const currentMethod = paymentMethodsList.find(m => m.id === selectedPaymentMethodId);
         const methodTitle = currentMethod?.title?.toUpperCase() || '';
         const isMobileMoney = methodTitle === 'MOBILE MONEY';
         // Offline, only CASH sales are taken (saved on this device, synced when back online).
