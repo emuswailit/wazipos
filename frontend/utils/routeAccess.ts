@@ -85,6 +85,11 @@ const allows = (rule: Rule, user: any) =>
 /** May this session open this screen (and, when given, this ?tab= of it)? */
 export function canOpen(pathname: string, user: any, tab?: string | null): boolean {
     const p = clean(pathname);
+    // Billing decides by itself what to show: owners and admins top up, other staff see only whether
+    // selling is on (backend billing.services.status). Never blocked by role, so the "no tokens left"
+    // banner always leads somewhere, also for a business with an old type (e.g. RETAIL) whose admin
+    // role isn't in the menu. Its WaziPOS-only tabs keep their own roles.
+    if (p === '/billing' && !['wallets', 'payments'].includes(String(tab ?? '').toLowerCase())) return true;
     if (ALWAYS_OPEN.has(p) || ALWAYS_OPEN.has('/' + p.split('/')[1])) return true;
     const key = governing(p);
     if (!key) return true;

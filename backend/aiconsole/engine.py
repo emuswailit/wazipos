@@ -373,6 +373,10 @@ def converse(turn, tier, transcript, container_id, live, run, afford, asked):
                     run.add(t["model"], getattr(snap, "usage", None))
                     return {"state": "CANCELLED", "container_id": container_id, "outputs": outputs}
                 r = stream.get_final_message()
+        except TypeError:
+            # The installed anthropic library is too old for this request (requirements.txt: >=1.0.0).
+            log.exception("Console request not accepted by anthropic %s (needs 1.0.0 or newer)", getattr(anthropic, "__version__", "?"))
+            raise ConsoleError("WaziPOS AI needs an update on the server — please tell WaziPOS support")
         except anthropic.BadRequestError as ex:
             if container_id and not retried_container and "container" in str(ex).lower():
                 container_id, retried_container = "", True  # expired container: a fresh one
