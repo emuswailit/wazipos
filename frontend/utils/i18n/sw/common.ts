@@ -8,6 +8,7 @@
 // where they're what people say: stoki, oda, bili, tokeni, sacco, M-Pesa, boda.
 
 const SW: Record<string, string> = {
+    "This business doesn't take mobile money through WaziPOS yet. Pay them directly.": 'Biashara hii bado haipokei pesa za simu kupitia WaziPOS. Walipe moja kwa moja.',
     /* ------------------------------------------------------------ language & country */
     'Choose language': 'Chagua lugha',
     Language: 'Lugha',

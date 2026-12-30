@@ -2,6 +2,7 @@
 
 import CreditOffer from '@/components/credit/CreditOffer';
 import { useAuth } from '@/context/AuthContext';
+import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
 import {
     CUSTOMER_ORDER_PAYMENT_CONFIG,
     useRecordPayment,
@@ -18,6 +19,8 @@ interface Props {
     orderId: string;
     orderRef: string;
     config?: RecordPaymentConfig;
+    /** Buyers: the business being paid (no mobile money when it has no business wallet). */
+    sellerId?: string | null;
     onClose: () => void;
     onRefreshParentLedger?: () => void;
     onSuccess?: (ctx: { method: PaymentMethod | null }) => void | Promise<void>;
@@ -32,6 +35,7 @@ export default function RecordPaymentModal({
     orderId,
     orderRef,
     config = CUSTOMER_ORDER_PAYMENT_CONFIG,
+    sellerId,
     onClose,
     onRefreshParentLedger,
     onSuccess,
@@ -43,6 +47,7 @@ export default function RecordPaymentModal({
     const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
 
     const {
+        sellerMobileMoney,
         paymentMethods,
         selectedMethod,
         setSelectedMethod,
@@ -54,7 +59,7 @@ export default function RecordPaymentModal({
         errorMessage,
         clearError,
         submit,
-    } = useRecordPayment(orderId, config);
+    } = useRecordPayment(orderId, config, sellerId);
 
     // Nothing to choose from when the dialog opens (first launch with no saved
     // copy, or the start-up fetch failed): fetch the methods again.
@@ -439,7 +444,9 @@ export default function RecordPaymentModal({
                                         }}
                                     />
                                 ) : null}
-                                {isLoadingMethods && noMethods ? (
+                                {sellerMobileMoney === 'no' ? (
+                                    <NoMobileMoneyNote />
+                                ) : (isLoadingMethods || sellerMobileMoney === 'checking') && noMethods ? (
                                     <View className="py-8 items-center">
                                         <ActivityIndicator color={theme.primary} />
                                     </View>

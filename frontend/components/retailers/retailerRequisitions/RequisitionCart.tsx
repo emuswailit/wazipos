@@ -15,6 +15,9 @@ import { exportToPdf } from '@/components/common/Exportable';
 import { DeliveryOptionsPicker } from '@/components/deliveries/DeliveryOptionsPicker';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { FulfilmentPanel } from '@/components/fulfilment/FulfilmentPanel';
+import CreditOffer from '@/components/credit/CreditOffer';
+import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
+import { useSellerMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
 import retailersApi from '@/api/retailersApi';
 import { useRetailerOrdersSync } from '@/context/RetailerOrdersSyncContext';
@@ -79,6 +82,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
     const isWholesaler = viewer === 'wholesaler';
     const { theme, border, chipBg, divider } = useListTokens();
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+    const noMobileMoney = useSellerMobileMoney(isWholesaler ? null : order?.wholesaler) === 'no';
     const { applyServerOrder } = useRetailerOrdersSync();
     const [printing, setPrinting] = useState(false);
     const [printError, setPrintError] = useState<string | null>(null);
@@ -303,6 +307,12 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 ) : (
                     <>
                         <Row label={t('Balance due')} value={`KES ${formatKES(balance)}`} color={balance > 0 ? '#f43f5e' : undefined} bold />
+                        {noMobileMoney ? (
+                            <View className="mt-1" style={{ gap: 8 }}>
+                                <NoMobileMoneyNote />
+                                <CreditOffer kind="retailer" orderId={String(order.remote_id)} onPaid={onRefreshParentLedger} />
+                            </View>
+                        ) : (
                         <View className="mt-1">
                             <SheetButton
                                 label={t('{value} · KES {kES}', { value: isWholesaler ? t('Retry payment') : t('Pay'), kES: formatKES(balance > 0 ? balance : total) })}
@@ -322,6 +332,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                                 </Text>
                             ) : null}
                         </View>
+                        )}
                     </>
                 )}
             </View>
@@ -330,6 +341,7 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                 isOpen={isPaymentOpen}
                 orderId={order.remote_id}
                 orderRef={ref}
+                sellerId={isWholesaler ? null : order.wholesaler}
                 config={isWholesaler ? WHOLESALER_RETAILER_ORDER_PAYMENT_CONFIG : RETAILER_ORDER_PAYMENT_CONFIG}
                 onClose={() => setIsPaymentOpen(false)}
                 onRefreshParentLedger={onRefreshParentLedger}

@@ -3,6 +3,7 @@
 
 import { BillTaxNote } from '@/components/taxes/SaleTax';
 import salonsApi, { errorText, isOk, kes, type SalonInvoice } from '@/api/salonsApi';
+import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -159,17 +160,19 @@ export function InvoicePayment({ invoice, defaultPhone, onPaid, label }: { invoi
         );
     }
     return (
-        <View style={{ gap: 10 }}>
-            <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
-            {error ? <Notice text={error} /> : null}
-            <SheetButton
-                label={label ?? t('Pay {amount_due} with mobile money', { amount_due: kes(invoice.amount_due) })}
-                icon="phone-portrait-outline"
-                loading={busy}
-                loadingLabel={t('Sending prompt…')}
-                disabled={phone.replace(/\D/g, '').length < 9}
-                onPress={() => void pay()}
-            />
-        </View>
+        <MobileMoneyGate seller={invoice.salon}>
+            <View style={{ gap: 10 }}>
+                <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                {error ? <Notice text={error} /> : null}
+                <SheetButton
+                    label={label ?? t('Pay {amount_due} with mobile money', { amount_due: kes(invoice.amount_due) })}
+                    icon="phone-portrait-outline"
+                    loading={busy}
+                    loadingLabel={t('Sending prompt…')}
+                    disabled={phone.replace(/\D/g, '').length < 9}
+                    onPress={() => void pay()}
+                />
+            </View>
+        </MobileMoneyGate>
     );
 }

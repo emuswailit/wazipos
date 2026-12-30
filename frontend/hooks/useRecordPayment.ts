@@ -4,7 +4,7 @@ import retailerPrescriptionsApi from '@/api/retailerPrescriptionsApi';
 import retailersApi from '@/api/retailersApi';
 import wholesalersApi from '@/api/wholesalersApi';
 import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
-import { isMobileMoney, useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
+import { isMobileMoney, useSellerMobileMoney, useTakesMobileMoney, type MobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { t as tx } from '@/utils/i18n';
 
@@ -41,6 +41,8 @@ export interface PaymentMethod {
 }
 
 interface UseRecordPaymentResult {
+    /** Buyers: whether the seller can be paid by mobile money. */
+    sellerMobileMoney: MobileMoney;
     paymentMethods: PaymentMethod[];
     selectedMethod: PaymentMethod | null;
     setSelectedMethod: (m: PaymentMethod | null) => void;
@@ -177,12 +179,16 @@ export const PRESCRIPTION_ORDER_PAYMENT_CONFIG: RecordPaymentConfig = {
 export function useRecordPayment(
     orderId: string,
     config: RecordPaymentConfig = CUSTOMER_ORDER_PAYMENT_CONFIG,
+    /** The business a buyer is paying: no mobile money when it has no business wallet. */
+    sellerId?: string | null,
 ): UseRecordPaymentResult {
     const { paymentMethodsList, isPaymentSyncing, paymentMethodsError, triggerPaymentMethodsFetch } = usePaymentMethodsSync();
 
     const allowed = config.allowedMethodTitles;
     // No fixed list = the seller's own staff recording a payment: no mobile money without a business wallet.
-    const takesMobileMoney = useTakesMobileMoney(!allowed);
+    const ownTakes = useTakesMobileMoney(!allowed);
+    const sellerMobileMoney = useSellerMobileMoney(allowed ? sellerId : null);
+    const takesMobileMoney = ownTakes && sellerMobileMoney === 'yes';
     const paymentMethods = useMemo(() => {
         // Titles compared loosely ("Mobile Money" = "MOBILE MONEY"), so a stored
         // copy or a renamed method is not filtered out of the dialog.
@@ -273,6 +279,7 @@ export function useRecordPayment(
     }, [selectedMethod, mobileNumber, orderId, config, callApi]);
 
     return {
+        sellerMobileMoney,
         paymentMethods,
         selectedMethod,
         setSelectedMethod,

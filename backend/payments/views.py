@@ -30,6 +30,7 @@ from core.responses import (
     custom_json_response,
 )
 from rest_framework.response import Response
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from . import serializers, models
 from rest_framework.parsers import MultiPartParser, FormParser
@@ -644,7 +645,19 @@ def paymentMethodsAPIView(request):
     except KeyError:
         raise exceptions.ValidationError("Action is not supplied")
 
-    if request.data["action"] == "GetCashlessPaymentMethods":
+    if request.data["action"] == "GetSellerTakesMobileMoney":
+        """{seller}: does this business take mobile money (an open business wallet)? Buyers and its own staff."""
+        from authentication.models import Entities
+        from core.shop_status import takes_mobile_money
+
+        try:
+            seller = Entities.objects.filter(id=request.data.get("seller") or None).first()
+        except (ValueError, TypeError, ValidationError):
+            seller = None
+        if seller is None:
+            return custom_errors_response(1, "Business not found", ["Business not found"])
+        return custom_success_message(0, "Payment methods", {"takes_mobile_money": takes_mobile_money(seller)}, "seller")
+    elif request.data["action"] == "GetCashlessPaymentMethods":
         """Get payment methods that exclude cash"""
 
         payment_methods = models.PaymentMethods.objects.all().exclude(is_offline="true")

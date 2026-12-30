@@ -14,6 +14,7 @@
 // pharmacy"); once it has a pharmacy it can't be sent anywhere else.
 
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
+import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
 import { ForwardForQuotationSheet } from '@/components/retailers/retailerPrescriptions/ForwardForQuotationSheet';
 import {
@@ -555,8 +556,8 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                                     {groups.map((g) => {
                                         const s = checkoutState(g);
                                         return (
+                                            <MobileMoneyGate key={g.quotation.id} seller={g.quotation.entity}>
                                             <Pressable
-                                                key={g.quotation.id}
                                                 onPress={() => setPayingQuotation(g.quotation)}
                                                 disabled={s.blocked}
                                                 className="flex-row items-center px-4 py-3 rounded-xl"
@@ -574,6 +575,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                                                     </Text>
                                                 )}
                                             </Pressable>
+                                            </MobileMoneyGate>
                                         );
                                     })}
                                 </View>
@@ -619,6 +621,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                     isOpen
                     orderId={payingQuotation.id}
                     orderRef={payingQuotation.entity_title}
+                    sellerId={payingQuotation.entity}
                     config={payConfig}
                     onClose={() => {
                         setPayingQuotation(null);
@@ -751,6 +754,7 @@ function CheckoutCard({
             )}
 
             {onPay ? (
+                <MobileMoneyGate seller={quotation.entity}>
                 <Pressable
                     onPress={onPay}
                     disabled={blocked}
@@ -769,6 +773,7 @@ function CheckoutCard({
                         </Text>
                     )}
                 </Pressable>
+                </MobileMoneyGate>
             ) : (
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                     {t('Total {value}', { value: pricing && !priced ? '…' : kes(total) })}

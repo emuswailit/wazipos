@@ -1558,6 +1558,7 @@ export default function RetailerShopFrontWeb({
                 isOpen={!!payingOrder}
                 orderId={payingOrder?.draft_id ?? ""}
                 orderRef={payingOrder?.draft_id ?? ""}
+                sellerId={retailerId}
                 config={customerConfig}
                 onClose={() => {
                     setPayingOrder(null);

@@ -7,6 +7,7 @@
 import diningApi, { errorText, isOk, type BarTab } from '@/api/diningApi';
 import { AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
+import { useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -74,6 +75,7 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
 function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData; onClose: () => void; onAddRound: () => void }) {
     const { theme, border } = useListTokens();
     const { kind } = useDiningKind();
+    const takesMobileMoney = useTakesMobileMoney();
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [phone, setPhone] = useState(tab.customer_phone ?? '');
@@ -186,7 +188,7 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                                 <ActivityIndicator color={theme.primary} />
                                 <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Waiting for the guest\'s mobile money PIN…')}</Text>
                             </View>
-                        ) : (
+                        ) : !takesMobileMoney ? null : (
                             <View className="flex-row items-end" style={{ gap: 8 }}>
                                 <View style={{ flex: 1 }}>
                                     <CustomTextField label={tx('Guest\'s mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />

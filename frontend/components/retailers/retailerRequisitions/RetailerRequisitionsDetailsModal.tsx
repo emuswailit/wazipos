@@ -5,6 +5,7 @@
 // requisitions flow does not allow recording offline payments.
 
 import { AdminDetailsSheet, SheetButton, formatDateTime, textOr, useListTokens, useSheetIsWide } from '@/components/common/listScreen';
+import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
 import { useRetailerOrdersSync } from '@/context/RetailerOrdersSyncContext';
 import { RETAILER_ORDER_PAYMENT_CONFIG } from '@/hooks/useRecordPayment';
@@ -73,10 +74,10 @@ export function RetailerRequisitionsDetailsModal({ order, visible, onClose, onRe
                     { title: t('Items ({count})', { count: items.length }), icon: 'cube-outline', children: <LineItems items={items} /> },
                     { title: t('Invoice'), icon: 'receipt-outline', children: <Totals order={order} /> },
                 ]}
-                actions={!paid ? <SheetButton label={t('Make payment')} icon="card-outline" onPress={() => setIsPaymentOpen(true)} grow={!wide} /> : null}
+                actions={!paid ? <MobileMoneyGate seller={order.wholesaler}><SheetButton label={t('Make payment')} icon="card-outline" onPress={() => setIsPaymentOpen(true)} grow={!wide} /></MobileMoneyGate> : null}
             />
 
-            <RecordPaymentModal isOpen={isPaymentOpen} orderId={order.remote_id} orderRef={ref} config={RETAILER_ORDER_PAYMENT_CONFIG} onClose={onClosePayment} onRefreshParentLedger={onRefreshParentLedger} onOrderUpdated={applyServerOrder} />
+            <RecordPaymentModal sellerId={order.wholesaler} isOpen={isPaymentOpen} orderId={order.remote_id} orderRef={ref} config={RETAILER_ORDER_PAYMENT_CONFIG} onClose={onClosePayment} onRefreshParentLedger={onRefreshParentLedger} onOrderUpdated={applyServerOrder} />
         </>
     );
 }

@@ -15,8 +15,9 @@ import { AdminSheet, ChoiceChips, formatDate, SheetButton, useListTokens } from 
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import { useAuth } from '@/context/AuthContext';
+import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
 import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
-import { useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
+import { useSellerMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -42,7 +43,7 @@ export default function OrderDetailsSheet({
     const { width } = useWindowDimensions();
     const isLarge = width >= 768;
     const { paymentMethodsList } = usePaymentMethodsSync() as any;
-    const canPrompt = useTakesMobileMoney(role === 'seller');
+    const mobileMoney = useSellerMobileMoney(initial.distributor);
     const [order, setOrder] = useState<WholesalerOrder>(initial);
     const [busy, setBusy] = useState<string | null>(null);
     const [phone, setPhone] = useState(role === 'buyer' && user?.phone && user.phone !== 'None' ? String(user.phone) : '');
@@ -194,7 +195,9 @@ export default function OrderDetailsSheet({
                                 {note(`Mobile money prompt sent for ${formatKES(pending.amount)}. ${role === 'buyer' ? 'Enter your PIN, then check.' : 'Ask the buyer to enter their PIN, then check.'}`)}
                                 <SheetButton label={tx('Check payment')} icon="refresh" variant="secondary" loading={busy === 'refresh'} onPress={() => void refreshPending()} />
                             </View>
-                        ) : !canPrompt ? null : (
+                        ) : mobileMoney !== 'yes' ? (
+                            role === 'buyer' && mobileMoney === 'no' ? <NoMobileMoneyNote /> : null
+                        ) : (
                             row(
                                 <>
                                     {input(phone, setPhone, role === 'buyer' ? 'Your mobile money number' : "Buyer's mobile money number", 'phone-pad')}

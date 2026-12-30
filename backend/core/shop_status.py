@@ -91,8 +91,6 @@ def takes_mobile_money(entity) -> bool:
 
 def status(entity):
     return {
-        # No open business wallet: the app leaves mobile money out of the payment methods.
-        "takes_mobile_money": takes_mobile_money(entity),
         "open_today": is_open(entity),
         "delivery_enabled": bool(getattr(entity, "delivery_enabled", True)),
         "takes_delivery": takes_delivery(entity),

@@ -5,6 +5,7 @@
 
 import diningApi, { errorText, isOk, type FoodOrder } from '@/api/diningApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
+import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -83,15 +84,17 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
     }
 
     return (
-        <View style={{ gap: 10 }}>
-            <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
-            {error ? (
-                <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: 'rgba(244,63,94,0.10)' }}>
-                    <Ionicons name="alert-circle" size={15} color="#f43f5e" />
-                    <Text className="flex-1" style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>
-                </View>
-            ) : null}
-            <SheetButton label={t('Pay {amount_due}', { amount_due: kes(order.amount_due) })} icon="phone-portrait-outline" loading={busy} loadingLabel={t('Sending prompt…')} disabled={phone.trim().length < 9} onPress={() => void pay()} />
-        </View>
+        <MobileMoneyGate seller={order.restaurant}>
+            <View style={{ gap: 10 }}>
+                <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
+                {error ? (
+                    <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: 'rgba(244,63,94,0.10)' }}>
+                        <Ionicons name="alert-circle" size={15} color="#f43f5e" />
+                        <Text className="flex-1" style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>
+                    </View>
+                ) : null}
+                <SheetButton label={t('Pay {amount_due}', { amount_due: kes(order.amount_due) })} icon="phone-portrait-outline" loading={busy} loadingLabel={t('Sending prompt…')} disabled={phone.trim().length < 9} onPress={() => void pay()} />
+            </View>
+        </MobileMoneyGate>
     );
 }
