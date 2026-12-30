@@ -2,9 +2,8 @@
 #
 # Payments on a distributor's order on a manufacturer (same rules as every buyer):
 #   - the buyer (the distributor's staff) pays by mobile money only: an STK push into
-#     the WaziPOS system till. WaziPOS then pays the manufacturer the goods amount
-#     (less commission) into its payout account once the goods are released, and the
-#     shipping to whoever delivers (payments/utils/order_payouts.py);
+#     the manufacturer's own collection wallet, goods + freight. The manufacturer pays
+#     whoever delivers (payments/utils/delivery_pay.py);
 #   - the manufacturer's own staff may also record any other method (cash, credit,
 #     cheque…): paid at once, the manufacturer holds that money.
 # Once successful payments cover the order it is marked paid (orders.mark_paid).
@@ -119,7 +118,11 @@ def apply_transaction(payment_id, tx):
         if tx.get("providerRef"):
             payment.provider_reference_number = str(tx["providerRef"])[:120]
         if payment.status == "SUCCESS":
+            from payments.utils.entity_wallets import is_with_business
+
             payment.is_paid = True
+            if is_with_business(payment.pay_in_reference_number):  # already in the manufacturer's wallet
+                payment.is_settled, payment.settled_at = True, timezone.now()
         payment.save()
         if payment.status == "SUCCESS":
             _covered(payment.order)

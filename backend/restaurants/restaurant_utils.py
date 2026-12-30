@@ -1,4 +1,3 @@
-from payments.utils.collection import collection_account, collection_account_or_none  # WaziPOS pay-in account (WAZIPOS_SYSTEM_TILL)
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 from authentication.validators.authentication_models_validators import validate_entity, validate_entity_branch
 from authentication.models import EntityBranches
@@ -1143,6 +1142,16 @@ def get_branch_bar_inventory(user):
 
 
 
+def _pay_into(entity, order, reference_number, amount, payer, channel="STK"):
+    """(errors, account): the business's own collection wallet, where the customer's payment goes."""
+    from payments.utils.entity_wallets import EntityWalletError, collection_target
+
+    try:
+        return [], collection_target(entity, reference_number, order=order, amount=amount, payer=payer, channel=channel)
+    except EntityWalletError as e:  # no wallet yet: cash or credit only
+        return [e.message], None
+
+
 def process_food_order_payment(food_order, payment_method,user,mobile_money_phone,reference_number):
    
     errors = []
@@ -1180,21 +1189,11 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
             return errors, None
 
     elif payment_method.title=="MOBILE MONEY":
-        administrator_account=None
-        # if not EntityPSPCollectionAccount.objects.filter(entity = food_order.entity).exists():
-        #     errors.append("Entity has no collection account")
-        #     return errors, None
-        # else:
-        #     entity_collection_account =  EntityPSPCollectionAccount.objects.filter(entity = food_order.entity).first()
-        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.branch.administrator).exists():
-            errors.append("Branch admin has no collection account")
-            return errors, None
-        else:
-            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.branch.administrator).first()
-            print("entity_collection_account",administrator_account)
-      
         payload = None
         telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
+        errors, account_to = _pay_into(food_order.entity, food_order, reference_number, int(food_order.order_items_cost+ food_order.shipping_cost), formatted_phone_number)
+        if errors:
+            return errors, None
         create_log("info",f"At food order payment : telco={telco} phone: {formatted_phone_number}")
         
    
@@ -1208,7 +1207,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
                 "orderId": reference_number,
                 "amount": int(food_order.order_items_cost+ food_order.shipping_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": collection_account(),
+                "accountTo": account_to,
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -1222,7 +1221,7 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
                 "orderId": reference_number,
                 "amount": int(food_order.order_items_cost+ food_order.shipping_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo":collection_account(), 
+                "accountTo":account_to, 
                 "currency":"KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",
@@ -1257,32 +1256,22 @@ def process_food_order_payment(food_order, payment_method,user,mobile_money_phon
         else:
             return errors, None
     elif payment_method.title=="JAMBOPAY WALLET":
-        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.entity.administrator).exists():
-            errors.append("Entity admin has no collection account")
-            return errors, None
-        else:
-            administrator_account =  JambopayAccounts.objects.filter(kind="PERSONAL", holder=food_order.entity.administrator).first()
-            print("entity_collection_account",administrator_account)
-        # if not models.BranchCollectionAccount.objects.filter(branch = food_order.branch).exists():
-        #     errors.append("Branch has no collection account")
-        #     return errors, None
-        # else:
-        #     branch_collection_account =  models.BranchCollectionAccount.objects.filter(branch = food_order.branch).first()
-
-
         errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
+            errors, account_to = _pay_into(food_order.entity, food_order, reference_number, int(food_order.order_items_cost+ food_order.shipping_cost), mobile_money_phone, "WALLET")
+            if errors:
+                return errors, None
             data ={
                         "orderId": reference_number,
                         "amount":  int(food_order.order_items_cost+ food_order.shipping_cost),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo": collection_account(),
+                        "accountTo": account_to,
                         "description": "Test_Wallet Checkout",
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",
                         "data": {
                                 "serviceType": "MERCHANTPAYMENT",
-                                "accountNo": administrator_account.account_number
+                                "accountNo": wallet
                         }
                         }
             response = jambopay_wallet_checkout(data)
@@ -1735,6 +1724,9 @@ def process_bar_order_payment(bar_order, payment_method,user,mobile_money_phone,
 
         payload = None
         telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
+        errors, account_to = _pay_into(bar_order.entity, bar_order, reference_number, int(bar_order.order_items_cost+ bar_order.shipping_cost), formatted_phone_number)
+        if errors:
+            return errors, None
         
    
         print("BFO", bar_order.entity)
@@ -1746,7 +1738,7 @@ def process_bar_order_payment(bar_order, payment_method,user,mobile_money_phone,
                 "orderId": reference_number,
                 "amount": int(bar_order.order_items_cost+ bar_order.shipping_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo": collection_account(),
+                "accountTo": account_to,
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -1761,7 +1753,7 @@ def process_bar_order_payment(bar_order, payment_method,user,mobile_money_phone,
                 "orderId": reference_number,
                 "amount": int(bar_order.order_items_cost+ bar_order.shipping_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo":collection_account(), 
+                "accountTo":account_to, 
                 "currency":"KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",
@@ -1816,11 +1808,14 @@ def process_bar_order_payment(bar_order, payment_method,user,mobile_money_phone,
 
         errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
+            errors, account_to = _pay_into(bar_order.entity, bar_order, reference_number, int(bar_order.order_items_cost+ bar_order.shipping_cost), mobile_money_phone, "WALLET")
+            if errors:
+                return errors, None
             data ={
                         "orderId": reference_number,
                         "amount":  int(bar_order.order_items_cost+ bar_order.shipping_cost),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo": collection_account(),
+                        "accountTo": account_to,
                         "description": "Test_Wallet Checkout",
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",
@@ -2141,6 +2136,9 @@ def process_accomodation_order_payment(accommodation_order, payment_method,user,
       
         payload = None
         telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
+        errors, account_to = _pay_into(accommodation_order.entity, accommodation_order, reference_number, int(accommodation_order.order_items_cost), formatted_phone_number)
+        if errors:
+            return errors, None
         
    
         print("BFO", accommodation_order.entity)
@@ -2152,7 +2150,7 @@ def process_accomodation_order_payment(accommodation_order, payment_method,user,
                 "orderId": reference_number,
                 "amount": int(accommodation_order.order_items_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo":  collection_account(),
+                "accountTo":  account_to,
                 "description": "Merchant payment",
                 "modeOfPayment": "MOBILE_MONEY",
                 "provider": "Mpesa",
@@ -2166,7 +2164,7 @@ def process_accomodation_order_payment(accommodation_order, payment_method,user,
                 "orderId": reference_number,
                 "amount": int(accommodation_order.order_items_cost),
                 "callBackUrl": jambopay_callback_url(),
-                "accountTo":collection_account(), 
+                "accountTo":account_to, 
                 "currency":"KES",
                 "description": "TOPUP",
                 "modeOfPayment": "MOBILE_MONEY",
@@ -2209,11 +2207,14 @@ def process_accomodation_order_payment(accommodation_order, payment_method,user,
 
         errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
+            errors, account_to = _pay_into(accommodation_order.entity, accommodation_order, reference_number, int(accommodation_order.order_items_cost), mobile_money_phone, "WALLET")
+            if errors:
+                return errors, None
             data ={
                         "orderId": reference_number,
                         "amount":  int(accommodation_order.order_items_cost),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo": collection_account(),
+                        "accountTo": account_to,
                         "description": "Test_Wallet Checkout",
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",

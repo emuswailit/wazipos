@@ -1130,8 +1130,9 @@ class OrderPayouts(models.Model):
       commissions, stocktaker pay) is paid out the same way
       (payments/utils/collection_payouts.py).
     DUE rows are paid out by payments.tasks.process_order_payouts
-    (payments/utils/order_payouts.py). SELLER_PAYS: the buyer paid the seller
-    directly (cash etc.), so WaziPOS holds nothing and the seller pays the deliverer.
+    (payments/utils/order_payouts.py). SELLER_PAYS: the buyer paid the seller, so WaziPOS
+    holds nothing and the seller pays the deliverer (payments/utils/delivery_pay.py). Since
+    2026-12-30 buyers always pay the seller, so new orders make no VENDOR rows.
     """
 
     class PayeeKind(models.TextChoices):
@@ -1153,7 +1154,7 @@ class OrderPayouts(models.Model):
         PAID = "PAID", _("Paid")
         FAILED = "FAILED", _("Failed")
         NO_ACCOUNT = "NO_ACCOUNT", _("No payout account")
-        SELLER_PAYS = "SELLER_PAYS", _("Seller pays directly")
+        SELLER_PAYS = "SELLER_PAYS", _("Owed by the seller")
         # Cleared by an admin before anything was paid (wazipos_settlement.cancel): never sent.
         CANCELLED = "CANCELLED", _("Cancelled")
 
@@ -1175,6 +1176,9 @@ class OrderPayouts(models.Model):
     # The account it is paid FROM. Empty = the WaziPOS system till (escrow). Commissions, bonuses and
     # stocktaker pay leave WaziPOS's own collection account (payments/utils/collection.payout_source_for).
     source_account = models.CharField(max_length=64, blank=True, default="")
+    # SELLER_PAYS: the seller's own wallet payout paying it now (one payout can pay several
+    # deliveries of one rider: payments/utils/delivery_pay.py).
+    wallet_payout = models.ForeignKey("EntityWalletPayouts", related_name="delivery_rows", on_delete=models.SET_NULL, null=True, blank=True)
     gross_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     commission_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)

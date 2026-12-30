@@ -223,11 +223,11 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
             route, account_to = route_for(retailer_order.wholesaler, retailer_order)
             data = {
                 "orderId": reference_number,
-                "amount": int(retailer_order.final_price_total),
+                "amount": int(retailer_order.final_price_total + retailer_order.shipping_amount),
                 "callBackUrl": jambopay_callback_url(),
                 "accountTo": __import__("payments.utils.entity_wallets", fromlist=["pay_in_target"]).pay_in_target(
                     retailer_order.wholesaler, reference_number, account_to, route,
-                    amount=int(retailer_order.final_price_total), order=retailer_order, order_kind="retailer", user=user, channel="WALLET"),
+                    amount=int(retailer_order.final_price_total + retailer_order.shipping_amount), order=retailer_order, order_kind="retailer", user=user, channel="WALLET"),
                 "description": "Test_Wallet Checkout",
                 "modeOfPayment": "WALLET_AS_SERVICE",
                 "provider": "JAMBOPAY",
@@ -246,7 +246,7 @@ def process_customer_order_payment(retailer_order, payment_method, user, mobile_
                         payment_method=payment_method,
                         pay_in_reference_number=reference_number,
                         status="PENDING",
-                        amount=float(retailer_order.final_price_total),
+                        amount=float(retailer_order.final_price_total + retailer_order.shipping_amount),
                         entity=user.entity,
                         currency="KES",
                         psp_reference_number=response["ref"],

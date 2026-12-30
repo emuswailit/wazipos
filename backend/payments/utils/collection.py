@@ -1,16 +1,14 @@
 # payments/utils/collection.py
 #
-# THE rule for money on WaziPOS: every pay-in (STK push, wallet checkout, card)
-# lands in ONE JamboPay account — the WaziPOS system till, WAZIPOS_SYSTEM_TILL in
-# backend/.env — and leaves it only as a JamboPay payout to the payee's verified
-# payout account (payments.PayoutAccounts for businesses, payments.UserPayoutAccounts
-# for people), through the payout ledger (payments/utils/order_payouts.py).
-# Never send a buyer's money to a seller's wallet, a till of their own, or any
-# other account directly.
+# THE rule for money on WaziPOS (user, 2026-12-30): a buyer pays the seller, straight into the
+# seller's own collection wallet (goods + freight). WaziPOS holds nothing: no escrow, no commission,
+# no automatic payouts. The seller then pays its riders and couriers from that wallet
+# (payments/utils/delivery_pay.py). Routing: payments/utils/entity_wallets.route_for.
 #
-# Every pay-in and payout reads the account through collection_account(); nothing
-# reads the env key directly. (Until 2026-12-02 this was WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT,
-# which is no longer used for routing money.)
+# WaziPOS's own account (platform_collection_wallet) takes only WaziPOS's own charges (tokens,
+# subscriptions, stock-take fees), demo pay-ins, and the few things that pass through it: staff
+# commission funding, lending float and cover premiums. What it owes onward (and what it collected
+# before 2026-12-30) is paid by the super admin with an OTP (order_payouts.py).
 
 from decouple import config
 from django.core.exceptions import ImproperlyConfigured
@@ -98,31 +96,32 @@ def platform_escrow_wallet():
     return _platform_row("PLATFORM_ESCROW", find)
 
 
-# ---------------------------------------------------------------- collect-all mode
+# ---------------------------------------------------------------- collect-all mode (retired)
 #
-# TEMPORARY (user rule, 2026-12-17), COLLECT_ALL_PAYMENTS in backend/.env, default on: every pay-in
-# terminates in the WaziPOS collection account (the BUSINESS row on the WaziPOS business), not in
-# business / personal / vehicle wallets or the escrow. JamboPay's status is polled as before; once
-# a pay-in succeeds the payout to the payee's PAYOUT ACCOUNT (payments.PayoutAccounts /
-# UserPayoutAccounts) is created and sent at once, by the collection account's PIN
-# (WAZIPOS_COLLECTION_PIN / WAZIPOS_COLLECTION_PHONE). What fails is retried by the payout run.
-# COLLECT_ALL_PAYMENTS=False goes back to wallets + escrow.
+# From 2026-12-17 to 2026-12-30 every pay-in terminated in the WaziPOS collection account and was
+# paid out by PIN. Off by default since: buyers pay sellers directly. COLLECT_ALL_PAYMENTS=True in
+# backend/.env brings it back.
 
 def collect_all_on():
     """Collect-all mode is on AND the WaziPOS collection account is recorded."""
-    if not config("COLLECT_ALL_PAYMENTS", default=True, cast=bool):
+    if not config("COLLECT_ALL_PAYMENTS", default=False, cast=bool):
         return False
+    return bool(platform_collection_wallet())
+
+
+def pays_from_collection():
+    """WaziPOS pays from its collection account (always, once one is recorded: the escrow is retired)."""
     return bool(platform_collection_wallet())
 
 
 def till_pin_key():
     """The .env key holding the PIN of the account automatic payouts leave from."""
-    return "WAZIPOS_COLLECTION_PIN" if collect_all_on() else "WAZIPOS_SYSTEM_TILL_PIN"
+    return "WAZIPOS_COLLECTION_PIN" if pays_from_collection() else "WAZIPOS_SYSTEM_TILL_PIN"
 
 
 def till_phone_key():
     """The .env key holding that account holder's phone."""
-    return "WAZIPOS_COLLECTION_PHONE" if collect_all_on() else "WAZIPOS_SYSTEM_TILL_PHONE"
+    return "WAZIPOS_COLLECTION_PHONE" if pays_from_collection() else "WAZIPOS_SYSTEM_TILL_PHONE"
 
 
 def till_pin_raw():
@@ -136,22 +135,18 @@ def till_phone_raw():
 
 def collection_account_or_none():
     """
-    Collect-all mode: the WaziPOS collection account. Otherwise:
-    The WaziPOS escrow account every held pay-in goes to: the escrow recorded on the WaziPOS
-    business (platform_escrow_wallet), else WAZIPOS_SYSTEM_TILL from backend/.env, else an ESCROW
-    account the super admin created, else the WaziPOS business collection account; None when none.
+    WaziPOS's account: its collection account. Only when none is recorded, the retired escrow
+    (recorded on the WaziPOS business, WAZIPOS_SYSTEM_TILL, or an ESCROW row); None when none.
     """
-    if collect_all_on():
-        return platform_collection_wallet()
-    own = platform_escrow_wallet()
+    own = platform_collection_wallet() or platform_escrow_wallet()
     if own:
         return own
     account = str(config(COLLECTION_ACCOUNT_KEY, default="") or "").strip()
-    return account or _recorded("ESCROW") or platform_collection_wallet()
+    return account or _recorded("ESCROW")
 
 
 def collection_account():
-    """The WaziPOS account every pay-in goes to and every payout leaves from (WAZIPOS_SYSTEM_TILL)."""
+    """WaziPOS's own account (see collection_account_or_none). Raises when none is set up."""
     account = collection_account_or_none()
     if not account:
         raise ImproperlyConfigured(f"{COLLECTION_ACCOUNT_KEY} is not set")

@@ -2,11 +2,10 @@
 //
 // System super admin (JamboPay screen): every customer pay-in and where it went (user rule,
 // 2026-12-12):
-//   Direct        fulfilment assured (in-store, on the premises, collected): straight into the
-//                 business's own collection wallet;
-//   Escrow        the vendor or a carrier still has to deliver: into WaziPOS escrow, then each
-//                 recipient's share to its wallet on fulfilment (listed under the pay-in);
-//   Via WaziPOS   no escrow needed but the business has no wallet: the payout ledger pays it;
+//   Direct        every order since 2026-12-30: straight into the business's own collection
+//                 wallet, delivery included; the business pays its riders;
+//   Escrow        older payments WaziPOS held (escrow has ended), with each recipient's share;
+//   Via WaziPOS   older payments collected for a business: the payout ledger pays it;
 //   Person's wallet  Lipa na M-Pesa to the paybill with a person's wallet number;
 //   WaziPOS       tokens (and subscriptions, stock-take fees) into WaziPOS's own collection
 //                 account, which pays the agent network's commissions and bonuses.
@@ -87,7 +86,7 @@ export default function PayInsPanel() {
                 </Pressable>
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {t('Paid straight to the business when the sale is complete on the spot (in the shop, on the premises, collected). Held in WaziPOS escrow when the vendor or a carrier still has to deliver, then each recipient\'s share goes to their wallet once they do their part.')}
+                {t('Buyers pay straight into the business\'s own wallet, delivery included, and the business pays its riders. Escrow has ended: escrow rows are older payments.')}
             </Text>
 
             {/* Last 30 days by route */}

@@ -14,8 +14,8 @@
 #        One exception (user rule, 2026-12-17): automatic releases from the WaziPOS ESCROW
 #        (delivery done -> rider / courier, goods released -> seller) go with "verificationType":
 #        "PIN" and the escrow's PIN from backend/.env (WAZIPOS_SYSTEM_TILL_PIN), with no person in
-#        the loop: release_from_escrow(). Only the escrow, only when ESCROW_AUTO_RELEASE is on (the
-#        default) and the PIN is set; every other account is refused a PIN. Returns JamboPay's ref
+#        the loop: release_from_escrow(). Only the escrow, only when ESCROW_AUTO_RELEASE is on (off
+#        by default since 2026-12-30) and the PIN is set; every other account is refused a PIN. Returns JamboPay's ref
 #   authorize(ref, pin, account_from, kind, verification)
 #        POST /payout/authorize {"otp": <PIN>, "ref": ref}
 #        (WALLET transfers: /wallet/transaction/authorize {"otp", "ref", "verificationType": "PIN"})
@@ -189,8 +189,9 @@ VERIFICATIONS = {"PIN", "OTP"}
 
 
 def escrow_auto_release_on():
-    """ESCROW_AUTO_RELEASE (backend/.env, default on): escrow releases go out by PIN by themselves."""
-    return config("ESCROW_AUTO_RELEASE", default=True, cast=bool)
+    """ESCROW_AUTO_RELEASE (backend/.env): payouts go out by PIN by themselves. OFF by default since
+    2026-12-30 (user: automatic payouts paused): what WaziPOS owes waits for the super admin's OTP."""
+    return config("ESCROW_AUTO_RELEASE", default=False, cast=bool)
 
 
 def _escrow_pin_allowed(account_from):

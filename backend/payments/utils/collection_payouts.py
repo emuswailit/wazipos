@@ -1,6 +1,7 @@
 # payments/utils/collection_payouts.py
 #
-# Every pay-in lands in the WaziPOS collection account (payments/utils/collection.py).
+# Since 2026-12-30 buyers pay businesses directly (WalletCollections), so nothing new is swept
+# here; it still settles what WaziPOS collected before then, released by the super admin's OTP.
 # This sweep turns what has been collected into payouts on the ledger
 # (payments.OrderPayouts), paid by JamboPay payout (order_payouts.run_payouts) to the payee's
 # WaziPOS wallet only: the business's collection wallet or the person's own wallet (user rule,
@@ -65,7 +66,7 @@ def _pay(kind, oid, reference, seller, *, gross, payee_entity=None, payee_user=N
     ready = bool(wallet or account)
     return OrderPayouts.objects.create(
         payee_kind=payee_kind, order_kind=kind, order_id=str(oid), order_reference=str(reference or oid)[:64],
-        seller=seller, payee_entity=payee_entity, payee_user=payee_user, wallet_number=wallet or None,
+        seller=seller, payee_entity=payee_entity, payee_user=payee_user, wallet_number=wallet or "",
         entity_account=account if payee_entity is not None else None, user_account=account if payee_entity is None else None,
         gross_amount=gross, commission_amount=commission, amount=_q(gross - commission),
         status=OrderPayouts.Status.DUE if ready else OrderPayouts.Status.NO_ACCOUNT,
@@ -83,6 +84,16 @@ def _pct(entity):
 
 # ---------------------------------------------------------------- sweeps
 
+def _paid_direct(model, order_field):
+    """Orders paid straight into the business's wallet: nothing to pay on, so they never fill a batch."""
+    from django.apps import apps
+
+    from payments.utils.entity_wallets import wallet_collected_refs
+
+    return (apps.get_model(model).objects.filter(status="SUCCESS", reference_number__in=wallet_collected_refs())
+            .exclude(**{f"{order_field}__isnull": True}).values(order_field))
+
+
 def _shop_sales(since):
     """Shop (customer) orders without delivery: paid in-store, or picked up online once collected."""
     from retailers.models import CustomerOrders
@@ -90,6 +101,7 @@ def _shop_sales(since):
     qs = (
         CustomerOrders.objects.filter(is_paid="true", shipment__isnull=True)
         .exclude(status="CANCELLED")
+        .exclude(pk__in=_paid_direct("retailers.CustomerOrderPayment", "customer_order_id"))
         .filter(Q(paid_at__gte=since) | Q(paid_at__isnull=True, created__gte=since))
         .filter(Q(fulfilment__isnull=True) | Q(fulfilment__stage="COLLECTED"))
         .select_related("entity")
@@ -106,7 +118,9 @@ def _restaurant_orders(since):
     from restaurants.models import FoodOrder
 
     n = 0
-    for order in FoodOrder.objects.filter(is_paid="true", shipment__isnull=True, created__gte=since).select_related("entity")[:BATCH]:
+    qs = FoodOrder.objects.filter(is_paid="true", shipment__isnull=True, created__gte=since).exclude(
+        pk__in=_paid_direct("restaurants.FoodOrderPayment", "food_order_id"))
+    for order in qs.select_related("entity")[:BATCH]:
         if release_vendor("food", order, None, "Paid at the restaurant"):
             n += 1
     return n
@@ -265,7 +279,7 @@ def sweep_collections():
         from properties.models import PropertyUnitPayments
 
         add("rent", lambda: _per_payment(PropertyUnitPayments, "rent_payment", since, lambda p: (p.entity, p.entity),
-                                         settled=None, commission=True, note="Rent paid"))
+                                         settled=None, note="Rent paid"))
     except ImportError:
         pass
     try:

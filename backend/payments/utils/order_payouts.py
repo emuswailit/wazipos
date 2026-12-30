@@ -3,26 +3,16 @@ from intergrations.jambopay import client as jambopay  # the one door to JamboPa
 from payments.utils.collection import jambopay_callback_url  # JamboPay callbacks: our own endpoint
 # payments/utils/order_payouts.py
 #
-# One buyer payment, split and paid onward (payments.OrderPayouts):
+# What WaziPOS owes onward, and what sellers owe those who deliver (payments.OrderPayouts).
 #
-#   buyer pays once (goods + VAT + shipping) by mobile money into the WaziPOS till,
-#   held in escrow per payee until each earns it (payments/utils/escrow.py)
-#     -> VENDOR: the goods amount (what the till took less the order's shipping,
-#        less commission on B2B orders) to the seller's collection wallet, due when
-#        the goods are RELEASED to the delivery person (first leg picked up, or the
-#        courier's office receives them); pickup orders: when the buyer collects;
-#     -> DELIVERY_PERSON: each intracity leg's quote (what the buyer paid for it) to their
-#        own user wallet, due on delivery to the buyer or to the courier's
-#        dispatch office;
-#     -> COURIER: the long-haul leg's quote to the courier's collection wallet, due when
-#        the goods are received at its dispatch office.
-#
-# Money the buyer paid the seller directly (cash, credit…) never reaches WaziPOS:
-# no vendor payout, and delivery payouts are SELLER_PAYS (the seller pays them).
-# DUE rows are paid by Celery (process_order_payouts) through JamboPay payouts;
-# Held money is paid ONLY to WaziPOS wallets (user rule, 2026-12-15): the business's collection
-# wallet or the person's own wallet. Payout accounts are optional and only for the owner's own
-# withdrawals from that wallet (with optional payout reminders, payments/utils/payout_reminders.py).
+# Since 2026-12-30 (user): the buyer pays the SELLER straight into its own wallet, goods + freight.
+# WaziPOS holds nothing, takes no commission and sends nothing by itself. So, per order:
+#     -> no VENDOR row (the money is already with the seller);
+#     -> DELIVERY_PERSON / COURIER rows are SELLER_PAYS: each leg's quote, owed by the seller once
+#        the leg is done. The seller pays them from its wallet (payments/utils/delivery_pay.py).
+# DUE rows are money WaziPOS itself collected (before that date, or staff commission funding,
+# lending float...): the super admin releases them with an OTP (JamboPay screen -> Payouts),
+# to the payee's WaziPOS wallet or, for rows made in collect-all mode, their payout account.
 # A row whose payee has no open wallet waits as NO_ACCOUNT and becomes DUE once it is opened.
 
 import json
@@ -45,6 +35,7 @@ ORDER_LINK = {
     "wholesaler": "wholesaler_order", "manufacturer": "distributor_purchase_order",
 }
 OFFLINE_METHODS = ("CASH", "CREDIT")
+SELLER_PAYS_NOTE = "The buyer paid the seller, who pays this delivery from its wallet"
 
 
 def _q(v):
@@ -227,8 +218,7 @@ def release_vendor(kind, order, shipment=None, note=""):
         return None  # the seller took the money directly
     shipping = _q(shipment.total_cost) if shipment is not None else Decimal("0")
     gross = _q(paid - min(paid, shipping))
-    pct = Decimal(str(getattr(seller, "commission_percentage", 0) or 0)) if kind in ("retailer", "wholesaler", "manufacturer") else Decimal("0")
-    commission = _q(gross * pct / Decimal("100"))
+    commission = Decimal("0.00")  # no WaziPOS commission on orders: tokens only (user, 2026-12-30)
     # Remitted from the WaziPOS till to the vendor's own collection wallet (waits until it is open).
     wallet, account = entity_destination(seller)
     row = OrderPayouts.objects.create(
@@ -262,9 +252,9 @@ def release_goods(shipment, note=""):
 
 def record_leg_payout(leg):
     """
-    A delivery leg earned its pay: intracity person -> their user payout account;
-    long-haul courier -> its entity payout account. Once per leg. The carrier is paid
-    the leg's QUOTE exactly (what the buyer paid for it, held in escrow), not its own rate.
+    A delivery leg earned its pay: intracity person -> their own wallet; long-haul courier ->
+    its collection wallet. Once per leg. The carrier is owed the leg's QUOTE exactly (what the
+    buyer paid for it), not its own rate; the SELLER pays it (SELLER_PAYS, delivery_pay.py).
     """
     from logistics.models import ShipmentLeg
     from payments.utils.escrow import leg_quote
@@ -297,7 +287,7 @@ def record_leg_payout(leg):
     # WaziPOS holds the shipping only if the buyer paid through the till.
     funded = till_paid(kind, order) >= _q(shipment.total_cost)
     if not funded:
-        status, note = OrderPayouts.Status.SELLER_PAYS, "The buyer paid the seller directly; the seller pays this delivery"
+        status, note = OrderPayouts.Status.SELLER_PAYS, SELLER_PAYS_NOTE
     elif wallet or entity_account or user_account:
         status, note = OrderPayouts.Status.DUE, ""
     else:
@@ -314,7 +304,7 @@ def record_leg_payout(leg):
 
 def mark_legs_paid_manually(leg_ids, reference):
     """Admin paid delivery legs outside WaziPOS (MarkDeliveryPayoutPaid): their payout rows are paid too."""
-    OrderPayouts.objects.filter(leg_id__in=leg_ids).exclude(status=OrderPayouts.Status.PAID).update(
+    OrderPayouts.objects.filter(leg_id__in=leg_ids, wallet_payout__isnull=True).exclude(status=OrderPayouts.Status.PAID).update(
         status=OrderPayouts.Status.PAID, psp_reference=str(reference)[:120], paid_at=timezone.now(), note="Paid manually",
     )
 
@@ -363,7 +353,7 @@ def _refresh_accounts():
     for row in OrderPayouts.objects.filter(status=OrderPayouts.Status.NO_ACCOUNT).select_related("payee_entity", "payee_user")[:500]:
         wallet, account = entity_destination(row.payee_entity) if row.payee_entity_id else user_destination(row.payee_user)
         if wallet or account:
-            row.wallet_number = wallet or None
+            row.wallet_number = wallet or ""
             row.entity_account = account if row.payee_entity_id else None
             row.user_account = account if not row.payee_entity_id else None
             row.status, row.note = OrderPayouts.Status.DUE, ""
@@ -374,7 +364,7 @@ def _refresh_accounts():
              .exclude(payee_kind=OrderPayouts.PayeeKind.SETTLEMENT).select_related("payee_entity", "payee_user"))
     for row in stale[:500]:
         _wallet, account = entity_destination(row.payee_entity) if row.payee_entity_id else user_destination(row.payee_user)
-        row.wallet_number = None
+        row.wallet_number = ""
         row.entity_account = account if row.payee_entity_id else None
         row.user_account = account if not row.payee_entity_id else None
         if account is None:
@@ -575,9 +565,27 @@ def _plan(row):
     return dest, account, wallet, narration
 
 
+def _paid_into(row):
+    """The WaziPOS account the buyer's money for this row went into (PayInRoutes), or "" when not
+    recorded: money collected under an earlier rule (escrow, collect-all) is paid from where it is."""
+    from django.db.models import Q
+
+    from payments.models import PayInRoutes
+
+    oid, ref = str(getattr(row, "order_id", "") or ""), str(getattr(row, "order_reference", "") or "")
+    if not (oid or ref):
+        return ""
+    match = Q(order_kind=getattr(row, "order_kind", ""), order_id=oid) if oid else Q()
+    if ref:
+        match |= Q(reference=ref)
+    return (PayInRoutes.objects.filter(match, route__in=("ESCROW", "COLLECT", "FALLBACK")).exclude(status="FAILED")
+            .order_by("-created").values_list("account_to", flat=True).first() or "").strip()
+
+
 def source_of(row):
-    """The account this payout leaves from: its own source (WaziPOS collection account) or the till."""
-    return str(getattr(row, "source_account", "") or "").strip() or collection_account()
+    """The account this payout leaves from: its own source, else the WaziPOS account that took the
+    buyer's money, else WaziPOS's collection account."""
+    return str(getattr(row, "source_account", "") or "").strip() or _paid_into(row) or collection_account()
 
 
 def source_of_or_none(row):
@@ -757,8 +765,8 @@ def _auto_release_escrow():
             if row is None:
                 continue
             dest, account, wallet, narration = _plan(row)
-            if dest is None or (dest[0] != "WALLET" and not collect_all):
-                continue
+            if dest is None or (dest[0] != "WALLET" and not collect_all) or source_of(row) != escrow:
+                continue  # not payable, or its money is in another WaziPOS account (released by OTP)
             # Marked first: a crash after JamboPay took it never sends it twice (the run looks it up by orderId).
             row.reference_number = payout_core.new_order_id(platform_entity())
             row.psp_reference = None
@@ -871,6 +879,8 @@ def payout_out(row):
         "from_wazipos_account": bool(str(getattr(row, "source_account", "") or "").strip()),
         "reference_number": row.reference_number,
         "psp_reference": row.psp_reference,
+        # The seller has started paying it from its own wallet.
+        "being_paid": bool(row.status == OrderPayouts.Status.SELLER_PAYS and row.wallet_payout_id),
         "due_at": row.due_at.isoformat() if row.due_at else None,
         "paid_at": row.paid_at.isoformat() if row.paid_at else None,
     }

@@ -1,11 +1,13 @@
 # wifi/payments.py — WiFi package payments: confirm, connect, pay the hotspot owner.
 #
 # A customer pays for a package on the captive portal (hotspot_views): an M-Pesa /
-# Airtel prompt into the WaziPOS collection account, recorded PENDING. From then on
+# Airtel prompt into the hotspot owner's collection wallet, recorded PENDING. From then on
 # the server owns the outcome — the customer may close the portal page:
 #
 #   resolve(payment)   asks JamboPay; SUCCESS -> activate() + queue_payout()
 #   activate(payment)  WifiSubscriptions row + FreeRADIUS radcheck/radreply (once)
+#   Since 2026-12-30 the money goes straight into the owner's own collection wallet
+#   (paid_direct): queue_payout only marks it settled. For older payments, taken by WaziPOS:
 #   queue_payout(p)    an OrderPayouts row (order_kind "wifi_payment") to the
 #                      hotspot owner's active entity PayoutAccounts for the FULL
 #                      amount JamboPay confirms it received (no commission on
@@ -65,6 +67,13 @@ def payout_of(payment):
     return OrderPayouts.objects.filter(order_kind="wifi_payment", order_id=str(payment.pk)).select_related("entity_account").first()
 
 
+def paid_direct(payment):
+    """The customer paid straight into the hotspot owner's own collection wallet (since 2026-12-30)."""
+    from payments.utils.entity_wallets import is_with_business
+
+    return is_with_business(payment.reference_number)
+
+
 def payout_stage(row):
     """What the owner should read: the ledger status, plus the cases it doesn't spell out."""
     from payments.utils.order_payouts import MIN_PAYOUT
@@ -103,6 +112,7 @@ def payout_out(row):
 
 
 def payment_out(p, with_payout=True):
+    row = payout_of(p) if with_payout else None
     return {
         "id": str(p.id),
         "entity": str(p.entity_id),
@@ -122,7 +132,9 @@ def payment_out(p, with_payout=True):
         "activation_error": p.activation_error or None,
         "created": p.created.isoformat() if p.created else None,
         "updated": p.updated.isoformat() if p.updated else None,
-        "payout": payout_out(payout_of(p)) if with_payout else None,
+        "payout": payout_out(row),
+        # Already in the owner's own wallet: no payout to follow.
+        "paid_direct": bool(with_payout and row is None and p.status == "SUCCESS" and paid_direct(p)),
     }
 
 
@@ -307,6 +319,12 @@ def queue_payout(payment, token=None):
         return None
     if payment.entity_id is None:
         create_log("error", f"[wifi-payout] {ref}: not queued, payment has no entity (hotspot owner)")
+        return None
+
+    if paid_direct(payment):
+        # Paid straight into the owner's own wallet (or demo money): nothing to pay on.
+        WifiSubscriptionPayments.objects.filter(pk=payment.pk).exclude(is_settled="true").update(is_settled="true", updated=timezone.now())
+        payment.is_settled = "true"
         return None
 
     existing = payout_of(payment)

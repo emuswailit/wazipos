@@ -5,7 +5,8 @@
 # can assign each job to one of them.
 #
 #   board(entity)  {team, jobs, counts}
-#     team  own DeliveryAgent rows (courier_console.rider_out) + open jobs each
+#     team  own DeliveryAgent rows (courier_console.rider_out) + open jobs each: employees and
+#           recruited riders (recruit.py). invitations: riders asked, not answered yet / declined
 #     jobs  shipments of our orders the buyer chose delivery for:
 #           TO_ASSIGN  not dispatched yet (QUOTED). "blocked" says what is still missing
 #                      (payment, packing...); assign = DispatchOrder with the order link.
@@ -165,12 +166,14 @@ def team(entity, job_rows):
     for a in agents:
         row = rider_out(a, busy, on_duty)
         row["open_jobs"] = open_jobs.get(str(a.id), 0)
+        row["recruited"] = a.own_vehicle  # joined by invitation, with their own vehicle
         rows.append(row)
     return rows
 
 
 def board(entity):
     from core.shop_status import has_delivery_persons
+    from logistics.utils.recruit import invitations_of
 
     job_rows = jobs(entity)
     team_rows = team(entity, job_rows)
@@ -178,6 +181,7 @@ def board(entity):
     counts["ready_to_assign"] = sum(1 for r in job_rows if r["stage"] == "TO_ASSIGN" and not r["blocked"])
     return {
         "team": team_rows,
+        "invitations": invitations_of(entity),
         "jobs": job_rows,
         "counts": counts,
         "has_delivery_persons": has_delivery_persons(entity),

@@ -1,10 +1,9 @@
 // components/admin/jambopay/WaziposCollectionLinkBanner.tsx
 //
-// System super user only, after sign-in: WaziPOS's own two accounts must exist on the platform
-// business, held by its owner (backend payments/utils/wazipos_collection_link.py):
-//   WaziPOS wallet  — where token payments end (commissions and bonuses leave from it);
-//   WaziPOS escrow  — holds customers' payments until businesses and people are paid into their wallets.
-// When one isn't in backend/.env and wasn't created yet, this bar asks the owner to create it: one
+// System super user only, after sign-in: WaziPOS's own wallet must exist on the platform
+// business, held by its owner (backend payments/utils/wazipos_collection_link.py). Token payments
+// end there; commissions and bonuses leave from it. (No escrow since 2026-12-30.)
+// When it isn't in backend/.env and wasn't created yet, this bar asks the owner to create it: one
 // tap opens it at JamboPay on their phone (payout OTPs go there), recorded in their name.
 // "Later" hides it for this session.
 
@@ -63,10 +62,9 @@ export default function WaziposCollectionLinkBanner() {
         NO_PLATFORM: t('The WaziPOS business has not been created yet. Ask the system administrator to create it and make you its owner.'),
         NO_OWNER: t('{name} has no owner yet. Ask the system administrator to make you its owner.', { name }),
     };
-    const titles: Record<string, string> = { WALLET: t('WaziPOS wallet'), ESCROW: t('WaziPOS escrow') };
+    const titles: Record<string, string> = { WALLET: t('WaziPOS wallet') };
     const about: Record<string, string> = {
         WALLET: t('Token payments end here; commissions and bonuses are paid from it.'),
-        ESCROW: t('Holds customers\' payments until each business or person is paid into their wallet.'),
     };
 
     return (
@@ -74,10 +72,10 @@ export default function WaziposCollectionLinkBanner() {
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                 <AlertTriangle size={18} color={AMBER} />
                 <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 13.5 }}>{t('Set up WaziPOS\'s own accounts')}</Text>
+                    <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 13.5 }}>{t('Set up WaziPOS\'s own wallet')}</Text>
                     <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 12, lineHeight: 17 }}>
                         {setupText[String(link.status)] ||
-                            t('Payments can\'t be taken until both exist. Each is opened at JamboPay on your phone (payout OTPs come to it) and recorded on {name} in your name.', { name })}
+                            t('Token payments can\'t be taken until it exists. It is opened at JamboPay on your phone (payout OTPs come to it) and recorded on {name} in your name.', { name })}
                     </Text>
                 </View>
                 <Pressable accessibilityLabel={t('Later')} onPress={later} hitSlop={8}>

@@ -60,18 +60,21 @@ const PAYOUT_LABEL: Record<string, string> = {
     BELOW_MINIMUM: 'Below KES 10 minimum', FAILED: 'Payout failed',
 };
 const shortWhen = (iso: string) => new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+/** The owner has the money: paid straight into the business wallet, or (older payments) paid out. */
+const isWithOwner = (p: WifiPayment) => p.status === 'SUCCESS' && (!!p.paid_direct || p.payout?.status === 'PAID');
 type PayFilter = 'ALL' | 'SUCCESS' | 'PENDING' | 'FAILED' | 'PAID_OUT' | 'NOT_PAID_OUT';
 const PAY_FILTERS: { key: PayFilter; label: string; test: (p: WifiPayment) => boolean }[] = [
     { key: 'ALL', label: 'All', test: () => true },
     { key: 'SUCCESS', label: 'Received', test: (p) => p.status === 'SUCCESS' },
     { key: 'PENDING', label: 'Pending', test: (p) => p.status === 'PENDING' },
     { key: 'FAILED', label: 'Failed', test: (p) => p.status === 'FAILED' || p.status === 'CANCELLED' },
-    { key: 'PAID_OUT', label: 'Paid out', test: (p) => p.payout?.status === 'PAID' },
-    { key: 'NOT_PAID_OUT', label: 'Not paid out', test: (p) => p.status === 'SUCCESS' && p.payout?.status !== 'PAID' },
+    { key: 'PAID_OUT', label: 'Paid to you', test: (p) => isWithOwner(p) },
+    { key: 'NOT_PAID_OUT', label: 'Not paid out', test: (p) => p.status === 'SUCCESS' && !isWithOwner(p) },
 ];
 const stageOf = (po: NonNullable<WifiPayment['payout']>) => po.stage || po.status;
 const payoutLabel = (po: NonNullable<WifiPayment['payout']>) => PAYOUT_LABEL[stageOf(po)] ?? po.status_label;
 const payoutText = (p: WifiPayment) => {
+    if (p.paid_direct && p.status === 'SUCCESS') return tx('In your business wallet');
     if (!p.payout) return p.status === 'SUCCESS' ? tx('Not paid out yet') : '—';
     const st = stageOf(p.payout);
     const paidAt = st === 'PAID' && p.payout.paid_at ? ` · ${shortWhen(p.payout.paid_at)}` : '';
@@ -210,6 +213,8 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                     tx('Payment checked'),
                     fresh.status !== 'SUCCESS'
                         ? tx('Status: {value}.', { value: PAY_LABEL[fresh.status] ?? fresh.status })
+                        : fresh.paid_direct
+                          ? tx('Paid. The money is in your business wallet.')
                         : !po
                           ? tx('Paid, but the payout could not be queued. Check the server log for [wifi-payout].')
                           : stageOf(po) === 'NO_ACCOUNT'
@@ -324,7 +329,7 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                 : [
                       { label: tx('Today'), value: kes(received.filter((p) => new Date(p.created).toDateString() === today).reduce((s, p) => s + Number(p.amount || 0), 0)), color: '#10b981' },
                       { label: tx('All received'), value: kes(received.reduce((s, p) => s + Number(p.amount || 0), 0)) },
-                      { label: tx('Paid out'), value: kes(received.filter((p) => p.payout?.status === 'PAID').reduce((s, p) => s + Number(p.payout?.amount || 0), 0)) },
+                      { label: tx('Paid to you'), value: kes(received.filter(isWithOwner).reduce((s, p) => s + Number((p.paid_direct ? p.amount : p.payout?.amount) || 0), 0)) },
                       { label: paysLive.connected ? tx('Live') : tx('Offline'), value: paysLive.connected ? '●' : '○', color: paysLive.connected ? '#10b981' : undefined },
                   ];
 
@@ -341,10 +346,10 @@ export default function WifiManager({ tab }: { tab: Tab }) {
                         actions={
                             viewing && editable(viewing) ? (
                                 <DeleteButton onPress={() => remove(viewing)} />
-                            ) : tab === 'PAYMENTS' && viewing && (viewing.status === 'PENDING' || (viewing.status === 'SUCCESS' && (!viewing.payout || viewing.connected === false || viewing.payout.status !== 'PAID'))) ? (
+                            ) : tab === 'PAYMENTS' && viewing && (viewing.status === 'PENDING' || (viewing.status === 'SUCCESS' && (viewing.connected === false || !isWithOwner(viewing)))) ? (
                                 <SheetButton
                                     label={
-                                        viewing.status === 'PENDING'
+                                        viewing.status === 'PENDING' || isWithOwner(viewing)
                                             ? tx('Check payment now')
                                             : viewing.payout && ['PROCESSING', 'DUE'].includes(viewing.payout.status)
                                               ? tx('Check payout status')

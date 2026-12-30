@@ -105,7 +105,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                     onPress={() => router.push('/deliveryTeam?tab=deliveryTeam' as any)}
                     style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}
                 >
-                    {t('Pickup only: you have no delivery persons yet. Add one under Deliveries → Delivery team.')}
+                    {t('Pickup only: you have no delivery persons yet. Invite riders near you under Deliveries → Delivery team.')}
                 </Text>
             ) : null}
             {error ? <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}

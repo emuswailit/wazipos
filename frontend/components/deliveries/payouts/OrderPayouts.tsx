@@ -1,13 +1,11 @@
 // components/deliveries/payouts/OrderPayouts.tsx
 //
-// Payouts: what buyers' single payments owe onward (backend payments/utils/order_payouts.py).
-//   vendors          the goods amount (less commission) to the business payout
-//                    account, once the goods are released to the delivery person
-//                    (pickup orders: once collected);
-//   delivery persons each delivery's pay to their personal payout account, on
-//                    delivery to the buyer or to the courier's office;
-//   couriers         their charge to the business payout account, once the goods
-//                    are received at their dispatch office.
+// Payouts: what orders owe onward (backend payments/utils/order_payouts.py).
+// Since 2026-12-30 buyers pay the seller directly, goods + delivery, and the seller pays:
+//   delivery persons each delivery's pay into their WaziPOS wallet;
+//   couriers         their charge into their business wallet
+// ("Owed by the seller" until paid; the seller pays under Delivery team -> Pay riders).
+// Vendor rows are older payments WaziPOS collected before that date.
 // Everyone sees what they are owed; WaziPOS admin can see everything and retry failures.
 
 import deliveriesApi, { apiError, isOk, type OrderPayout } from '@/api/deliveriesApi';
@@ -29,8 +27,11 @@ const COLORS: Record<OrderPayout['status'], string> = {
     PAID: '#10b981',
     FAILED: '#f43f5e',
     NO_ACCOUNT: '#f97316',
-    SELLER_PAYS: '#94a3b8',
+    SELLER_PAYS: '#f59e0b',
 };
+
+/** Still owed, whoever pays it (SELLER_PAYS: the seller, from its own wallet). */
+const OWED: OrderPayout['status'][] = ['DUE', 'PROCESSING', 'NO_ACCOUNT', 'SELLER_PAYS'];
 
 export default function OrderPayouts() {
     const { theme, border } = useListTokens();
@@ -56,11 +57,11 @@ export default function OrderPayouts() {
     const shown = useMemo(
         () =>
             (rows ?? []).filter((r) =>
-                filter === 'ALL' ? true : filter === 'PAID' ? r.status === 'PAID' : filter === 'PROBLEMS' ? ['FAILED', 'NO_ACCOUNT'].includes(r.status) : ['DUE', 'PROCESSING', 'NO_ACCOUNT'].includes(r.status),
+                filter === 'ALL' ? true : filter === 'PAID' ? r.status === 'PAID' : filter === 'PROBLEMS' ? ['FAILED', 'NO_ACCOUNT'].includes(r.status) : OWED.includes(r.status),
             ),
         [rows, filter],
     );
-    const owed = (rows ?? []).filter((r) => ['DUE', 'PROCESSING', 'NO_ACCOUNT'].includes(r.status)).reduce((s, r) => s + Number(r.amount), 0);
+    const owed = (rows ?? []).filter((r) => OWED.includes(r.status)).reduce((s, r) => s + Number(r.amount), 0);
     const paid = (rows ?? []).filter((r) => r.status === 'PAID').reduce((s, r) => s + Number(r.amount), 0);
     const noAccount = (rows ?? []).some((r) => r.status === 'NO_ACCOUNT');
 
@@ -72,7 +73,7 @@ export default function OrderPayouts() {
 
     const statusPill = (r: OrderPayout) => (
         <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${COLORS[r.status]}22` }}>
-            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 11 }}>{r.status_label}</Text>
+            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 11 }}>{r.status === 'SELLER_PAYS' && r.being_paid ? t('Being paid') : t(r.status_label)}</Text>
         </View>
     );
     const detailLine = (r: OrderPayout) =>
@@ -96,7 +97,7 @@ export default function OrderPayouts() {
             <View style={{ gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Payouts')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                    {t('Buyers pay once. Sellers get the goods amount once the goods leave with the delivery person; riders get paid on delivery (to the buyer or the courier\'s office); couriers once the goods reach their dispatch office.')}
+                    {t('Buyers pay the seller for the goods and the delivery together. The seller then pays the riders and couriers into their WaziPOS wallets.')}
                 </Text>
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
@@ -105,7 +106,7 @@ export default function OrderPayouts() {
             {noAccount ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: '#f9731614', borderWidth: 1, borderColor: '#f9731655' }}>
                     <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {t('Some payouts wait for a payout account: they are paid automatically once one is added.')}
+                        {t('Some payouts wait for a payout account. Add one so they can be paid.')}
                     </Text>
                     <SheetButton label={t('Personal')} variant="ghost" onPress={() => router.push('/myPayoutAccounts' as any)} />
                     <SheetButton label={t('Business')} variant="ghost" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />

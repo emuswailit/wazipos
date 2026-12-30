@@ -2780,8 +2780,7 @@ def process_retailer_order_payment(
             return errors, None
 
     elif payment_method.title == "MOBILE MONEY":
-        # Collected into the WaziPOS system till (like subscriptions) and owed
-        # onward to the wholesaler's active payout account once it succeeds.
+        # Straight into the wholesaler's own collection wallet, goods + freight.
         # Shared with wholesaler staff: wholesalers/services/retailer_order_payments.py
         from wholesalers.services.retailer_order_payments import initiate_mobile_money
 
@@ -2796,12 +2795,6 @@ def process_retailer_order_payment(
         return [], retailer_order
 
     elif payment_method.title == "JAMBOPAY WALLET":
-        if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).exists():
-            errors.append("Entity administrator has no collection account")
-            return errors, None
-
-        administrator_account = JambopayAccounts.objects.filter(kind="PERSONAL", holder=retailer_order.wholesaler.administrator).first()
-
         errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
             from payments.utils.entity_wallets import offline_only_message, takes_payments
@@ -2820,7 +2813,7 @@ def process_retailer_order_payment(
                 "callBackUrl": (
                     jambopay_callback_url()
                 ),
-                # Escrow / wallet / WaziPOS (demo) per the routing rule, logged to the order.
+                # The wholesaler's own wallet (demo: WaziPOS) per the routing rule, logged to the order.
                 "accountTo": collection_target(retailer_order.wholesaler, reference_number, order=retailer_order,
                                                amount=int(retailer_order.order_price_total + retailer_order.shipping_amount),
                                                origin=wallet, channel="WALLET"),
@@ -3052,9 +3045,6 @@ def process_customer_order_payment(
         errors.append("Invalid order amount.")
         return errors, None
 
-    # 🟢 FETCH FROM .ENV
-    jambopay_collection_account = collection_account_or_none()
-
     if payment_method.title == "CASH":
         try:
             CustomerOrderPayment.objects.create(
@@ -3104,15 +3094,12 @@ def process_customer_order_payment(
             errors.append("Mobile money phone number is required for this payment method.")
             return errors, None
 
-        if not jambopay_collection_account:
-            errors.append("WAZIPOS_SYSTEM_TILL is missing in .env")
-            return errors, None
         from payments.utils.entity_wallets import offline_only_message, takes_payments
 
         if not takes_payments(customer_order.entity):  # no collection account: cash / credit only
             errors.append(offline_only_message(customer_order.entity))
             return errors, None
-        # The shop's own collection wallet, or escrow for deliveries (payments/utils/entity_wallets.py).
+        # The shop's own collection wallet, goods + delivery (payments/utils/entity_wallets.py).
         from payments.utils.entity_wallets import collection_target
 
         jambopay_collection_account = collection_target(customer_order.entity, reference_number, order=customer_order, amount=amount_int, payer=mobile_money_phone)

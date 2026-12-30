@@ -1,16 +1,16 @@
 # payments/utils/wazipos_collection_link.py
 #
-# WaziPOS's own two accounts (user rule, 2026-12-15), both JambopayAccounts rows on the platform
-# business (entity_type "Default"), held by its owner, the system super user (owner-only rule,
-# 2026-12-11):
+# WaziPOS's own account (user rule, 2026-12-15), a JambopayAccounts row on the platform business
+# (entity_type "Default"), held by its owner, the system super user (owner-only rule, 2026-12-11):
 #
 #   WALLET  kind PLATFORM_COLLECTION — the WaziPOS entity account where token payments terminate;
 #           network commissions, bonuses and stocktaker pay leave from it.
-#   ESCROW  kind ESCROW — where held user and business payments stay until they are paid out to
-#           the business's collection wallet or the person's own wallet.
 #
-# backend/.env stays the source of truth when it names them (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT,
-# WAZIPOS_SYSTEM_TILL; copied in by sync_env_accounts). When it doesn't and none was created yet,
+# There is no escrow account any more (user rule, 2026-12-30: buyers pay businesses directly);
+# one recorded earlier is only read so that money it still holds can be paid out.
+#
+# backend/.env stays the source of truth when it names it (WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT;
+# copied in by sync_env_accounts). When it doesn't and none was created yet,
 # the system super user is prompted after sign-in (WaziposCollectionLinkBanner) to create it:
 # CREATE opens a white-label JamboPay wallet on their confirmed phone (JamboPay texts payout OTPs
 # there), recorded on the platform business in their name. payments/utils/collection.py then uses it.
@@ -26,8 +26,6 @@ ACCOUNTS = (
     # key, kind, .env key, title, description
     ("WALLET", "PLATFORM_COLLECTION", "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT", "WaziPOS wallet",
      "Where token payments end; commissions, bonuses and stocktaker pay leave from it"),
-    ("ESCROW", "ESCROW", "WAZIPOS_SYSTEM_TILL", "WaziPOS escrow",
-     "Holds customers' payments until each business or person is paid into their wallet"),
 )
 LINK_NOTE = "WaziPOS's own account, on the platform business"
 
@@ -75,9 +73,9 @@ def _account_state(key, kind, env_key, title, description, entity, user, apply):
     if not number:
         out["can_create"] = bool(user is not None and is_platform_owner(user, entity))
         return out
-    from payments.utils.collection import platform_collection_wallet, platform_escrow_wallet
+    from payments.utils.collection import platform_collection_wallet
 
-    own = platform_escrow_wallet() if key == "ESCROW" else platform_collection_wallet()
+    own = platform_collection_wallet()
     if own:
         # Recorded on the WaziPOS business itself (manage.py wazipos_collection_account): used ahead of .env.
         out.update(status="LINKED", account_number=own, from_env=False)
@@ -105,8 +103,8 @@ def _account_state(key, kind, env_key, title, description, entity, user, apply):
 def link_status(user=None, apply=True):
     """
     {status, entity, owner, accounts: [...], message, can_create, till, account}. status: LINKED
-    (both linked), MISSING (one or both to create, or wrongly recorded), or a setup problem
-    (NO_PLATFORM / NO_OWNER). till / account: the escrow (older apps).
+    (recorded), MISSING (to create, or wrongly recorded), or a setup problem (NO_PLATFORM /
+    NO_OWNER). till / account: the same account (older apps).
     """
     from authentication.utils.platform_entity import platform_entity
 
@@ -124,13 +122,13 @@ def link_status(user=None, apply=True):
     out["owner"] = _person(entity.owner)
     accounts = [_account_state(*spec, entity, user, apply) for spec in ACCOUNTS]
     out["accounts"] = accounts
-    escrow = next(a for a in accounts if a["key"] == "ESCROW")
-    out["till"] = escrow["account_number"]
-    if escrow["status"] == "LINKED":
-        out["account"] = {"account_number": escrow["account_number"], "account_type": "ESCROW"}
+    own = accounts[0]
+    out["till"] = own["account_number"]
+    if own["status"] == "LINKED":
+        out["account"] = {"account_number": own["account_number"], "account_type": "PLATFORM_COLLECTION"}
     not_ready = [a for a in accounts if a["status"] != "LINKED"]
     if not not_ready:
-        out.update(status="LINKED", message="WaziPOS's wallet and escrow account are set up")
+        out.update(status="LINKED", message="WaziPOS's wallet is set up")
         return out
     out["can_create"] = any(a["can_create"] for a in not_ready)
     to_create = [a["title"] for a in not_ready if a["status"] == "MISSING"]
@@ -145,7 +143,7 @@ def get_link(user, data=None):
 
 def create_link(user, data=None):
     """
-    SuperuserCreateWaziposCollectionAccount {account: "WALLET" | "ESCROW"}: the platform owner opens
+    SuperuserCreateWaziposCollectionAccount {account: "WALLET"}: the platform owner opens
     the missing account at JamboPay (a white-label wallet on their confirmed phone, where payout
     OTPs go) and it is recorded on the platform business in their name. Older apps send no
     `account`: the first missing one is created.

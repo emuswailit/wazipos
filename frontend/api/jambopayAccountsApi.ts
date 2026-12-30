@@ -232,9 +232,9 @@ export interface TillSetupCheck {
 }
 
 /** The WaziPOS collection account (WAZIPOS_SYSTEM_TILL) linked to the platform business (payments/utils/wazipos_collection_link.py). */
-/** One of WaziPOS's own accounts: WALLET (token payments end here) or ESCROW (held payments). */
+/** WaziPOS's own account: WALLET (token payments end here). */
 export interface WaziposOwnAccount {
-    key: 'WALLET' | 'ESCROW';
+    key: 'WALLET';
     title: string;
     description: string;
     /** WRONG_KIND: the number is recorded as another kind of account. */
@@ -248,7 +248,7 @@ export interface WaziposOwnAccount {
 
 export interface WaziposCollectionLink {
     status: 'LINKED' | 'MISSING' | 'NO_TILL' | 'NO_PLATFORM' | 'NO_OWNER';
-    /** The escrow account number (older apps). */
+    /** The account number (older apps). */
     till: string | null;
     entity: { id: string; title: string } | null;
     owner: { id: string; name: string } | null;
@@ -310,13 +310,13 @@ export default {
         client.post(ADMIN, { action: 'SuperuserGetDbAccounts', scope, status, ...(q ? { q } : {}) }, { timeout: 120000 }),
     /** Super admin: one account's last 20 pay-ins and 20 payouts (display only). res.data.activity: DbAccountActivity. */
     getDbAccountActivity: (account: string) => client.post(ADMIN, { action: 'SuperuserGetDbAccountActivity', account }, { timeout: 60000 }),
-    /** Super admin: record an existing JamboPay account as WaziPOS's collection (or escrow) account on the WaziPOS business. */
-    setWaziposAccount: (number: string, escrow: boolean, phone = '') =>
-        client.post(ADMIN, { action: 'SuperuserSetWaziposAccount', number, escrow, ...(phone ? { phone } : {}) }, { timeout: 60000 }),
+    /** Super admin: record an existing JamboPay account as WaziPOS's collection account on the WaziPOS business. */
+    setWaziposAccount: (number: string, phone = '') =>
+        client.post(ADMIN, { action: 'SuperuserSetWaziposAccount', number, ...(phone ? { phone } : {}) }, { timeout: 60000 }),
     /** Superuser: links the platform business's owner-held collection-account row for the till (auto). */
     getCollectionLink: () => client.post(ADMIN, { action: 'SuperuserGetWaziposCollectionLink' }),
     /** Platform owner: open a missing WaziPOS account at JamboPay (on their phone), recorded on the platform business in their name. */
-    createCollectionAccount: (account?: 'WALLET' | 'ESCROW') =>
+    createCollectionAccount: (account?: 'WALLET') =>
         client.post(ADMIN, { action: 'SuperuserCreateWaziposCollectionAccount', ...(account ? { account } : {}) }, { timeout: 60000 }),
     /** status: 'OPEN' (due, being paid, failed, no account) | a single status. */
     /** Every pay-in and where it went (direct to a wallet, or escrow with each recipient's share). route: ALL | DIRECT | ESCROW | FALLBACK | USER_WALLET | WAZIPOS | DEMO. */

@@ -150,17 +150,16 @@ def _send(sh, event, leg):
 
     if event == "DISPATCHED" and leg is not None:
         out.seller(f"Order {ref}: delivery person on the way",
-                   f"{carrier} is coming to collect order {ref}. Hand the goods over only to them; "
-                   "your goods payment is released from escrow once they pick it up.")
+                   f"{carrier} is coming to collect order {ref}. Hand the goods over only to them.")
         drop = (f"{leg.destination_collection_point.title} ({transit.provider.title if transit and transit.provider_id else 'courier'} dispatch office)"
                 if leg.destination_collection_point_id else (sh.recipient_name or "the buyer"))
         out.person(rider, f"Delivery job {ref}",
                    f"Collect order {ref} at {seller} {_map_link(leg.origin_point or sh.origin_point)} and deliver to {drop} "
                    f"{_map_link(leg.destination_point or sh.destination_point)} ({leg.distance_km} km). "
-                   f"You'll be paid {_amount(leg)} to your WaziPOS wallet once it is delivered.",
+                   f"{seller} pays you {_amount(leg)} once it is delivered.",
                    data={"type": "delivery_leg", "leg": str(leg.id)})
     elif event == "PICKED_UP" and leg is not None:
-        out.seller(f"Order {ref} collected", f"{carrier} collected order {ref}. Your goods payment is now released from escrow to your collection wallet.")
+        out.seller(f"Order {ref} collected", f"{carrier} collected order {ref}.")
         if transit is not None and leg.destination_collection_point_id:
             out.buyer(f"Order {ref} on its way", f"Order {ref} from {seller} is on its way to {transit.provider.title if transit.provider_id else 'the courier'}, then to {office_to or 'your pickup office'}.")
             out.entity(transit.provider, f"Parcel {ref} coming to {leg.destination_collection_point.title}",
@@ -173,7 +172,7 @@ def _send(sh, event, leg):
             out.entity(transit.provider, f"Parcel {ref} at your office",
                        f"Parcel {ref} from {seller} was left at {leg.destination_collection_point.title if leg.destination_collection_point_id else 'your office'}. "
                        "Receive it in WaziPOS and enter the waybill number.")
-        out.person(rider, f"Delivery {ref} done", f"You delivered parcel {ref} to the courier. {_amount(leg)} is being paid to your WaziPOS wallet.")
+        out.person(rider, f"Delivery {ref} done", f"You delivered parcel {ref} to the courier. {seller} owes you {_amount(leg)} and pays it into your WaziPOS wallet.")
     elif event == "COURIER_RECEIVED" and leg is not None:
         waybill = f" Waybill {leg.waybill_number}." if leg.waybill_number else ""
         at = leg.origin_collection_point.title if leg.origin_collection_point_id else "its office"
@@ -181,16 +180,17 @@ def _send(sh, event, leg):
         out.buyer(f"Order {ref} in transit", f"{carrier} received order {ref} at {at} and is sending it to {office_to or 'your pickup office'}.{waybill}")
         handover = next((l for l in legs if l.kind != ShipmentLeg.Kind.TRANSIT and l.sequence < leg.sequence and l.agent_id), None)
         if handover is not None:
-            out.person(handover.agent.user, f"Delivery {ref} done", f"The courier received parcel {ref}. {_amount(handover)} is being paid to your WaziPOS wallet.")
+            out.person(handover.agent.user, f"Delivery {ref} done", f"The courier received parcel {ref}. {seller} owes you {_amount(handover)} and pays it into your WaziPOS wallet.")
     elif event == "ARRIVED":
         out.buyer(f"Order {ref} ready for collection",
                   f"Order {ref} is at {office_to or 'the courier office'}. Collect it with code {sh.delivery_code}; give the code only when you have the goods.")
         out.seller(f"Order {ref} at the pickup office", f"Order {ref} reached {office_to or 'the pickup office'}; the buyer has been told to collect it.")
     elif event == "DELIVERED":
         out.buyer(f"Order {ref} delivered", f"Order {ref} from {seller} was delivered. Thank you for buying on WaziPOS.")
-        out.seller(f"Order {ref} delivered", f"Order {ref} was delivered to {sh.recipient_name or 'the buyer'}.")
+        owed = f" Pay {carrier} {_amount(leg)} under Deliveries → Delivery team → Pay riders." if leg is not None and leg.kind != ShipmentLeg.Kind.TRANSIT else ""
+        out.seller(f"Order {ref} delivered", f"Order {ref} was delivered to {sh.recipient_name or 'the buyer'}.{owed}")
         if leg is not None:
-            out.person(rider, f"Delivery {ref} done", f"Delivery {ref} confirmed. {_amount(leg)} is being paid to your WaziPOS wallet.")
+            out.person(rider, f"Delivery {ref} done", f"Delivery {ref} confirmed. {seller} owes you {_amount(leg)} and pays it into your WaziPOS wallet.")
     elif event == "COLLECTED":
         out.buyer(f"Order {ref} collected", f"You collected order {ref}. Thank you for buying on WaziPOS.")
         out.seller(f"Order {ref} collected", f"The buyer collected order {ref}{f' at {office_to}' if office_to else ''}.")

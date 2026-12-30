@@ -4,9 +4,8 @@
 # orders (wholesalers/services/retailer_order_payments.py):
 #
 #   - the buyer (the wholesaler's staff) pays by mobile money only: an STK push
-#     into the WaziPOS system till; once SUCCESS the money is owed to the
-#     distributor's active payout account (payout_amount = amount - commission,
-#     is_settled False until paid out);
+#     straight into the distributor's own collection wallet, goods + freight, settled at
+#     once (payments WaziPOS collected before 2026-12-30 are still owed to the distributor);
 #   - the distributor's own staff may also record any other method (cash,
 #     credit, cheque…): paid and settled at once — the distributor holds it.
 #
@@ -135,8 +134,16 @@ def apply_transaction(payment_id, tx):
         if tx.get("providerRef"):
             payment.provider_reference_number = str(tx["providerRef"])[:120]
         if payment.status == "SUCCESS":
+            from payments.utils.entity_wallets import is_with_business
+
             order = payment.wholesaler_order
             payment.is_paid = True
+            if is_with_business(payment.pay_in_reference_number):  # already in the distributor's wallet
+                payment.is_settled, payment.settled_at = True, timezone.now()
+                payment.payout_amount = Decimal("0")
+                payment.save()
+                _covered(order)
+                return payment
             payment.is_settled = False
             payment.payout_account = _active_payout_account(order.distributor)
             payment.payout_amount = Decimal(str(payment.amount or 0)) - Decimal(str(payment.commission_amount or 0))

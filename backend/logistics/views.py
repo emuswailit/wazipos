@@ -269,8 +269,10 @@ def _validate_agent(data, instance, entity=None):
     if data.get("user") and entity is not None:
         from employees.models import Employees
 
+        if instance is not None and str(instance.user_id) == str(data["user"]):
+            return None  # editing someone already on the team (recruited riders aren't employees)
         if not Employees.objects.filter(entity=entity, user_id=data["user"], is_active="true").exists():
-            return "Add the delivery person as an employee first"
+            return "Add the delivery person as an employee first, or find riders near you and invite them"
     return None
 
 
@@ -498,6 +500,56 @@ def deliveriesAPIView(request):
         from .utils.delivery_team import board
 
         return custom_success_message(0, "Delivery team", board(entity), "board")
+    # ---- recruiting riders near the business (logistics/utils/recruit.py) ----
+    if action in ("GetRiderPool", "InviteRider", "WithdrawRiderInvitation"):
+        from .utils import recruit
+
+        if entity is None:
+            return custom_errors_response(1, "Not allowed", ["Sign in to a business first"])
+        if not (can_add_employees(request.user, entity) or request.user.pk in (entity.owner_id, getattr(entity, "administrator_id", None))):
+            return custom_errors_response(1, "Not allowed", ["Only the business's admins recruit riders"])
+        try:
+            if action == "GetRiderPool":
+                return custom_success_message(0, "Riders near you", recruit.pool(entity, request.data), "pool")
+            if action == "InviteRider":
+                recruit.invite(entity, request.user, request.data)
+            else:
+                recruit.withdraw(entity, request.data)
+        except recruit.RecruitError as e:
+            return custom_errors_response(1, "Not done", [str(e)])
+        return custom_success_message(0, "Invitation sent" if action == "InviteRider" else "Invitation withdrawn",
+                                      recruit.invitations_of(entity), "invitations")
+    if action in ("GetMyDeliveryTeams", "RespondDeliveryInvitation", "LeaveDeliveryTeam"):
+        # A rider: invitations from vendors, and the vendors they deliver for.
+        from .utils import recruit
+
+        try:
+            if action == "RespondDeliveryInvitation":
+                recruit.respond(request.user, request.data)
+            elif action == "LeaveDeliveryTeam":
+                recruit.leave(request.user, request.data)
+        except recruit.RecruitError as e:
+            return custom_errors_response(1, "Not done", [str(e)])
+        return custom_success_message(0, "Delivery teams", recruit.mine(request.user), "teams")
+    # ---- the seller pays its riders and couriers from its own wallet (payments/utils/delivery_pay.py) ----
+    if action in ("GetDeliveryPay", "PayDeliveries"):
+        from payments.utils import delivery_pay
+        from payments.utils.entity_wallets import EntityWalletError, _roles_of, collection_wallet, payout_json
+
+        wallet = collection_wallet(entity) if entity is not None else None
+        allowed = entity is not None and (
+            can_add_employees(request.user, entity) or request.user.pk in (entity.owner_id, getattr(entity, "administrator_id", None))
+            or (wallet is not None and bool(_roles_of(wallet, request.user))))
+        if not allowed:
+            return custom_errors_response(1, "Not allowed", ["Only the business's admins and wallet approvers see delivery pay"])
+        if action == "GetDeliveryPay":
+            return custom_success_message(0, "Delivery pay", {
+                **delivery_pay.board(entity), "me": str(request.user.pk), "my_roles": _roles_of(wallet, request.user)}, "pay")
+        try:
+            payout = delivery_pay.pay(entity, request.user, request.data)
+        except EntityWalletError as e:
+            return custom_errors_response(1, e.message, e.errors)
+        return custom_success_message(0, "Payment ready to release", payout_json(payout), "payout")
     if action == "SaveDeliveryAgent":
         return _save_owned(
             models.DeliveryAgent, serializers.DeliveryAgentSerializer, request,

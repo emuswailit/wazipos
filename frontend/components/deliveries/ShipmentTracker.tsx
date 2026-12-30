@@ -344,7 +344,7 @@ export function AgentPicker({
                 <ActivityIndicator size="small" color={theme.primary} />
             ) : rows.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                    {t('No one can take this right now: none of your people or vehicles fit, and no WaziPOS rider or driver is available nearby. Add people or fleet vehicles in Delivery settings, or try again shortly.')}
+                    {t('No one can take this right now: none of your people or vehicles fit. Invite riders near you under Delivery team, or try again shortly.')}
                 </Text>
             ) : (
                 <>

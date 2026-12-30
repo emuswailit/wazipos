@@ -190,6 +190,8 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         order = getattr(p, order_attr, None) if p else None
         if not order:
             return
+        from payments.utils.entity_wallets import is_with_business
+
         seller, buyer = getattr(order, seller_attr), getattr(order, buyer_attr)
         ref = _ref(order, ("reference_number", "document_number"))
         method = p.payment_method.title if getattr(p, "payment_method_id", None) else "Mobile money"
@@ -197,7 +199,8 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         deliver_to_entity(
             seller, f"Payment received · {ref}",
             [f"{buyer.title} paid {money(p.amount)} ({method}) for {what} {ref}.",
-             "WaziPOS holds it and pays the goods amount to your payout account once the goods leave." if held else "Recorded as paid directly to you.",
+             ("It is in your business wallet, goods and delivery together." if is_with_business(getattr(p, "pay_in_reference_number", None))
+              else "WaziPOS holds it and pays it to you." if held else "Recorded as paid directly to you."),
              "Prepare the order now."],
             push=True, data={"type": "payment", "order": str(order.pk)},
         )
@@ -341,10 +344,13 @@ def _rent_payment_success(sender, instance, created, **kwargs):
         p = _fresh(sender, pk)
         if not p or not getattr(p, "entity_id", None):
             return
+        from payments.utils.entity_wallets import is_with_business
+
         unit = getattr(p.property_unit, "title", None) if getattr(p, "property_unit_id", None) else None
         deliver_to_entity(p.entity, "Rent received",
                           [f"{money(p.amount)} rent received{f' for {unit}' if unit else ''} ({p.months or 1} month(s)).",
-                           "It is paid out to your payout account."])
+                           "It is in your business wallet." if is_with_business(getattr(p, "reference_number", None))
+                           else "It is paid out to your payout account."])
 
     later(build)
 

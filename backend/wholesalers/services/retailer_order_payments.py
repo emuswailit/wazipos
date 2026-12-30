@@ -1,8 +1,9 @@
 # wholesalers/services/retailer_order_payments.py
 #
-# Mobile-money payments for retailer orders (requisitions), collected into
-# the WaziPOS system till (payments/utils/system_till.py) and owed onward to
-# the wholesaler:
+# Mobile-money payments for retailer orders (requisitions), straight into the
+# wholesaler's own collection wallet, goods + freight (payments/utils/entity_wallets.py;
+# user rule, 2026-12-30): settled at once, no commission. Payments WaziPOS collected
+# before that date are still owed onward:
 #
 #   push  -> RetailerOrderPayments(status=PENDING, is_paid=false, is_settled=false,
 #                                  pay_in_reference_number=<our ref>)
@@ -135,7 +136,15 @@ def broadcast_order(order):
 
 def _complete(payment):
     """Book a successful mobile-money payment. Runs once per payment (caller holds the row lock)."""
+    from payments.utils.entity_wallets import is_with_business
+
     order = payment.retailer_order
+    if is_with_business(payment.pay_in_reference_number):  # already in the wholesaler's wallet
+        payment.is_paid, payment.is_settled = "true", "true"
+        payment.payout_amount = Decimal("0")
+        payment.save()
+        _mark_order_paid_if_covered(order)
+        return
     payout_account = active_payout_account(order.wholesaler)
     commission = Decimal(str(payment.commission_amount or 0))
 

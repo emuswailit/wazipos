@@ -8,10 +8,14 @@ class PaymentsConfig(AppConfig):
     name = "payments"
 
     def ready(self):
-        # Buyer payments into the till are held in escrow per payee (payments/utils/escrow.py).
+        # Money WaziPOS still holds from before 2026-12-30 (payments/utils/escrow.py); new orders hold nothing.
         from payments.utils.escrow import connect_signals
 
         connect_signals()
+        # Sellers pay their riders from their own wallet: settle the deliveries when it ends.
+        from payments.utils.delivery_pay import connect_signals as connect_delivery_pay
+
+        connect_delivery_pay()
         # Pay-in routes, escrow entries... get their JambopayAccounts link (payments/utils/jambopay_registry.py).
         from payments.utils.jambopay_registry import connect_signals as connect_registry
 

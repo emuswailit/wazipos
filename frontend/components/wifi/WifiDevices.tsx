@@ -485,9 +485,9 @@ function PaymentsManual() {
             </P>
 
             <H>{tx('Where the money goes')}</H>
-            <Li n={1}>{tx('The customer\'s M-Pesa / Airtel payment lands in the WaziPOS collection account.')}</Li>
+            <Li n={1}>{tx('The customer\'s M-Pesa / Airtel payment goes straight into your business wallet.')}</Li>
             <Li n={2}>{tx('WaziPOS confirms it (even if the customer closes the page) and lets the TV\'s MAC in.')}</Li>
-            <Li n={3}>{tx('The full package price is paid out to your hotspot\'s payout account — the same as phone packages. You see it under Payments.')}</Li>
+            <Li n={3}>{tx('You get the full package price, the same as phone packages. You see it under Payments.')}</Li>
 
             <H>{tx('Renewing')}</H>
             <P>

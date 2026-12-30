@@ -1128,6 +1128,17 @@ def create_prescription_order(data,user):
         
 
         
+def _pay_into(prescription_order, reference_number, payer, channel="STK"):
+    """(errors, account): the facility's own collection wallet, where the patient's payment goes."""
+    from payments.utils.entity_wallets import EntityWalletError, collection_target
+
+    try:
+        return [], collection_target(prescription_order.entity, reference_number, order=prescription_order,
+                                     amount=int(prescription_order.order_total_price), payer=payer, channel=channel)
+    except EntityWalletError as e:  # no wallet yet: cash only
+        return [e.message], None
+
+
 def process_prescription_order_payment(prescription_order, payment_method,user,mobile_money_phone):
     errors = []
     administrator_account = None
@@ -1178,6 +1189,9 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
       
             payload = None
             telco, formatted_phone_number = get_telco_by_phone_number(mobile_money_phone)
+            errors, account_to = _pay_into(prescription_order, reference_number, formatted_phone_number)
+            if errors:
+                return errors, None
         
 
             if telco=="MPESA":
@@ -1185,7 +1199,7 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
                     "orderId": reference_number,
                     "amount": int(prescription_order.order_total_price),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":  collection_account(),
+                    "accountTo":  account_to,
                     "description": "Merchant payment",
                     "modeOfPayment": "MOBILE_MONEY",
                     "provider": "Mpesa",
@@ -1201,7 +1215,7 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
                     "orderId": reference_number,
                     "amount":  int(amount),
                     "callBackUrl": jambopay_callback_url(),
-                    "accountTo":collection_account(), 
+                    "accountTo":account_to, 
                     "currency":"KES",
                     "description": "TOPUP",
                     "modeOfPayment": "MOBILE_MONEY",
@@ -1260,11 +1274,14 @@ def process_prescription_order_payment(prescription_order, payment_method,user,m
 
         errors, wallet = checkout_wallet(mobile_money_phone, user)
         if wallet:
+            errors, account_to = _pay_into(prescription_order, reference_number, mobile_money_phone, "WALLET")
+            if errors:
+                return errors, None
             data ={
                         "orderId": reference_number,
-                        "amount":  int(prescription_order.orde_total_aamount),
+                        "amount":  int(prescription_order.order_total_price),
                         "callBackUrl": jambopay_callback_url(),
-                        "accountTo": collection_account(),
+                        "accountTo": account_to,
                         "description": "Customer order payment",
                         "modeOfPayment": "WALLET_AS_SERVICE",
                         "provider": "JAMBOPAY",

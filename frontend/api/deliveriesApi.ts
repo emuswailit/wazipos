@@ -11,6 +11,7 @@ import { errorText } from '@/utils/apiFeedback';
 import { ApiResponse } from 'apisauce';
 
 import client from './client';
+import type { BusinessPayout } from './walletApi';
 
 export type DeliveryMode = 'FOOT' | 'BICYCLE' | 'MOTORBIKE' | 'CAR' | 'VAN' | 'TRUCK' | 'COURIER';
 export type LegKind = 'LOCAL' | 'HANDOVER' | 'TRANSIT' | 'LAST_MILE';
@@ -375,8 +376,58 @@ export interface DeliveryTeamMember {
     last_seen_at: string | null;
     state: 'ON_DUTY' | 'BUSY' | 'OFF_DUTY' | 'INACTIVE';
     open_jobs: number;
+    /** Recruited from the riders nearby (own vehicle, not an employee). */
+    recruited?: boolean;
+}
+/** Someone a business can invite to its delivery team (GetRiderPool): verified people only. */
+export interface RiderPoolRow {
+    user: string;
+    name: string;
+    mode: DeliveryMode | null;
+    mode_label: string | null;
+    vehicle_registration: string | null;
+    company: string | null;
+    km_away: string | null;
+    deliveries_done: number;
+    rating: string | null;
+    invited: boolean;
+}
+export interface RiderInvitation {
+    id: string;
+    name: string;
+    mode: DeliveryMode;
+    mode_label: string;
+    status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
+    status_label: string;
+    created: string;
+}
+/** A rider's side (GetMyDeliveryTeams). missing: what to finish before accepting. */
+export interface MyDeliveryTeamsData {
+    invitations: { id: string; business: string; town: string | null; mode: DeliveryMode; mode_label: string; message: string; created: string }[];
+    teams: { agent: string; business: string; mode_label: string }[];
+    missing: string[];
+}
+/** What a business owes its riders and couriers (GetDeliveryPay). */
+export interface DeliveryPayee {
+    key: string;
+    name: string;
+    kind: 'DELIVERY_PERSON' | 'COURIER';
+    wallet_ready: boolean;
+    total: string;
+    deliveries: { id: string; order_reference: string; amount: string; done_at: string }[];
+}
+export interface DeliveryPayBoard {
+    owed_total: string;
+    payees: DeliveryPayee[];
+    payments: BusinessPayout[];
+    has_wallet: boolean;
+    wallet_phone: string | null;
+    min_payment: string;
+    me: string;
+    my_roles: string[];
 }
 export interface DeliveryBoard {
+    invitations?: RiderInvitation[];
     team: DeliveryTeamMember[];
     jobs: DeliveryJob[];
     counts: Record<DeliveryJobStage | 'ready_to_assign', number>;
@@ -406,6 +457,8 @@ export interface OrderPayout {
     psp_reference: string | null;
     due_at: string | null;
     paid_at: string | null;
+    /** The seller has asked to pay it; it is on its way. */
+    being_paid?: boolean;
 }
 
 /** A delivery job the platform is offering the caller (GetMyDeliveryOffers): first to accept gets it. */
@@ -422,7 +475,7 @@ export interface DeliveryOffer {
     weight_kg: string;
     mode: DeliveryMode;
     vehicle: string | null;
-    /** What they are paid from escrow to their WaziPOS wallet on delivery. */
+    /** What the seller pays into their WaziPOS wallet after delivery. */
     amount: string;
     expires_at: string;
 }
@@ -504,6 +557,16 @@ export default {
     getDeliveryAgents: (partner?: string) => call('GetDeliveryAgents', partner ? { partner } : {}),
     /** Seller's Delivery team page: own delivery persons + delivery jobs from pending orders. */
     getDeliveryBoard: () => call('GetDeliveryBoard'),
+    // recruiting: a business invites verified riders near it; they accept and join its team
+    getRiderPool: (filters: { radius_km?: number; mode?: string; phone?: string } = {}) => call('GetRiderPool', filters),
+    inviteRider: (user: string, mode: string) => call('InviteRider', { user, mode }),
+    withdrawRiderInvitation: (invitation: string) => call('WithdrawRiderInvitation', { invitation }),
+    getMyDeliveryTeams: () => call('GetMyDeliveryTeams'),
+    respondDeliveryInvitation: (invitation: string, accept: boolean) => call('RespondDeliveryInvitation', { invitation, accept }),
+    leaveDeliveryTeam: (agent: string) => call('LeaveDeliveryTeam', { agent }),
+    // the business pays its riders and couriers from its own wallet
+    getDeliveryPay: () => call('GetDeliveryPay'),
+    payDeliveries: (payouts: string[]) => call('PayDeliveries', { payouts }),
     saveDeliveryAgent: (details: Record<string, any>) => call('SaveDeliveryAgent', { details }),
     getDeliveryRates: () => call('GetDeliveryRates'),
     saveDeliveryRate: (details: Record<string, any>) => call('SaveDeliveryRate', { details }),

@@ -162,7 +162,7 @@ def start_stk(entity, router, tariff, phone, mac):
 
     if not takes_payments(entity):  # no collection account: no WiFi sales through WaziPOS
         return [offline_only_message(entity)], None
-    account = collection_wallet(entity)  # where the sale is paid out to (wifi/payments.queue_payout)
+    account = collection_wallet(entity)  # where the sale is paid into
     try:
         telco, formatted = get_telco_by_phone_number(phone)
     except Exception as e:
@@ -170,9 +170,10 @@ def start_stk(entity, router, tariff, phone, mac):
     if telco not in ("MPESA", "AIRTELMONEY"):
         return ["Use an M-Pesa or Airtel Money number"], None
     reference = generate_reference_number(entity, tariff.owner)
-    from payments.utils.entity_wallets import pay_in_target
+    from payments.utils.entity_wallets import pay_in_target, route_for
 
-    account_to = pay_in_target(entity, reference, collection_account(), "FALLBACK", amount=int(tariff.price),
+    route, wallet_no = route_for(entity)  # the hotspot owner's own collection wallet
+    account_to = pay_in_target(entity, reference, wallet_no, route, amount=int(tariff.price),
                                payer=formatted, order_kind="wifi_device", order_id=str(tariff.pk))
     payload = {
         "orderId": reference, "amount": int(tariff.price), "accountTo": account_to,

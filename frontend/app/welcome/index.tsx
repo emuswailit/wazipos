@@ -60,7 +60,7 @@ const PATHS: { key: 'shop' | 'sell'; icon: IconName; title: string; colors: [str
         icon: 'bag-handle',
         title: 'I want to shop',
         colors: ['#2a6ff3', '#22b8f0'],
-        steps: ['Sign up with your phone number.', 'Find shops, pharmacies, food and more near you.', 'Pay by M-Pesa or Airtel Money. We hold the money until your order reaches you.'],
+        steps: ['Sign up with your phone number.', 'Find shops, pharmacies, food and more near you.', 'Pay the shop by M-Pesa or Airtel Money, then collect your order or have it delivered.'],
         cta: 'Start shopping',
     },
     {
@@ -439,10 +439,10 @@ export default function WelcomeScreen() {
                     </View>
                 </View>
 
-                {/* ================= money kept safe */}
+                {/* ================= money goes straight to the seller */}
                 <View style={{ backgroundColor: theme.colors.surfaceAlt, paddingVertical: wide ? 70 : 44 }}>
                     <View style={[section, { alignItems: 'center', gap: 14 }]}>
-                        <Heading title={tx('Your money is safe')} sub={tx('When a customer pays, we hold the money until the order is handed over. Then it’s yours. Every payout needs a code sent to your phone.')} />
+                        <Heading title={tx('Your money goes straight to you')} sub={tx('When a customer pays, the money goes into your own business wallet. Nothing leaves it without a code sent to your phone.')} />
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -10 }}>
                             <Text style={[muted, { fontSize: 13.5 }]}>{tx('Payments by')}</Text>
                             <JamboPayBadge />

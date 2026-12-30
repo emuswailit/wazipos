@@ -81,6 +81,8 @@ export interface WifiPayment {
     connected?: boolean;
     activation_error?: string | null;
     payout?: WifiPayout | null;
+    /** Paid straight into the hotspot owner's business wallet: nothing to pay out. */
+    paid_direct?: boolean;
     created: string;
 }
 

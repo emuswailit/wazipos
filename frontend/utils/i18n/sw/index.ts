@@ -23,6 +23,7 @@ import consoleSw from './console';
 import contextSw from './context';
 import creditSw from './credit';
 import deliveriesSw from './deliveries';
+import deliveryTeamSw from './deliveryTeam';
 import distributorsSw from './distributors';
 import entitiesSw from './entities';
 import eventsSw from './events';
@@ -83,6 +84,7 @@ const SW: Record<string, string> = {
     ...contextSw,
     ...creditSw,
     ...deliveriesSw,
+    ...deliveryTeamSw,
     ...distributorsSw,
     ...entitiesSw,
     ...eventsSw,

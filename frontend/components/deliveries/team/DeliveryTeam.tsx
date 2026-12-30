@@ -8,7 +8,9 @@
 //         Assigned / Picked up  out with a person; reassign until it's picked up
 //                    (AssignShipmentLeg).
 //         Done       delivered in the last 3 days.
-//   Team  own delivery persons: checked in, busy, open jobs; add / edit (employees only).
+//   Team  own delivery persons (employees, and riders recruited nearby): checked in, busy, jobs.
+//   Find riders  invite verified riders and transporters near the business (FindRiders.tsx).
+//   Pay riders   what the business owes them, paid from its wallet to theirs (PayRiders.tsx).
 // A business with no active delivery persons takes pickup orders only (core/shop_status.py).
 // Backend: logistics/utils/delivery_team.py (GetDeliveryBoard).
 
@@ -28,13 +30,15 @@ import { useAlert } from '@/components/common/AlertProvider';
 import { SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { AgentPicker } from '@/components/deliveries/ShipmentTracker';
 import { AgentForm } from '@/components/deliveries/settings/DeliverySettings';
+import FindRiders from './FindRiders';
+import PayRiders from './PayRiders';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-type Tab = 'JOBS' | 'TEAM';
+type Tab = 'JOBS' | 'TEAM' | 'FIND' | 'PAY';
 
 const STAGES: { key: DeliveryJobStage; label: string; hint: string }[] = [
     { key: 'TO_ASSIGN', label: 'To assign', hint: 'Orders to deliver that have no delivery person yet. Assign each one once it is paid and ready.' },
@@ -89,6 +93,8 @@ export default function DeliveryTeam() {
                     options={[
                         { key: 'JOBS', label: tx('Jobs') + (board ? ` (${board.counts.TO_ASSIGN})` : '') },
                         { key: 'TEAM', label: tx('Team') + (board ? ` (${activeMembers})` : '') },
+                        { key: 'FIND', label: tx('Find riders') },
+                        { key: 'PAY', label: tx('Pay riders') },
                     ]}
                     value={tab}
                     onChange={setTab}
@@ -99,9 +105,13 @@ export default function DeliveryTeam() {
             {!board ? (
                 error ? null : <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />
             ) : tab === 'JOBS' ? (
-                <Jobs board={board} refreshing={refreshing} onRefresh={load} goToTeam={() => setTab('TEAM')} />
+                <Jobs board={board} refreshing={refreshing} onRefresh={load} goToTeam={() => setTab('FIND')} />
+            ) : tab === 'FIND' ? (
+                <FindRiders invitations={board.invitations ?? []} onChanged={() => void load()} />
+            ) : tab === 'PAY' ? (
+                <PayRiders />
             ) : (
-                <Team board={board} refreshing={refreshing} onRefresh={load} />
+                <Team board={board} refreshing={refreshing} onRefresh={load} findRiders={() => setTab('FIND')} />
             )}
         </View>
     );
@@ -125,8 +135,8 @@ function Banners({ board, goToTeam }: { board: DeliveryBoard; goToTeam?: () => v
         <>
             {!board.has_delivery_persons ? (
                 <Notice
-                    text={tx('You have no delivery persons, so buyers can only pick up their orders. Add one to start taking delivery orders.')}
-                    action={goToTeam ? { label: tx('Add delivery person'), onPress: goToTeam } : undefined}
+                    text={tx('You have no delivery persons, so buyers can only pick up their orders. Invite riders near you to start taking delivery orders.')}
+                    action={goToTeam ? { label: tx('Find riders'), onPress: goToTeam } : undefined}
                 />
             ) : null}
             {board.has_delivery_persons && !board.delivery_enabled ? (
@@ -253,7 +263,7 @@ function JobCard({ job, onChanged }: { job: DeliveryJob; onChanged: () => void }
 
 /* ------------------------------------------------------------------ team */
 
-function Team({ board, refreshing, onRefresh }: { board: DeliveryBoard; refreshing: boolean; onRefresh: () => void }) {
+function Team({ board, refreshing, onRefresh, findRiders }: { board: DeliveryBoard; refreshing: boolean; onRefresh: () => void; findRiders: () => void }) {
     const { theme, border, cardShadow } = useListTokens();
     const alert = useAlert();
     const [editing, setEditing] = useState<DeliveryAgent | null>(null);
@@ -291,11 +301,12 @@ function Team({ board, refreshing, onRefresh }: { board: DeliveryBoard; refreshi
         >
             <Banners board={board} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <SheetButton label={tx('Add delivery person')} icon="person-add-outline" onPress={() => openForm(null)} />
+                <SheetButton label={tx('Find riders')} icon="search-outline" onPress={findRiders} />
+                <SheetButton label={tx('Add an employee')} icon="person-add-outline" variant="secondary" onPress={() => openForm(null)} />
                 <SheetButton label={tx('Rates & settings')} icon="options-outline" variant="secondary" onPress={() => router.push('/deliverySettings?tab=deliverySettings' as any)} />
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {tx('Delivery persons are your employees. They check in from My deliveries each day and see the jobs you assign them there.')}
+                {tx('Your team is your own employees and the riders who accepted your invitation. They check in from My deliveries each day and see the jobs you assign them there.')}
             </Text>
             {board.team.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 16, textAlign: 'center' }}>
@@ -316,7 +327,7 @@ function Team({ board, refreshing, onRefresh }: { board: DeliveryBoard; refreshi
                                 <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 12 }}>{tx(st.label)}</Text>
                             </View>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                {[tx(m.mode_label), m.vehicle_registration, m.phone, m.max_weight_kg ? tx('up to {kg} kg', { kg: Number(m.max_weight_kg).toLocaleString() }) : null]
+                                {[m.recruited ? tx('Recruited rider') : tx('Employee'), tx(m.mode_label), m.vehicle_registration, m.phone, m.max_weight_kg ? tx('up to {kg} kg', { kg: Number(m.max_weight_kg).toLocaleString() }) : null]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </Text>

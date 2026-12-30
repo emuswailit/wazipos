@@ -182,29 +182,27 @@ function WaziposAccountsCard({ accounts, onSaved }: { accounts: DbAccount[]; onS
     const { theme } = tk;
     const inUse = (role: string) => accounts.find((a) => a.roles.includes(role))?.account_number ?? '';
     const [collection, setCollection] = useState('');
-    const [escrow, setEscrow] = useState('');
-    const [busy, setBusy] = useState<'c' | 'e' | null>(null);
+    const [busy, setBusy] = useState(false);
     const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
-    const save = async (which: 'c' | 'e') => {
-        const number = (which === 'c' ? collection : escrow).trim();
+    const save = async () => {
+        const number = collection.trim();
         if (!number) return;
-        setBusy(which);
+        setBusy(true);
         setMsg(null);
         try {
-            const res: any = await jambopayAccountsApi.setWaziposAccount(number, which === 'e');
+            const res: any = await jambopayAccountsApi.setWaziposAccount(number);
             if (isOk(res)) {
                 setMsg({ text: res?.data?.result?.message || t('Saved.'), ok: true });
-                if (which === 'c') setCollection('');
-                else setEscrow('');
+                setCollection('');
                 onSaved();
             } else setMsg({ text: errorOf(res, t('Not saved.')), ok: false });
         } catch (e: any) {
             setMsg({ text: e?.message || t('Could not reach the server.'), ok: false });
         } finally {
-            setBusy(null);
+            setBusy(false);
         }
     };
-    const row = (which: 'c' | 'e', label: string, current: string, value: string, set: (v: string) => void) => (
+    const row = (label: string, current: string, value: string, set: (v: string) => void) => (
         <View style={{ gap: 6 }}>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>
                 {label} · {t('in use: {number}', { number: current || '—' })}
@@ -219,23 +217,22 @@ function WaziposAccountsCard({ accounts, onSaved }: { accounts: DbAccount[]; onS
                     style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: tk.border, paddingHorizontal: 12, color: theme.text, fontFamily: theme.font.medium, backgroundColor: tk.inputBg }}
                 />
                 <Pressable
-                    onPress={() => save(which)}
-                    disabled={!value.trim() || !!busy}
+                    onPress={() => void save()}
+                    disabled={!value.trim() || busy}
                     style={{ paddingHorizontal: 14, height: 40, borderRadius: 10, justifyContent: 'center', backgroundColor: theme.primary, opacity: !value.trim() || busy ? 0.5 : 1 }}
                 >
-                    {busy === which ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Use this account')}</Text>}
+                    {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Use this account')}</Text>}
                 </Pressable>
             </View>
         </View>
     );
     return (
         <View style={[{ backgroundColor: theme.panel, borderRadius: 16, borderWidth: 1, borderColor: tk.cardBorder, padding: 16, gap: 12 }, tk.cardShadow]}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('WaziPOS accounts')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('WaziPOS account')}</Text>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
-                {t("Record an existing JamboPay account on the WaziPOS business. Collection: WaziPOS's own charges (tokens, subscriptions). Escrow: customers' order money until it is paid out. The account it replaces keeps its money at JamboPay.")}
+                {t("Record an existing JamboPay account on the WaziPOS business, for WaziPOS's own charges (tokens, subscriptions). Buyers pay businesses directly. The account it replaces keeps its money at JamboPay.")}
             </Text>
-            {row('c', t('COLLECTION ACCOUNT'), inUse('WaziPOS collection (in use)'), collection, setCollection)}
-            {row('e', t('ESCROW ACCOUNT'), inUse('WaziPOS escrow (in use)'), escrow, setEscrow)}
+            {row(t('COLLECTION ACCOUNT'), inUse('WaziPOS collection (in use)'), collection, setCollection)}
             {msg ? <Notice tone={msg.ok ? 'info' : 'error'} text={msg.text} /> : null}
         </View>
     );

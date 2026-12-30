@@ -186,11 +186,12 @@ def hotspot_login_view(request):
         telco, formatted_phone_number = get_telco_by_phone_number(phone)
         reference_number = generate_reference_number(tariff_obj.entity, tariff_obj.owner)
 
-        from payments.utils.entity_wallets import pay_in_target
+        from payments.utils.entity_wallets import pay_in_target, route_for
 
+        route, wallet_no = route_for(tariff_obj.entity)  # the hotspot owner's own collection wallet
         payload_data = {
             "orderId": reference_number, "amount": int(tariff_obj.price),
-            "accountTo": pay_in_target(tariff_obj.entity, reference_number, collection_account(), "FALLBACK", amount=int(tariff_obj.price),
+            "accountTo": pay_in_target(tariff_obj.entity, reference_number, wallet_no, route, amount=int(tariff_obj.price),
                                        payer=formatted_phone_number, order_kind="wifi", order_id=str(tariff_obj.pk)),
             "description": f"WiFi Sub - {mac}", "modeOfPayment": "MOBILE_MONEY",
             "provider": "Mpesa" if telco == "MPESA" else "AIRTELMONEY",

@@ -402,37 +402,37 @@ class UnknownPayoutOutcomeTests(SimpleTestCase):
 
 
 class PayInRouteTests(SimpleTestCase):
-    """User rule (2026-12-12): assured fulfilment -> the business wallet; delivery still to come -> WaziPOS escrow."""
+    """User rule (2026-12-30): every order is paid straight into the business's wallet, goods + freight. No escrow."""
 
-    def _order(self, **kw):
-        return SimpleNamespace(pk=1, shipment=None, **kw)
+    def _route(self, order, wallet, collect_all=False):
+        with mock.patch("payments.utils.collection.collect_all_on", return_value=collect_all), \
+                mock.patch("payments.utils.collection.collection_account", return_value="WAZIPOS"), \
+                mock.patch("saccos.whitelabel.is_whitelabel", return_value=False), \
+                mock.patch.object(ew, "is_demo_pay_in", return_value=False), \
+                mock.patch.object(ew, "collection_wallet", return_value=wallet), \
+                mock.patch.object(ew, "offline_only_message", return_value="Pay cash"):
+            return ew.route_for(None, order)
 
-    def test_collected_and_on_premises_orders_need_no_escrow(self):
-        self.assertFalse(ew.needs_escrow(None))  # bills paid on the premises (bar, stay, salon)
-        self.assertFalse(ew.needs_escrow(self._order(delivery_method="PICKUP", shipping_cost=0)))
-        self.assertFalse(ew.needs_escrow(self._order(delivery_method="SELF", shipping_amount=Decimal("0"))))
-        self.assertFalse(ew.needs_escrow(self._order(service_type="DINE_IN")))
-
-    def test_orders_still_to_be_delivered_go_to_escrow(self):
-        self.assertTrue(ew.needs_escrow(self._order(delivery_method="DELIVERY")))
-        self.assertTrue(ew.needs_escrow(self._order(delivery_method="courier")))
-        self.assertTrue(ew.needs_escrow(self._order(service_type="DELIVERY")))
-        self.assertTrue(ew.needs_escrow(self._order(delivery_method="PICKUP", shipping_cost=Decimal("150"))))
-
-    def test_a_booked_shipment_always_means_escrow(self):
-        self.assertTrue(ew.needs_escrow(SimpleNamespace(pk=1, shipment=object(), delivery_method="PICKUP")))
-
-    def test_route_by_wallet(self):
+    def test_delivered_and_collected_orders_go_to_the_business(self):
         wallet = SimpleNamespace(account_number="1600001")
-        with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
-                mock.patch.object(ew, "collection_wallet", return_value=wallet):
-            self.assertEqual(ew.route_for(None, self._order(delivery_method="PICKUP")), ("DIRECT", "1600001"))
-            self.assertEqual(ew.route_for(None, self._order(delivery_method="DELIVERY")), ("ESCROW", "TILL"))
-        with mock.patch("payments.utils.collection.collection_account", return_value="TILL"), \
-                mock.patch.object(ew, "collection_wallet", return_value=None):
-            # No collection account: no payments through WaziPOS at all (cash / credit only).
-            with self.assertRaises(ew.EntityWalletError):
-                ew.route_for(None, None)
+        for order in (None, SimpleNamespace(pk=1, delivery_method="PICKUP", shipping_cost=0),
+                      SimpleNamespace(pk=1, delivery_method="DELIVERY", shipping_cost=Decimal("150")),
+                      SimpleNamespace(pk=1, service_type="DELIVERY", shipment=object())):
+            self.assertEqual(self._route(order, wallet), ("DIRECT", "1600001"))
+
+    def test_no_wallet_takes_no_payments(self):
+        with self.assertRaises(ew.EntityWalletError):
+            self._route(None, None)
+
+    def test_the_old_collect_all_switch_still_works_when_turned_on(self):
+        self.assertEqual(self._route(None, None, collect_all=True), ("COLLECT", "WAZIPOS"))
+
+    def test_nothing_is_collected_or_released_by_itself_unless_asked(self):
+        from payments.utils import collection
+
+        with mock.patch.object(collection, "config", side_effect=lambda key, default="", cast=None: cast(default) if cast else default):
+            self.assertFalse(collection.collect_all_on())
+        self.assertFalse(hasattr(ew, "needs_escrow"))
 
 
 class RevenueAccountTests(SimpleTestCase):

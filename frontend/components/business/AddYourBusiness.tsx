@@ -15,8 +15,8 @@ import { t as tx, tr } from '@/utils/i18n';
 
 const PERKS: { icon: React.ComponentProps<typeof Ionicons>['name']; title: string; text: string }[] = [
     { icon: 'storefront-outline', title: 'Buyers near you find you', text: 'Shoppers see the nearest businesses first, with your products, prices and opening status.' },
-    { icon: 'cash-outline', title: 'Get paid by mobile money', text: 'Buyers pay once; your money goes to your own collection account, safely held until the goods leave.' },
-    { icon: 'bicycle-outline', title: 'Deliveries handled', text: 'Your own staff or WaziPOS riders and couriers carry orders across town or across the country.' },
+    { icon: 'cash-outline', title: 'Get paid by mobile money', text: 'Buyers pay once, straight into your own business wallet.' },
+    { icon: 'bicycle-outline', title: 'Deliveries handled', text: 'Build your own delivery team from verified riders and transporters near you.' },
     { icon: 'stats-chart-outline', title: 'Run it from your phone', text: 'Point of sale, stock, staff, orders and reports in one app, online or offline.' },
 ];
 

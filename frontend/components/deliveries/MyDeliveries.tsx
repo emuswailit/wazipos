@@ -15,6 +15,7 @@ import { formatKES } from '@/components/retailers/retailerRequisitions/primitive
 import { LegActions } from './LegActions';
 import DutyToggle from './DutyToggle';
 import DeliveryOffers from './DeliveryOffers';
+import MyDeliveryTeams from './MyDeliveryTeams';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
 import { t } from '@/utils/i18n';
 
@@ -67,6 +68,7 @@ export default function MyDeliveries() {
             </View>
 
             <DutyToggle />
+            <MyDeliveryTeams onChanged={() => void load()} />
             <DeliveryOffers onAccepted={() => void load()} />
             {/* WaziPOS Cover: accident cover for today's rides, a few shillings a day. */}
             <View style={{ marginTop: 10 }}>
@@ -79,7 +81,7 @@ export default function MyDeliveries() {
                     <Ionicons name="bicycle-outline" size={28} color={theme.primary} />
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Nothing to deliver')}</Text>
                     <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                        {t('Stay on duty: delivery jobs near you show up above, and the ones you accept show up here.')}
+                        {t('Stay on duty: jobs from the businesses you deliver for show up here.')}
                     </Text>
                 </View>
             ) : null}

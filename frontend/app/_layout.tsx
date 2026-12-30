@@ -496,7 +496,7 @@ function GlobalAppShellLayout() {
       >
         {/* WaziPOS Tokens status (approval, welcome tokens, low balance) — only when there is something to know. */}
         {user && <TokenBanner />}
-        {/* System super user: record the WaziPOS collection (escrow) account on the platform business. */}
+        {/* System super user: record the WaziPOS collection account on the platform business. */}
         {user && <WaziposCollectionLinkBanner />}
 
         {profileDropdownOpen && (

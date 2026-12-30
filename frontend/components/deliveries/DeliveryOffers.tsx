@@ -3,7 +3,7 @@
 // Delivery jobs the platform is offering this rider / driver (GetMyDeliveryOffers):
 // a seller marked a paid order ready nearby and it fits their mode (weight / volume,
 // distance). The first to accept is dispatched; offers lapse after a few minutes.
-// Pay is the leg's quote, paid from escrow to their WaziPOS wallet on delivery.
+// Pay is the leg's quote; the seller pays it into their WaziPOS wallet after delivery.
 
 import deliveriesApi, { apiError, isOk, MODE_LABELS, type DeliveryOffer } from '@/api/deliveriesApi';
 import { Button } from '@/components/common/Button';

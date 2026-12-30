@@ -4,15 +4,13 @@
 # order is READY, the in-town leg (to the buyer, or to the long-haul courier's
 # dispatch office) is offered to people who can carry it:
 #
-#   - who: the seller's own delivery persons first, then on-duty, not-busy riders /
-#     drivers of whitelisted platform delivery companies within their service radius
-#     of the pickup point, nearest first (allocatable_agents);
+#   - who: the seller's own delivery team: employees and recruited riders (allocatable_agents);
 #   - how: the mode fits the order — chargeable weight is the greater of actual and
 #     packaging-volume weight — foot <= 8 kg / 3 km, bicycle, motorbike, car, van,
 #     lorry by MODE_LIMITS, a fleet vehicle's capacity, the person's own limit and
 #     the provider's rate limits; the mode the buyer paid for is offered first;
-#   - pay: the leg's quote exactly (partners whose own rate is higher are skipped),
-#     paid from escrow to their WaziPOS wallet on delivery.
+#   - pay: the leg's quote exactly, paid by the seller to their WaziPOS wallet after delivery
+#     (payments/utils/delivery_pay.py).
 #
 # OFFER_FAN_OUT people are asked at once by SMS + email + push; the first to accept
 # is dispatched (confirm_dispatch) and the others are withdrawn. Offers expire after
@@ -252,7 +250,7 @@ def _tell_agent(offer):
         drop = leg.destination_collection_point.title if leg.destination_collection_point_id else "the buyer"
         away = f", {o.km_away} km from you" if o.km_away is not None else ""
         text = (f"Delivery job {ref}: collect at {sh.entity.title}{away} {_map_link(leg.origin_point or sh.origin_point)}, "
-                f"deliver to {drop} ({leg.distance_km} km, {sh.chargeable_weight_kg} kg). Pay KES {o.amount:,.2f} to your wallet on delivery. "
+                f"deliver to {drop} ({leg.distance_km} km, {sh.chargeable_weight_kg} kg). {sh.entity.title} pays you KES {o.amount:,.2f} after delivery. "
                 f"Accept in WaziPOS within {OFFER_MINUTES} minutes.")
         deliver_to_users([o.agent.user], f"Delivery job {ref}", [text], email=True, sms=True, push=True,
                          sms_text=f"WaziPOS: {text}"[:300], data={"type": "delivery_offer", "offer": str(o.id)})
@@ -273,8 +271,8 @@ def _tell_seller_no_one(shipment, leg):
         from logistics.utils.leg_notices import _ref
 
         ref = _ref(order) if order is not None else str(sh.pk)[:8]
-        text = (f"No delivery person has taken order {ref} yet. Open the order and dispatch it with one of your own "
-                "people or a WaziPOS rider; the buyer has already paid for the delivery.")
+        text = (f"Nobody on your delivery team has taken order {ref} yet. Assign it yourself, or recruit another rider "
+                "near you, under Deliveries → Delivery team. The buyer has already paid for the delivery.")
         deliver_to_entity(sh.entity, f"Order {ref}: dispatch it yourself", [text], email=True, sms=True, push=True, sms_text=f"WaziPOS: {text}"[:300])
 
     later(build)

@@ -27,7 +27,6 @@
 
 import math
 import secrets
-from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal, ROUND_CEILING
 
 from django.db import transaction
@@ -69,10 +68,9 @@ DEFAULT_ITEM_KG = Decimal("0.50")
 #                moves them office to office its own way, the buyer collects at
 #                the office they picked.
 #
-# Who carries: the seller's own delivery persons and fleet (always free to use), or
-# the platform's delivery companies (riders / drivers + vehicles onboarded and
-# managed by WaziPOS admin) once whitelisted (logistics.PlatformDeliveryProvider);
-# at dispatch only their available people near the pickup point are offered.
+# Who carries: only the seller's own delivery team and fleet (user rule, 2026-12-30):
+# employees, and riders / transporters it recruited near it (logistics/utils/recruit.py).
+# Long distances still go on with a whitelisted long-haul courier.
 # A fleet vehicle's capacity replaces the load limit; every provider's rate
 # (DeliveryRate.max_distance_km / max_weight_kg) can tighten these further.
 # Order weight comes from the products' captured weights (_product_kg).
@@ -396,14 +394,6 @@ def whitelisted_providers(kind, demo=False):
     }
 
 
-def agent_position(agent):
-    """(point, live): where the person is now if seen lately, else their company's base (live False)."""
-    fresh = timezone.now() - timedelta(minutes=AGENT_FRESH_MINUTES)
-    if agent.last_point and agent.last_seen_at and agent.last_seen_at >= fresh:
-        return agent.last_point, True
-    return entity_point(agent.entity), False
-
-
 def _busy_agent_ids(agent_ids):
     """People already out on a delivery (a leg assigned / picked up, not one loading on a planned trip)."""
     from django.db.models import Q
@@ -415,15 +405,9 @@ def _busy_agent_ids(agent_ids):
     )
 
 
-# Quoting delivery (before the buyer pays): a platform rider / driver counts only if
-# VISIBLE now (checked in, location fresh, within the company's radius of the pickup)
-# or PREDICTABLE there (worked near the pickup on PREDICTABLE_DAYS of the last
-# PREDICTABLE_WINDOW days). A vendor's own active delivery staff always count. With
-# nobody, delivery isn't offered at all (_offer): the buyer picks up instead.
-PREDICTABLE_DAYS = 2
-PREDICTABLE_WINDOW = 7
-NO_CARRIERS = ("No delivery person is available or expected near the seller right now, so delivery "
-               "can't be booked. Choose pickup, or try again later.")
+# Only the seller's own team delivers (user rule, 2026-12-30): its employees and the riders it
+# recruited (logistics/utils/recruit.py). With nobody, delivery isn't offered: the buyer picks up.
+NO_CARRIERS = "This seller has no delivery person for this order right now. Choose pickup, or try again later."
 NO_FIT = "No delivery option fits this order's distance and weight. Choose pickup."
 
 
@@ -443,78 +427,15 @@ def _offer(seller, origin, options, kg):
     return [NO_FIT if carriers else NO_CARRIERS], [], kg
 
 
-def _predictable_ids(agent_ids, origin, radius_by_agent):
-    """Riders who worked near `origin` (within their company's radius) on enough recent days."""
-    from logistics.models import DutyShift
-
-    if not agent_ids or origin is None:
-        return set()
-    since = timezone.localdate() - timedelta(days=PREDICTABLE_WINDOW)
-    days = {}
-    for s in DutyShift.objects.filter(agent_id__in=agent_ids, day__gte=since).only("agent_id", "day", "last_point", "check_in_point"):
-        point = s.last_point or s.check_in_point
-        if point is None or km_between(point, origin) > radius_by_agent.get(s.agent_id, Decimal("0")):
-            continue
-        days.setdefault(s.agent_id, set()).add(s.day)
-    return {a for a, d in days.items() if len(d) >= PREDICTABLE_DAYS}
-
-
 def _person_providers(seller, origin=None, live=False, quote=False):
     """
-    [(provider, [agents])]: the seller's own people first, then whitelisted delivery
-    companies' people within reach of `origin` (each agent gets .km_away and
-    .live_location; own people .km_away None). live: dispatch now — platform
-    people on duty and not busy only.
+    [(seller, [agents])]: the seller's own active delivery team, employees and recruited riders
+    ([] when it has none). Nobody else carries its orders in town.
     """
     own = list(DeliveryAgent.objects.filter(entity=seller, is_active=True).select_related("entity", "user"))
     for a in own:
         a.km_away, a.live_location, a.platform = None, False, False
-    out = [(seller, own)] if own else []
-
-    listed = whitelisted_providers(PlatformDeliveryProvider.Kind.DELIVERY_COMPANY, demo=getattr(seller, "is_demo", False))
-    listed.pop(seller.id, None)
-    if not listed:
-        return out
-    agents = DeliveryAgent.objects.filter(entity_id__in=listed.keys(), is_active=True).select_related("entity", "user")
-    if live:
-        agents = agents.filter(is_available=True)
-    agents = list(agents)
-    busy = _busy_agent_ids([a.id for a in agents]) if live else set()
-    if live or quote:
-        # Dispatching now: platform riders / drivers must be checked in today and sharing
-        # their location (logistics/utils/duty.py). Quoting: checked in and visible now, or
-        # predictably working near the pickup. A vendor's own people aren't held to this.
-        from logistics.utils.duty import checked_in_ids
-
-        on_duty = checked_in_ids([a.id for a in agents])
-        predictable = _predictable_ids(
-            [a.id for a in agents if a.id not in on_duty], origin,
-            {a.id: Decimal(listed[a.entity_id].service_radius_km) for a in agents},
-        ) if quote else set()
-    by_provider = {}
-    for agent in agents:
-        if agent.id in busy:
-            continue
-        if quote and agent.id in predictable:
-            agent.km_away, agent.live_location, agent.platform = None, False, True
-            by_provider.setdefault(agent.entity_id, (agent.entity, []))[1].append(agent)
-            continue
-        if (live or quote) and agent.id not in on_duty:
-            continue
-        point, fresh = agent_position(agent)
-        if (live or quote) and not fresh:
-            continue  # location not seen lately: the platform can't tell where they are
-        km = km_between(point, origin) if (point and origin) else None
-        if origin is not None and (km is None or km > Decimal(listed[agent.entity_id].service_radius_km)):
-            continue
-        agent.km_away, agent.live_location, agent.platform = km, fresh, True
-        by_provider.setdefault(agent.entity_id, (agent.entity, []))[1].append(agent)
-    # Better-rated delivery companies first (active, verified riders; reliability; acceptance).
-    ratings = {p.provider_id: p.rating for p in listed.values()}
-    for provider, people in sorted(by_provider.values(), key=lambda pp: -(ratings.get(pp[0].id) or 0)):
-        people.sort(key=lambda a: (a.km_away is None, a.km_away or 0))
-        out.append((provider, people))
-    return out
+    return [(seller, own)] if own else []
 
 
 def _best_person_leg(provider, agents, km, kg, modes=None, value=0):
@@ -525,9 +446,11 @@ def _best_person_leg(provider, agents, km, kg, modes=None, value=0):
 
     for mode in {a.mode for a in agents if a.mode in allowed}:
         limit = next(((mk, mm) for m, mk, mm in MODE_LIMITS if m == mode), (None, None))
-        if not _fleet_allows(provider, mode, kg):
+        # Recruited riders come with their own vehicle; the seller's fleet limits only its employees.
+        own_vehicle = any(a.mode == mode and a.own_vehicle for a in agents)
+        if not own_vehicle and not _fleet_allows(provider, mode, kg):
             continue
-        if mode in VEHICLE_MODES and _has_fleet(provider, mode):
+        if not own_vehicle and mode in VEHICLE_MODES and _has_fleet(provider, mode):
             limit = (None, limit[1])  # the vehicle's own capacity decides the weight
         if (limit[0] is not None and kg > limit[0]) or (limit[1] is not None and km > limit[1]):
             continue
@@ -1013,10 +936,9 @@ def choose_retailer_order_delivery(data, user):
 
 def allocatable_agents(leg):
     """
-    Who the seller can send on a person leg: its own delivery persons and fleet, or
-    the available riders / drivers of whitelisted platform delivery companies near
-    the pickup point — for fleet modes, each driver with each usable vehicle of
-    their employer (one row per pair) — with what the leg would pay and whether
+    Who the seller can send on a person leg: its own delivery team (employees and recruited
+    riders) — for fleet modes, each employed driver with each usable vehicle of the
+    seller (one row per pair) — with what the leg would pay and whether
     they can do it. [{agent, vehicle, provider, cost, ok, reason, own, trip, km_away, live_location}].
     """
     shipment = leg.shipment
@@ -1031,7 +953,7 @@ def allocatable_agents(leg):
             if agent.mode not in LOCAL_MODES:
                 continue
             limit = next(((mk, mm) for m, mk, mm in MODE_LIMITS if m == agent.mode), (None, None))
-            fleet = agent.mode in FLEET_MODES and _has_fleet(provider, agent.mode)
+            fleet = not agent.own_vehicle and agent.mode in FLEET_MODES and _has_fleet(provider, agent.mode)
             if fleet and agent.mode in VEHICLE_MODES:
                 limit = (None, limit[1])
             reason = None
@@ -1124,10 +1046,9 @@ def _set_dispatch_office(leg, office_id):
 
 def _allocate(leg, agent_id, vehicle_id=None):
     """
-    The seller sends this person leg with any delivery person who can do it — own
-    staff or a partner's rider / driver, with one of their fleet vehicles where they
-    keep a fleet. They are paid the leg's quote exactly (what the buyer paid for it,
-    held in escrow); a partner whose own rate is above the quote can't take it.
+    The seller sends this person leg with any of its delivery team who can do it, with one
+    of its fleet vehicles where it keeps a fleet. The seller owes them the leg's quote
+    exactly (what the buyer paid for it: payments/utils/delivery_pay.py).
     Legs priced before quotes were fixed are re-priced at the carrier's rate. A vehicle joins its loading trip with that driver, or starts one.
     Returns (agent, error).
     """
@@ -1135,7 +1056,7 @@ def _allocate(leg, agent_id, vehicle_id=None):
         return None, "Pick the delivery person"
     rows = [r for r in allocatable_agents(leg) if str(r["agent"].id) == str(agent_id)]
     if not rows:
-        return None, "Pick one of your delivery persons, or an available WaziPOS rider / driver near you"
+        return None, "Pick one of your delivery team"
     if vehicle_id:
         row = next((r for r in rows if r["vehicle"] and str(r["vehicle"].id) == str(vehicle_id)), None)
         if not row:
@@ -1401,11 +1322,11 @@ def assign_leg(data, user):
 def _set_payee(leg):
     """
     A leg earned its pay (payments/utils/order_payouts.py):
-      intracity person (walking / rider / driver, own staff or a platform company's)
-        -> their USER payout account, once delivered to the buyer or to the
-           courier's dispatch office;
-      long-haul courier -> its ENTITY payout account, once the goods are received
-        at its dispatch office.
+      intracity person (the seller's own team) -> their own WaziPOS wallet, once
+        delivered to the buyer or to the courier's dispatch office;
+      long-haul courier -> its collection wallet, once the goods are received at its
+        dispatch office.
+    The seller pays both from its wallet (payments/utils/delivery_pay.py).
     Snapshots the account on the leg and records the payout (once per leg).
     """
     from payments.models import PayoutAccounts, UserPayoutAccounts

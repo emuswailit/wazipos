@@ -46,11 +46,11 @@
 #   is no longer an active employee is ignored (cannot block payouts). No PINs: every
 #   payout is released with an OTP (ReleaseCollectionWalletPayoutWithPin is switched off).
 #
-# Routing (user rule, 2026-12-12): collection_target(entity, reference, order) is the account a
-# pay-in goes to. Fulfilment assured (in-store, on the premises, pickup / SELF, no shipping) ->
-# the business's own wallet, recorded in WalletCollections so the payout ledger leaves it out.
-# Vendor or carrier still to deliver (needs_escrow) -> WaziPOS escrow, paid out per recipient on
-# fulfilment. Every pay-in is recorded in PayInRoutes: payer, account paid into, amount, route.
+# Routing (user rule, 2026-12-30): collection_target(entity, reference, order) is the account a
+# pay-in goes to: always the business's own wallet, delivery orders included (goods + freight),
+# recorded in WalletCollections so the payout ledger leaves it out. No escrow. The business pays
+# its riders and couriers itself (payments/utils/delivery_pay.py). Every pay-in is recorded in
+# PayInRoutes: payer, account paid into, amount, route.
 
 import logging
 from decimal import Decimal, InvalidOperation
@@ -649,51 +649,12 @@ def on_entity_created(entity, details):
 
 # ---------------------------------------------------------------- routing pay-ins
 
-def _has_shipment(order):
-    """The order is being delivered (riders are paid from the WaziPOS collection account)."""
-    if order is None:
-        return False
-    try:
-        rel = getattr(order, "shipment")
-    except Exception:  # noqa: BLE001 - reverse one-to-one with no shipment
-        return False
-    if rel is None:
-        return False
-    exists = getattr(rel, "exists", None)
-    return bool(exists()) if callable(exists) else True
-
-
-DELIVERED = {"DELIVERY", "COURIER"}
-
-
-def needs_escrow(order):
-    """
-    Fulfilment is not assured yet (user rule, 2026-12-12): the vendor or a courier still has to
-    deliver, so the money waits in WaziPOS escrow. In-store, on-the-premises and collected
-    (pickup / SELF) orders, with no shipping, are assured: they are paid straight to the business.
-    """
-    if order is None:
-        return False
-    if _has_shipment(order):
-        return True
-    if str(getattr(order, "delivery_method", "") or "").upper() in DELIVERED:
-        return True
-    if str(getattr(order, "service_type", "") or "").upper() == "DELIVERY":
-        return True
-    for field in ("shipping_cost", "shipping_amount", "delivery_fee"):
-        try:
-            if Decimal(str(getattr(order, field, 0) or 0)) > 0:
-                return True
-        except (InvalidOperation, TypeError, ValueError):
-            continue
-    return False
-
-
 def route_for(entity, order=None):
     """
-    (route, account_to) for a pay-in to this business: DIRECT / ESCROW. A business without an
-    open collection account takes no payments through WaziPOS (user rule, 2026-12-15): raises
-    EntityWalletError (the buyer is told to pay cash, or on credit).
+    (route, account_to) for a pay-in to this business: DIRECT, into its own collection wallet,
+    goods and freight together (user rule, 2026-12-30: no escrow; the business pays its riders and
+    couriers itself). A business without an open collection account takes no payments through
+    WaziPOS (user rule, 2026-12-15): raises EntityWalletError (pay cash, or on credit).
     """
     from payments.utils.collection import collect_all_on, collection_account
     from saccos.whitelabel import is_whitelabel
@@ -712,8 +673,6 @@ def route_for(entity, order=None):
     wallet = collection_wallet(entity)
     if not wallet:
         raise EntityWalletError(offline_only_message(entity))
-    if needs_escrow(order):
-        return "ESCROW", collection_account()
     return "DIRECT", wallet.account_number
 
 
@@ -751,7 +710,7 @@ def demo_account():
 
 
 def _keep_off_ledger(reference, entity, account_to):
-    """The payout ledger and escrow skip this reference (already where it belongs / demo money)."""
+    """The payout ledger skips this reference (already where it belongs / demo money)."""
     if not reference or entity is None:
         return
     from payments.models import WalletCollections
@@ -775,6 +734,8 @@ def pay_in_target(entity, reference, account_to, route, *, amount=None, payer=No
         route, account_to = "COLLECT", collection_account()
     if is_demo_pay_in(entity):
         route, account_to = "DEMO", demo_account()
+        _keep_off_ledger(reference, entity, account_to)
+    elif route == "DIRECT" and collect:  # already with the business: WaziPOS owes nothing onward for it
         _keep_off_ledger(reference, entity, account_to)
     record_route(reference, route, account_to, entity=entity, order=order, amount=amount, payer=payer,
                  origin=origin, channel=channel, user=user, order_kind=order_kind, order_id=order_id)
@@ -854,13 +815,11 @@ def _pay_out_soon():
 
 def collection_target(entity, reference=None, order=None, amount=None, payer=None, origin="", channel="STK"):
     """
-    The account a customer pay-in for this business goes to (user rule, 2026-12-12):
-      * the vendor or a carrier still has to deliver -> the WaziPOS escrow account; each
-        recipient is paid from there on fulfilment (payments/utils/escrow.py);
-      * fulfilment assured (in-store, on the premises, pickup, no shipping) -> the business's
-        own collection wallet; the reference goes in WalletCollections so the ledger skips it;
+    The account a customer pay-in for this business goes to (user rule, 2026-12-30):
+      * the business's own collection wallet, delivery orders included (goods + freight); the
+        reference goes in WalletCollections so the payout ledger skips it;
       * the business has no open collection account -> refused (EntityWalletError): cash / credit only;
-      * a DEMO business (any case) -> the WaziPOS collection account, kept off the ledger and escrow.
+      * a DEMO business (any case) -> the WaziPOS collection account, kept off the ledger.
     Every routed pay-in is recorded in PayInRoutes (payer, account paid into, amount).
     """
     route, account_to = route_for(entity, order)
@@ -876,6 +835,11 @@ def wallet_collected_refs():
     from payments.models import WalletCollections
 
     return WalletCollections.objects.values("reference")
+
+
+def is_with_business(reference):
+    """This pay-in went straight into the business's own wallet (or is demo money): nothing to pay on."""
+    return bool(reference) and wallet_collected_refs().filter(reference=str(reference)[:64]).exists()
 
 
 # ---------------------------------------------------------------- payouts
@@ -1010,8 +974,9 @@ def _payout(data, user, entity=None):
     return p
 
 
-def request_payout(data, user, entity=None):
-    """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?}."""
+def request_payout(data, user, entity=None, destination=None):
+    """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?}.
+    destination: (kind, number, ref, name, payout_account) from server code only (delivery_pay.py)."""
     from payments.models import EntityWalletPayouts
     from payments.utils.user_wallets import account_balance
 
@@ -1020,7 +985,7 @@ def request_payout(data, user, entity=None):
     if not ({"MAKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(roles)):
         raise EntityWalletError("Only a maker, the business administrator or the owner can ask for a payout")
     amount = _amount(data.get("amount"))
-    kind, number, ref, name, acct = _destination(entity, data, user)
+    kind, number, ref, name, acct = destination or _destination(entity, data, user)
     if kind == "WALLET" and str(number) == str(w.account_number):
         raise EntityWalletError("That is this wallet")
     available = account_balance(w.account_number)
@@ -1301,7 +1266,7 @@ def authorize_payout(data, user, entity=None):
         raise EntityWalletError("Payout not authorised", e.errors)
     except payout_core.PayoutUnreachable:
         p.note = "JamboPay could not be reached while authorising; checking how it ended"
-        if _sacco_rules(p.entity):
+        if _sacco_rules(p.entity) or p.delivery_rows.exists():
             # It may have gone through: no new OTP, cancelling or re-use of the money until JamboPay says.
             p.status = P.PROCESSING
         p.save(update_fields=["status", "note", "updated"])

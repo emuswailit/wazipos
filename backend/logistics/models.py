@@ -292,8 +292,8 @@ class DeliveryPartner(EntityRelatedModel):
 
 class DeliveryAgent(EntityRelatedModel):
     """
-    A delivery person. entity = who employs them: the seller itself, or an
-    outsourced delivery company.
+    A delivery person. entity = who they deliver for: the seller itself (an employee, or a
+    rider it recruited: logistics/utils/recruit.py), a delivery company or a bodaboda sacco.
     """
 
     user = models.ForeignKey(User, related_name="delivery_agent_profiles", on_delete=models.CASCADE)
@@ -305,6 +305,8 @@ class DeliveryAgent(EntityRelatedModel):
     is_active = models.BooleanField(default=True)
     # On duty: offered to sellers searching for a rider / driver right now.
     is_available = models.BooleanField(default=True)
+    # Recruited from outside (DeliveryInvitation): brings their own vehicle and isn't an employee.
+    own_vehicle = models.BooleanField(default=False)
     last_point = geomodels.PointField(null=True, blank=True, srid=4326)
     last_seen_at = models.DateTimeField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -318,6 +320,38 @@ class DeliveryAgent(EntityRelatedModel):
 
     def __str__(self):
         return f"{self.user} ({self.get_mode_display()}) - {self.entity}"
+
+
+class DeliveryInvitation(EntityRelatedModel):
+    """
+    A vendor (entity) asks a verified rider / driver near it to deliver its orders; accepting
+    makes them an active DeliveryAgent of the vendor (logistics/utils/recruit.py). owner = who asked.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", _("Waiting for an answer")
+        ACCEPTED = "ACCEPTED", _("Accepted")
+        DECLINED = "DECLINED", _("Declined")
+        WITHDRAWN = "WITHDRAWN", _("Withdrawn")
+
+    user = models.ForeignKey(User, related_name="delivery_invitations", on_delete=models.CASCADE)
+    mode = models.CharField(max_length=20, choices=DeliveryMode.choices, default=DeliveryMode.MOTORBIKE)
+    vehicle_registration = models.CharField(max_length=20, null=True, blank=True)
+    max_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    message = models.CharField(max_length=200, blank=True, default="")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(fields=["entity", "user"], condition=models.Q(status="PENDING"), name="uniq_open_delivery_invitation"),
+        ]
+
+    def __str__(self):
+        return f"{self.entity} -> {self.user_id} ({self.status})"
 
 
 class DeliveryRate(EntityRelatedModel):

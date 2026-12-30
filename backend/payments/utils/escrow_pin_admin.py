@@ -88,9 +88,9 @@ def _which(data):
 
 def active_account():
     """The account automatic payouts leave from now."""
-    from payments.utils.collection import collect_all_on
+    from payments.utils.collection import pays_from_collection
 
-    return "COLLECTION" if collect_all_on() else "ESCROW"
+    return "COLLECTION" if pays_from_collection() else "ESCROW"
 
 
 def _pin(which):

@@ -485,12 +485,18 @@ def customer_order_payment(data,user):
         "Content-Type": "application/json",
         "Authorization": "Bearer " + (token or ""),
     }
-    print("Order total",int(query_order.order_net_price_total))
+    from payments.utils.entity_wallets import EntityWalletError, collection_target
+
+    try:  # straight into the shop's own collection wallet
+        account_to = collection_target(query_order.entity, query_order.document_number, order=query_order,
+                                       amount=int(query_order.order_net_price_total), payer=phone_number)
+    except EntityWalletError as e:
+        return [e.message], None
     data = json.dumps({
         "orderId": query_order.document_number,
         "amount": int(query_order.order_net_price_total),
         "callBackUrl": jambopay_callback_url(),
-        "accountTo":  collection_account(),
+        "accountTo":  account_to,
         "description": "Merchant payment",
         "modeOfPayment": "MOBILE_MONEY",
         "provider": "Mpesa",

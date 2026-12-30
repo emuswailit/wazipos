@@ -115,7 +115,7 @@ export default function TillPayoutsPanel() {
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
             </View>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
-                {tx('Escrow money is paid to each payee from till {value}; agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.', { value: data?.till ?? '—' })}
+                {tx('Older order money WaziPOS still holds is paid to each payee from the account it was collected into (till {value}); agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.', { value: data?.till ?? '—' })}
             </Text>
 
             {/* Totals */}
