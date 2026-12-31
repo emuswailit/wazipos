@@ -12,9 +12,15 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-export const today = () => new Date().toISOString().slice(0, 10);
-export const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-export const daysAhead = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// export const today = () => new Date().toISOString().slice(0, 10);
+// export const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// export const daysAhead = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+// The phone's own date, not UTC's: before 3 AM in Nairobi those differ, and early trips are on the road then.
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const today = () => localDay(new Date());
+export const daysAgo = (n: number) => localDay(new Date(Date.now() - n * 86400000));
+export const daysAhead = (n: number) => localDay(new Date(Date.now() + n * 86400000));
 export const hhmm = (t: string | null | undefined) => (t ? String(t).slice(0, 5) : '—');
 export const when = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -129,11 +135,20 @@ export function DateRange({ from, to, onChange }: { from: string; to: string; on
     ];
     return (
         <View className="flex-row flex-wrap items-end" style={{ gap: 8 }}>
-            <View style={{ width: 150 }}>
-                <DateField label={tx('From')} value={from} onChangeText={(v: string) => v && onChange(v.slice(0, 10), to)} size="sm" />
+            {
+            // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            // <View style={{ width: 150 }}>
+            //     <DateField label={tx('From')} value={from} onChangeText={(v: string) => v && onChange(v.slice(0, 10), to)} size="sm" />
+            // </View>
+            // <View style={{ width: 150 }}>
+            //     <DateField label={tx('To')} value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" />
+            // END REPLACED
+            }
+            <View>
+                <DateField label={tx('From')} value={from} onChangeText={(v: string) => v && onChange(v.slice(0, 10), to)} size="sm" width={150} />
             </View>
-            <View style={{ width: 150 }}>
-                <DateField label={tx('To')} value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" />
+            <View>
+                <DateField label={tx('To')} value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" width={150} />
             </View>
             {quick.map(([label, go]) => (
                 <Pressable key={label} onPress={go} className="rounded-full px-3 py-1.5" style={{ borderWidth: 1, borderColor: '#cbd5e1' }}>

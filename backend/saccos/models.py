@@ -2258,6 +2258,9 @@ class ContributionFrequency(models.TextChoices):
     WEEKLY = "WEEKLY", _("Weekly")
     FORTNIGHTLY = "FORTNIGHTLY", _("Fortnightly")
     MONTHLY = "MONTHLY", _("Monthly")
+    QUARTERLY = "QUARTERLY", _("Every three months")
+    HALF_YEARLY = "HALF_YEARLY", _("Every six months")
+    YEARLY = "YEARLY", _("Yearly")
     FLEXIBLE = "FLEXIBLE", _("Flexible (any time, any amount)")
 
 
@@ -2311,6 +2314,9 @@ class SaccoProfiles(models.Model):
     registration_fee = models.DecimalField(max_digits=12, decimal_places=2, default=1000)
     approvals_required = models.PositiveSmallIntegerField(default=1)
     membership_number_prefix = models.CharField(max_length=12, null=True, blank=True)
+    # What the sacco does: any of SAVINGS, MATATU, BODABODA (saccos/activities.py). Picked when the
+    # sacco is created; empty = made before this and nobody has picked yet (every menu stays open).
+    activities = models.JSONField(null=True, blank=True)
     # Where members pay outside the app (shown on the register and in the app): the SACCO's
     # bank account, and its M-Pesa paybill with the account number to quote.
     bank_name = models.CharField(max_length=80, null=True, blank=True)
@@ -2344,8 +2350,7 @@ class SaccoBrands(models.Model):
     primary_color = models.CharField(max_length=7, default="#2a6ff3")  # must be readable under white text
     secondary_color = models.CharField(max_length=7, default="#22b8f0")
     site_url = models.CharField(max_length=200, blank=True, default="")
-    # What members pay on top of a bill when paying by phone: [[up to, fee or "1%"], ...] (saccos/bills.py).
-    # Empty: no fee. Not set (null): phone payments wait until staff set it.
+    # Not used: JamboPay applies its own charges, set when the wallet is created (saccos/bills.py).
     fee_bands = models.JSONField(null=True, blank=True)
     support_email = models.CharField(max_length=254, blank=True, default="")
     support_phone = models.CharField(max_length=20, blank=True, default="")
@@ -2475,6 +2480,10 @@ class ContributionPlans(models.Model):
     # Per member per cycle; None for FLEXIBLE plans.
     amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     cycle_start = models.DateField(null=True, blank=True, help_text="Due date of cycle 1 (scheduled plans)")
+    # The last due date of a bill that stops recurring (None: it goes on).
+    ends_on = models.DateField(null=True, blank=True)
+    # When officials closed the plan: money paid ahead for later periods can be refunded.
+    closed_on = models.DateField(null=True, blank=True)
     # Every active member is in it (shares, subscription); otherwise members opt in.
     is_mandatory = models.BooleanField(default=False)
     # Merry-go-round: each cycle's pot goes to the next enrolled member by position.
@@ -2511,6 +2520,19 @@ class PlanEnrollments(models.Model):
     # Scheduled payments: on each due date the contribution is prepared from the
     # member's wallet and they are texted to approve it with their PIN.
     auto_request = models.BooleanField(default=False)
+
+    class Reminder(models.TextChoices):
+        NONE = "", _("No regular reminder")
+        DAILY = "DAILY", _("Every day until it is paid")
+        WEEKLY = "WEEKLY", _("Every week until it is paid")
+
+    # Reminders in the app, without SMS, on top of the due-date text (auto_request), for members
+    # who pay in small parts: reminder_amount is the part they chose (empty: what is left).
+    reminder = models.CharField(max_length=8, choices=Reminder.choices, blank=True, default="")
+    reminder_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    reminded_on = models.DateField(null=True, blank=True)
+    # The day the member left the plan: later periods they had paid for can be refunded.
+    left_on = models.DateField(null=True, blank=True)
     joined_on = models.DateField(auto_now_add=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
@@ -2542,7 +2564,94 @@ class PlanCycles(models.Model):
         ordering = ["-number"]
 
 
+class PlanLineChanges(models.Model):
+    """What ONE member owes for ONE period of a plan when it is not the plan's amount: a different
+    amount, or 0 = waived. Only before that member has paid anything for the period."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    plan = models.ForeignKey(ContributionPlans, related_name="line_changes", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="line_changes", on_delete=models.CASCADE)
+    number = models.PositiveIntegerField()  # the cycle's number; the cycle need not have started
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reason = models.CharField(max_length=200, blank=True, default="")
+    changed_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Plan Line Changes"
+        constraints = [models.UniqueConstraint(fields=["plan", "member", "number"], name="uniq_plan_line_change")]
+
+
+class SaccoBills(models.Model):
+    """A one-off bill for chosen members (saccos/member_bills.py). Recurring bills are ContributionPlans."""
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", _("Open")
+        CLOSED = "CLOSED", _("Closed")  # no more payments; the SACCO keeps what was paid
+        CANCELLED = "CANCELLED", _("Cancelled")  # what was paid can be refunded
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_bills", on_delete=models.CASCADE)
+    title = models.CharField(max_length=120)
+    kind = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.OTHER)  # the fund
+    description = models.CharField(max_length=500, blank=True, default="")
+    amount = models.DecimalField(max_digits=12, decimal_places=2)  # per member, unless their line says otherwise
+    due_on = models.DateField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    note = models.CharField(max_length=200, blank=True, default="")  # why it was cancelled
+    created_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Bills"
+        ordering = ["-created"]
+
+    def __str__(self):
+        return f"{self.sacco.title} - {self.title}"
+
+
+class SaccoBillLines(models.Model):
+    """One member's line on a one-off bill. 0 = waived."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    bill = models.ForeignKey(SaccoBills, related_name="lines", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="bill_lines", on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    reason = models.CharField(max_length=200, blank=True, default="")  # why it differs from the bill's amount
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Bill Lines"
+        constraints = [models.UniqueConstraint(fields=["bill", "member"], name="uniq_bill_member")]
+
+
+class SaccoRefunds(models.Model):
+    """Money going back to a member (saccos/refunds.py). The payout carries the approvals and the
+    status; the negative SaccoContributions rows say which payments it takes back."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_refunds", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="refunds", on_delete=models.CASCADE)
+    fund = models.CharField(max_length=20, choices=ContributionKind.choices)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    payout = models.OneToOneField("payments.EntityWalletPayouts", related_name="sacco_refund", on_delete=models.PROTECT)
+    finished = models.BooleanField(default=False)  # the payout ended and the rows follow it
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Refunds"
+        ordering = ["-created"]
+
+
 class SaccoContributions(models.Model):
+    """
+    Money from a member. One phone payment may cover several bills or periods: it is then several
+    rows with the SAME reference_number, one per bill and period, the fee on the first of them.
+    """
+
     class Kind(models.TextChoices):
         SCHEDULED = "SCHEDULED", _("Scheduled")
         IMPROMPTU = "IMPROMPTU", _("Impromptu")
@@ -2558,6 +2667,10 @@ class SaccoContributions(models.Model):
     plan = models.ForeignKey(ContributionPlans, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
     member = models.ForeignKey(Members, related_name="contributions", on_delete=models.CASCADE)
     cycle = models.ForeignKey(PlanCycles, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    # SCHEDULED: the cycle's number. `cycle` is empty while that cycle has not started (paid ahead).
+    period = models.PositiveIntegerField(null=True, blank=True)
+    # This payment completed the period at the amount asked then: a later price rise does not reopen it.
+    settles = models.BooleanField(default=False)
     kind = models.CharField(max_length=12, choices=Kind.choices)
     # What the payment is for, always one of: REGISTRATION, SHARES, WELFARE, LOAN_REPAYMENT, OTHER.
     narrative = models.CharField(max_length=20, choices=ContributionKind.choices, default=ContributionKind.OTHER)
@@ -2574,6 +2687,8 @@ class SaccoContributions(models.Model):
         MOBILE = "MOBILE", _("M-Pesa / Airtel")  # STK push -> collection account -> settled to the SACCO
         # Paid outside the app (bank, paybill, employer check-off) and recorded by an official.
         RECORDED = "RECORDED", _("Recorded by an official")
+        # Money back to the member: a negative amount (saccos/refunds.py).
+        REFUND = "REFUND", _("Refund")
 
     method = models.CharField(max_length=8, choices=Method.choices, default=Method.WALLET)
     reference_number = models.CharField(max_length=60, null=True, blank=True, db_index=True)
@@ -2581,6 +2696,9 @@ class SaccoContributions(models.Model):
     phone = EncryptedPhoneField(max_length=30, null=True, blank=True)
     # A welfare collection this payment is for (narrative WELFARE).
     welfare_case = models.ForeignKey("SaccoWelfareCases", related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    # A one-off bill's line this payment is for (saccos/member_bills.py).
+    bill_line = models.ForeignKey(SaccoBillLines, related_name="contributions", on_delete=models.SET_NULL, null=True, blank=True)
+    refund = models.ForeignKey(SaccoRefunds, related_name="rows", on_delete=models.SET_NULL, null=True, blank=True)
     # A loan this payment repays (narrative LOAN_REPAYMENT; saccos/loans.py).
     loan = models.ForeignKey("SaccoLoans", related_name="repayments", on_delete=models.SET_NULL, null=True, blank=True)
     auto_requested = models.BooleanField(default=False)
@@ -2844,6 +2962,27 @@ class SaccoLoans(models.Model):
     gross_salary = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     net_salary = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     repay_by = models.CharField(max_length=8, choices=RepayBy.choices, default=RepayBy.APP)
+    # Take-home income a month, asked of every applicant (salary loans: the net pay).
+    monthly_income = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    # The system's review (saccos/scoring.py), made when the application reaches the committee:
+    # points out of 100, and {pass_mark, factors: [...], checks: [...], reasons: [...]}.
+    score = models.PositiveSmallIntegerField(null=True, blank=True)
+    eligible = models.BooleanField(null=True, blank=True)
+    review = models.JSONField(null=True, blank=True)
+    scored_at = models.DateTimeField(null=True, blank=True)
+    # Where the applicant asked for the money (saccos/loan_payouts.py). WALLET: their own, whose number is
+    # read again when it is paid. payout_ref: the paybill number or the bank code. payout_flags: what the
+    # committee should notice. Changing any of it restarts the vote: vote_round.
+    payout_type = models.CharField(max_length=10, blank=True, default="")
+    payout_number = models.CharField(max_length=140, blank=True, default="")
+    payout_ref = models.CharField(max_length=140, blank=True, default="")
+    payout_name = models.CharField(max_length=140, blank=True, default="")
+    payout_bank = models.CharField(max_length=140, blank=True, default="")
+    payout_note = models.CharField(max_length=300, blank=True, default="")
+    payout_flags = models.JSONField(null=True, blank=True)
+    vote_round = models.PositiveSmallIntegerField(default=1)
+    # The last day a repayment reminder went out (one a day at most).
+    reminded_on = models.DateField(null=True, blank=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField(max_length=300, null=True, blank=True)
@@ -2895,11 +3034,94 @@ class SaccoLoanApprovals(models.Model):
     role = models.CharField(max_length=20, null=True, blank=True)
     decision = models.CharField(max_length=8, choices=Decision.choices)
     note = models.CharField(max_length=300, null=True, blank=True)
+    # The vote it belongs to (SaccoLoans.vote_round): earlier votes stay on record.
+    round = models.PositiveSmallIntegerField(default=1)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name_plural = "Sacco Loan Approvals"
-        constraints = [models.UniqueConstraint(fields=["loan", "official"], name="uniq_loan_official")]
+        constraints = [models.UniqueConstraint(fields=["loan", "official", "round"], name="uniq_loan_official_round")]
+
+
+class SaccoLoanRules(models.Model):
+    """How one SACCO scores loans and how much of its wallet it keeps back (saccos/scoring.py)."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.OneToOneField(Entities, related_name="sacco_loan_rules", on_delete=models.CASCADE)
+    weights = models.JSONField(null=True, blank=True)  # {factor: points}, 100 in all; empty: the standard ones
+    pass_mark = models.PositiveSmallIntegerField(default=60)
+    keep_back = models.DecimalField(max_digits=14, decimal_places=2, default=0)  # never lent
+    updated_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loan Rules"
+
+
+class SaccoLoanPayouts(models.Model):
+    """One attempt to pay a loan from the SACCO's wallet (saccos/loan_payouts.py). At most one is live;
+    `finished` once the payout ended, paid or not."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    loan = models.ForeignKey(SaccoLoans, related_name="payouts", on_delete=models.CASCADE)
+    payout = models.OneToOneField("payments.EntityWalletPayouts", related_name="sacco_loan_payout", on_delete=models.PROTECT)
+    # Which money was lent (the two add up to the loan).
+    from_repayments = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    from_savings = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    finished = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Loan Payouts"
+        ordering = ["-created"]
+        constraints = [models.UniqueConstraint(fields=["loan"], condition=models.Q(finished=False), name="one_live_payout_per_loan")]
+
+
+class SaccoCommittees(models.Model):
+    """A committee of the SACCO's members (saccos/committees.py). The LOANS committee votes on every loan."""
+
+    class Kind(models.TextChoices):
+        LOANS = "LOANS", _("Loans committee")
+        SUPERVISORY = "SUPERVISORY", _("Supervisory committee")
+        EDUCATION = "EDUCATION", _("Education committee")
+        WELFARE = "WELFARE", _("Welfare committee")
+        OTHER = "OTHER", _("Other committee")
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    sacco = models.ForeignKey(Entities, related_name="sacco_committees", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.OTHER)
+    title = models.CharField(max_length=80)
+    is_active = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Committees"
+        ordering = ["created"]
+        constraints = [models.UniqueConstraint(fields=["sacco"], condition=models.Q(kind="LOANS"), name="one_loans_committee_per_sacco")]
+
+    def __str__(self):
+        return f"{self.sacco.title}: {self.title}"
+
+
+class SaccoCommitteeSeats(models.Model):
+    """One member's time on a committee. Never deleted: a seat ends (ended_on) and stays on record."""
+
+    id = models.UUIDField(primary_key=True, default=_uuid.uuid4, editable=False)
+    committee = models.ForeignKey(SaccoCommittees, related_name="seats", on_delete=models.CASCADE)
+    member = models.ForeignKey(Members, related_name="committee_seats", on_delete=models.CASCADE)
+    started_on = models.DateField()
+    ended_on = models.DateField(null=True, blank=True)  # empty: on the committee now
+    note = models.CharField(max_length=200)  # the election or why: "Elected at the AGM of 20 Jul 2026"
+    end_reason = models.CharField(max_length=200, blank=True, default="")
+    added_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    ended_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Sacco Committee Seats"
+        ordering = ["-started_on", "-created"]
+        constraints = [models.UniqueConstraint(fields=["committee", "member"], condition=models.Q(ended_on__isnull=True), name="one_seat_per_committee_member")]
 
 
 class SaccoSignups(models.Model):

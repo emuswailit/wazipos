@@ -821,9 +821,9 @@ def _later(fn):
 
 
 def _sms(c, text):
-    from core.utils import send_sms
+    from billing.auto_sms import send  # the farm's free SMS first, then its tokens
 
-    errors, _ = send_sms(c.phone, text[:300])
+    errors = send(c.entity, c.phone, text[:300])
     if errors:
         log.warning("Farm customer SMS to %s failed: %s", c.pk, errors)
     return list(errors or [])

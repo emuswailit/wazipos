@@ -41,11 +41,12 @@ SELF_SERVICE_TYPES = {
     "AgrovetManufacturer": "Agrovet manufacturer (vet medicines, feeds, agrochemicals)",
     "Publisher": "Book publisher",
     "Church": "Church / place of worship",
-    "Sacco": "Sacco (savings and credit co-operative)",
+    "Sacco": "Sacco (savings, matatus or bodabodas)",
     "Charity": "Charity / NGO / foundation",
     "EventOrganizer": "Events organiser (conferences, trainings, workshops: check-in and stipends)",
     "Courier": "Courier / delivery company",
-    "Facilitator": "Lender / credit facilitator (licensed)",
+    # SHELVED 2026-12-30: original code, kept to restore
+    # "Facilitator": "Lender / credit facilitator (licensed)",
 }
 # Every self-opened business waits for WaziPOS to approve it (onboarding app);
 # the free month starts on approval.

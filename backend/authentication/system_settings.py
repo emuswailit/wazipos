@@ -14,6 +14,7 @@
 
 import logging
 import secrets
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth.hashers import check_password, make_password
@@ -121,6 +122,19 @@ REGISTRY = {
                         "Price by the number of SKUs counted; the agent quotes within the band."),
     "stocktake.agent_share_pct": ("pct", 20, 0, 100, "Services", "Agent share of a stock-take fee (%)",
                                   "The agent's service earnings; field assistants are paid days × rate on top."),
+    # ---- charges that start on a date (billing/charges.py): empty = free
+    "billing.notice_days": ("int", 30, 0, 90, "Token charges", "Notice before a new charge starts (days)",
+                            "The first start date you can pick is this many days away. Businesses are told by email and in the app."),
+    **{f"billing.start.{key}": ("date", None, None, None, "Token charges", label, help_text) for key, label, help_text in (
+        ("sacco", "Sacco member payments", "1 token for each payment made through WaziPOS, 0.5 when under KES 200. Payments an official records are free."),
+        ("rent", "Rent payments", "0.2% of the rent, from 5 to 50 tokens."),
+        ("parking", "Parking payments", "0.5% of the payment, from 0.5 to 5 tokens."),
+        ("wifi", "WiFi packages", "0.5% of the package price, from 0.2 to 10 tokens."),
+        ("events", "Event check-ins", "2 tokens for each person checked in, their coupon SMS included."),
+        ("farm", "Farm monthly customers' payments", "0.4% of the payment, from 0.5 to 40 tokens."),
+        ("sms", "Automatic SMS", "Booking, farm bill and sacco SMS to customers: 50 a month free, then 1 token each. Security codes are always free."),
+        ("shops", "Higher monthly ceiling for general shops", "From 3,000 to 4,000 tokens a month. Welcome tokens stay at 3,000."),
+    )},
 }
 
 
@@ -198,6 +212,18 @@ def _clean(key, raw):
         if out[-1]["max_skus"] is not None:
             raise SettingError("The last band must have no maximum")
         return out
+    if kind == "date":
+        text = str(raw or "").strip()[:10]
+        if not text:
+            return None  # off
+        try:
+            day = date.fromisoformat(text)
+        except ValueError:
+            raise SettingError("Pick a date")
+        first = timezone.localdate() + timedelta(days=get("billing.notice_days"))
+        if day < first:
+            raise SettingError(f"Businesses get notice first: the earliest date is {first:%d %b %Y}")
+        return day.isoformat()
     raise SettingError("Unknown setting type")
 
 
@@ -208,7 +234,16 @@ def _out(key):
     except Exception:  # noqa: BLE001
         row = None
     value = row.value if row is not None and row.value is not None else default
+    extra = {}
+    if kind == "date":  # a token charge: is it on, and what the last 30 days would have brought in
+        from billing import charges
+
+        name = key.removeprefix(charges.PREFIX)
+        past = charges.would_have(name)
+        extra = {"is_on": charges.is_on(name), "first_day": (timezone.localdate() + timedelta(days=get("billing.notice_days"))).isoformat(),
+                 "would_have": {"tokens": str(past["tokens"]), "businesses": past["businesses"]} if past else None}
     return {
+        **extra,
         "key": key, "type": kind, "value": value, "default": default, "min": low, "max": high,
         "category": category, "label": label, "help": help_text, "is_default": row is None or row.value is None,
         "updated": row.updated.isoformat() if row is not None and row.updated else None,

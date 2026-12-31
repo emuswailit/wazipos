@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from aiconsole.models import ConsoleChat, ConsoleFile, ConsoleTurn, UserTokenLedger, UserTokenWallet
+from aiconsole.models import ConsoleChat, ConsoleFile, ConsoleTurn, UserTokenLedger, UserTokenLot, UserTokenWallet
 
 
 @admin.register(UserTokenWallet)
@@ -15,6 +15,12 @@ class UserTokenLedgerAdmin(admin.ModelAdmin):
     list_display = ("created", "user", "kind", "tokens", "balance_after", "note")
     list_filter = ("kind",)
     raw_id_fields = ("user", "wallet", "payment")
+
+
+@admin.register(UserTokenLot)
+class UserTokenLotAdmin(admin.ModelAdmin):
+    list_display = ("wallet", "tokens", "left", "created", "expires_at", "expired_tokens")
+    readonly_fields = [f.name for f in UserTokenLot._meta.fields]
 
 
 @admin.register(ConsoleChat)

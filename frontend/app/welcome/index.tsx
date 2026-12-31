@@ -128,7 +128,8 @@ const AI_CARDS: { icon: IconName; title: string; colors: [string, string]; point
 const ALSO: { icon: IconName; title: string }[] = [
     { icon: 'wallet', title: 'Your own wallet' },
     { icon: 'bicycle', title: 'Deliveries' },
-    { icon: 'time', title: 'Lipa Baadaye' },
+    // SHELVED 2026-12-30: original code, kept to restore
+    // { icon: 'time', title: 'Lipa Baadaye' },
     { icon: 'briefcase', title: 'Jobs' },
     { icon: 'bus', title: 'Cashless fares' },
 ];

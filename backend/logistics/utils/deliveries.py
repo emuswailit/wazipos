@@ -398,11 +398,15 @@ def _busy_agent_ids(agent_ids):
     """People already out on a delivery (a leg assigned / picked up, not one loading on a planned trip)."""
     from django.db.models import Q
 
-    return set(
+    busy = set(
         ShipmentLeg.objects.filter(agent_id__in=agent_ids, status__in=[LegStatus.ASSIGNED, LegStatus.PICKED_UP])
         .filter(Q(trip__isnull=True) | ~Q(trip__status=DeliveryTrip.Status.PLANNED))
         .values_list("agent_id", flat=True)
     )
+    # Carrying a passenger (rides app): no parcel and passenger at the same time.
+    from rides.services.matching import users_on_rides
+
+    return busy | set(DeliveryAgent.objects.filter(id__in=agent_ids, user_id__in=users_on_rides()).values_list("id", flat=True))
 
 
 # Only the seller's own team delivers (user rule, 2026-12-30): its employees and the riders it
@@ -1192,16 +1196,25 @@ def dispatch_checks(order, kind):
     return [], shipment
 
 
-def confirm_dispatch(shipment, order, kind, leg, agent_id, vehicle_id, user, dispatch_office=None):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def confirm_dispatch(shipment, order, kind, leg, agent_id, vehicle_id, user, dispatch_office=None):
+def confirm_dispatch(shipment, order, kind, leg, agent_id, vehicle_id, user, dispatch_office=None, hired=False):
     """
     The in-town leg (to the buyer, or to the courier's dispatch office) goes to this
     delivery person: shipment CONFIRMED, order DISPATCHED, the recipient gets their
     code, and the seller and the carrier are told by email + SMS. Returns (errors, shipment).
+    hired: a pickup or lorry hired for this order carries it, nobody of the team (haulage/services/orders.py).
     """
     err = _set_dispatch_office(leg, dispatch_office)
     if err:
         return [err], None
-    agent, err = _allocate(leg, agent_id, vehicle_id)
+    # REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+    # agent, err = _allocate(leg, agent_id, vehicle_id)
+    # if err:
+    #     return [err], None
+    # 
+    # now
+    agent, err = (None, None) if hired else _allocate(leg, agent_id, vehicle_id)
     if err:
         return [err], None
 
@@ -1227,6 +1240,10 @@ def confirm_dispatch(shipment, order, kind, leg, agent_id, vehicle_id, user, dis
         else:
             order.status = "DISPATCHED"
         order.save()
+    if not hired:
+        from haulage.services.orders import team_took_it
+
+        team_took_it(shipment, user)
     _broadcast(shipment)
     _tell_recipient(shipment, order, kind)
     from logistics.utils.leg_notices import notify_step
@@ -1306,6 +1323,10 @@ def assign_leg(data, user):
         return ["This leg is already under way"], None
     if leg.kind == ShipmentLeg.Kind.TRANSIT:
         return ["The courier carries this leg; record its waybill instead"], None
+    from haulage.services.orders import hired_for, team_took_it
+
+    if hired_for(leg):
+        return ["A hired vehicle has this order. Cancel that job first."], None
     if getattr(user, "entity_id", None) == leg.shipment.entity_id:
         agent, err = _allocate(leg, data.get("agent"), data.get("vehicle"))
     else:
@@ -1316,6 +1337,7 @@ def assign_leg(data, user):
     leg.status = LegStatus.ASSIGNED
     leg.assigned_at = timezone.now()
     leg.save()
+    team_took_it(leg.shipment, user)
     return [], leg
 
 
@@ -1329,8 +1351,13 @@ def _set_payee(leg):
     The seller pays both from its wallet (payments/utils/delivery_pay.py).
     Snapshots the account on the leg and records the payout (once per leg).
     """
+    from haulage.services.orders import hired_for, owe
     from payments.models import PayoutAccounts, UserPayoutAccounts
     from payments.utils.order_payouts import record_leg_payout
+
+    job = hired_for(leg)
+    if job is not None:
+        return owe(leg, job)  # the price agreed with the owner, not the leg's quote
 
     if leg.kind == ShipmentLeg.Kind.TRANSIT:
         leg.payout_entity_account = PayoutAccounts.objects.filter(entity_id=leg.provider_id, is_active="true").first()
@@ -1394,9 +1421,13 @@ def _mark_delivered(shipment):
         food_order.save()
 
 
-def update_leg(data, user):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def update_leg(data, user):
+def update_leg(data, user, hired=False):
     """Move a leg on (below), then tell whoever acts next by email + SMS."""
-    errors, leg = _update_leg(data, user)
+    # REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+    # errors, leg = _update_leg(data, user)
+    errors, leg = _update_leg(data, user, hired)
     if not errors and leg is not None:
         from logistics.utils.leg_notices import notify_leg
 
@@ -1404,7 +1435,9 @@ def update_leg(data, user):
     return errors, leg
 
 
-def _update_leg(data, user):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def _update_leg(data, user):
+def _update_leg(data, user, hired=False):
     """
     Move a leg on: PICKED_UP, HANDED_OVER (to the courier office, or the courier
     hands it to the destination office), DELIVERED (needs the recipient's
@@ -1413,8 +1446,16 @@ def _update_leg(data, user):
     status = str(data.get("status") or "").upper()
     leg = ShipmentLeg.objects.select_related("shipment__retailer_order", "agent").filter(id=data.get("leg")).first()
     is_agent = bool(leg and leg.agent and leg.agent.user_id == getattr(user, "id", None))
-    if not leg or not (is_agent or _may_manage_leg(leg, user)):
+    # REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+    # if not leg or not (is_agent or _may_manage_leg(leg, user)):
+    #     return ["Delivery leg for provided ID does not exist"], None
+    # if status not
+    if not leg or not (hired or is_agent or _may_manage_leg(leg, user)):
         return ["Delivery leg for provided ID does not exist"], None
+    from haulage.services.orders import hired_for
+
+    if not hired and hired_for(leg):
+        return ["A hired vehicle is carrying this order. Its driver moves it on."], None
     if status not in (LegStatus.PICKED_UP, LegStatus.HANDED_OVER, LegStatus.DELIVERED, LegStatus.FAILED):
         return ["Status must be PICKED_UP, HANDED_OVER, DELIVERED or FAILED"], None
     if leg.status in (LegStatus.DELIVERED, LegStatus.HANDED_OVER, LegStatus.CANCELLED):

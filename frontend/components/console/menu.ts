@@ -11,6 +11,9 @@ import { useHiddenMenus } from '@/utils/menuPrefs';
 import { businessTypeOf, menuForBusinessType } from '@/utils/navigationData';
 import { isSuperUser } from '@/utils/platformAdmin';
 import { roleValues } from '@/utils/routeAccess';
+import { saccoActivitiesOf } from '@/utils/saccoActivities';
+import { useMySaccos } from '@/utils/mySaccos';
+import { useBusinessWalletAccess } from '@/utils/businessWalletAccess';
 import { LUCIDE_ICONS } from '@/utils/SidebarNavigationList';
 
 export interface ConsoleTile {
@@ -42,13 +45,18 @@ export function useConsoleMenu() {
     const roles = useMemo(() => roleValues(user), [user]);
     const superuser = isSuperUser(user);
     const businessType = businessTypeOf(user);
+    const does = saccoActivitiesOf(user);
+    // "My sacco" shows to people who belong to one (utils/mySaccos).
+    const inSacco = useMySaccos().length > 0;
+    // "Business wallet" shows to people with a part in it (utils/businessWalletAccess).
+    const seesBusinessWallet = useBusinessWalletAccess().visible;
 
     return useMemo(() => {
         const may = (allowed: string[] = [], superuserOnly?: boolean) =>
             superuserOnly ? superuser : allowed.includes('Anyone') || allowed.some((r) => roles.includes(r));
 
-        const sections: ConsoleSection[] = menuForBusinessType(businessType)
-            .filter((item) => item.showInSidebar && may(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey)))
+        const sections: ConsoleSection[] = menuForBusinessType(businessType, undefined, does)
+            .filter((item) => item.showInSidebar && may(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.saccoPeopleOnly || inSacco) && (!item.businessWalletOnly || seesBusinessWallet))
             .map((item) => {
                 const tint = item.tint || FALLBACK_TINT;
                 const tiles = (item.subRoutes ?? [])
@@ -72,5 +80,5 @@ export function useConsoleMenu() {
         // The business's own sections (after Dashboard) make the rail.
         const own = sections.filter((s) => s.title !== 'Dashboard');
         return { sections, all, sell, own };
-    }, [roles, superuser, businessType, hidden]);
+    }, [roles, superuser, businessType, hidden, does, inSacco, seesBusinessWallet]);
 }

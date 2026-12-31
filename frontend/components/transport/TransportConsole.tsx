@@ -10,6 +10,8 @@ import transportApi, { ksh } from '@/api/transportApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
+import { useAuth } from '@/context/AuthContext';
+import { doesAny, saccoActivitiesOf, type SaccoActivity } from '@/utils/saccoActivities';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -36,6 +38,8 @@ const TABS: [Tab, string][] = [
     ['dues', 'Dues'],
     ['intercity', 'Intercity'],
 ];
+// Tabs only a matatu sacco needs; hidden for saccos that don't run any (utils/saccoActivities).
+const TAB_NEEDS: Partial<Record<Tab, SaccoActivity[]>> = { routes: ['MATATU'], offices: ['MATATU'], trips: ['MATATU'], intercity: ['MATATU'] };
 const isTab = (x: any): x is Tab => TABS.some(([k]) => k === x);
 
 export default function TransportConsole() {
@@ -43,6 +47,7 @@ export default function TransportConsole() {
     const { width } = useWindowDimensions();
     const params = useLocalSearchParams<{ tab?: string }>();
     const router = useRouter();
+    const does = saccoActivitiesOf(useAuth().user);
     const [tab, setTab] = useState<Tab>(isTab(params.tab) ? params.tab : 'overview');
     // The menu links straight to a tab (/transport?tab=fleet) while this screen is open.
     useEffect(() => {
@@ -60,7 +65,7 @@ export default function TransportConsole() {
                 <Muted>{tx('Routes and fares, vehicles and crew, trips and takings.')}</Muted>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {TABS.map(([k, label]) => {
+                {TABS.filter(([k]) => doesAny(does, TAB_NEEDS[k])).map(([k, label]) => {
                     const on = tab === k;
                     return (
                         <Pressable
@@ -88,6 +93,10 @@ export default function TransportConsole() {
 }
 
 function Overview({ go }: { go: (t: Tab) => void }) {
+    const does = saccoActivitiesOf(useAuth().user);
+    const matatus = doesAny(does, ['MATATU']);
+    const bodas = !!does?.includes('BODABODA');
+    const router = useRouter();
     const alert = useAlert();
     const { data, error, loading, reload } = useLoad(() => transportApi.overview());
     const [opening, setOpening] = useState(false);
@@ -119,15 +128,24 @@ function Overview({ go }: { go: (t: Tab) => void }) {
                 <SheetButton label={tx('See takings')} variant="secondary" onPress={() => go('takings')} />
             </Card>
             <View className="flex-row flex-wrap" style={{ gap: 12 }}>
-                <Tile title={tx('Routes & fares')} value={tx("{routes} routes · {fares} fares", { routes: c.routes, fares: c.fares })} onPress={() => go('routes')} />
+                {matatus ? <Tile title={tx('Routes & fares')} value={tx("{routes} routes · {fares} fares", { routes: c.routes, fares: c.fares })} onPress={() => go('routes')} /> : null}
                 <Tile title={tx('Vehicles')} value={tx("{active_vehicles} active of {vehicles}", { active_vehicles: c.active_vehicles, vehicles: c.vehicles })} onPress={() => go('fleet')} />
                 <Tile title={tx('Crew')} value={tx("{crew} active", { crew: c.crew })} onPress={() => go('crew')} />
-                <Tile title={tx('Intercity')} value={tx("{journeys_ahead} journeys ahead", { journeys_ahead: c.journeys_ahead })} onPress={() => go('intercity')} />
+                {matatus ? <Tile title={tx('Intercity')} value={tx("{journeys_ahead} journeys ahead", { journeys_ahead: c.journeys_ahead })} onPress={() => go('intercity')} /> : null}
+                {bodas ? <Tile title={tx('Bodaboda riders')} value={tx('Add a rider')} onPress={() => router.push('/addStaff?category=BODABODA' as any)} /> : null}
             </View>
-            {!c.routes ? (
-                <Card title={tx('Start here')} tint="#f59e0b" sub={tx('Passengers and crew need your fare chart.')}>
-                    <Muted>{tx('1. Add your routes and fares. 2. Add crew through Team → Add a person. 3. Add vehicles with their owner and routes.')}</Muted>
-                    <SheetButton label={tx('Add routes and fares')} onPress={() => go('routes')} />
+            {
+            // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            // {!c.routes ? (
+            //     <Card title={tx('Start here')} tint="#f59e0b" sub={tx('Passengers and crew need your fare chart.')}>
+            //         <Muted>{tx('1. Add your routes and fares. 2. Add crew through Team → Add a person. 3. Add vehicles with their owner and routes.')}</Muted>
+            //         <SheetButton label={tx('Add routes and fares')} onPress={() => go('routes')} />
+            // END REPLACED
+            }
+            {!c.vehicles && matatus ? (
+                <Card title={tx('Start here')} tint="#f59e0b" sub={tx('Four steps to paybill fares.')}>
+                    <Muted>{tx('1. Add crew through Team → Add a person. 2. Add each vehicle with its logbook and wallet holder: it gets its own wallet. 3. Put the conductor on the vehicle. 4. The conductor sets the trip and fare on their crew desk, and passengers pay. Saved routes are optional.')}</Muted>
+                    <SheetButton label={tx('Add vehicles')} onPress={() => go('fleet')} />
                 </Card>
             ) : null}
             <Card title={tx('Collection wallet')} sub={tx('Intercity fares without a vehicle wallet, and every due, are paid into it.')}>

@@ -85,6 +85,7 @@ class Command(BaseCommand):
             "latitude": o["lat"] if o.get("lat") is not None else _pin(entity_type)[0],
             "longitude": o["lng"] if o.get("lng") is not None else _pin(entity_type)[1],
             "owner": None,  # the owner below
+            "sacco": {"activities": ["SAVINGS", "MATATU", "BODABODA"]},  # used only for a Sacco
         }}
         from rest_framework.exceptions import ValidationError as ApiValidationError
 

@@ -4,8 +4,9 @@ import { t, tr } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import walletApi, { isOk } from "@/api/walletApi";
 import { isSuperUser } from "@/utils/platformAdmin";
+import { useBusinessWalletAccess } from "@/utils/businessWalletAccess";
 import { useRouter } from "expo-router";
-import { Building2, ChevronDown, ChevronRight, LogOut, Menu, ShieldCheck, UserRound, Wallet, X } from "lucide-react-native";
+import { Building2, ChevronDown, ChevronRight, Landmark, LogOut, Menu, ShieldCheck, UserRound, Wallet, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
 
@@ -63,6 +64,8 @@ export default function WebTopNavbar({
             .map((r) => String(r?.title || humanize(r?.value)))
             .filter((x) => x && !seen.has(x) && (seen.add(x), true));
     }, [user?.roles, entityId]);
+
+    const businessWallet = useBusinessWalletAccess();
 
     // Personal wallet balance, fetched each time the menu opens (JamboPay is asked live).
     const [wallet, setWallet] = useState<{ loading: boolean; has: boolean; balance: string | null; currency?: string | null }>({ loading: false, has: false, balance: null });
@@ -288,6 +291,23 @@ export default function WebTopNavbar({
                                         {money(wallet.balance, wallet.currency)}
                                     </Text>
                                 </View>
+                                <ChevronRight size={14} color={mutedText} />
+                            </TouchableOpacity>
+                        ) : null}
+
+                        {/* The current business's wallet: only for people with a part in it (no balance here) */}
+                        {businessWallet.visible ? (
+                            <TouchableOpacity
+                                onPress={() => go('/businessWallet')}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('Business wallet')}
+                                className="mx-1 mt-2 flex-row items-center gap-2.5 rounded-xl px-3 h-12 web:hover:opacity-80"
+                                style={{ backgroundColor: softBg }}
+                            >
+                                <Landmark size={16} color="#0f766e" />
+                                <Text numberOfLines={1} style={{ flex: 1, color: masterTextColor, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                    {t('Business wallet')}
+                                </Text>
                                 <ChevronRight size={14} color={mutedText} />
                             </TouchableOpacity>
                         ) : null}

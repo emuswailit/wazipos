@@ -186,13 +186,13 @@ def _customer(name, user, fallback="A customer"):
     return party_name(name, "") or party_name(user, fallback)
 
 
-def _credit_lender(p):
-    """The lender's name when WaziPOS Credit paid this order (credit/adapters.py settle), else None."""
-    if getattr(p, "telco", None) != "WAZIPOS_CREDIT":
-        return None
-    return str(p.description or "").partition(" - ")[2].strip() or "The lender"
-
-
+# SHELVED 2026-12-30: original code, kept to restore
+# def _credit_lender(p):
+#     """The lender's name when WaziPOS Credit paid this order (credit/adapters.py settle), else None."""
+#     if getattr(p, "telco", None) != "WAZIPOS_CREDIT":
+#         return None
+#     return str(p.description or "").partition(" - ")[2].strip() or "The lender"
+# END SHELVED
 def _b2b_payment_success(sender, instance, created, **kwargs):
     if not _became(instance, created, "SUCCESS"):
         return
@@ -210,13 +210,20 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         ref = _ref(order, ("reference_number", "document_number"))
         method = p.payment_method.title if getattr(p, "payment_method_id", None) else "Mobile money"
         held = bool(getattr(p, "pay_in_reference_number", None))
-        lender = _credit_lender(p)
-        payer = f"{party(lender, business=True)}, for {party(buyer)}" if lender else buyer
-        who = f"{lender} (WaziPOS Credit) paid {seller.title}" if lender else f"{buyer.title} paid {seller.title}"
+        # SHELVED 2026-12-30: original code, kept to restore
+        # lender = _credit_lender(p)
+        # payer = f"{party(lender, business=True)}, for {party(buyer)}" if lender else buyer
+        # who = f"{lender} (WaziPOS Credit) paid {seller.title}" if lender else f"{buyer.title} paid {seller.title}"
+        # deliver_to_entity(
+        #     seller, f"Payment received · {ref}",
+        #     [f"{who} {money(p.amount)} ({method}) for {what} {ref}{f' of {buyer.title}' if lender else ''}.",
+        #      *parties(payer, seller),
+        # END SHELVED
+        who = f"{buyer.title} paid {seller.title}"
         deliver_to_entity(
             seller, f"Payment received · {ref}",
-            [f"{who} {money(p.amount)} ({method}) for {what} {ref}{f' of {buyer.title}' if lender else ''}.",
-             *parties(payer, seller),
+            [f"{who} {money(p.amount)} ({method}) for {what} {ref}.",
+             *parties(buyer, seller),
              ("It is in your business wallet, goods and delivery together." if is_with_business(getattr(p, "pay_in_reference_number", None))
               else "WaziPOS holds it and pays it to you." if held else "Recorded as paid directly to you."),
              "Prepare the order now."],
@@ -225,7 +232,9 @@ def _b2b_payment_success(sender, instance, created, **kwargs):
         deliver_to_entity(
             buyer, f"Payment receipt · {ref}",
             [f"{who} {money(p.amount)} ({method}) for {what} {ref}.",
-             *parties(payer, seller),
+             # SHELVED 2026-12-30: original code, kept to restore
+             # *parties(payer, seller),
+             *parties(buyer, seller),
              f"Reference: {getattr(p, 'pay_in_reference_number', None) or getattr(p, 'reference', '') or p.pk}"],
         )
 
@@ -243,16 +252,24 @@ def _customer_payment_success(sender, instance, created, **kwargs):
         if not o or str(o.order_origin).upper() != "CUSTOMER":
             return  # counter sales: no email per sale
         ref = str(o.order_number or o.reference_number or str(o.pk)[:8].upper())
-        who, lender = _customer(o.customer_name, o.customer), _credit_lender(p)
-        payer = f"{party(lender, business=True)}, for {party(who)}" if lender else party(who)
-        paid = f"{lender} (WaziPOS Credit)" if lender else who
+        # SHELVED 2026-12-30: original code, kept to restore
+        # who, lender = _customer(o.customer_name, o.customer), _credit_lender(p)
+        # payer = f"{party(lender, business=True)}, for {party(who)}" if lender else party(who)
+        # paid = f"{lender} (WaziPOS Credit)" if lender else who
+        # deliver_to_entity(o.entity, f"Payment received · order {ref}",
+        #                   [f"{paid} paid {o.entity.title} {money(p.amount)} for online order {ref}.",
+        # END SHELVED
+        who = _customer(o.customer_name, o.customer)
+        payer = party(who)
         deliver_to_entity(o.entity, f"Payment received · order {ref}",
-                          [f"{paid} paid {o.entity.title} {money(p.amount)} for online order {ref}.",
+                          [f"{who} paid {o.entity.title} {money(p.amount)} for online order {ref}.",
                            *parties(payer, o.entity), "Prepare it now."],
                           push=True, data={"type": "customer_order", "order": str(o.pk)})
         if o.customer_id:
             deliver_to_users(_user_email_only(o.customer), f"Payment receipt · order {ref}",
-                             [f"{paid} paid {o.entity.title} {money(p.amount)} for order {ref}.",
+                             # SHELVED 2026-12-30: original code, kept to restore
+                             # [f"{paid} paid {o.entity.title} {money(p.amount)} for order {ref}.",
+                             [f"{who} paid {o.entity.title} {money(p.amount)} for order {ref}.",
                               *parties(payer, o.entity), f"Reference: {p.reference_number or p.pk}"])
 
     later(build)
@@ -344,14 +361,21 @@ def _subscription_payment_success(sender, instance, created, **kwargs):
             what = "the stock take"
         elif purpose in ("TOKENS", "USER_TOKENS"):
             # Token top-ups: what was bought is tokens, used up as the business works (not a period of time).
-            kind = "WaziPOS AI tokens" if purpose == "USER_TOKENS" else "WaziPOS tokens"
+            kind = "personal WaziPOS tokens" if purpose == "USER_TOKENS" else "WaziPOS tokens"
             what = f"{tokens:,} {kind}" if tokens else kind
             if purpose == "TOKENS":
-                # Bought business tokens expire (billing.pricing.TOPUP_DAYS), oldest used first.
+                # Bought business tokens expire (billing.pricing.TOKEN_DAYS), oldest used first.
                 try:
                     from billing.services import topup_expiry
 
                     what += f", valid until {timezone.localtime(topup_expiry(p)):%d %b %Y}"
+                except Exception:
+                    pass
+            elif tokens:
+                try:
+                    from billing.pricing import TOKEN_DAYS
+
+                    what += f", valid {TOKEN_DAYS} days"
                 except Exception:
                     pass
         else:
@@ -361,7 +385,7 @@ def _subscription_payment_success(sender, instance, created, **kwargs):
             # A person's own AI tokens, recorded against the platform business: this goes to WaziPOS's
             # admins (money in). The buyer's receipt is sent by aiconsole.services.credit_user_topup.
             buyer = party_name(p.owner, "A WaziPOS user")
-            deliver_to_entity(p.entity, "Payment received · WaziPOS AI tokens",
+            deliver_to_entity(p.entity, "Payment received · personal WaziPOS tokens",
                               [f"{buyer} paid WaziPOS {money(p.amount)} for {what}.",
                                *parties(party(buyer), wazipos), f"Reference: {p.reference_number}"])
             return
@@ -526,27 +550,29 @@ def notify_wallet_payout(p):
     from payments.models import EntityWalletPayouts as W
     from payments.utils.entity_wallets import _person, administrator_of, checker_ids, maker_ids, waiting_for
 
-    from saccos.whitelabel import brand_of
+    from saccos.whitelabel import brand_of, own_wallet
 
     w = p.wallet
     title = p.entity.title
-    brand = brand_of(p.entity)
+    brand, sacco_rules = brand_of(p.entity), own_wallet(p.entity)
     what = f"{money(p.amount)} to {p.destination_name or p.destination_number}"
     both = parties(p.entity, _wallet_payee(p), done=p.status == W.Status.SUCCESS)
     data = {"type": "collection_wallet_payout", "payout": str(p.pk)}
     verbs = {W.Status.PENDING_MAKER: "consent to (as a maker)", W.Status.PENDING_CHECKER: "check",
              W.Status.PENDING_BIZ_ADMIN: "consent to (as the business administrator)", W.Status.PENDING_ADMIN: "release (generate the OTP for)"}
     if p.status in verbs:
-        people = [u for u in waiting_for(p)[1] if u.pk != p.requested_by_id]  # whoever asked is already looking at it
+        # Whoever asked is already looking at it, except a SACCO's treasurer, who releases it days later.
+        people = [u for u in waiting_for(p)[1] if u.pk != p.requested_by_id or (sacco_rules and p.status == W.Status.PENDING_ADMIN)]
         if not people:
             return
         subject = f"{title}: payout waiting for you"
         lines = [f"Please {verbs[p.status]} the payout of {what} from {title}'s collection wallet.",
                  *both, "Open WaziPOS → Profile → Business wallet."]
-        if brand:  # a SACCO with its own site: the treasurer asked, the chairperson approves there
+        if sacco_rules:  # a SACCO: the treasurer asks, the chairperson and the secretary authorise
             by = _person(p.requested_by)["name"] if p.requested_by_id else "The treasurer"
-            lines = [f"{by} asked to pay {what}. Please {'release' if p.status == W.Status.PENDING_ADMIN else 'approve'} or reject it.",
-                     *both, f"Open {brand.where}."]
+            ask = "Both have authorised it. Please release it with the OTP" if p.status == W.Status.PENDING_ADMIN else "Please authorise or reject it"
+            lines = [f"{by} asked to pay {what}. {ask}.",
+                     *both, f"Open {brand.where}." if brand else "Open WaziPOS → Sacco console → Money."]
         deliver_to_users(people, subject, lines, email=True, sms=True, push=True, sms_text=f"{subject}. {lines[0]}", data=data, brand=brand)
         return
     if p.status not in (W.Status.SUCCESS, W.Status.FAILED, W.Status.REJECTED):

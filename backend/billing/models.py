@@ -3,11 +3,11 @@
 #   TokenWallet  one per business: balance, welcome tokens (how many, when they expire),
 #                alert state
 #   TokenLedger  every movement, signed: TOPUP / BONUS / WELCOME (free tokens on approval,
-#                valid WELCOME_DAYS) / WELCOME_EXPIRED (the unused rest taken back) / USAGE /
+#                valid TOKEN_DAYS) / WELCOME_EXPIRED (the unused rest taken back) / USAGE /
 #                COVERED (usage at 0: before approval, while an old paid subscription
 #                still runs, past the monthly ceiling, or a sale made offline) / ADJUST.
-#                TOPUP_EXPIRED (the unused rest of a top-up taken back, TOPUP_DAYS after payment).
-#   TokenLot     one per top-up: its tokens (top-up + pack bonus) and when they expire.
+#                TOPUP_EXPIRED (the unused rest of a TokenLot taken back, TOKEN_DAYS after it came).
+#   TokenLot     one per top-up or gift: its tokens (top-up + pack bonus) and when they expire.
 #                `idem_key` is unique: an order payment or a top-up is counted once
 #                however many times its signal or reconciler fires.
 
@@ -85,9 +85,9 @@ class TokenLedger(models.Model):
 
 
 class TokenLot(models.Model):
-    """The tokens one top-up bought (its pack bonus included), valid pricing.TOPUP_DAYS from
-    payment. What is left of a lot is not stored: tokens are spent welcome first, then
-    other free tokens, then lots oldest first, so the balance left over belongs to the
+    """The tokens one top-up bought (its pack bonus included) or one gift gave (no payment), valid
+    pricing.TOKEN_DAYS from then. What is left of a lot is not stored: tokens are spent welcome first, then
+    tokens from before lots, then lots oldest first, so the balance left over belongs to the
     newest lots (billing.services.lots_left). At expires_at the rest is taken back
     (expired_at / expired_tokens, a TOPUP_EXPIRED ledger row)."""
 

@@ -83,7 +83,7 @@ export default function MyJambopayAccountPage() {
         >
             <View className="flex-row items-center" style={{ gap: 12 }}>
                 <Pressable
-                    onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile' as any))}
+                    onPress={() => (router.canGoBack() ? router.back() : router.replace((data?.role === 'WALLET' ? '/myWallet' : '/businessWallet') as any))}
                     accessibilityRole="button"
                     accessibilityLabel={t('Back')}
                     className="w-10 h-10 rounded-xl items-center justify-center"

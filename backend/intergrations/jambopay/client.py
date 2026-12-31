@@ -27,6 +27,7 @@ import time
 import requests
 from decouple import config
 
+from intergrations.jambopay import tenant_guard
 from utils.logging import create_log
 
 _PREFIX = "wazipos:jambopay:"
@@ -615,10 +616,15 @@ def request(method, url, *, auth=True, wait_up_to=None, allow_pin=False, **kwarg
     path = _path(url)
     if method == "POST" and not allow_pin:
         _force_otp_verification(path, kwargs)
+    opening = tenant_guard.is_open_account(method, path)
     wait = blocked_for()
     if wait:
         _log("warning", f"{method} {path} not sent: cooling down ({wait}s left)", key=f"cool:{method}:{path}", every=30)
         return _fake_response(503, PAYMENTS_UNAVAILABLE, url)
+    if opening:  # never a wallet under somebody else's tenant
+        problem = tenant_guard.before(kwargs)
+        if problem:
+            return _fake_response(503, problem, url)
     # Reads may queue briefly; money-moving calls wait a little longer for a slot.
     if not _take_slot(wait_up_to if wait_up_to is not None else (3 if method == "GET" else 8)):
         _log("warning", f"{method} {path} not sent: over the {config('JAMBOPAY_MAX_RPS', default=2, cast=int)}/s limit", key=f"busy:{method}:{path}", every=30)
@@ -662,6 +668,10 @@ def request(method, url, *, auth=True, wait_up_to=None, allow_pin=False, **kwarg
             _reachable()
         if method == "POST" and path.split("?")[0].rstrip("/") == "/checkout/express" and _ok(res):
             _remember_ref(kwargs, res)
+        if opening and _ok(res):
+            problem = tenant_guard.after(res)
+            if problem:
+                return _fake_response(503, problem, url)
         return res
     return res
 

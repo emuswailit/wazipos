@@ -2084,6 +2084,13 @@ class Users(AbstractBaseUser, PermissionsMixin):
         decodeJTW["documents_uploaded"] = f"{has_uploaded_documents}"
         decodeJTW["entity_registration_fee"] = f"{self.entity.registration_fee}"
         decodeJTW["entity_type"] = f"{self.entity.entity_type}"
+        # A sacco's menus follow what it does (saccos/activities.py). None = show everything.
+        try:
+            from saccos.activities import menu_activities
+
+            decodeJTW["sacco_activities"] = menu_activities(self.entity)
+        except Exception:
+            decodeJTW["sacco_activities"] = None
         decodeJTW["entity_id"] = f"{self.entity.id}"
         decodeJTW["entity_registration_paid"] = f"{entity_registration_paid}"
         decodeJTW["entity_trial_done"] = f"{entity_trial_done}"

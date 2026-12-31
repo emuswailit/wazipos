@@ -13,7 +13,7 @@ import { SIDEBAR_NAV_MANIFEST } from '@/utils/navigationData';
 import { isSuperUser } from '@/utils/platformAdmin';
 
 /** Tab screens and public pages: never blocked (Business holds Start selling for shoppers). */
-const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/profile', '/welcome', '/login', '/register', '/menu', '/verify-email', '/job', '/church', '/salons', '/myappointments', '/privacy', '/terms', '/data-deletion']);
+const ALWAYS_OPEN = new Set(['/', '/business', '/restaurants', '/hotels', '/profile', '/welcome', '/login', '/register', '/menu', '/verify-email', '/job', '/trip', '/church', '/salons', '/myappointments', '/privacy', '/terms', '/data-deletion']);
 
 const clean = (route: string) => (route.split('?')[0].replace(/\/\([^)]+\)/g, '').replace(/\/+$/, '') || '/').toLowerCase();
 
@@ -30,7 +30,7 @@ const tabOf = (route: string) => {
  *   - PATH: path -> the roles of every entry for that path. A superuser-only entry adds no
  *     roles; a path whose entries are ALL superuser-only is superuser-only.
  *   - TAB:  path + ?tab= -> the roles of the entries for exactly that tab, so a link to a
- *     restricted tab (e.g. /credit?tab=desk) needs that tab's roles, not the screen's.
+ *     restricted tab (e.g. /insurance?tab=desk) needs that tab's roles, not the screen's.
  *   - A section WITH items never opens its own link (tapping it opens / closes the list, in
  *     the sidebar and the desktop console alike), so its link is a placeholder: it grants
  *     its roles only to a path no entry lists, never on top of the items' own roles.

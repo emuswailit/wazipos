@@ -4,7 +4,7 @@
 
 import client from './client';
 
-export type SettingType = 'int' | 'money' | 'pct' | 'tiers' | 'bands';
+export type SettingType = 'int' | 'money' | 'pct' | 'tiers' | 'bands' | 'date';
 export interface Tier { name: string; min_active: number; bonus_pct: number }
 export interface Band { max_skus: number | null; tokens: number }
 
@@ -21,6 +21,12 @@ export interface SystemSetting {
     is_default: boolean;
     updated: string | null;
     updated_by: string | null;
+    /** type 'date' only (a token charge that starts on a day; null = off). */
+    is_on?: boolean;
+    /** Earliest day that can be picked: businesses get notice first. */
+    first_day?: string;
+    /** What the last 30 days would have brought in. Null where it can't be worked out. */
+    would_have?: { tokens: string; businesses: number } | null;
 }
 export interface SettingChange { key: string; old: any; new: any; reason: string; by: string | null; at: string }
 

@@ -111,7 +111,7 @@ def add_existing_loan(user, data):
             reference_number="BROUGHT-FORWARD", loan=loan, notified=True,
         )
     loans.settle(loan)
-    return loans.loan_json(loan, detail=True)
+    return loans.loan_json(loan, detail=True, viewer=user)
 
 
 @transaction.atomic

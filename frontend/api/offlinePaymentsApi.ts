@@ -38,6 +38,8 @@ export interface OfflinePage {
     unmatched_total: string;
     page: number;
     pages: number;
+    /** JamboPay notices that could not be verified: not counted, never a fare until they are. */
+    unverified?: { count: number; results: { ref: string; receipt: string; account: string; amount: string; created: string }[] };
     results: OfflinePayment[];
 }
 

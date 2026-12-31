@@ -499,7 +499,7 @@ def deliveriesAPIView(request):
         # (not dispatched yet) or AssignShipmentLeg (reassign before pickup).
         from .utils.delivery_team import board
 
-        return custom_success_message(0, "Delivery team", board(entity), "board")
+        return custom_success_message(0, "Delivery team", board(entity, request.user), "board")
     # ---- recruiting riders near the business (logistics/utils/recruit.py) ----
     if action in ("GetRiderPool", "InviteRider", "WithdrawRiderInvitation"):
         from .utils import recruit

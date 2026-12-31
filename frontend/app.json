@@ -73,7 +73,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "WaziPOS uses your location to show shops and delivery options near you and, when you check in as a rider, to offer you deliveries nearby."
+          "locationWhenInUsePermission": "WaziPOS uses your location to show shops and delivery options near you, to pick you up when you hail a boda and, when you are online as a rider, to offer you rides and deliveries nearby.",
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "expo-sharing",

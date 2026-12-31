@@ -30,7 +30,7 @@
 #   services    barbershops, salons, garages, car washes: settings, staff, services and
 #               consumables (salons app), consumables mirrored onto stock lines.
 #   types       every other type (products/management/commands/_demo_types.py): events, charities,
-#               sacco matatu routes, bus routes, Wi-Fi packages, parking, lenders, hospital services,
+#               sacco matatu routes, bus routes, Wi-Fi packages, parking, hospital services,
 #               rental properties, delivery fleets, super agents, churches. Publisher gets a books
 #               catalogue (chain "books"), Dispensary joins the pharmacy chain.
 #   location    test businesses without a map pin get one around Nairobi CBD (shops near you).
@@ -189,7 +189,7 @@ class Command(BaseCommand):
                         for e in self.by_type.get(t, []):
                             self._services(e)
                 if "types" in parts:
-                    # Every other type: events, charities, saccos, buses, Wi-Fi, parking, lenders,
+                    # Every other type: events, charities, saccos, buses, Wi-Fi, parking,
                     # hospitals, realty, delivery, super agents, churches (_demo_types.py).
                     from products.management.commands import _demo_types
 
@@ -264,7 +264,9 @@ class Command(BaseCommand):
         from core.constants import EntityType
 
         for t in EntityType.values():
-            if t != "Default" and t not in labels:
+            # SHELVED 2026-12-30: original code, kept to restore
+            # if t != "Default" and t not in labels:
+            if t not in ("Default", "Bank", "Facilitator") and t not in labels:  # lenders (WaziPOS Credit) are shelved
                 labels[t] = re.sub(r"(?<!^)(?=[A-Z])", " ", t)
         prefix = o["prefix"]
         for t, label in labels.items():

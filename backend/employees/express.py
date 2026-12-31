@@ -38,6 +38,15 @@
 #                    assistant, ticket inspector, loader, administrator): an Employees row
 #                    AND a SaccoPersonnel row with that job.
 #   BODABODA         riders affiliated to the sacco, NOT employees: a SaccoPersonnel row only.
+#                    One go: the user, then the rider, then (optional) a new motorcycle or one of
+#                    the sacco's free ones (transport/utils/rider_bikes.py). Their own WaziPOS
+#                    wallet is opened on their phone in the background and tried again until it is
+#                    open (transport/utils/rider_wallets.py). The number on the ID photo is read and
+#                    compared with the typed one (id_photos.py: ReadExpressIdPhoto). Only a sacco
+#                    that does bodabodas registers riders (saccos/activities.py). WaziPOS admins may
+#                    register a rider with a passport: its photo page and stamp / permit page.
+#   ReadExpressIdPhoto       multipart: id_front + the typed number -> MATCH / MISMATCH / UNREADABLE / OFF
+#   RetryExpressWallet       open the rider's wallet now
 #   MEMBER           sacco members / investors, NOT employees: a SaccoPersonnel row only.
 
 import json
@@ -261,6 +270,17 @@ def _onboarding(admin, entity, data):
     return onb
 
 
+def _category_problem(entity, admin, category):
+    """Why this kind of person can't be added here, or None."""
+    if category in {c["value"] for c in categories_for(entity, admin)}:
+        return None
+    if category == "BODABODA" and is_transport(entity):
+        from saccos.activities import rider_problem
+
+        return rider_problem(entity) or "Pick who you are adding"
+    return "Pick who you are adding"
+
+
 def _already_placed(entity, user, category):
     """A reason this user can't be added again in this category, or None."""
     from transport.models import SaccoPersonnel
@@ -286,12 +306,29 @@ def categories_for(entity, admin=None):
     if net is not None:
         return net
     if is_transport(entity):
-        return [
-            {"value": "TRANSPORT_STAFF", "title": "Staff", "hint": "Drivers, conductors, mechanics, booking assistants, ticket inspectors, loaders, office staff — on your payroll", "employee": True},
-            {"value": "BODABODA", "title": "Bodaboda rider", "hint": "Rides under your sacco but is not your employee — no salary or staff access", "employee": False},
-            {"value": "MEMBER", "title": "Member / investor", "hint": "Owns shares or vehicles in the sacco — not an employee", "employee": False},
-        ]
+        from saccos.activities import rider_problem
+
+        riders = rider_problem(entity) is None  # only in a sacco that does bodabodas
+        return [c for c in _TRANSPORT_CATEGORIES if riders or c["value"] != "BODABODA"]
     return [{"value": "EMPLOYEE", "title": "Employee", "hint": "Works for your business", "employee": True}]
+
+
+_TRANSPORT_CATEGORIES = [
+    {"value": "TRANSPORT_STAFF", "title": "Staff", "hint": "Drivers, conductors, mechanics, booking assistants, ticket inspectors, loaders, office staff — on your payroll", "employee": True},
+    {"value": "BODABODA", "title": "Bodaboda rider", "hint": "Rides under your sacco but is not your employee — no salary or staff access", "employee": False},
+    {"value": "MEMBER", "title": "Member / investor", "hint": "Owns shares or vehicles in the sacco — not an employee", "employee": False},
+]
+
+
+def _rider_out(onb):
+    """A registered rider's wallet and motorcycle, as they stand now."""
+    if onb.category != "BODABODA" or not onb.phone_confirmed_at or not onb.user_id:
+        return {"wallet": None, "motorcycle": None}
+    from transport.utils.rider_bikes import bike_of, bike_out
+    from transport.utils.rider_wallets import state
+
+    bike = bike_of(onb.personnel_id)
+    return {"wallet": state(onb.user), "motorcycle": bike_out(bike) if bike else None}
 
 
 def onboarding_out(onb, request=None):
@@ -317,6 +354,9 @@ def onboarding_out(onb, request=None):
         "email": onb.email,
         "photos": {"id_front": _url(onb.id_front, request), "id_back": _url(onb.id_back, request), "photo": _url(onb.photo, request)},
         "placement": p,
+        "id_check": onb.id_check or None,
+        "has_logbook": bool(onb.logbook),
+        **_rider_out(onb),
         "existing_user": onb.existing_user,
         "user": str(onb.user_id) if onb.user_id else None,
         "code_sent_at": onb.code_sent_at.isoformat() if onb.code_sent_at else None,
@@ -370,6 +410,24 @@ def options(admin, data=None, request=None):
         "member_jobs": MEMBER_JOBS,
         "tenures": TENURES,
         "onboardings": [onboarding_out(o, request) for o in onboardings],
+        "rider": _rider_options(entity, platform),
+    }
+
+
+def _rider_options(entity, platform):
+    """What the bodaboda part of the form needs. problem: why this business can't add riders."""
+    if not is_transport(entity):
+        return None
+    from employees.id_photos import enabled
+    from saccos.activities import rider_problem
+    from transport.utils.rider_bikes import bike_out, free_bikes
+
+    problem = rider_problem(entity)
+    return {
+        "problem": problem,
+        "passports": platform,
+        "reads_id_photo": enabled(),
+        "motorcycles": [] if problem else [bike_out(v) for v in free_bikes(entity)[:200]],
     }
 
 
@@ -390,8 +448,9 @@ def check_id(admin, data, request=None):
     if not id_number.isdigit() or not 6 <= len(id_number) <= 10:
         raise ExpressError("Enter the national ID number (digits only)")
     category = _s(data, "category") or (categories_for(entity, admin) or [{"value": ""}])[0]["value"]
-    if category not in {c["value"] for c in categories_for(entity, admin)}:
-        raise ExpressError("Pick who you are adding")
+    problem = _category_problem(entity, admin, category)
+    if problem:
+        raise ExpressError(problem)
 
     existing = _existing_by_id(id_number)
     if existing:
@@ -464,7 +523,7 @@ def _existing_out(user):
 
 # ---------------------------------------------------------------- 2. details + photos -> code
 
-def _placement(entity, category, data):
+def _placement(entity, category, data, has_logbook=False):
     """Validate the placement for the category. Returns the dict stored on the onboarding."""
     raw = data.get("placement") or {}
     if isinstance(raw, str):
@@ -524,6 +583,11 @@ def _placement(entity, category, data):
         if retire_d <= hire_d:
             errors.append("The end date must be after the start date")
         out.update(personnel_type=job, tenure=tenure, retire_date=retire_d.isoformat())
+    if category == "BODABODA":
+        from transport.utils.rider_bikes import check as check_motorcycle
+
+        bike_errors, out["motorcycle"] = check_motorcycle(entity, raw.get("motorcycle"), has_logbook)
+        errors += bike_errors
     if errors:
         raise ExpressError("Check the placement", errors)
     return out
@@ -536,9 +600,11 @@ def submit_details(admin, data, files, request=None):
     id_type = _s(data, "identifier_type") or "NationalId"
     from authentication.utils.iprs import NATIONAL_ID_ONLY, accepted_id_types
 
-    if id_type not in accepted_id_types():
-        raise ExpressError(NATIONAL_ID_ONLY if id_type == "Passport" else "The ID must be a national ID")
     platform = is_platform(admin)
+    rider = _s(data, "category") == "BODABODA"
+    # Passports are off for now, except a rider registered by a WaziPOS admin (Omaria, 2026-12-31).
+    if id_type not in accepted_id_types() and not (id_type == "Passport" and rider and platform):
+        raise ExpressError(NATIONAL_ID_ONLY if id_type == "Passport" else "The ID must be a national ID")
     if not platform and (id_type != "NationalId" or not kenyan):
         raise ExpressError("Only WaziPOS admins can add people with a passport or from outside Kenya for now")
 
@@ -556,7 +622,7 @@ def submit_details(admin, data, files, request=None):
             errors.append("Confirm that the IPRS details match the ID card in your hand")
     else:
         # Passports (and IDs outside Kenya): names typed from the document, checked by eye.
-        number = _s(data, "identifier_number").replace(" ", "")
+        number = _s(data, "identifier_number").replace(" ", "").upper()
         if not number:
             errors.append("Enter the ID / passport number")
         first, last = _title(_s(data, "first_name")), _title(_s(data, "last_name"))
@@ -571,6 +637,8 @@ def submit_details(admin, data, files, request=None):
                 dob = date.fromisoformat(_s(data, "date_of_birth"))
             except ValueError:
                 errors.append("The date of birth isn't a valid date")
+        if rider and not (gender and dob):
+            errors.append("Enter their gender and date of birth: their wallet is opened with them")
         if not _bool(data.get("confirm_match")):
             errors.append("Confirm the names match the ID exactly")
         if errors:
@@ -584,12 +652,15 @@ def submit_details(admin, data, files, request=None):
         onb.gender, onb.date_of_birth = gender, dob
 
     category = _s(data, "category") or onb.category or (categories_for(entity, admin) or [{"value": ""}])[0]["value"]
-    if category not in {c["value"] for c in categories_for(entity, admin)}:
-        errors.append("Pick who you are adding")
+    problem = _category_problem(entity, admin, category)
+    if problem:
+        errors.append(problem)
 
     dial = re.sub(r"\D", "", _s(data, "dial_code") or KENYA_DIAL)
     if dial != KENYA_DIAL and not platform:
         errors.append("Only WaziPOS admins can add people with a phone number outside Kenya (+254) for now")
+    elif dial != KENYA_DIAL and category == "BODABODA":
+        errors.append("A rider needs a Kenyan phone number (+254): their wallet is opened on it")
     phone = intl_phone(dial, _s(data, "phone"))
     if not phone:
         errors.append("Enter a valid phone number for the country picked" + (" (e.g. 0712 345 678)" if dial == "254" else ""))
@@ -597,23 +668,34 @@ def submit_details(admin, data, files, request=None):
     if not re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", email) or email.endswith(PLACEHOLDER_EMAIL_DOMAIN):
         errors.append("Enter the person's email address")
 
+    front_name, back_name = (
+        ("passport photo page", "passport page with the entry stamp or permit") if id_type == "Passport" else ("front of the ID", "back of the ID")
+    )
     try:
-        front = _check_photo(files.get("id_front"), "photo of the front of the ID")
-        back = _check_photo(files.get("id_back"), "photo of the back of the ID")
+        front = _check_photo(files.get("id_front"), f"photo of the {front_name}")
+        back = _check_photo(files.get("id_back"), f"photo of the {back_name}")
         face = _check_photo(files.get("photo"), "photo of the person")
     except ExpressError as e:
         errors.append(e.message)
         front = back = face = None
     if not front and not onb.id_front:
-        errors.append("Take a photo of the front of the ID")
+        errors.append(f"Take a photo of the {front_name}")
     if not back and not onb.id_back:
-        errors.append("Take a photo of the back of the ID")
+        errors.append(f"Take a photo of the {back_name}")
     if not face and not onb.photo:
         errors.append("Take a photo of the person")
     if errors:
         raise ExpressError("Check the details", errors)
 
-    placement = _placement(entity, category, data)
+    # A rider's new motorcycle comes with its logbook (transport/utils/logbooks.py).
+    logbook = files.get("logbook") if category == "BODABODA" else None
+    if logbook is not None:
+        from transport.utils.logbooks import file_error
+
+        problem = file_error(logbook)
+        if problem:
+            raise ExpressError("Check the logbook", [problem])
+    placement = _placement(entity, category, data, bool(logbook or onb.logbook))
 
     # Who is this on WaziPOS already? By ID, then by phone / email.
     by_id = _existing_by_id(onb.identifier_number) if onb.identifier_number else None
@@ -643,6 +725,8 @@ def submit_details(admin, data, files, request=None):
     elif Users.objects.filter(identifier_number=onb.identifier_number, iprs_verified="true").exists():
         raise ExpressError("This ID number is already verified on another WaziPOS account")
 
+    if category == "BODABODA":
+        _check_id_photo(onb, front, _bool(data.get("confirm_number")))
     onb.category = category
     onb.placement = placement
     onb.dial_code, onb.phone, onb.email = dial, phone, email
@@ -654,10 +738,52 @@ def submit_details(admin, data, files, request=None):
         onb.id_back = back
     if face:
         onb.photo = face
+    if logbook:
+        onb.logbook = logbook
     onb.status = StaffOnboarding.Status.PHONE_PENDING
     onb.save()
     _send_code(onb)
     return onboarding_out(onb, request) | {"existing": _existing_out(person)}
+
+
+def _check_id_photo(onb, front, by_eye):
+    """Compare the number on the photo with the typed one; a difference needs the admin's own check."""
+    from employees.id_photos import MISMATCH, compare
+
+    last = onb.id_check or {}
+    if front is None and last.get("typed") == onb.identifier_number:
+        result = dict(last)  # the same photo and number as before
+        by_eye = by_eye or bool(last.get("by_eye"))
+    else:
+        result = compare(front or onb.id_front, onb.identifier_number) | {"typed": onb.identifier_number}
+    if result["status"] == MISMATCH and not by_eye:
+        raise ExpressError(NUMBER_DIFFERS, [
+            f"The number on the photo looks like {result['read']}, but {onb.identifier_number} was typed. "
+            "Take the photo again, correct the number, or confirm that you checked it yourself."
+        ])
+    onb.id_check = result | {"by_eye": result["status"] != "MATCH" and by_eye}
+
+
+NUMBER_DIFFERS = "Document number differs"
+
+
+def read_id_photo(admin, data, files, request=None):
+    """While the form is open: what the photo's number says against the typed one. Saves nothing."""
+    from core.rate_limits import hit
+    from employees.id_photos import compare
+
+    entity = _entity_of(admin, data)
+    problem = _category_problem(entity, admin, "BODABODA")
+    if problem:
+        raise ExpressError(problem)
+    number = _s(data, "identifier_number").replace(" ", "")
+    front = _check_photo((files or {}).get("id_front"), "photo")
+    if not number or front is None:
+        raise ExpressError("Type the number and take the photo first")
+    refused = hit("express-id-photo", str(admin.pk), [(3600, 60)])
+    if refused:
+        raise ExpressError(refused)
+    return compare(front, number)
 
 
 def _send_code(onb):
@@ -718,7 +844,7 @@ def confirm_code(admin, data, request=None):
         user, password = _make_user(onb, admin, now)
         _record_consent(user, onb, admin, now)
         _keep_photos(user, onb)
-        _place(onb, user, admin)
+        bike_note = _place(onb, user, admin)
         onb.user = user
         onb.code_hash = None
         onb.phone_confirmed_at = now
@@ -726,7 +852,9 @@ def confirm_code(admin, data, request=None):
         onb.save()
 
     # Outside the transaction: messages.
-    notes = []
+    notes = [bike_note] if bike_note else []
+    if onb.category == "BODABODA":
+        _photo_for_rides(onb, user)
     if password:
         errs = _sms(onb.phone, (
             f"WaziPOS: welcome {onb.first_name}! You have been added to {entity.title}. "
@@ -828,7 +956,25 @@ def _keep_photos(user, onb):
         user.images.add(img)
 
 
+def _photo_for_rides(onb, user):
+    """The face photo also starts their boda ride profile (rides app), so they needn't take it again."""
+    from django.core.files.base import ContentFile
+
+    try:
+        from rides.services.riders import rider_of, save_papers
+
+        with transaction.atomic():
+            rider = rider_of(user)
+            if onb.photo and not (rider and rider.photo):
+                with onb.photo.open("rb") as f:
+                    copy = ContentFile(f.read(), name=onb.photo.name.rsplit("/", 1)[-1])
+                save_papers(user, {}, {"photo": copy})
+    except Exception as e:  # noqa: BLE001 - only a head start; they can add it on the ride desk
+        log.info("Ride profile photo not copied for %s: %s", user.pk, e)
+
+
 def _place(onb, user, admin):
+    """Put the person where they belong. Returns a note for the admin (the motorcycle), or None."""
     from transport.models import SaccoPersonnel
 
     p = onb.placement or {}
@@ -836,6 +982,12 @@ def _place(onb, user, admin):
     reason = _already_placed(entity, user, onb.category)
     if reason:
         raise ExpressError(reason)
+    if onb.category == "BODABODA":
+        from saccos.activities import rider_problem
+
+        problem = rider_problem(entity)
+        if problem:
+            raise ExpressError(problem)
     if onb.category in ("NETWORK_AGENT", "FIELD_ASSISTANT"):
         from network.services import NetworkError, express_place
 
@@ -843,7 +995,7 @@ def _place(onb, user, admin):
             express_place(onb, user, admin)
         except NetworkError as e:
             raise ExpressError(e.message, e.errors)
-        return
+        return None
     roles = list(Roles.objects.filter(entity=entity, id__in=p.get("roles") or []).exclude(value__endswith="SuperAdmin"))
     hire = date.fromisoformat(p.get("hire_date")) if p.get("hire_date") else timezone.localdate()
 
@@ -875,6 +1027,11 @@ def _place(onb, user, admin):
         onb.personnel_id = person.id
     if roles:
         user.roles.add(*roles)
+    if onb.category == "BODABODA":
+        from transport.utils.rider_bikes import give
+
+        return give(entity, person, p.get("motorcycle"), admin, onb.logbook or None)
+    return None
 
 
 # ---------------------------------------------------------------- 4. the email link -> new password
@@ -942,6 +1099,22 @@ def resend_email(admin, data, request=None):
         raise ExpressError(errs[0] if errs else "The email could not be sent")
     onb.email_sent_at = timezone.now()
     onb.save(update_fields=["email_sent_at", "updated"])
+    return onboarding_out(onb, request)
+
+
+def retry_wallet(admin, data, request=None):
+    """The admin's "Try again" for a rider whose wallet JamboPay hasn't opened yet."""
+    from core.rate_limits import hit
+    from transport.utils.rider_wallets import open_now
+
+    entity = _entity_of(admin, data)
+    onb = _onboarding(admin, entity, data)
+    if onb.category != "BODABODA" or not onb.phone_confirmed_at or not onb.user:
+        raise ExpressError("This person has no rider wallet to open")
+    refused = hit("rider-wallet-retry", str(onb.pk), [(3600, 10)])
+    if refused:
+        raise ExpressError(refused)
+    open_now(onb.user)
     return onboarding_out(onb, request)
 
 

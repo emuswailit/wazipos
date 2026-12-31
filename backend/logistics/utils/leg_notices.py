@@ -45,11 +45,21 @@ def _carrier_name(leg):
         name = " ".join(x for x in (u.first_name, u.last_name) if x) or str(u)
         phone = leg.agent.phone or getattr(u, "phone", None)
         return f"{name}{f' ({phone})' if phone else ''}"
+    from haulage.services.orders import hired_for
+
+    job = hired_for(leg)
+    if job is not None:
+        return f"the hired vehicle {job.plate}"
     return "the delivery person"
 
 
 def _amount(leg):
+    from haulage.services.orders import hired_for
     from payments.utils.escrow import leg_quote
+
+    job = hired_for(leg)
+    if job is not None:
+        return f"KES {job.price:,.2f}"
 
     return f"KES {leg_quote(leg):,.2f}"
 

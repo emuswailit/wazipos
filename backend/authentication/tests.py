@@ -122,6 +122,9 @@ class SettingValidationTests(SimpleTestCase):
 
     def test_every_default_passes_its_own_validation(self):
         for key, spec in ss.REGISTRY.items():
+            if spec[0] == "date":  # no date = off
+                self.assertIsNone(ss._clean(key, spec[1]), key)
+                continue
             self.assertIsNotNone(ss._clean(key, spec[1]), key)
 
     def test_get_falls_back_to_the_default(self):

@@ -1375,7 +1375,7 @@ def support_out(v):
 def give_starter_tokens(agent_user, data):
     """GiveStarterTokens {entity, tokens}: WaziPOS-funded welcome tokens for a new network business (within the cap and budget)."""
     from billing.models import TokenLedger
-    from billing.services import wallet_for
+    from billing.services import add_lot, wallet_for
 
     from network.earnings import budget_left
 
@@ -1402,6 +1402,7 @@ def give_starter_tokens(agent_user, data):
         TokenLedger.objects.create(wallet=w, entity=en.entity, kind=TokenLedger.Kind.BONUS, meter="STARTER", tokens=tokens,
                                    list_tokens=0, balance_after=w.balance, reference=f"starter:{am.agent_id}", idem_key=key,
                                    note=f"Starter tokens from your agent {_name(agent_user)}", created_by=agent_user)
+        add_lot(w, tokens)
         en.starter_tokens = en.starter_tokens + tokens
         en.save(update_fields=["starter_tokens", "updated"])
     return en

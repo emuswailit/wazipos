@@ -1,7 +1,7 @@
 // api/creditApi.ts — WaziPOS Credit / Lipa Baadaye (backend credit/, POST /api/v1/credit/).
 //
-// A lender (Bank / Facilitator) pays a buyer's order on the spot; the buyer repays the
-// lender in 7, 14 or 28 days by mobile money straight into the lender's wallet.
+// Shelved 2026-12-30: no new loans, offers, lenders or float top-ups. What is left lets a borrower
+// repay a loan they already have and a lender see its loan book and withdraw unused float.
 
 import { ApiResponse } from 'apisauce';
 
@@ -9,44 +9,45 @@ import client from './client';
 
 export type CreditKind = 'retailer' | 'wholesaler' | 'customer' | 'food';
 export type FacilityStatus = 'ACTIVE' | 'OVERDUE' | 'REPAID' | 'DEFAULTED' | 'WRITTEN_OFF';
-export type Tenor = 7 | 14 | 28;
-
-export interface CreditQuote {
-    tenor: Tenor;
-    principal: number;
-    interest: number;
-    rate_pct: number;
-    admin_fee: number;
-    excise: number;
-    total: number;
-    charges: number;
-    apr: number;
-    due_date: string;
-    late_fee: string;
-}
-
-export interface LenderOffer {
-    lender_id: string;
-    name: string;
-    regulator: string;
-    licence: string;
-    terms: string | null;
-    quotes: CreditQuote[];
-}
-
-export interface CreditOffers {
-    eligible: boolean;
-    reason: string | null;
-    amount: number;
-    segment: string;
-    mode: 'self' | 'consent';
-    borrower: { name: string | null };
-    score: { score: number; limit: number; reasons: string[] };
-    available_limit: number;
-    lenders: LenderOffer[];
-    facility?: Facility;
-}
-
+// SHELVED 2026-12-30: original code, kept to restore
+// export type Tenor = 7 | 14 | 28;
+//
+// export interface CreditQuote {
+//     tenor: Tenor;
+//     principal: number;
+//     interest: number;
+//     rate_pct: number;
+//     admin_fee: number;
+//     excise: number;
+//     total: number;
+//     charges: number;
+//     apr: number;
+//     due_date: string;
+//     late_fee: string;
+// }
+//
+// export interface LenderOffer {
+//     lender_id: string;
+//     name: string;
+//     regulator: string;
+//     licence: string;
+//     terms: string | null;
+//     quotes: CreditQuote[];
+// }
+//
+// export interface CreditOffers {
+//     eligible: boolean;
+//     reason: string | null;
+//     amount: number;
+//     segment: string;
+//     mode: 'self' | 'consent';
+//     borrower: { name: string | null };
+//     score: { score: number; limit: number; reasons: string[] };
+//     available_limit: number;
+//     lenders: LenderOffer[];
+//     facility?: Facility;
+// }
+// END SHELVED
 export interface Repayment {
     id: string;
     amount: number;
@@ -113,7 +114,8 @@ export interface LenderProfile {
     total_disbursed: number;
     wallet: string | null;
     entity: { id: string; title: string; type: string };
-    example: CreditQuote;
+    // SHELVED 2026-12-30: original code, kept to restore
+    // example: CreditQuote;
 }
 
 export interface LenderBook {
@@ -127,20 +129,26 @@ const PATH = 'credit/';
 const post = <T = any>(action: string, body: Record<string, any> = {}): Promise<ApiResponse<T>> => client.post(PATH, { action, ...body });
 
 const creditApi = {
-    offers: (order_kind: CreditKind, order_id: string) => post<{ offers: CreditOffers }>('Offers', { order_kind, order_id }),
-    requestConsent: (b: { order_kind: CreditKind; order_id: string; lender_id: string; tenor: Tenor; phone?: string }) => post<{ consent: { consent_id: string; phone: string; expires_in: number } }>('RequestConsent', b),
-    borrow: (b: { order_kind: CreditKind; order_id: string; lender_id: string; tenor: Tenor; accept_terms: boolean; consent_id?: string; consent_code?: string }) => post<{ facility: Facility }>('Borrow', b),
+    // SHELVED 2026-12-30: original code, kept to restore
+    // offers: (order_kind: CreditKind, order_id: string) => post<{ offers: CreditOffers }>('Offers', { order_kind, order_id }),
+    // requestConsent: (b: { order_kind: CreditKind; order_id: string; lender_id: string; tenor: Tenor; phone?: string }) => post<{ consent: { consent_id: string; phone: string; expires_in: number } }>('RequestConsent', b),
+    // borrow: (b: { order_kind: CreditKind; order_id: string; lender_id: string; tenor: Tenor; accept_terms: boolean; consent_id?: string; consent_code?: string }) => post<{ facility: Facility }>('Borrow', b),
     myLoans: () => post<{ facilities: Facility[] }>('MyLoans'),
     repay: (facility_id: string, phone: string, amount?: number | string) => post<{ repayment: Repayment }>('Repay', { facility_id, phone, amount }),
     refreshRepayment: (repayment_id: string) => post<{ repayment: Repayment }>('RefreshRepayment', { repayment_id }),
-    myLender: () => post<{ lender: { profile: LenderProfile | null; entity: { id: string; title: string; type: string }; has_wallet: boolean } }>('MyLender'),
-    saveLender: (b: Record<string, any>) => post<{ profile: LenderProfile }>('SaveLender', b),
+    // SHELVED 2026-12-30: original code, kept to restore
+    // myLender: () => post<{ lender: { profile: LenderProfile | null; entity: { id: string; title: string; type: string }; has_wallet: boolean } }>('MyLender'),
+    // saveLender: (b: Record<string, any>) => post<{ profile: LenderProfile }>('SaveLender', b),
+    // book: (status?: FacilityStatus) => post<{ book: LenderBook }>('LenderBook', { status }),
+    // topUp: (amount: number | string, phone: string) => post<{ topup: { id: string; reference: string; amount: number; status: string } }>('TopUpFloat', { amount, phone }),
+    // refreshTopUp: (movement_id: string) => post<{ topup: { id: string; status: string; amount: number } }>('RefreshTopUp', { movement_id }),
+    // withdraw: (amount: number | string) => post<{ withdrawal: { id: string; reference: string; amount: number } }>('WithdrawFloat', { amount }),
+    // deskLenders: () => post<{ lenders: LenderProfile[] }>('DeskLenders'),
+    // decideLender: (lender_id: string, decision: 'APPROVE' | 'SUSPEND') => post<{ profile: LenderProfile }>('DecideLender', { lender_id, decision }),
+    // END SHELVED
+    myLender: () => post<{ lender: { profile: LenderProfile | null; entity: { id: string; title: string; type: string } } }>('MyLender'),
     book: (status?: FacilityStatus) => post<{ book: LenderBook }>('LenderBook', { status }),
-    topUp: (amount: number | string, phone: string) => post<{ topup: { id: string; reference: string; amount: number; status: string } }>('TopUpFloat', { amount, phone }),
-    refreshTopUp: (movement_id: string) => post<{ topup: { id: string; status: string; amount: number } }>('RefreshTopUp', { movement_id }),
     withdraw: (amount: number | string) => post<{ withdrawal: { id: string; reference: string; amount: number } }>('WithdrawFloat', { amount }),
-    deskLenders: () => post<{ lenders: LenderProfile[] }>('DeskLenders'),
-    decideLender: (lender_id: string, decision: 'APPROVE' | 'SUSPEND') => post<{ profile: LenderProfile }>('DecideLender', { lender_id, decision }),
 };
 
 export default creditApi;

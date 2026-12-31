@@ -40,9 +40,24 @@ export function routeForAlert(data: Record<string, any> | undefined | null): str
             return '/credit';
         case 'billing':
             return '/billing';
+        case 'user_tokens':
+            // Someone's own tokens expire soon (backend aiconsole/lots.py).
+            return '/aiConsole';
         case 'entity_approval':
             // Admins: a business to review. Owners: their business was decided.
             return data?.status ? '/(tabs)/business' : '/signups?tab=approvals';
+        case 'haulage':
+            // Pickup and lorry owners: they or a vehicle were checked.
+            return '/haulage';
+        case 'my_matatu':
+            // Matatu owners and their crew: approved, joined a sacco, put on a crew.
+            return '/myMatatu';
+        case 'matatu_tokens':
+            return '/crewDesk';
+        case 'matatu_join':
+            return '/transport?tab=fleet';
+        case 'haulage_admin':
+            return '/signups?tab=haulage';
         case 'credit_book':
             return '/credit?tab=lending';
         case 'insurance':
@@ -50,6 +65,11 @@ export function routeForAlert(data: Record<string, any> | undefined | null): str
         case 'broadcast':
             // A business's message (broadcasts app): open it in Messages.
             return data?.message ? `/inbox?message=${encodeURIComponent(String(data.message))}` : '/inbox';
+        case 'boda_ride':
+            // Boda rides, and pickups and lorries for hire: the backend says which screen (customer, rider or owner, admin).
+            // REPLACED 2026-12-31 (hiring pickups and lorries): earlier code, kept for reference
+            // return ['/hailBoda', '/rideDesk', '/bodaRides'].includes(String(data?.screen).split('?')[0]) ? String(data?.screen) : '/hailBoda';
+            return ['/hailBoda', '/rideDesk', '/bodaRides', '/hireLorry', '/haulage', '/haulageAdmin'].includes(String(data?.screen).split('?')[0]) ? String(data?.screen) : '/hailBoda';
         case 'job_application':
             // Applicant: their application moved. Employer: someone applied.
             return data?.application ? '/jobs?tab=applications' : '/jobAdverts';
@@ -78,6 +98,12 @@ async function deviceToken(): Promise<string | null> {
             name: 'Orders, payments and payouts',
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#2a6ff3',
+        });
+        await Notifications.setNotificationChannelAsync('rides', {
+            name: 'Boda rides',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 400, 200, 400, 200, 400],
             lightColor: '#2a6ff3',
         });
     }

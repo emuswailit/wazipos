@@ -29,7 +29,9 @@ import MyEntitiesScreen from '@/components/accounts/MyEntities';
 import { profileFromToken } from '@/utils/profileFromToken';
 import AddYourBusiness from './AddYourBusiness';
 import ProfileGapsCard from './ProfileGapsCard';
+import { SaccoActivityPicker } from '@/components/saccos/SaccoActivityPicker';
 import { useAuth } from '@/context/AuthContext';
+import { activityTitles, PICK_ACTIVITY, type SaccoActivity } from '@/utils/saccoActivities';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Formik } from 'formik';
@@ -59,6 +61,7 @@ const businessSchema = Yup.object({
     road: Yup.string().trim().required('Enter the road / street'),
     building: Yup.string().trim().required('Enter the building'),
     description: Yup.string().trim().optional(),
+    sacco_activities: Yup.array().of(Yup.string().required()).when('entity_type', { is: 'Sacco', then: (s) => s.min(1, PICK_ACTIVITY) }),
     ...taxSchema,
 });
 
@@ -417,7 +420,7 @@ const HIDDEN_KINDS = new Set<string>([...(CHURCH_MODULE_ENABLED ? [] : ['Church'
 
 /** The business form, one short screen at a time. */
 const BUSINESS_STEPS = [
-    { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'description', 'legal_form', 'registration_number', 'kra_pin'] },
+    { key: 'what', label: 'Business', fields: ['title', 'entity_type', 'sacco_activities', 'description', 'legal_form', 'registration_number', 'kra_pin'] },
     { key: 'where', label: 'Location', fields: ['town', 'road', 'building'] },
     { key: 'money', label: 'Payments', fields: Object.keys(PAYOUT_INITIAL_VALUES).concat(Object.keys(COLLECTION_WALLET_INITIAL)) },
     { key: 'review', label: 'Review', fields: [] as string[] },
@@ -507,7 +510,7 @@ export function BusinessStep({
 
     return (
         <Formik
-            initialValues={{ title: '', entity_type: '', town: '', road: '', building: '', description: '', ...TAX_INITIAL, ...PAYOUT_INITIAL_VALUES, ...COLLECTION_WALLET_INITIAL }}
+            initialValues={{ title: '', entity_type: '', sacco_activities: [] as SaccoActivity[], town: '', road: '', building: '', description: '', ...TAX_INITIAL, ...PAYOUT_INITIAL_VALUES, ...COLLECTION_WALLET_INITIAL }}
             validationSchema={businessSchema}
             onSubmit={async (v) => {
                 setErrors([]);
@@ -521,6 +524,7 @@ export function BusinessStep({
                     const res: any = await sellerApi.createBusiness({
                         title: v.title.trim(),
                         entity_type: v.entity_type,
+                        ...(v.entity_type === 'Sacco' ? { sacco: { activities: v.sacco_activities } } : {}),
                         town: v.town.trim(),
                         road: v.road.trim(),
                         building: v.building.trim(),
@@ -562,6 +566,7 @@ export function BusinessStep({
                     { k: 'Owner', v: who || '-', go: 'me' },
                     { k: 'Business', v: f.values.title, go: 0 },
                     { k: 'Kind', v: typeLabel(f.values.entity_type), go: 0 },
+                    ...(f.values.entity_type === 'Sacco' ? [{ k: tx('What it does'), v: activityTitles(f.values.sacco_activities).map((x) => tr(x)).join(', '), go: 0 as number | 'me' }] : []),
                     { k: TAXES_ACTIVE ? 'Tax' : 'Registered as', v: taxSummary(f.values), go: 0 },
                     { k: 'Address', v: [f.values.building, f.values.road, f.values.town].filter(Boolean).join(', '), go: 1 },
                     { k: tx("Map pin"), v: pin ? `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}` : 'Not set', go: 1 },
@@ -616,6 +621,13 @@ export function BusinessStep({
                                             {allKinds ? tx('Fewer kinds') : tx('More kinds ({count}): wholesale, transport, services…', { count: kinds.length - popular.length })}
                                         </Text>
                                     </Pressable>
+                                ) : null}
+                                {f.values.entity_type === 'Sacco' ? (
+                                    <SaccoActivityPicker
+                                        value={f.values.sacco_activities}
+                                        onChange={(v) => f.setFieldValue('sacco_activities', v)}
+                                        error={f.touched.sacco_activities && f.errors.sacco_activities ? String(f.errors.sacco_activities) : undefined}
+                                    />
                                 ) : null}
                                 <CustomTextField name="description" label={tx('About the business')} placeholder={tx('Optional: what you sell or do')} multiline />
                                 <TaxIdentityFields />

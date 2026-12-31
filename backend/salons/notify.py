@@ -41,13 +41,13 @@ def _vehicle(a):
 
 def _sms(a, text):
     """SMS the customer: their account's phone, else the number given at booking."""
-    from core.utils import send_sms
+    from billing.auto_sms import send  # the business's free SMS first, then its tokens
 
     phone = (a.customer.phone if a.customer_id and getattr(a.customer, "phone", None) else None) or a.customer_phone
     if not phone:
         return
     try:
-        send_sms(phone, text[:459])
+        send(a.entity, phone, text[:459])
     except Exception:  # never break a booking over a message
         pass
 

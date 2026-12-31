@@ -48,6 +48,16 @@ def _flag(registration, status, entity, holder, user, vehicle=None):
     )
 
 
+def _shared(entity):
+    """WaziPOS's default entity: many private owners keep their pickups and lorries there (haulage/)."""
+    return str(getattr(entity, "entity_type", "") or "") == "Default"
+
+
+def _where(vehicle):
+    """Never the name of a private owner."""
+    return "another owner" if _shared(vehicle.entity) else str(vehicle.entity)
+
+
 def check_new_registration(registration, entity, user):
     """Before adding a vehicle to `entity`. Returns (errors, previous_holders).
 
@@ -57,7 +67,12 @@ def check_new_registration(registration, entity, user):
     holders = list(vehicles_with_registration(registration).select_for_update(of=("self",)))
     reg = normalize_registration(registration)
 
-    if any(v.entity_id == entity.id for v in holders):
+    # REPLACED 2026-12-31 (pickups and lorries): in the shared default entity each owner counts alone
+    # if any(v.entity_id == entity.id for v in holders):
+    if _shared(entity):
+        if any(v.entity_id == entity.id and v.owner_id == user.pk for v in holders):
+            return [f"Vehicle {reg} is already one of your vehicles"], []
+    elif any(v.entity_id == entity.id for v in holders):
         return [f"Vehicle {reg} is already registered in {entity}"], []
 
     active_elsewhere = [v for v in holders if v.is_active == "true"]
@@ -65,8 +80,9 @@ def check_new_registration(registration, entity, user):
         holder = active_elsewhere[0]
         _flag(registration, Flag.BLOCKED, entity, holder, user)
         return [
-            f"Vehicle {reg} is active under {holder.entity}. "
-            f"It must be deactivated there before it can be added to {entity}."
+            f"Vehicle {reg} is active under {_where(holder)}. "
+            + ("They must take it off the road before you can add it." if _shared(entity) or _shared(holder.entity)
+               else f"It must be deactivated there before it can be added to {entity}.")
         ], []
 
     return [], holders
@@ -83,14 +99,16 @@ def check_reactivation(vehicle, user):
     holder = (
         vehicles_with_registration(vehicle.registration)
         .select_for_update(of=("self",))
-        .exclude(entity_id=vehicle.entity_id)
+        # REPLACED 2026-12-31 (pickups and lorries): the other owner may share the default entity
+        # .exclude(entity_id=vehicle.entity_id)
+        .exclude(pk=vehicle.pk)
         .filter(is_active="true")
         .first()
     )
     if not holder:
         return []
     _flag(vehicle.registration, Flag.REACTIVATION_BLOCKED, vehicle.entity, holder, user, vehicle=vehicle)
-    return [f"Vehicle {vehicle.registration} is now active under {holder.entity} and cannot be reactivated here"]
+    return [f"Vehicle {vehicle.registration} is now active under {_where(holder)} and cannot be reactivated here"]
 
 
 def flags_for_entity(entity):

@@ -435,7 +435,8 @@ const SW: Record<string, string> = {
     'Job conversations': 'Mazungumzo ya kazi',
     Jobs: 'Kazi',
     'Lab & imaging': 'Maabara na picha',
-    'Lenders desk': 'Dawati la wakopeshaji',
+    // SHELVED 2026-12-30: original code, kept to restore
+    // 'Lenders desk': 'Dawati la wakopeshaji',
     Lending: 'Ukopeshaji',
     'Low Stock Reports': 'Ripoti za stoki ndogo',
     'Manufacturer orders': 'Oda za watengenezaji',
@@ -825,7 +826,8 @@ const SW: Record<string, string> = {
     'Net this month': 'Salio halisi mwezi huu',
     'Net {amount}': 'Halisi {amount}',
     'No activity yet': 'Hakuna shughuli bado',
-    'No scheduled payments. Community plan contributions and Lipa Baadaye repayments show here.': 'Hakuna malipo yaliyopangwa. Michango ya mipango ya Jamii na marejesho ya Lipa Baadaye huonekana hapa.',
+    // SHELVED 2026-12-30: original code, kept to restore
+    // 'No scheduled payments. Community plan contributions and Lipa Baadaye repayments show here.': 'Hakuna malipo yaliyopangwa. Michango ya mipango ya Jamii na marejesho ya Lipa Baadaye huonekana hapa.',
     'Nothing in {month}': 'Hakuna kitu {month}',
     'Nothing matches these filters.': 'Hakuna kinacholingana na vichujio hivi.',
     'Nothing pending': 'Hakuna kinachosubiri',
@@ -856,7 +858,8 @@ const SW: Record<string, string> = {
     '{n} waiting for the owner': '{n} zinasubiri mmiliki',
     'Settlements due': 'Malipo yanayotarajiwa',
     'Paid once orders are dispatched': 'Hulipwa oda zikitumwa',
-    'No scheduled payments. Lipa Baadaye repayments by the business show here.': 'Hakuna malipo yaliyopangwa. Marejesho ya Lipa Baadaye ya biashara huonekana hapa.',
+    // SHELVED 2026-12-30: original code, kept to restore
+    // 'No scheduled payments. Lipa Baadaye repayments by the business show here.': 'Hakuna malipo yaliyopangwa. Marejesho ya Lipa Baadaye ya biashara huonekana hapa.',
     '{business}: customer payments, settlements and payouts': '{business}: malipo ya wateja, makato na malipo yaliyotolewa',
     'Customer payments, settlements and payouts': 'Malipo ya wateja, makato na malipo yaliyotolewa',
     'Payouts and approvals': 'Malipo na idhini',

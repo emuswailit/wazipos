@@ -2,6 +2,7 @@
 //
 // Shopping → Pay fare. A passenger types the pay number shown in the matatu / boda (or
 // its registration), then:
+//   matatu on a trip    the conductor set the fare: pick how many seats
 //   matatu on a route   pick where they're going and how many seats (fares come from the route)
 //   boda / tuktuk       enter the amount agreed with the rider
 // and pays from their WaziPOS wallet (two steps: JamboPay SMSes an OTP, they enter it) or by
@@ -90,8 +91,11 @@ export default function PayFare() {
     };
 
     const fareEach = vehicle?.mode === 'ROUTE' ? Number(vehicle.destinations.find((d) => d.id === destination)?.fare ?? 0) : 0;
-    const total = vehicle?.mode === 'ROUTE' ? fareEach * seats : Number(amount) || 0;
-    const ready = !!vehicle && total > 0 && (method === 'WALLET' ? !walletTx || otp.trim().length >= 4 : phone.trim().length >= 9);
+    // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    // const total = vehicle?.mode === 'ROUTE' ? fareEach * seats : Number(amount) || 0;
+    // const ready = !!vehicle && total > 0 && (method === 'WALLET' ? !walletTx || otp.trim().length >= 4 : phone.trim().length >= 9);
+    const total = vehicle?.mode === 'TRIP' ? Number(vehicle.fare ?? 0) * seats : vehicle?.mode === 'ROUTE' ? fareEach * seats : Number(amount) || 0;
+    const ready = !!vehicle?.takes_payments && total > 0 && (method === 'WALLET' ? !walletTx || otp.trim().length >= 4 : phone.trim().length >= 9);
     // A different fare needs a fresh OTP.
     useEffect(() => {
         setWalletTx(null);
@@ -108,7 +112,9 @@ export default function PayFare() {
                 method,
                 ...(method === 'WALLET' && walletTx ? { wallet_transaction: walletTx, otp: otp.trim() } : {}),
                 phone: method === 'MOBILE' ? phone.replace(/\s+/g, '') : undefined,
-                ...(vehicle.mode === 'ROUTE' ? { destination: destination ?? undefined, seats } : { amount: total }),
+                // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+                // ...(vehicle.mode === 'ROUTE' ? { destination: destination ?? undefined, seats } : { amount: total }),
+                ...(vehicle.mode === 'ROUTE' ? { destination: destination ?? undefined, seats } : vehicle.mode === 'TRIP' ? { seats, fare: vehicle.fare ?? undefined } : { amount: total }),
             });
             if (isOk(res) && res.data.payment?.status === 'AWAITING_OTP') {
                 // Step 1 done: JamboPay SMSed an OTP; the same button sends it.
@@ -157,11 +163,24 @@ export default function PayFare() {
 
             {vehicle ? (
                 <Card>
-                    <Row first icon={vehicle.mode === 'ROUTE' ? 'bus-outline' : 'bicycle-outline'} title={vehicle.vehicle.registration} subtitle={[vehicle.vehicle.sacco, vehicle.route].filter(Boolean).join(' · ') || null} color="#10b981" />
+                    {
+                    // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+                    // <Row first icon={vehicle.mode === 'ROUTE' ? 'bus-outline' : 'bicycle-outline'} title={vehicle.vehicle.registration} subtitle={[vehicle.vehicle.sacco, vehicle.route].filter(Boolean).join(' · ') || null} color="#10b981" />
+                    //
+                    // {vehicle.mode === 'ROUTE' ? (
+                    //     <>
+                    //         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text>
+                    // END REPLACED
+                    }
+                    <Row first icon={vehicle.mode !== 'AMOUNT' ? 'bus-outline' : 'bicycle-outline'} title={vehicle.vehicle.registration} subtitle={[vehicle.vehicle.sacco, vehicle.route].filter(Boolean).join(' · ') || null} color="#10b981" />
 
-                    {vehicle.mode === 'ROUTE' ? (
+                    {!vehicle.takes_payments ? (
+                        <Banner tone="warning" text={t('This vehicle has no wallet yet, so it can\'t be paid by phone. Pay the conductor or rider in cash.')} />
+                    ) : null}
+                    {vehicle.mode === 'TRIP' ? <Banner tone="info" text={t('{fare} for each passenger', { fare: money(vehicle.fare ?? 0) })} /> : null}
+                    {vehicle.mode !== 'AMOUNT' ? (
                         <>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text>
+                            {vehicle.mode === 'ROUTE' ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text> : null}
                             <View style={{ gap: 8 }}>
                                 {vehicle.destinations.map((d) => (
                                     <Pressable key={d.id} onPress={() => setDestination(d.id)} className="flex-row items-center rounded-2xl px-4 py-3" style={chip(destination === d.id)}>
@@ -215,6 +234,9 @@ export default function PayFare() {
                         <CustomTextField label={t('Phone to pay from')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" hint={t('You\'ll get a prompt: enter your M-Pesa / Airtel PIN')} />
                     )}
 
+                    {vehicle.pay.paybill && vehicle.pay.account ? (
+                        <Banner tone="info" icon="keypad-outline" text={t('Or from any phone: Lipa na M-Pesa, Pay Bill {paybill}, account {account}.', { paybill: vehicle.pay.paybill, account: vehicle.pay.account })} />
+                    ) : null}
                     {err ? <Banner tone="danger" text={err} /> : null}
                     <SheetButton
                         label={total > 0 ? (method === 'WALLET' && !walletTx ? t('Get OTP to pay {total}', { total: money(total) }) : t('Pay {total}', { total: money(total) })) : vehicle.mode === 'ROUTE' ? t('Choose where you are going') : t('Enter the amount')}

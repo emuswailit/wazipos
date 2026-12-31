@@ -13,7 +13,7 @@
 #     rest of the month. Nobody pays more than a busy shop's fair monthly fee.
 #
 # There is no free trial. On approval a business gets welcome tokens: enough for a
-# month at its monthly ceiling (welcome_tokens), valid for WELCOME_DAYS; whatever
+# month at its monthly ceiling (welcome_tokens), valid for TOKEN_DAYS; whatever
 # is left then expires. Orders use them like bought tokens, so the owner sees the
 # real price of every order from day one.
 #
@@ -24,10 +24,11 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.conf import settings
 
 TOKEN_KES = Decimal("1")  # price of one token
-WELCOME_DAYS = int(getattr(settings, "BILLING_WELCOME_DAYS", 30))
-# Bought tokens (a top-up and its pack bonus) are valid this many days from payment;
-# the oldest are used first and whatever is left of a top-up then expires.
-TOPUP_DAYS = int(getattr(settings, "BILLING_TOPUP_DAYS", 30))
+# Every token lasts this many days (Omaria, 2026-12-31): bought and free, business and personal
+# (aiconsole/lots.py). The oldest are used first; what is left then expires. One setting,
+# BILLING_TOKEN_DAYS in .env. Tokens already held keep the date they were given with.
+TOKEN_DAYS = max(1, int(getattr(settings, "BILLING_TOKEN_DAYS", 30)))
+WELCOME_DAYS = TOPUP_DAYS = TOKEN_DAYS
 # Orders may take the wallet slightly below zero, so a sale is never blocked at
 # the till; past this the business must top up (only after a first top-up).
 OVERDRAFT_TOKENS = Decimal(str(getattr(settings, "BILLING_OVERDRAFT_TOKENS", 50)))
@@ -36,9 +37,11 @@ LOW_BALANCE_TOKENS = Decimal(str(getattr(settings, "BILLING_LOW_BALANCE_TOKENS",
 TWO = Decimal("0.01")
 
 # meter: (label, rate on value, min tokens, max tokens)
+# Shop and restaurant orders start at 0.2 token (Omaria, 2026-12-31): at 1 token a KES 20 sale
+# paid 5% of its value, and kiosks paid ten times the share of a busy minimart.
 METERS = {
-    "RETAIL_SALE": ("Shop / pharmacy sale", Decimal("0.004"), Decimal("1"), Decimal("40")),
-    "FOOD_ORDER": ("Restaurant order", Decimal("0.005"), Decimal("1"), Decimal("30")),
+    "RETAIL_SALE": ("Shop / pharmacy sale", Decimal("0.004"), Decimal("0.2"), Decimal("40")),
+    "FOOD_ORDER": ("Restaurant order", Decimal("0.005"), Decimal("0.2"), Decimal("30")),
     "ROOM_STAY": ("Hotel stay (the guest's whole bill)", Decimal("0.01"), Decimal("10"), Decimal("250")),
     "SALON_SALE": ("Booked services bill (barber, salon, garage, car wash)", Decimal("0.005"), Decimal("1"), Decimal("30")),
     "WHOLESALE_SALE": ("Wholesale order (to a retailer)", Decimal("0.003"), Decimal("2"), Decimal("150")),
@@ -54,6 +57,20 @@ METERS = {
     "HOSPITAL_CONSULTATION": ("Consultation", Decimal("0"), Decimal("2"), Decimal("2")),
     "HOSPITAL_ADMISSION": ("Admission", Decimal("0"), Decimal("10"), Decimal("10")),
     "HOSPITAL_VISITOR": ("Visitor ticket", Decimal("0"), Decimal("0.5"), Decimal("0.5")),
+    # Added 2026-12-31, each free until WaziPOS sets its start date (billing/charges.py).
+    "SACCO_PAYMENT": ("Sacco member payment", Decimal("0"), Decimal("0.5"), Decimal("1")),  # by size: SACCO_SMALL_KES
+    "RENT_PAYMENT": ("Rent payment", Decimal("0.002"), Decimal("5"), Decimal("50")),
+    "PARKING_PAYMENT": ("Parking payment", Decimal("0.005"), Decimal("0.5"), Decimal("5")),
+    "WIFI_PACKAGE": ("WiFi package", Decimal("0.005"), Decimal("0.2"), Decimal("10")),
+    "EVENT_CHECKIN": ("Event check-in (coupon SMS included)", Decimal("0"), Decimal("2"), Decimal("2")),
+    "FARM_ACCOUNT": ("Farm monthly customer's payment", Decimal("0.004"), Decimal("0.5"), Decimal("40")),
+}
+# A sacco member's payment is 1 token, or half a token when it is smaller than this.
+SACCO_SMALL_KES = Decimal("200")
+# The price in words, for meters that are not a share of the value.
+PRICE_TEXT = {
+    "SACCO_PAYMENT": "1 token (0.5 under KES 200)",
+    "EVENT_CHECKIN": "2 tokens a person",
 }
 
 # Orders processed this month -> share of the price paid.
@@ -91,6 +108,10 @@ MONTHLY_CAP = {
     "AgrovetManufacturer": Decimal("25000"),
 }
 DEFAULT_CAP = Decimal("3000")
+# Higher ceilings from their start date (billing/charges.py, "shops"). Welcome tokens stay at MONTHLY_CAP.
+NEXT_CAP = {"GeneralRetailer": Decimal("4000")}
+# Rent is new (free until its date), so its ceiling needs no date. Welcome tokens stay at DEFAULT_CAP.
+RENT_CAP = {"Realty": Decimal("4000")}
 
 # Kinds of business WaziPOS does not bill: never charged tokens, never blocked by the gate.
 BILLING_EXEMPT = {"Publisher", "Church", "Charity"}
@@ -104,11 +125,19 @@ SERVICES = {
     "BROADCAST_SMS": ("broadcast SMS", Decimal("1")),
     # Payment reminder on a credit customer order (retailers/utils/credit_reminders.py): one SMS, one token.
     "CREDIT_REMINDER_SMS": ("payment reminder SMS", Decimal("1")),
+    # SMS WaziPOS sends a business's customers by itself: bookings, farm bills, sacco notices
+    # (billing/auto_sms.py). AUTO_SMS_FREE a month are free. Security codes are never counted.
+    "AUTO_SMS": ("automatic SMS", Decimal("1")),
     # Jobs board (user rule, 2026-12-12): businesses pay to post a vacancy (once, when it first goes
     # live) and to open a shortlisted applicant's CV and contacts. Job seekers' CVs are free.
     "JOB_ADVERT": ("job advert", Decimal("100")),
     "CV_ACCESS": ("shortlisted CV", Decimal("20")),
 }
+AUTO_SMS_FREE = 50
+# Services WaziPOS pays someone else for. Only WELCOME_SERVICE_LIMIT of a business's welcome tokens
+# can go to these (and to AI answers); the rest are for its orders.
+COSTLY_SERVICES = {"IPRS_CHECK", "BROADCAST_SMS", "CREDIT_REMINDER_SMS", "AUTO_SMS"}
+WELCOME_SERVICE_LIMIT = Decimal("200")
 # Services every business pays, the exempt types above included.
 UNIVERSAL_SERVICES = {"JOB_ADVERT", "CV_ACCESS"}
 # Manufacturers don't add people themselves (WaziPOS super admins do), so they are never
@@ -172,20 +201,26 @@ def price(meter: str, value, orders_this_month: int = 0, first_for_order: bool =
     if meter not in METERS:
         return Decimal("0")
     _, rate, lo, hi = METERS[meter]
+    if meter == "SACCO_PAYMENT":
+        return q((lo if Decimal(str(value or 0)) < SACCO_SMALL_KES else hi) * volume_factor(orders_this_month))
     raw = Decimal(str(value or 0)) * rate
     raw = min(max(raw, lo), hi) if first_for_order else min(raw, hi)
     return q(raw * volume_factor(orders_this_month))
 
 
 def monthly_cap(entity_type: str) -> Decimal:
-    return MONTHLY_CAP.get(entity_type or "", DEFAULT_CAP)
+    from billing import charges
+
+    if entity_type in NEXT_CAP and charges.is_on("shops"):
+        return NEXT_CAP[entity_type]
+    return RENT_CAP.get(entity_type or "") or MONTHLY_CAP.get(entity_type or "", DEFAULT_CAP)
 
 
 def welcome_tokens(entity_type: str) -> Decimal:
     """Free tokens a newly approved business gets: its monthly ceiling (what a busy business
     of its kind pays at most in a month), unless BILLING_WELCOME_TOKENS fixes one amount."""
     fixed = getattr(settings, "BILLING_WELCOME_TOKENS", None)
-    return q(Decimal(str(fixed))) if fixed not in (None, "") else monthly_cap(entity_type)
+    return q(Decimal(str(fixed))) if fixed not in (None, "") else MONTHLY_CAP.get(entity_type or "", DEFAULT_CAP)
 
 
 def pack(code: str):
@@ -227,21 +262,30 @@ def custom_pack_paid(pay_kes) -> dict:
 
 def catalogue(entity_type: str) -> dict:
     """The price list shown on the billing screen."""
+    from billing import charges
+
     return {
         "token_kes": str(TOKEN_KES),
+        "token_days": TOKEN_DAYS,
         "welcome_days": WELCOME_DAYS,
         "topup_days": TOPUP_DAYS,
         "welcome_tokens": str(welcome_tokens(entity_type)),
         "monthly_cap": str(monthly_cap(entity_type)),
         "overdraft": str(OVERDRAFT_TOKENS),
         "meters": [
-            {"meter": k, "label": v[0], "rate_pct": str((v[1] * 100).normalize()), "min": str(v[2]), "max": str(v[3])}
+            {"meter": k, "label": v[0], "rate_pct": str((v[1] * 100).normalize()), "min": str(v[2]), "max": str(v[3]),
+             "price_text": PRICE_TEXT.get(k, ""), **charges.state_of(k)}
             for k, v in METERS.items() if k in meter_for_entity_type(entity_type)
         ],
         "services": [
             {"code": k, "label": v[0], "tokens": str(v[1])}
-            for k, v in SERVICES.items() if entity_type not in SERVICE_EXEMPT
+            for k, v in SERVICES.items() if entity_type not in SERVICE_EXEMPT and k != "AUTO_SMS"
         ],
+        # What changes for this business, and when: only charges with a start date still to come.
+        "upcoming": charges.upcoming(entity_type),
+        "auto_sms": {"free": AUTO_SMS_FREE, "tokens": str(SERVICES["AUTO_SMS"][1]), **charges.state("sms")}
+        if entity_type in charges.CHARGES["sms"]["types"] else None,
+        "welcome_service_limit": str(WELCOME_SERVICE_LIMIT),
         "tiers": [{"from_orders": f, "pays_pct": int(p * 100), "label": label} for f, p, label in VOLUME_TIERS],
         "packs": [
             {"code": c, "label": label, "kes": str(kes), "pay_kes": str(charge_kes(kes)), "bonus": str(bonus), "tokens": str(kes / TOKEN_KES + bonus)}
@@ -263,7 +307,7 @@ TYPE_METERS = {
     "Boutique": ["RETAIL_SALE"],
     "Grocery": ["RETAIL_SALE"],
     "Dispensary": ["RETAIL_SALE"],
-    "Farm": ["RETAIL_SALE"],
+    "Farm": ["RETAIL_SALE", "FARM_ACCOUNT"],
     "Restaurant": ["FOOD_ORDER"],
     "Bar": ["FOOD_ORDER"],
     "Hotel": ["ROOM_STAY", "FOOD_ORDER"],
@@ -281,7 +325,11 @@ TYPE_METERS = {
     "PharmaceuticalManufacturer": ["MANUFACTURER_SALE"],
     "AgrovetManufacturer": ["MANUFACTURER_SALE"],
     "TransportCompany": ["TRANSPORT_TICKET", "TRANSPORT_BOOKING"],
-    "Sacco": ["TRANSPORT_TICKET", "TRANSPORT_BOOKING"],
+    "Sacco": ["SACCO_PAYMENT", "TRANSPORT_TICKET", "TRANSPORT_BOOKING"],
+    "Realty": ["RENT_PAYMENT"],
+    "Parking": ["PARKING_PAYMENT"],
+    "InternetServiceProvider": ["WIFI_PACKAGE"],
+    "EventOrganizer": ["EVENT_CHECKIN"],
     "Hospital": ["HOSPITAL_SERVICE", "HOSPITAL_VISIT", "HOSPITAL_APPOINTMENT", "HOSPITAL_CONSULTATION", "HOSPITAL_ADMISSION", "HOSPITAL_VISITOR"],
     "Clinic": ["HOSPITAL_SERVICE", "HOSPITAL_VISIT", "HOSPITAL_APPOINTMENT", "HOSPITAL_CONSULTATION", "HOSPITAL_ADMISSION", "HOSPITAL_VISITOR"],
 }

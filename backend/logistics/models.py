@@ -300,6 +300,8 @@ class DeliveryAgent(EntityRelatedModel):
     mode = models.CharField(max_length=20, choices=DeliveryMode.choices, default=DeliveryMode.MOTORBIKE)
     max_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     vehicle_registration = models.CharField(max_length=20, null=True, blank=True)
+    # A pickup or lorry owner's vehicle: the one record under Transport -> Vehicles (haulage/services/vendors.py).
+    vehicle = models.ForeignKey("transport.Vehicles", related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
     phone = EncryptedPhoneField(max_length=20, null=True, blank=True)
     phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
     is_active = models.BooleanField(default=True)
@@ -337,6 +339,7 @@ class DeliveryInvitation(EntityRelatedModel):
     user = models.ForeignKey(User, related_name="delivery_invitations", on_delete=models.CASCADE)
     mode = models.CharField(max_length=20, choices=DeliveryMode.choices, default=DeliveryMode.MOTORBIKE)
     vehicle_registration = models.CharField(max_length=20, null=True, blank=True)
+    vehicle = models.ForeignKey("transport.Vehicles", related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
     max_weight_kg = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     message = models.CharField(max_length=200, blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, db_index=True)

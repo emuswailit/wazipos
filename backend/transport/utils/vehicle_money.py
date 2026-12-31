@@ -249,6 +249,51 @@ def pay_vehicle_subscription(data, user):
                 "message": "Enter the OTP sent to your phone to pay"}
 
 
+def pay_due_by_phone(vehicle, subscription, phone, user, payment_method=None):
+    """
+    One period of a sacco subscription by an M-Pesa / Airtel prompt to `phone`, straight into the
+    sacco's own collection wallet (never the WaziPOS account). Returns (errors, payment);
+    transport/utils/follow_up.py marks it SETTLED or FAILED when JamboPay answers.
+    """
+    from payments.utils.entity_wallets import pay_in_target
+    from payments.utils.payout_core import new_order_id
+    from payments.utils.system_till import push_to_account
+    from transport.utils.collection_accounts import entity_collection_account, schedule_entity_collection_account
+
+    if subscription.entity_id != vehicle.entity_id:
+        return [f"That isn't one of {vehicle.entity.title}'s subscriptions"], None
+    days = SCHEDULE_DAYS.get(str(subscription.schedule or "").upper())
+    if not days:
+        return [f"Subscription schedule {subscription.schedule} is not supported"], None
+    amount = subscription_amount(subscription, vehicle)
+    if amount <= 0:
+        return [f"{subscription.title} has no amount set"], None
+    today = timezone.localdate()
+    paid_to = _paid_until(vehicle, subscription)
+    if paid_to and paid_to - today >= timedelta(days=days):
+        return [f"{vehicle.registration}'s {subscription.title} is already paid up to {paid_to:%d %b %Y}"], None
+    sacco_wallet = entity_collection_account(vehicle.entity)
+    if not sacco_wallet:
+        schedule_entity_collection_account(vehicle.entity)
+        return [f"{vehicle.entity.title}'s collection wallet isn't open yet. Try again shortly."], None
+    reference = new_order_id(vehicle.entity, user, fallback_prefix="WZVS")
+    account_to = pay_in_target(vehicle.entity, reference, sacco_wallet.account_number, "DIRECT", amount=amount, payer=phone,
+                               order_kind="sacco_subscription", order_id=str(subscription.pk), user=user)
+    errors, result, _telco = push_to_account(account_to, reference, amount, phone, "SACCO DUES")
+    if errors:
+        return errors, None
+    valid_from = (paid_to + timedelta(days=1)) if paid_to and paid_to >= today else today
+    payment = models.SaccoSubscriptionPayment.objects.create(
+        vehicle=vehicle, sacco_subscription=subscription, amount=amount, owner=user, payment_method=payment_method,
+        reference_number=reference, psp_reference_number=str((result or {}).get("ref") or "")[:50], currency="KES", status="PENDING",
+        narrative=f"M-Pesa / Airtel prompt into {vehicle.entity.title}'s collection wallet",
+        validity_days=days, valid_from=valid_from, valid_to=valid_from + timedelta(days=days - 1), entity=vehicle.entity,
+        # Already in the sacco's own wallet: the payout ledger must not pay it again.
+        is_settled=account_to == sacco_wallet.account_number,
+    )
+    return [], payment
+
+
 def rider_dues(user):
     """
     GetMyBodaDues: for each bike the rider rides, its sacco's subscriptions — what one

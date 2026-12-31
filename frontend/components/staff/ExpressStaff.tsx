@@ -8,6 +8,8 @@
 //      the admin compares the names, gender and date of birth with the card in hand.
 //      WaziPOS admins may instead type a passport's details (international people).
 //   3. Photos, phone (+254 default) and email, and where they fit (roles, job…).
+//   Bodaboda riders have their own short steps, with a motorcycle and a wallet: RiderForm.tsx
+//   (/addStaff?category=BODABODA opens it directly).
 //   4. The person reads the SMS code; the admin enters it -> the account is created with the
 //      IPRS names, the person is placed, and a password is SMSed. A link is emailed;
 //      opening it sends a NEW password by SMS and email.
@@ -24,7 +26,8 @@ import { AdminBadgePill, SegmentedControl, SheetButton, useListTokens } from '@/
 import { Pressable } from '@/components/common/StablePressable';
 import { Chip, Notice, Row } from '@/components/salons/shared';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { RiderForm } from '@/components/staff/RiderForm';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Platform, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { PASSPORTS_ACCEPTED } from '@/utils/idPolicy';
@@ -227,7 +230,11 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
     const { theme, border } = useListTokens();
     const transport = opts.entity.transport;
     const kenyan = opts.entity.kenyan;
-    const [category, setCategory] = useState<ExpressCategory>(resume?.category ?? opts.categories[0]?.value ?? 'EMPLOYEE');
+    const router = useRouter();
+    // The menu and the Transport console link straight to the rider form.
+    const asked = useLocalSearchParams<{ category?: string }>().category;
+    const riders = opts.categories.some((c) => c.value === 'BODABODA');
+    const [category, setCategory] = useState<ExpressCategory>(resume?.category ?? (asked === 'BODABODA' && riders ? 'BODABODA' : opts.categories[0]?.value ?? 'EMPLOYEE'));
     const [idType, setIdType] = useState<'NationalId' | 'Passport'>(resume?.identifier_type ?? (kenyan || !PASSPORTS_ACCEPTED ? 'NationalId' : 'Passport'));
     const [idNumber, setIdNumber] = useState(resume?.identifier_number ?? '');
     const [checked, setChecked] = useState<ExpressOnboarding | null>(resume && resume.iprs_checked ? resume : null);
@@ -299,11 +306,30 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
     if (stage === 'CODE' && current) return <CodeStep onb={current} entityId={entityId} onDone={(o) => { setCurrent(o); onChanged(); }} onCancel={() => { onChanged(); onReset(); }} />;
     if (stage === 'DONE' && current) return <DoneStep onb={current} entityId={entityId} onAnother={onReset} onChanged={(o) => { setCurrent(o); onChanged(); }} />;
 
+    if (category === 'BODABODA' && opts.rider && !opts.rider.problem) {
+        return (
+            <RiderForm
+                opts={opts}
+                entityId={entityId}
+                resume={resume?.category === 'BODABODA' ? resume : null}
+                onChanged={onChanged}
+                onSent={(o) => { setCurrent(o); onChanged(); }}
+                onBack={!resume && opts.categories.length > 1 ? () => setCategory(opts.categories.find((c) => c.value !== 'BODABODA')!.value) : undefined}
+            />
+        );
+    }
+
     const idReady = iprsMode ? !!checked : true;
     const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
     return (
         <View style={{ gap: 12 }}>
+            {asked === 'BODABODA' && opts.rider?.problem ? (
+                <View style={{ gap: 8 }}>
+                    <Notice tone="info" text={opts.rider.problem} />
+                    {opts.platform_admin ? null : <SheetButton label={tx('Open sacco settings')} icon="settings-outline" variant="secondary" onPress={() => router.push('/saccoConsole?tab=settings' as any)} />}
+                </View>
+            ) : null}
             {transport ? (
                 <Section n={1} title={tx('Who are you adding?')} hint={tx('Staff are on your payroll and get staff access. Bodaboda riders and members ride or invest under your sacco but are not employees — they\'re registered as sacco personnel only.')}>
                     <View style={{ gap: 8 }}>
@@ -502,6 +528,7 @@ function CodeStep({ onb, entityId, onDone, onCancel }: { onb: ExpressOnboarding;
     const [error, setError] = useState<string | null>(onb.sms_error ? `The SMS may not have gone: ${onb.sms_error}` : null);
     const [info, setInfo] = useState<string | null>(null);
     const [left, setLeft] = useState(onb.codes_left);
+    const narrow = useWindowDimensions().width < 480;
 
     const confirm = async () => {
         setBusy('confirm');
@@ -539,9 +566,9 @@ function CodeStep({ onb, entityId, onDone, onCancel }: { onb: ExpressOnboarding;
             {info ? <Notice tone="success" text={info} /> : null}
             {error ? <Notice text={error} /> : null}
             <SheetButton label={tx('Confirm and add')} icon="checkmark-circle-outline" onPress={confirm} loading={busy === 'confirm'} loadingLabel={tx('Adding…')} disabled={code.length !== 6} />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-                <SheetButton label={tx('Send again ({left} left)', { left })} variant="secondary" icon="refresh" onPress={resend} loading={busy === 'resend'} loadingLabel={tx('Sending…')} disabled={left <= 0} grow />
-                <SheetButton label={tx('Cancel')} variant="ghost" onPress={cancel} loading={busy === 'cancel'} loadingLabel="…" grow />
+            <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 8 }}>
+                <SheetButton label={tx('Send again ({left} left)', { left })} variant="secondary" icon="refresh" onPress={resend} loading={busy === 'resend'} loadingLabel={tx('Sending…')} disabled={left <= 0} grow={!narrow} />
+                <SheetButton label={tx('Cancel')} variant="ghost" onPress={cancel} loading={busy === 'cancel'} loadingLabel="…" grow={!narrow} />
             </View>
         </View>
     );
@@ -563,21 +590,79 @@ function DoneStep({ onb, entityId, onAnother, onChanged }: { onb: ExpressOnboard
         } else setMsg({ tone: 'danger', text: errorText(res, tx("Could not send the email.")) });
     };
     const complete = onb.status === 'COMPLETE';
+    const narrow = useWindowDimensions().width < 480;
     return (
         <View style={{ gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
             <Ionicons name="checkmark-circle" size={34} color="#10b981" />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{onb.names} {complete ? tx('is all set') : tx('is added')}</Text>
             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{onb.category_label}{onb.placement?.role_titles?.length ? ` · ${onb.placement.role_titles.join(', ')}` : ''}</Text>
             <Steps onb={onb} />
+            {onb.category === 'BODABODA' ? <RiderExtras onb={onb} entityId={entityId} onChanged={onChanged} /> : null}
             {!complete ? (
                 <Notice tone="info" text={tx('Tell {value} to open their email ({email}), find “Confirm your email for WaziPOS” (check spam too) and tap Confirm. We then send a new password by SMS and email — the SMS one stops working.', { value: onb.first_name || tx('them'), email: onb.email })} />
             ) : null}
             {onb.notes ? <Notice text={onb.notes} /> : null}
             {msg ? <Notice tone={msg.tone} text={msg.text} /> : null}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-                {!complete ? <SheetButton label={tx('Email the link again')} variant="secondary" icon="mail-outline" onPress={resend} loading={busy} loadingLabel={tx('Sending…')} grow /> : null}
-                <SheetButton label={tx('Add another person')} icon="person-add-outline" onPress={onAnother} grow />
+            <View style={{ flexDirection: narrow ? 'column-reverse' : 'row', gap: 8 }}>
+                {!complete ? <SheetButton label={tx('Email the link again')} variant="secondary" icon="mail-outline" onPress={resend} loading={busy} loadingLabel={tx('Sending…')} grow={!narrow} /> : null}
+                <SheetButton label={onb.category === 'BODABODA' ? tx('Add another rider') : tx('Add another person')} icon="person-add-outline" onPress={onAnother} grow={!narrow} />
             </View>
+        </View>
+    );
+}
+
+/** A new rider's wallet and motorcycle. A wallet Jambopay hasn't opened yet can be tried again here. */
+function RiderExtras({ onb, entityId, onChanged }: { onb: ExpressOnboarding; entityId?: string; onChanged: (o: ExpressOnboarding) => void }) {
+    const { theme, border } = useListTokens();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [wallet, setWallet] = useState(onb.wallet ?? null);
+    const open = wallet?.status === 'OPEN';
+    const retry = async () => {
+        setBusy(true);
+        setError(null);
+        const res: any = await expressStaffApi.retryWallet(onb.id, entityId).catch(() => null);
+        setBusy(false);
+        if (isOk(res)) {
+            setWallet(res.data.onboarding.wallet);
+            onChanged(res.data.onboarding);
+        } else setError(errorText(res, tx('The wallet could not be opened. Try again later.')));
+    };
+    // It usually opens within seconds of the code: look again once.
+    const pending = wallet?.status === 'PENDING';
+    React.useEffect(() => {
+        if (!pending) return;
+        const t = setTimeout(async () => {
+            const res: any = await expressStaffApi.onboardings(entityId).catch(() => null);
+            const mine = isOk(res) ? (res.data.onboardings ?? res.data.result ?? []).find((o: ExpressOnboarding) => o.id === onb.id) : null;
+            if (mine?.wallet) setWallet(mine.wallet);
+        }, 6000);
+        return () => clearTimeout(t);
+    }, [pending, entityId, onb.id]);
+    const line = (icon: keyof typeof Ionicons.glyphMap, title: string, text: string, color: string) => (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}1f` }}>
+                <Ionicons name={icon} size={20} color={color} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{text}</Text>
+            </View>
+        </View>
+    );
+    return (
+        <View style={{ gap: 12, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: border }}>
+            {line(
+                'wallet-outline',
+                open ? tx('Their wallet is open') : wallet?.status === 'SUSPENDED' ? tx('Their wallet is suspended') : tx('Their wallet is being opened'),
+                open ? tx('Account {account}', { account: wallet?.account ?? '' }) : wallet?.status === 'SUSPENDED' ? wallet.note || tx('Ask WaziPOS support.') : tx('This can take a few minutes. We keep trying, and they can work in the meantime.'),
+                open ? '#10b981' : '#f59e0b',
+            )}
+            {onb.motorcycle
+                ? line('bicycle-outline', onb.motorcycle.registration, onb.motorcycle.title || tx('Their motorcycle'), theme.primary)
+                : line('bicycle-outline', tx('No motorcycle yet'), tx('Give them one under Transport → Vehicles.'), '#64748b')}
+            {error ? <Notice text={error} /> : null}
+            {pending ? <SheetButton label={tx('Try the wallet now')} variant="secondary" icon="refresh" onPress={retry} loading={busy} loadingLabel={tx('Opening…')} /> : null}
         </View>
     );
 }
@@ -626,6 +711,7 @@ function OnboardingList({ items, empty, entityId, onResume, onChanged }: {
                     {open === o.id ? (
                         <View style={{ gap: 8 }}>
                             <Steps onb={o} />
+                            {o.category === 'BODABODA' && o.wallet ? <RiderExtras onb={o} entityId={entityId} onChanged={onChanged} /> : null}
                             {o.status === 'ID_CHECKED' || o.status === 'PHONE_PENDING' ? (
                                 <View style={{ flexDirection: 'row', gap: 8 }}>
                                     {onResume ? <SheetButton label={o.status === 'PHONE_PENDING' ? tx('Enter the code') : tx('Continue')} icon="arrow-forward" onPress={() => onResume(o)} grow /> : null}

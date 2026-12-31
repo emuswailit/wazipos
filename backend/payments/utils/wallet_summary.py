@@ -60,9 +60,9 @@ SOURCE_LABEL = {
     "TOPUP": "Loaded", "DELIVERY": "Delivery pay", "COMMISSION": "Commissions", "STOCKTAKE": "Stock-take pay",
     "FARES": "Fares", "EARNINGS": "Other earnings",
     "WITHDRAWAL": "Withdrawals", "TRANSFER": "Sent to wallets", "COMMUNITY": "Community", "DONATION": "Donations",
-    "PURCHASE": "Purchases",
+    "PURCHASE": "Purchases", "RECEIVED": "Received",
 }
-IN_SOURCES = ("TOPUP", "DELIVERY", "COMMISSION", "STOCKTAKE", "FARES", "EARNINGS")
+IN_SOURCES = ("TOPUP", "RECEIVED", "DELIVERY", "COMMISSION", "STOCKTAKE", "FARES", "EARNINGS")
 OUT_SOURCES = ("PURCHASE", "WITHDRAWAL", "TRANSFER", "COMMUNITY", "DONATION")
 
 
@@ -103,10 +103,14 @@ def _wallet_rows(wallet, since=None, until=None):
         qs = qs.filter(created__lte=until)
     out = []
     for tx in qs.order_by("-created")[:MAX_ROWS]:
-        inbound = tx.kind == UserWalletTransactions.Kind.TOPUP
+        received = tx.kind == UserWalletTransactions.Kind.RECEIVED
+        inbound = received or tx.kind == UserWalletTransactions.Kind.TOPUP
         contribution = getattr(tx, "sacco_contribution", None)
         donation = getattr(tx, "charity_donation", None)
-        if inbound:
+        if received:
+            source = "RECEIVED"
+            title = f"From {tx.phone}" + (f": {tx.destination_name}" if tx.destination_name else "") if tx.phone else (tx.destination_name or "Received")
+        elif inbound:
             source = "TOPUP"
             title = "Loaded from " + (tx.phone or "mobile money")
         elif tx.kind == UserWalletTransactions.Kind.PURCHASE:
@@ -190,7 +194,8 @@ def _upcoming(user):
     except Exception as e:  # noqa: BLE001
         create_log("error", f"Wallet summary credit for user {user.id}: {e}")
     try:
-        from saccos.community import _paid, current_cycle
+        from saccos.billing import owed as owed_on
+        from saccos.community import current_cycle
         from saccos.models import PlanEnrollments
 
         enrolments = (
@@ -202,7 +207,7 @@ def _upcoming(user):
             if not (p.is_scheduled and p.cycle_start):
                 continue
             c = current_cycle(p)
-            owed = c.amount_per_member - _paid(e.member, c) if c else ZERO
+            owed = owed_on(e.member, c) if c else ZERO
             if owed <= 0:
                 continue
             out.append({

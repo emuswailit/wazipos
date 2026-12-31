@@ -122,6 +122,10 @@ INSTALLED_APPS = [
     "socialauth",
     # Broadcasts: businesses message staff and followers (app / SMS / email, scheduled), inbox, consent (broadcasts/models.py)
     "broadcasts",
+    # Hailing a bodaboda: rides, matching, fares, riders, the admin page (rides/models.py). Switched on from the admin page.
+    "rides",
+    # Pickup and lorry owners who hire out their vehicles (haulage/models.py)
+    "haulage",
     "onboarding",
     # Email / SMS / push on orders, pay-ins and payouts (notifications/signals.py)
     "notifications",
@@ -436,8 +440,15 @@ WEB_APP_URL = config("WEB_APP_URL", default="https://wazipos.co.ke")
 INSURANCE_SALES_ENABLED = config("INSURANCE_SALES_ENABLED", default=False, cast=bool)
 INSURANCE_UNDERWRITER = config("INSURANCE_UNDERWRITER", default="")
 
+# How many days every WaziPOS token lasts (billing/pricing.py TOKEN_DAYS).
+BILLING_TOKEN_DAYS = config("BILLING_TOKEN_DAYS", default=30, cast=int)
+
 # CV assistant (Jobs -> My CV): Claude via the Anthropic API. The SDK reads
 # ANTHROPIC_API_KEY from the environment; leave it unset to keep the assistant off.
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 CV_AI_ENABLED = config("CV_AI_ENABLED", default=True, cast=bool)
 CV_AI_DAILY_LIMIT = config("CV_AI_DAILY_LIMIT", default=30, cast=int)
+# Bodaboda riders' ID photos: Claude reads the document number to compare it with the typed one
+# (employees/id_photos.py). The photo of the front goes to Anthropic. Needs ANTHROPIC_API_KEY.
+ID_AI_ENABLED = config("ID_AI_ENABLED", default=True, cast=bool)
+ID_AI_DAILY_LIMIT = config("ID_AI_DAILY_LIMIT", default=300, cast=int)

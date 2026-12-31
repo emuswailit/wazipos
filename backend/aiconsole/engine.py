@@ -498,6 +498,7 @@ def charge(turn):
     from billing import services as billing
     from billing.models import TokenLedger
 
+    from aiconsole import lots
     from aiconsole.models import ConsoleTurn, UserTokenLedger
     from aiconsole.services import user_wallet
 
@@ -521,11 +522,9 @@ def charge(turn):
                 transaction.on_commit(lambda: billing._maybe_alert(w.pk))
             else:
                 w = user_wallet(turn.user, lock=True)
-                w.balance = pricing.q(w.balance - price)
-                w.save(update_fields=["balance", "updated"])
-                UserTokenLedger.objects.create(
-                    wallet=w, user=turn.user, kind=UserTokenLedger.Kind.USAGE, meter=f"AI_CONSOLE_{turn.tier}"[:30],
-                    tokens=-price, list_tokens=price, balance_after=w.balance, reference=str(turn.pk), idem_key=key,
+                lots.move(
+                    w, UserTokenLedger.Kind.USAGE, -price, meter=f"AI_CONSOLE_{turn.tier}"[:30],
+                    list_tokens=price, reference=str(turn.pk), idem_key=key,
                     note=f"WaziPOS AI: {label.lower()} answer"[:255],
                 )
     except IntegrityError:

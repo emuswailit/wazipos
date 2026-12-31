@@ -29,11 +29,14 @@ from saccos.community import (
     _bool,
     _make_member,
     _name,
+    new_order_id,
     require_identity,
     _sacco,
     ensure_profile,
     is_sacco_admin,
     membership,
+    unconfirmed,
+    LATE_FOR,
 )
 from saccos.models import (
     ContributionKind,
@@ -51,6 +54,7 @@ SECTIONS = ("personal", "location", "employment", "next_of_kin", "beneficiaries"
 MAX_DOC_BYTES = 10 * 1024 * 1024
 DOC_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf")
 FEE_TIMEOUT = timedelta(minutes=30)
+FEE_KIND = "SACCO_FEE"  # PayInRoutes.order_kind of a joining fee; order_id is the application
 GENDERS = ("MALE", "FEMALE")
 MARITAL = ("SINGLE", "MARRIED", "DIVORCED", "WIDOWED", "SEPARATED")
 
@@ -429,11 +433,8 @@ def document_for(user, document_id):
     return None
 
 
-@transaction.atomic
 def pay_fee(user, data):
     """PayRegistrationFee {sacco, phone?}: an M-Pesa / Airtel Money prompt for the fee."""
-    from payments.utils import user_wallets as uw
-    from payments.utils.entity_wallets import EntityWalletError, collection_target
     from payments.utils.system_till import push_to_account
 
     sacco = _sacco(data.get("sacco"))
@@ -444,6 +445,34 @@ def pay_fee(user, data):
     app = _draft(user, sacco)
     if app.status != App.Status.DRAFT:
         raise SaccoError("Your application was already sent")
+    _sync_fee(app)  # an earlier prompt may have been paid since: never ask twice
+    if app.fee_status == App.FeeStatus.PAID:
+        raise SaccoError("The registration fee is already paid")
+    # Saved BEFORE JamboPay is asked, and outside the network call: if its answer is lost, the
+    # applicant may still get the prompt and pay, and the money must find this application.
+    with transaction.atomic():
+        app, account_to, total, msisdn = _start_fee(user, sacco, app, data)
+    if account_to is None:  # no fee to pay
+        return app_json(app)
+    reference = app.fee_reference
+    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn, "SACCO REGISTRATION")
+    mine = App.objects.filter(pk=app.pk, fee_reference=reference, fee_status=App.FeeStatus.PENDING)
+    if errors and not unconfirmed(errors):
+        mine.update(fee_status=App.FeeStatus.FAILED, updated=timezone.now())
+        raise SaccoError("The payment prompt was not sent", errors)
+    # No clear answer (time-out): it stays PENDING and is followed like any other.
+    if (result or {}).get("ref"):
+        mine.update(fee_psp_reference=str(result["ref"])[:120])
+    app.refresh_from_db()
+    return app_json(app)
+
+
+def _start_fee(user, sacco, app, data):
+    """(application, account to pay into, total, phone) with the attempt recorded; account None: nothing to pay."""
+    from payments.models import PayInRoutes
+    from payments.utils import user_wallets as uw
+    from payments.utils.entity_wallets import EntityWalletError, collection_target
+
     app = App.objects.select_for_update().get(pk=app.pk)
     if app.fee_status == App.FeeStatus.PAID:
         raise SaccoError("The registration fee is already paid")
@@ -454,25 +483,25 @@ def pay_fee(user, data):
         app.fee_amount, app.fee_status, app.fee_paid_at = 0, App.FeeStatus.PAID, timezone.now()
         app.save()
         _submit(app)
-        return app_json(app)
+        return app, None, None, None
     telco, msisdn = uw._msisdn(str(data.get("phone") or _form(app).get("personal", {}).get("mobile") or user.phone or ""))
     if not telco:
         raise SaccoError("Pay from a Safaricom or Airtel number")
     charge, total = bills.with_fee(sacco, amount)  # the applicant's fee, on top of what the SACCO gets
-    reference = f"NIFR{timezone.now():%y%m%d%H%M%S}{str(app.id)[:4].upper()}"
+    reference = new_order_id("NIFR")
     try:
         account_to = collection_target(sacco, reference, amount=total, payer=msisdn, channel="STK")
     except EntityWalletError as e:
         raise SaccoError("The SACCO can't take payments yet. Please try again later.", [str(e)])
-    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn, "SACCO REGISTRATION")
-    if errors:
-        raise SaccoError("The payment prompt was not sent", errors)
+    # The application remembers only its latest attempt; every attempt is kept in PayInRoutes.
+    if not PayInRoutes.objects.filter(reference=reference).update(order_kind=FEE_KIND, order_id=str(app.pk)):
+        raise SaccoError("The payment could not be started. Please try again.")
     app.fee_amount, app.fee_status, app.fee_reference = amount, App.FeeStatus.PENDING, reference
     app.fee_charge = charge
-    app.fee_psp_reference = str((result or {}).get("ref") or "")[:120] or None
+    app.fee_psp_reference = None
     app.fee_phone, app.fee_requested_at = msisdn, timezone.now()
     app.save()
-    return app_json(app)
+    return app, account_to, total, msisdn
 
 
 def refresh_fee(user, data):
@@ -484,25 +513,79 @@ def refresh_fee(user, data):
     return app_json(app)
 
 
-def _sync_fee(app):
-    if app.fee_status != App.FeeStatus.PENDING or not app.fee_reference:
+def _fee_attempts(app):
+    """References of this application's prompts that may still be paid, the latest first."""
+    from payments.models import PayInRoutes
+
+    refused = set(PayInRoutes.objects.filter(reference=app.fee_reference, status="FAILED").values_list("reference", flat=True))
+    refs = [app.fee_reference] if app.fee_reference and app.fee_reference not in refused else []
+    routes = PayInRoutes.objects.filter(order_kind=FEE_KIND, order_id=str(app.pk), created__gte=timezone.now() - LATE_FOR)
+    refs += [r for r in routes.exclude(status="FAILED").order_by("-created").values_list("reference", flat=True)[:5] if r not in refs]
+    return refs
+
+
+def _sync_fee(app, late=True):
+    """Follow the joining fee to paid / failed. A prompt that timed out, or was followed by another
+    one, still counts when JamboPay says it was paid. late=False: only an application still waiting."""
+    if app.fee_status == App.FeeStatus.PAID or app.status != App.Status.DRAFT:
+        return
+    if app.fee_status != App.FeeStatus.PENDING and not (late and app.fee_status == App.FeeStatus.FAILED):
         return
     from payments.utils import user_wallets as uw
     from payments.utils.system_till import fetch_transaction
 
-    state = fetch_transaction(app.fee_reference)
-    raw = str((state or {}).get("status") or "").upper()
-    if raw in uw.DONE:
-        with transaction.atomic():
-            fresh = App.objects.select_for_update().get(pk=app.pk)
-            if fresh.fee_status == App.FeeStatus.PENDING:
-                fresh.fee_status, fresh.fee_paid_at = App.FeeStatus.PAID, timezone.now()
-                fresh.save(update_fields=["fee_status", "fee_paid_at", "updated"])
-                _submit(fresh)
+    latest = ""
+    for reference in (_fee_attempts(app) if late else [app.fee_reference]):
+        raw = str((fetch_transaction(reference) or {}).get("status") or "").upper()
+        if raw in uw.DONE:
+            _fee_paid(app, reference)
+            return
+        if reference == app.fee_reference:
+            latest = raw
+    if app.fee_status == App.FeeStatus.PENDING and (
+        latest in uw.FAILED or (app.fee_requested_at and timezone.now() - app.fee_requested_at > FEE_TIMEOUT)):
+        App.objects.filter(pk=app.pk, fee_status=App.FeeStatus.PENDING, fee_reference=app.fee_reference).update(
+            fee_status=App.FeeStatus.FAILED, updated=timezone.now())
         app.refresh_from_db()
-    elif raw in uw.FAILED or (app.fee_requested_at and timezone.now() - app.fee_requested_at > FEE_TIMEOUT):
-        app.fee_status = App.FeeStatus.FAILED
-        app.save(update_fields=["fee_status", "updated"])
+
+
+def _fee_paid(app, reference):
+    from payments.models import PayInRoutes
+
+    with transaction.atomic():
+        fresh = App.objects.select_for_update().get(pk=app.pk)
+        if fresh.fee_status != App.FeeStatus.PAID:
+            if fresh.fee_reference != reference:  # an earlier prompt was the one paid: record what it asked for
+                paid = PayInRoutes.objects.filter(reference=reference).values_list("amount", flat=True).first()
+                if paid is not None and paid != fresh.fee_amount + fresh.fee_charge:
+                    fresh.fee_amount = min(fresh.fee_amount, paid)
+                    fresh.fee_charge = paid - fresh.fee_amount
+                fresh.fee_reference, fresh.fee_psp_reference = reference, None
+            fresh.fee_status, fresh.fee_paid_at = App.FeeStatus.PAID, timezone.now()
+            fresh.save()
+            _submit(fresh)
+    app.refresh_from_db()
+
+
+def fee_reported(reference):
+    """JamboPay's callback named this orderId: settle the joining fee it belongs to, if it is one."""
+    from payments.models import PayInRoutes
+
+    pk = PayInRoutes.objects.filter(reference=reference, order_kind=FEE_KIND).values_list("order_id", flat=True).first()
+    app = (App.objects.filter(pk=pk) if pk else App.objects.filter(fee_reference=reference)).first()
+    if app:
+        _sync_fee(app)
+
+
+def reconcile_fees(within=None):
+    """Celery (saccos.community.reconcile_pending): joining fees still waiting and, `within` that long
+    of the last prompt, those that timed out. An applicant need not come back for a paid fee to count."""
+    drafts = App.objects.filter(status=App.Status.DRAFT).select_related("sacco", "user")
+    rows = list(drafts.filter(fee_status=App.FeeStatus.PENDING)[:100])
+    if within:
+        rows += drafts.filter(fee_status=App.FeeStatus.FAILED, fee_requested_at__gte=timezone.now() - within).order_by("?")[:60]
+    for app in rows:
+        _sync_fee(app, late=bool(within))
 
 
 def submit(user, data):
@@ -551,7 +634,7 @@ def applications(user, data):
         qs = qs.filter(status=status)
     rows = list(qs[:300])
     for a in rows:
-        _sync_fee(a)
+        _sync_fee(a, late=False)
     return [app_json(a, full=False) for a in rows]
 
 
@@ -637,10 +720,12 @@ def decide(user, data):
         app.membership_number, app.member = number, member
         app.save()
         if app.fee_status == App.FeeStatus.PAID and app.fee_amount and not SaccoContributions.objects.filter(member=member, narrative=ContributionKind.REGISTRATION, status=SaccoContributions.Status.SUCCESS).exists():
-            SaccoContributions.objects.create(
+            from billing.signals import sacco_paid
+
+            sacco_paid([SaccoContributions.objects.create(
                 sacco=sacco, member=member, kind=SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.REGISTRATION,
                 amount=app.fee_amount, purpose=f"Registration fee ({app.fee_reference})", status=SaccoContributions.Status.SUCCESS, notified=True,
-            )
+            )])  # tokens: the applicant paid it by phone
         SaccoJoinRequests.objects.filter(sacco=sacco, user=app.user, status=SaccoJoinRequests.Status.PENDING).update(
             status=SaccoJoinRequests.Status.APPROVED, decided_by=user, decided_at=timezone.now(),
         )
@@ -655,6 +740,6 @@ def _tell_applicant(app, subject, lines):
         from saccos.whitelabel import brand_of
 
         brand = brand_of(app.sacco)
-        later(lambda: notify_users([app.user], subject, lines, sms=True, brand=brand))
+        later(lambda: notify_users([app.user], subject, lines, sms=True, brand=brand, sms_payer=app.sacco))
     except Exception:  # noqa: BLE001
         pass

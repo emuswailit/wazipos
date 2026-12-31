@@ -2,7 +2,7 @@
 //
 // My Wallet, below the balance: what is waiting, this month vs last, six months of
 // money in and out, where it came from and went, payments coming up (Community
-// plans, Lipa Baadaye repayments) and the full activity list with filters and pages.
+// plans, repayments of existing WaziPOS Credit loans) and the full activity list with filters and pages.
 // Data: walletApi.summary / walletApi.activity (backend payments/utils/wallet_summary.py).
 // Orders paid straight from the wallet show as Purchases.
 
@@ -61,6 +61,7 @@ export const ENTRY_STATUS: Record<WalletEntryStatus, { label: string; color: str
 
 const SOURCE_ICON: Record<WalletSource, keyof typeof Ionicons.glyphMap> = {
     TOPUP: 'arrow-down-circle-outline',
+    RECEIVED: 'hand-left-outline',
     DELIVERY: 'bicycle-outline',
     COMMISSION: 'trending-up-outline',
     STOCKTAKE: 'clipboard-outline',
@@ -334,7 +335,9 @@ export function Upcoming({ summary, business }: { summary: WalletSummary; busine
             right={items.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(total)}</Text> : null}
         >
             {items.length === 0 ? (
-                <Muted>{business ? tt('No scheduled payments. Lipa Baadaye repayments by the business show here.') : tt('No scheduled payments. Community plan contributions and Lipa Baadaye repayments show here.')}</Muted>
+                // SHELVED 2026-12-30: original code, kept to restore
+                // <Muted>{business ? tt('No scheduled payments. Lipa Baadaye repayments by the business show here.') : tt('No scheduled payments. Community plan contributions and Lipa Baadaye repayments show here.')}</Muted>
+                <Muted>{business ? tt('No scheduled payments.') : tt('No scheduled payments. Community plan contributions show here.')}</Muted>
             ) : (
                 <>
                     {short_ ? (

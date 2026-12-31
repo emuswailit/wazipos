@@ -19,7 +19,7 @@ from django.db.models import Q
 from transport.transport_validators import validate_sacco_settlement_account
 from payments.validators.payments_models_validators import validate_payout_account
 from authentication.models import Agents
-from . import vehicle_registry
+from . import goods_vehicles, logbooks, vehicle_registry
 
 
 def validate_entity_sacco_personnel(sacco_personnel_id, user, errors):
@@ -39,6 +39,19 @@ ALWAYS_INTRACITY = {"Bodaboda", "Tuktuk"}
 DEFAULT_INTERCITY = {"Bus", "Shuttle"}
 
 
+def _haul_facts(vehicle):
+    """What WaziPOS checked before a vehicle could be hired."""
+    return (vehicle.vehicle_make, vehicle.vehicle_model, vehicle.tonnage, vehicle.logbook_name, vehicle.logbook.name)
+
+
+def _haul_check(vehicle, changed=False):
+    """A pickup or lorry of someone who hires it out: WaziPOS checks it, and again when it changes."""
+    if goods_vehicles.is_goods(vehicle):
+        from haulage.services.vehicles import needs_check
+
+        needs_check(vehicle, changed=changed)
+
+
 def default_service_scope(vehicle_type, entity, requested=None):
     """Service scope from the vehicle type, the operator and what was asked for."""
     if vehicle_type in ALWAYS_INTRACITY:
@@ -51,7 +64,7 @@ def default_service_scope(vehicle_type, entity, requested=None):
 
 
 @transaction.atomic
-def create_vehicle(data, user):
+def create_vehicle(data, user, logbook=None):
     errors =[]
     title=""
     route_id=""
@@ -82,10 +95,14 @@ def create_vehicle(data, user):
     vtype_requested = str(data["vehicle_details"].get("vehicle_type") or "").strip()
     is_town_vehicle = vtype_requested in ALWAYS_INTRACITY
 
-    if not data["vehicle_details"].get("routes"):
-        if not is_town_vehicle:
-            errors.append("Atleast 2 routes are required (from and to)")
-    else:
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # if not data["vehicle_details"].get("routes"):
+    #     if not is_town_vehicle:
+    #         errors.append("Atleast 2 routes are required (from and to)")
+    # else:
+    # END REPLACED
+    # Saved routes are optional: the conductor sets each trip's origin, destination and fare.
+    if data["vehicle_details"].get("routes"):
         route_ids = data["vehicle_details"]["routes"]
         if len(route_ids)>0:
             for route_id in route_ids:
@@ -110,7 +127,7 @@ def create_vehicle(data, user):
     if not "collector" in data["vehicle_details"] or data["vehicle_details"]["collector"]=="":
         if driver and driver.user and is_town_vehicle:
             collector = driver.user
-        elif not is_town_vehicle:
+        elif not is_town_vehicle and not goods_vehicles.is_goods_type(vtype_requested):
             errors.append("Fare collector  ID is required")
     else:
         collector_id =  data["vehicle_details"]["collector"]
@@ -147,6 +164,15 @@ def create_vehicle(data, user):
 
     # No separate payout accounts: the vehicle's collection account also pays out.
 
+    # The owner's name as in the logbook (it may be a bank's), and the logbook itself.
+    errors += logbooks.check(data["vehicle_details"].get("logbook_name"), logbook)
+    # Make and model of any vehicle; pickups and lorries also need the tonnes they carry.
+    type_asked = str(data["vehicle_details"].get("vehicle_type") or "").strip()
+    make_errors, make_fields = goods_vehicles.read(data["vehicle_details"], type_asked)
+    errors += make_errors
+    if goods_vehicles.is_goods_type(type_asked):
+        seats, validated_routes, conductor = 0, [], None  # no passengers
+
     if len(errors)>0:
         return errors, None
     # One registration, one active entity (refusals are flagged, so return rather than raise).
@@ -156,6 +182,7 @@ def create_vehicle(data, user):
     else:
         try:
             vehicle = models.Vehicles.objects.create(
+                **make_fields,
                 seats=seats, 
                 title=title, 
                 registration=registration, 
@@ -168,6 +195,7 @@ def create_vehicle(data, user):
                 )
             
             if vehicle:
+                logbooks.save(vehicle, data["vehicle_details"].get("logbook_name"), logbook)
                 vehicle_registry.record_moves(vehicle, previous_holders, user)
                 if len(validated_routes)>0:
                     for route in validated_routes:
@@ -198,11 +226,12 @@ def create_vehicle(data, user):
 
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
-                elif not rider_paid(vehicle):
+                elif not rider_paid(vehicle) and not goods_vehicles.is_goods(vehicle):
                     # Intercity without its own wallet: fares go to the sacco's collection wallet.
                     from transport.utils.collection_accounts import schedule_entity_collection_account
 
                     schedule_entity_collection_account(vehicle.entity)
+                _haul_check(vehicle)
                 return [], vehicle
             else:
                 errors.append("Vehicle not created")
@@ -214,7 +243,7 @@ def create_vehicle(data, user):
 
        
 @transaction.atomic
-def create_vehicle_by_agent(data, user):
+def create_vehicle_by_agent(data, user, logbook=None):
     errors =[]
     title=""
     route_id=""
@@ -241,9 +270,11 @@ def create_vehicle_by_agent(data, user):
         registration =  data["vehicle_details"]["registration"]
     
     
-    if not "routes" in data["vehicle_details"] or data["vehicle_details"]["routes"]=="":
-         errors.append("Atleast 2 routes are required (from and to)")
-    else:
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # if not "routes" in data["vehicle_details"] or data["vehicle_details"]["routes"]=="":
+    #      errors.append("Atleast 2 routes are required (from and to)")
+    # else:
+    if data["vehicle_details"].get("routes"):  # optional, as in create_vehicle
         route_ids = data["vehicle_details"]["routes"]
         if len(route_ids)>0:
             for route_id in route_ids:
@@ -299,6 +330,15 @@ def create_vehicle_by_agent(data, user):
 
     # No separate payout accounts: the vehicle's collection account also pays out.
 
+    # The owner's name as in the logbook (it may be a bank's), and the logbook itself.
+    errors += logbooks.check(data["vehicle_details"].get("logbook_name"), logbook)
+    # Make and model of any vehicle; pickups and lorries also need the tonnes they carry.
+    type_asked = str(data["vehicle_details"].get("vehicle_type") or "").strip()
+    make_errors, make_fields = goods_vehicles.read(data["vehicle_details"], type_asked)
+    errors += make_errors
+    if goods_vehicles.is_goods_type(type_asked):
+        seats, validated_routes, conductor = 0, [], None  # no passengers
+
     if len(errors)>0:
         return errors, None
     # One registration, one active entity (refusals are flagged, so return rather than raise).
@@ -308,6 +348,7 @@ def create_vehicle_by_agent(data, user):
     else:
         try:
             vehicle = models.Vehicles.objects.create(
+                **make_fields,
                 seats=seats, 
                 title=title, 
                 registration=registration, 
@@ -320,6 +361,7 @@ def create_vehicle_by_agent(data, user):
                 )
             
             if vehicle:
+                logbooks.save(vehicle, data["vehicle_details"].get("logbook_name"), logbook)
                 vehicle_registry.record_moves(vehicle, previous_holders, user)
                 if len(validated_routes)>0:
                     for route in validated_routes:
@@ -350,11 +392,12 @@ def create_vehicle_by_agent(data, user):
 
                 if needs_collection_account(vehicle, wants(data["vehicle_details"])):
                     schedule_collection_account(vehicle)
-                elif not rider_paid(vehicle):
+                elif not rider_paid(vehicle) and not goods_vehicles.is_goods(vehicle):
                     # Intercity without its own wallet: fares go to the sacco's collection wallet.
                     from transport.utils.collection_accounts import schedule_entity_collection_account
 
                     schedule_entity_collection_account(vehicle.entity)
+                _haul_check(vehicle)
                 return [], vehicle
             else:
                 errors.append("Vehicle not created")
@@ -367,7 +410,7 @@ def create_vehicle_by_agent(data, user):
        
 @transaction.atomic
 @transaction.atomic
-def update_vehicle(data, user):
+def update_vehicle(data, user, logbook=None):
     errors =[]
     title=""
     is_active=""
@@ -399,6 +442,20 @@ def update_vehicle(data, user):
             reactivation_errors = vehicle_registry.check_reactivation(vehicle, user)
             if reactivation_errors:
                 return reactivation_errors, None
+        # The logbook name or file can be added or replaced alone; leaving both out changes nothing.
+        logbook_errors = logbooks.check(data["vehicle_details"].get("logbook_name"), logbook, required=False)
+        if logbook_errors:
+            return logbook_errors, None
+        make_errors, make_fields = goods_vehicles.read(data["vehicle_details"], vehicle.vehicle_type, required=False)
+        if make_errors:
+            return make_errors, None
+        before = _haul_facts(vehicle)
+        logbooks.save(vehicle, data["vehicle_details"].get("logbook_name"), logbook)
+        if make_fields:
+            for field, value in make_fields.items():
+                setattr(vehicle, field, value)
+            vehicle.save(update_fields=[*make_fields, "updated"])
+        _haul_check(vehicle, changed=logbook is not None or before != _haul_facts(vehicle))
 
     if "seats" in  data["vehicle_details"] :
         seats=int(data["vehicle_details"]["seats"])
@@ -532,7 +589,7 @@ def update_vehicle(data, user):
         if needs_collection_account(vehicle, wants(data["vehicle_details"])):
             if not collection_account_of(vehicle):
                 schedule_collection_account(vehicle)
-        elif not collection_account_of(vehicle) and not rider_paid(vehicle):
+        elif not collection_account_of(vehicle) and not rider_paid(vehicle) and not goods_vehicles.is_goods(vehicle):
             # Intercity without its own wallet: fares go to the sacco's collection wallet.
             from transport.utils.collection_accounts import schedule_entity_collection_account
 

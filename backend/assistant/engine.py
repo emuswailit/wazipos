@@ -150,7 +150,6 @@ def free_left(e):
 
 def affordability(e, tier):
     """None when this business can ask a question now, else why not."""
-    from billing import pricing
     from billing import services as billing
 
     if free_left(e) > 0:
@@ -158,10 +157,12 @@ def affordability(e, tier):
     if spent_today(e) >= DAILY_CAP:
         return f"Today's limit of {DAILY_CAP:,.0f} tokens on the assistant is used up. It resets at midnight."
     w = billing.wallet_for(e)
-    floor = -pricing.OVERDRAFT_TOKENS if w.has_topped_up else Decimal("0")
+    room = billing.spendable_on_service(w, "AI_")  # welcome tokens past their limit are for orders
     need = TIERS[tier]["reserve"]
-    if w.balance - need < floor:
-        alt = " Economy needs much less." if tier == "STANDARD" and w.balance - TIERS["ECONOMY"]["reserve"] >= floor else ""
+    if need > room:
+        if w.balance >= need:
+            return billing.welcome_limit_message(e, w)
+        alt = " Economy needs much less." if tier == "STANDARD" and TIERS["ECONOMY"]["reserve"] <= room else ""
         return (f"A {TIERS[tier]['label'].lower()} question needs up to {need:,.0f} WaziPOS tokens; {e.title} has {w.balance:,.2f}. "
                 f"Top up from Billing.{alt}")
     return None

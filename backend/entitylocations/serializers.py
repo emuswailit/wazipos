@@ -183,6 +183,31 @@ class BodaLocationsSerializer(serializers.ModelSerializer):
             return "5"
     
 
+class NearbyBodaSerializer(serializers.ModelSerializer):
+    """What any signed-in user may see of a rider nearby: roughly where, and how far.
+
+    No name, phone, email or account id, and the point is rounded to about 100 m. A
+    passenger learns who the rider is only once a ride is accepted (rides app). The full
+    BodaLocationsSerializer stays for the rider's own row.
+    """
+
+    title = serializers.SerializerMethodField(read_only=True)
+    point = serializers.SerializerMethodField(read_only=True)
+
+    class Meta:
+        model = models.BodaLocations
+        fields = ('id', 'point', 'title', 'farness')
+        read_only_fields = fields
+
+    def get_title(self, obj):
+        return "Boda"
+
+    def get_point(self, obj):
+        if not obj.point:
+            return None
+        return f"SRID=4326;POINT ({round(obj.point.x, 3)} {round(obj.point.y, 3)})"
+
+
 class WifiLocationsSerializer(serializers.ModelSerializer):
     class Meta:
         model = models.WifiLocations

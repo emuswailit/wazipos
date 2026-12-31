@@ -1,6 +1,7 @@
 // components/transport/Takings.tsx
 //
 // Transport console -> Takings, for a date range:
+//   By vehicle   what each vehicle took, paybill, prompts and cash (SaccoTakings.tsx)
 //   Payments     every fare payment (cash, M-Pesa / Airtel, wallet), its status and vehicle
 //   Tickets      every ticket sold (passenger, route, destination, fare, seller)
 //   Settlements  money moved on from vehicles' collections
@@ -9,19 +10,31 @@
 // get_entity_ticket_payment_settlements, get_vehicle_subscription_payments.
 
 import transportApi, { ksh, personName } from '@/api/transportApi';
-import { EmptyState, SegmentedControl, StatChip } from '@/components/common/listScreen';
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// import { EmptyState, SegmentedControl, StatChip } from '@/components/common/listScreen';
+// import React, { useMemo, useState } from 'react';
+// import { View } from 'react-native';
+import { ChoiceChips, EmptyState, StatChip } from '@/components/common/listScreen';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import SaccoTakings from './SaccoTakings';
 import { Card, DateRange, Pill, Row, Status, today, useLoad, when } from './ui';
 import { t as tx } from '@/utils/i18n';
 
-type Kind = 'payments' | 'tickets' | 'settlements' | 'dues';
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// type Kind = 'payments' | 'tickets' | 'settlements' | 'dues';
+type Kind = 'vehicles' | 'payments' | 'tickets' | 'settlements' | 'dues';
 const STATUS_COLOR: Record<string, string> = { SUCCESS: '#10b981', SETTLED: '#10b981', PENDING: '#f59e0b', INITIATED: '#f59e0b', FAILED: '#f43f5e' };
 
 export default function Takings() {
-    const [kind, setKind] = useState<Kind>('payments');
+    // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    // const [kind, setKind] = useState<Kind>('payments');
+    // const [range, setRange] = useState({ from: today(), to: today() });
+    // const { data, error, loading } = useLoad<any[]>(() => {
+    const [kind, setKind] = useState<Kind>('vehicles');
     const [range, setRange] = useState({ from: today(), to: today() });
     const { data, error, loading } = useLoad<any[]>(() => {
+        if (kind === 'vehicles') return Promise.resolve([]); // SaccoTakings loads its own
         if (kind === 'payments') return transportApi.payments(range.from, range.to);
         if (kind === 'tickets') return transportApi.tickets(range.from, range.to);
         if (kind === 'settlements') return transportApi.settlements(range.from, range.to);
@@ -42,18 +55,34 @@ export default function Takings() {
 
     return (
         <View style={{ gap: 12 }}>
-            <SegmentedControl
+            {
+            // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            // <SegmentedControl
+            //     options={[
+            //         { key: 'payments', label: tx('Payments') },
+            //         { key: 'tickets', label: tx('Tickets') },
+            //         { key: 'settlements', label: tx('Settlements') },
+            //         { key: 'dues', label: tx('Dues paid') },
+            // END REPLACED
+            }
+            <ChoiceChips<Kind>
                 options={[
-                    { key: 'payments', label: tx('Payments') },
-                    { key: 'tickets', label: tx('Tickets') },
-                    { key: 'settlements', label: tx('Settlements') },
-                    { key: 'dues', label: tx('Dues paid') },
+                    { value: 'vehicles', label: tx('By vehicle') },
+                    { value: 'payments', label: tx('Payments') },
+                    { value: 'tickets', label: tx('Tickets') },
+                    { value: 'settlements', label: tx('Settlements') },
+                    { value: 'dues', label: tx('Dues paid') },
                 ]}
                 value={kind}
                 onChange={setKind}
-                variant="mobile"
+            // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            //     variant="mobile"
+            // />
+            // <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
             />
             <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
+            {kind === 'vehicles' ? <SaccoTakings from={range.from} to={range.to} /> : (
+            <>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <StatChip label={kind === 'tickets' ? tx('Tickets') : tx('Records')} value={String(totals.n)} />
                 {kind === 'payments' || kind === 'dues' ? <StatChip label={tx('Successful')} value={String(totals.okN)} color="#10b981" /> : null}
@@ -122,6 +151,8 @@ export default function Takings() {
                     )}
                 </Card>
             ) : null}
+            </>
+            )}
         </View>
     );
 }

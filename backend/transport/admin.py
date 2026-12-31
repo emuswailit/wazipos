@@ -375,3 +375,5 @@ class VehicleRegistrationFlagsAdmin(admin.ModelAdmin):
 
 
 admin.site.register(models.VehicleRegistrationFlags, VehicleRegistrationFlagsAdmin)
+
+admin.site.register(models.TripTokenSettings)

@@ -4,6 +4,7 @@
 // AuthContext): identity, the active entity, every role grouped by entity, the session,
 // and a catch-all "Other details" section, so no field the token carries is hidden.
 // Empty fields are left out rather than shown as "—".
+// No money here: the person's wallet is /myWallet, their business's is /businessWallet.
 
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import PhoneNumbersCard from '@/components/account/PhoneNumbers';
@@ -12,17 +13,21 @@ import ContactLinks from '@/components/common/ContactLinks';
 import DemoModeCard from '@/components/account/DemoModeCard';
 import ShopStatusCard from '@/components/account/ShopStatusCard';
 import SessionsCard from '@/components/account/SessionsCard';
-import MyJambopayAccountsCard from '@/components/wallet/MyJambopayAccountsCard';
+import ProfileSaccosCard from '@/components/community/ProfileSaccosCard';
 import OnlineDevicesCard from '@/components/account/OnlineDevicesCard';
 import TeamPresenceCard from '@/components/account/TeamPresenceCard';
 import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import LocalePickers from '@/components/common/LocalePicker';
 import { t, tn, tr } from '@/utils/i18n';
-import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
-import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
-import BusinessPayoutAccountsCard from '@/components/payouts/BusinessPayoutAccountsCard';
-import BusinessPayoutGatesCard from '@/components/business/BusinessPayoutGatesCard';
-import WaziposSettlementCard from '@/components/payouts/WaziposSettlementCard';
+import WalletLinks from '@/components/account/WalletLinks';
+// MOVED 2026-12-31 (wallets have their own screens): earlier code, kept for reference
+// import MyJambopayAccountsCard from '@/components/wallet/MyJambopayAccountsCard';
+// import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
+// import ProfileBusinessWalletCard from '@/components/wallet/ProfileBusinessWalletCard';
+// import BusinessPayoutAccountsCard from '@/components/payouts/BusinessPayoutAccountsCard';
+// import BusinessPayoutGatesCard from '@/components/business/BusinessPayoutGatesCard';
+// import WaziposSettlementCard from '@/components/payouts/WaziposSettlementCard';
+// END MOVED
 import { useAuth, type UserRole } from '@/context/AuthContext';
 import { isTrueFlag } from '@/utils/flags';
 import { HIDEABLE_SECTIONS } from '@/utils/navigationData';
@@ -432,52 +437,66 @@ export default function ProfileScreen() {
             </Section>
         ) : null;
 
+    // MOVED 2026-12-31 (wallets have their own screens): earlier code, kept for reference
+    // The person's wallet: /myWallet. The business's wallet, payout accounts, approvals and settlement: /businessWallet.
+    //             {/* WaziPOS admins (first on their profile): its bank accounts and settling the collection account. */}
+    //             <WaziposSettlementCard
+    //                 theme={theme}
+    //                 render={(body) => (
+    //                     <Section title={t('WaziPOS settlement')} subtitle={t('Collection account → bank')} theme={theme} colors={colors}>
+    //                         {body}
+    //                     </Section>
+    //                 )}
+    //             />
+    //             <Section title={t('My accounts')} subtitle={t('Your wallet and the business accounts you manage on WaziPOS')} theme={theme} colors={colors}>
+    //                 <MyJambopayAccountsCard />
+    //             </Section>
+    //                     {/* Owner only: the business wallet's extra payout gates (maker, checker). */}
+    //                     <BusinessPayoutGatesCard />
+    //             <ProfileBusinessWalletCard
+    //                 theme={theme}
+    //                 render={(body) => (
+    //                     <Section title={t('Business wallet')} subtitle={t('Collection account')} theme={theme} colors={colors}>
+    //                         {body}
+    //                     </Section>
+    //                 )}
+    //             />
+    //             {/* Super admins: where the business is paid out to (one active account). */}
+    //             <BusinessPayoutAccountsCard
+    //                 theme={theme}
+    //                 render={(body) => (
+    //                     <Section title={t('Payout accounts')} subtitle={t('Where the business is paid out')} theme={theme} colors={colors}>
+    //                         {body}
+    //                     </Section>
+    //                 )}
+    //             />
+    //             <Section title={t('Wallet')} subtitle={t('WaziPOS wallet · JamboPay')} theme={theme} colors={colors}>
+    //                 <ProfileWalletCard theme={theme} />
+    //             </Section>
+    // END MOVED
     const left = (
         <>
-            {/* WaziPOS admins (first on their profile): its bank accounts and settling the collection account. */}
-            <WaziposSettlementCard
-                theme={theme}
-                render={(body) => (
-                    <Section title={t('WaziPOS settlement')} subtitle={t('Collection account → bank')} theme={theme} colors={colors}>
-                        {body}
-                    </Section>
-                )}
-            />
             {personalRows.length > 0 ? (
                 <Section title={t('Personal details')} theme={theme} colors={colors}>
                     <RowList rows={personalRows} theme={theme} colors={colors} />
                 </Section>
             ) : null}
+            {/* Members, riders, vehicle owners and crew of a sacco: straight to their own page there. */}
+            <ProfileSaccosCard
+                render={(body) => (
+                    <Section title={t('My sacco')} subtitle={t('Your bills, savings, vehicles and statement')} theme={theme} colors={colors}>
+                        {body}
+                    </Section>
+                )}
+            />
             <Section title={t('Phone numbers')} subtitle={t('Account phone + additional numbers')} theme={theme} colors={colors}>
                 <PhoneNumbersCard />
-            </Section>
-            <Section title={t('My accounts')} subtitle={t('Your wallet and the business accounts you manage on WaziPOS')} theme={theme} colors={colors}>
-                <MyJambopayAccountsCard />
             </Section>
             {entityRows.length > 0 ? (
                 <Section title={t('Current business')} theme={theme} colors={colors}>
                     <RowList rows={entityRows} theme={theme} colors={colors} />
-                    {/* Owner only: the business wallet's extra payout gates (maker, checker). */}
-                    <BusinessPayoutGatesCard />
                 </Section>
             ) : null}
-            <ProfileBusinessWalletCard
-                theme={theme}
-                render={(body) => (
-                    <Section title={t('Business wallet')} subtitle={t('Collection account')} theme={theme} colors={colors}>
-                        {body}
-                    </Section>
-                )}
-            />
-            {/* Super admins: where the business is paid out to (one active account). */}
-            <BusinessPayoutAccountsCard
-                theme={theme}
-                render={(body) => (
-                    <Section title={t('Payout accounts')} subtitle={t('Where the business is paid out')} theme={theme} colors={colors}>
-                        {body}
-                    </Section>
-                )}
-            />
             {sessionRows.length > 0 ? (
                 <Section title={t('Session')} theme={theme} colors={colors}>
                     <RowList rows={sessionRows} theme={theme} colors={colors} />
@@ -493,9 +512,6 @@ export default function ProfileScreen() {
                 <View style={{ padding: 14 }}>
                     <LocalePickers />
                 </View>
-            </Section>
-            <Section title={t('Wallet')} subtitle={t('WaziPOS wallet · JamboPay')} theme={theme} colors={colors}>
-                <ProfileWalletCard theme={theme} />
             </Section>
             {/* How to reach WaziPOS: phone, WhatsApp, email and social media (components/common/ContactLinks). */}
             <Section title={t('Contact WaziPOS')} subtitle={t('Questions or help? A real person will answer.')} theme={theme} colors={colors}>
@@ -529,6 +545,8 @@ export default function ProfileScreen() {
                 {/* Reminder until phone (SMS code) and email (emailed link) are confirmed. */}
                 <VerifyContactsCard />
                 {stats}
+                {/* The wallets are screens of their own; only the way to them is here. */}
+                <WalletLinks />
 
                 {isWide ? (
                     <View className="flex-row" style={{ gap: 20 }}>

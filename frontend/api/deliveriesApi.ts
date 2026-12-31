@@ -359,6 +359,9 @@ export interface DeliveryJob {
     created: string | null;
     since: string | null;
     delivered_at: string | null;
+    /** A pickup or lorry hired for this order only (backend haulage/services/orders.py). */
+    hire?: { id: string; status: string; status_label: string; quotes: number; mine: boolean; by: string; driver: string | null; phone: string | null; plate: string | null; price: number | null } | null;
+    can_hire?: boolean;
 }
 export interface DeliveryTeamMember {
     id: string;
@@ -378,6 +381,8 @@ export interface DeliveryTeamMember {
     open_jobs: number;
     /** Recruited from the riders nearby (own vehicle, not an employee). */
     recruited?: boolean;
+    /** Make and model, for an invited pickup or lorry owner. */
+    vehicle?: string | null;
 }
 /** Someone a business can invite to its delivery team (GetRiderPool): verified people only. */
 export interface RiderPoolRow {
@@ -433,6 +438,8 @@ export interface DeliveryBoard {
     counts: Record<DeliveryJobStage | 'ready_to_assign', number>;
     has_delivery_persons: boolean;
     delivery_enabled: boolean;
+    /** Hiring pickups and lorries is switched on (Admin). */
+    hiring_open?: boolean;
 }
 
 export type OrderLink = { retailer_order: string } | { customer_order: string } | { food_order: string } | { wholesaler_order: string } | { distributor_purchase_order: string };

@@ -55,13 +55,14 @@ def _when(d):
 # ---------------------------------------------------------------- wallets and payers
 
 def user_wallet(user, lock=False):
+    """The person's wallet, with expired tokens already taken back. Change its balance only through aiconsole.lots."""
+    from aiconsole import lots
     from aiconsole.models import UserTokenWallet
 
-    if lock:
-        w, _ = UserTokenWallet.objects.get_or_create(user=user)
-        return UserTokenWallet.objects.select_for_update().get(pk=w.pk)
     w, _ = UserTokenWallet.objects.get_or_create(user=user)
-    return w
+    if lock:
+        return lots.expire(UserTokenWallet.objects.select_for_update().get(pk=w.pk))
+    return lots.settle(w)
 
 
 def business_payer(user):
@@ -79,12 +80,10 @@ def business_payer(user):
 
 
 def _entity_spendable(e):
-    from billing import pricing
     from billing import services as billing
 
-    w = billing.wallet_for(e)
-    floor = -pricing.OVERDRAFT_TOKENS if w.has_topped_up else Decimal("0")
-    return w.balance, w.balance - floor
+    w = billing.current_wallet(e)
+    return w.balance, billing.spendable_on_service(w, "AI_")  # welcome tokens past their limit are for orders
 
 
 def _payer(user, choice):
@@ -116,10 +115,11 @@ def _packs():
     from billing import pricing
 
     cat = pricing.catalogue("Default")
-    return {k: cat[k] for k in ("token_kes", "packs", "custom", "test_discount_pct")}
+    return {k: cat[k] for k in ("token_kes", "packs", "custom", "test_discount_pct", "token_days")}
 
 
 def get_home(user, data):
+    from aiconsole import lots
     from aiconsole.models import ConsoleChat
 
     w = user_wallet(user)
@@ -135,6 +135,7 @@ def get_home(user, data):
               "account": uw.account_number if uw else None}
     return {
         "balance": _s(w.balance),
+        "expiry": lots.summary(w),
         "business": biz,
         "wallet": wallet,
         "phone": getattr(user, "phone", "") or "",
@@ -612,6 +613,7 @@ def credit_user_topup(payment):
     """A USER_TOKENS payment succeeded: credit the person's tokens once (pack bonus as its own row)."""
     from billing import pricing
 
+    from aiconsole import lots
     from aiconsole.models import UserTokenLedger
 
     tokens = Decimal(str(payment.tokens or 0)) or Decimal(str(payment.amount or 0))
@@ -626,15 +628,12 @@ def credit_user_topup(payment):
             if UserTokenLedger.objects.filter(idem_key=f"UTOPUP:{payment.pk}").exists():
                 return None
             w = user_wallet(user, lock=True)
-            w.balance = pricing.q(w.balance + base)
-            UserTokenLedger.objects.create(wallet=w, user=user, kind=UserTokenLedger.Kind.TOPUP, tokens=base, balance_after=w.balance,
-                                           reference=payment.reference_number or "", idem_key=f"UTOPUP:{payment.pk}", payment=payment,
-                                           note=f"Paid KES {paid:,.0f}")
+            until = lots.day(lots.expiry())
+            lots.move(w, UserTokenLedger.Kind.TOPUP, base, reference=payment.reference_number or "", idem_key=f"UTOPUP:{payment.pk}",
+                      payment=payment, note=f"Paid KES {paid:,.0f}")
             if bonus > 0:
-                w.balance = pricing.q(w.balance + bonus)
-                UserTokenLedger.objects.create(wallet=w, user=user, kind=UserTokenLedger.Kind.BONUS, tokens=bonus, balance_after=w.balance,
-                                               reference=payment.reference_number or "", idem_key=f"UBONUS:{payment.pk}", payment=payment,
-                                               note="Pack bonus")
+                lots.move(w, UserTokenLedger.Kind.BONUS, bonus, reference=payment.reference_number or "", idem_key=f"UBONUS:{payment.pk}",
+                          payment=payment, note="Pack bonus")
             w.has_topped_up = True
             w.save()
     except IntegrityError:
@@ -657,8 +656,9 @@ def credit_user_topup(payment):
     try:
         from core.notify import deliver_to_users, parties, party, party_name
 
-        deliver_to_users([user], "Payment receipt · WaziPOS AI tokens added",
-                         [f"{party_name(user, 'You')} paid WaziPOS KES {paid:,.0f}: {tokens:,.2f} tokens are in your WaziPOS AI balance.",
+        deliver_to_users([user], "Payment receipt · WaziPOS tokens added",
+                         [f"{party_name(user, 'You')} paid WaziPOS KES {paid:,.0f}: {tokens:,.2f} tokens are in your own WaziPOS token balance.",
+                          f"Use them by {until}; what is left then expires.",
                           *parties(party(user, "You"), party("WaziPOS", business=True)), f"Reference: {payment.reference_number or '-'}"],
                          email=True, push=True)
     except Exception:  # noqa: BLE001 — a notice only

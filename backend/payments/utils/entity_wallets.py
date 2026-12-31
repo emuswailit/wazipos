@@ -119,13 +119,17 @@ def collection_wallet(entity):
     """
     The business's own collection wallet opened through this flow, or None. Only a wallet held
     by the business OWNER counts: one held by anyone else is never used (pay-ins go to WaziPOS).
+    The exception is a SACCO's wallet on the SACCO's own number (entity_number): it outlives its holder.
     """
     if not entity or not entity.owner_id:
         return None
+    from django.db.models import Q
+
     from payments.models import JambopayAccounts
 
     return (
-        JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity, status=SETUP_OPEN, holder_id=entity.owner_id)
+        JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity, status=SETUP_OPEN)
+        .filter(Q(holder_id=entity.owner_id) | Q(entity_number=True))
         .exclude(account_number=None).exclude(account_number="").order_by("-created").first()
     )
 
@@ -141,9 +145,9 @@ def takes_payments(entity):
     if is_demo_pay_in(entity):
         return True
     from payments.utils.collection import collect_all_on
-    from saccos.whitelabel import is_whitelabel
+    from saccos.whitelabel import is_sacco
 
-    if is_whitelabel(entity):
+    if is_sacco(entity):
         return collection_wallet(entity) is not None  # its members' money goes nowhere else
     if collect_all_on():
         return True  # collect-all mode: WaziPOS collects; payouts wait for a payout account
@@ -221,7 +225,7 @@ def disconnect_foreign_wallets(entity, notify=True):
     if not entity:
         return 0
     rows = JambopayAccounts.objects.filter(kind="BUSINESS", entity=entity).exclude(
-        status=SETUP_DISCONNECTED).select_related("entity", "holder")
+        status=SETUP_DISCONNECTED).exclude(status=SETUP_OPEN, entity_number=True).select_related("entity", "holder")
     if entity.owner_id:
         rows = rows.exclude(holder_id=entity.owner_id)
     changed = 0
@@ -311,14 +315,15 @@ def _still_serving(row, ids):
 
 
 def _sacco_rules(entity):
-    """White-label SACCOs: the treasurer asks, the chairperson approves (saccos/payouts.py)."""
-    from saccos.whitelabel import is_whitelabel
+    """A SACCO's own wallet: the treasurer asks, the chairperson and the secretary both authorise, the
+    treasurer releases with the OTP (saccos/payouts.py)."""
+    from saccos.whitelabel import own_wallet
 
-    return is_whitelabel(entity)
+    return own_wallet(entity)
 
 
 def maker_ids(row):
-    """Every maker still at the business (the owner's list). A white-label SACCO's maker is its treasurer."""
+    """Every maker still at the business (the owner's list). Such a SACCO's maker is its treasurer."""
     if row is None or row.pk is None:
         return set()
     if _sacco_rules(row.entity):
@@ -329,30 +334,40 @@ def maker_ids(row):
 
 
 def checker_ids(row):
-    """Every checker still at the business. A white-label SACCO's checker is its chairperson, unless
-    they hold the wallet: then releasing the payout with their OTP is the approval."""
+    """Every checker still at the business. A SACCO's are its chairperson and its secretary."""
     if row is None or row.pk is None:
         return set()
     if _sacco_rules(row.entity):
-        from saccos.payouts import chair_ids
+        from saccos.payouts import authorizer_ids
 
-        return chair_ids(row.entity) - {row.entity.owner_id}
+        return authorizer_ids(row.entity)
     return _still_serving(row, set(row.checkers.values_list("pk", flat=True)))
+
+
+def payout_checkers(p):
+    """Whose consent payout `p` can take. On a SACCO's loan to its chairperson or secretary, the vice
+    chairperson's instead of theirs."""
+    if _sacco_rules(p.entity):
+        from saccos.payouts import authorizer_ids
+
+        return authorizer_ids(p.entity, p)
+    return checker_ids(p.wallet)
 
 
 def business_admin(entity):
     """The business administrator when it is someone other than the owner (an active employee), else None."""
     if entity is None or not getattr(entity, "administrator_id", None) or entity.administrator_id == entity.owner_id:
         return None
-    if _sacco_rules(entity):  # the treasurer and the chairperson, nobody else
+    if _sacco_rules(entity):  # the treasurer, the chairperson and the secretary, nobody else
         return None
     if entity.administrator_id not in _member_ids(entity):
         return None
     return entity.administrator
 
 
-def _roles_of(row, user):
-    """The caller's roles on this wallet: ADMINISTRATOR (holder, the owner) / MAKER / CHECKER / OWNER / BUSINESS_ADMINISTRATOR."""
+def _roles_of(row, user, payout=None):
+    """The caller's roles on this wallet: ADMINISTRATOR (holder, the owner) / MAKER / CHECKER / OWNER / BUSINESS_ADMINISTRATOR.
+    payout: their roles on that payout (payout_checkers)."""
     roles = []
     if row is None or user is None:
         return roles
@@ -361,7 +376,7 @@ def _roles_of(row, user):
         roles.append("ADMINISTRATOR")
     if user.pk in maker_ids(row):
         roles.append("MAKER")
-    if user.pk in checker_ids(row):
+    if user.pk in (checker_ids(row) if payout is None else payout_checkers(payout)):
         roles.append("CHECKER")
     if row.entity.owner_id == user.pk:
         roles.append("OWNER")
@@ -657,13 +672,12 @@ def route_for(entity, order=None):
     WaziPOS (user rule, 2026-12-15): raises EntityWalletError (pay cash, or on credit).
     """
     from payments.utils.collection import collect_all_on, collection_account
-    from saccos.whitelabel import is_whitelabel
+    from saccos.whitelabel import is_sacco
 
     if is_demo_pay_in(entity):
         return "DEMO", demo_account()
-    # A white-label SACCO (saccos/whitelabel.py): its members' money goes straight into its own
-    # wallet, in collect-all mode too. Never into WaziPOS's account: nothing pays it on from there.
-    if is_whitelabel(entity):
+    # A SACCO's members' money goes straight into its own wallet (Omaria, 2026-12-30), in collect-all mode too. Never into WaziPOS's account: nothing pays it on from there.
+    if is_sacco(entity):
         wallet = collection_wallet(entity)
         if not wallet:
             raise EntityWalletError(f"{entity.title} hasn't opened its collection wallet yet. Pay at its office or bank for now.")
@@ -915,6 +929,14 @@ def waiting_for(p, extra=None):
     makers = maker_ids(w)
     if makers and not (c["MAKER"] & makers):
         return "PENDING_MAKER", list(Users.objects.filter(pk__in=makers))
+    if _sacco_rules(p.entity):
+        from saccos.payouts import still_to_authorize
+
+        # An empty office still has to authorise: the payout waits, it never needs one person fewer.
+        waiting, missing = still_to_authorize(p, c["CHECKER"])
+        if waiting:
+            return "PENDING_CHECKER", list(Users.objects.filter(pk__in=missing))
+        return "PENDING_ADMIN", [u for u in (administrator_of(w),) if u is not None]
     missing = checker_ids(w) - c["CHECKER"]
     if missing:
         return "PENDING_CHECKER", list(Users.objects.filter(pk__in=missing))
@@ -974,9 +996,11 @@ def _payout(data, user, entity=None):
     return p
 
 
-def request_payout(data, user, entity=None, destination=None):
-    """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?}.
-    destination: (kind, number, ref, name, payout_account) from server code only (delivery_pay.py)."""
+def request_payout(data, user, entity=None, destination=None, refund=False, loan=None):
+    """RequestCollectionWalletPayout {amount, payout_account | account_type + details, narration?, fund? (SACCOs)}.
+    destination: (kind, number, ref, name, payout_account) from server code only (delivery_pay.py).
+    refund: a SACCO's money going back to a member, set by saccos/refunds.py only.
+    loan: the SACCO loan being paid out, set by saccos/loan_payouts.py only."""
     from payments.models import EntityWalletPayouts
     from payments.utils.user_wallets import account_balance
 
@@ -996,6 +1020,7 @@ def request_payout(data, user, entity=None, destination=None):
         destination_ref=ref, destination_name=name, payout_account=acct, requested_by=user,
         narration=(str(data.get("narration") or "").strip() or f"{entity.title} payout")[:60],
     )
+    p._sacco_loan = loan  # who may authorise it depends on who borrows (saccos/payouts.loan_of)
     # Asking is consenting, for each role the person holds. The first save already carries the right
     # step, so the people who must act next are told once.
     mine = [r for r, role in (("MAKER", "MAKER"), ("BUSINESS_ADMIN", "BUSINESS_ADMINISTRATOR")) if role in roles]
@@ -1006,7 +1031,7 @@ def request_payout(data, user, entity=None, destination=None):
             from saccos.payouts import check_request
 
             JambopayAccounts.objects.select_for_update().get(pk=w.pk)  # two requests can't both take the last shilling
-            check_request(w, user, amount, acct)
+            p.fund = check_request(w, user, amount, acct, data.get("fund"), refund=refund, loan=loan)
         p.save()
         for r in mine:
             _consent(p, user, r)
@@ -1062,7 +1087,7 @@ def approve_payout(data, user, entity=None):
     p = _payout(data, user, entity)
     if p.status not in WAITING:
         raise EntityWalletError("This payout is no longer waiting for consent")
-    roles = set(_roles_of(p.wallet, user))
+    roles = set(_roles_of(p.wallet, user, p))
     c = _consents(p)
     given = []
     if "MAKER" in roles and not (c["MAKER"] & maker_ids(p.wallet)):
@@ -1086,7 +1111,7 @@ def reject_payout(data, user, entity=None):
     P = type(p).Status
     if p.status not in WAITING:
         raise EntityWalletError("This payout can no longer be rejected")
-    if not ({"MAKER", "CHECKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(_roles_of(p.wallet, user))):
+    if not ({"MAKER", "CHECKER", "ADMINISTRATOR", "BUSINESS_ADMINISTRATOR"} & set(_roles_of(p.wallet, user, p))):
         raise EntityWalletError("Only a maker, a checker, the business administrator or the owner can reject a payout")
     reason = str(data.get("reason") or "").strip()
     p.status, p.closed_by = P.REJECTED, user
@@ -1109,18 +1134,18 @@ def cancel_payout(data, user, entity=None):
 
 
 def _still_approved(p):
-    """White-label SACCOs, before money moves: both officials are in office and, if they changed since,
-    the ones in office now have approved."""
+    """White-label SACCOs, before an OTP is asked for and again before money moves: the chairperson and
+    the secretary in office now have both authorised it, and the treasurer in office holds the wallet."""
     if not _sacco_rules(p.entity):
         return
     from saccos.payouts import gate_problem
 
-    problem = gate_problem(p.entity)
+    problem = gate_problem(p.wallet)
     if problem:
         raise EntityWalletError(problem)
     step, people = waiting_for(p)
     if step != "PENDING_ADMIN":
-        raise EntityWalletError(f"Still waiting for {', '.join(_person(u)['name'] for u in people)} to approve")
+        raise EntityWalletError(f"Still waiting for {', '.join(_person(u)['name'] for u in people)} to authorise")
 
 
 def send_payout_otp(data, user, entity=None):
@@ -1309,7 +1334,7 @@ def payout_json(p):
         "id": str(p.id), "amount": str(p.amount), "status": p.status, "status_label": p.get_status_display(),
         "destination_type": p.destination_type, "destination_number": p.destination_number,
         "destination_ref": p.destination_ref, "destination_name": p.destination_name,
-        "narration": p.narration, "note": p.note, "reference_number": p.reference_number,
+        "narration": p.narration, "note": p.note, "fund": p.fund or None, "reference_number": p.reference_number,
         "requested_by": _person(p.requested_by), "maker_approved_by": _person(p.maker_approved_by),
         "maker_approved_at": at(p.maker_approved_at), "checker_approved_by": _person(p.checker_approved_by),
         "checker_approved_at": at(p.checker_approved_at), "authorized_by": _person(p.authorized_by),
@@ -1353,7 +1378,7 @@ def set_roles(data, user):
     if entity is None or entity.owner_id != user.pk:
         raise EntityWalletError("Only the business owner can set the makers and checkers")
     if _sacco_rules(entity):
-        raise EntityWalletError("The treasurer asks for payouts and the chairperson approves them. Change them under the SACCO's officials.")
+        raise EntityWalletError("The treasurer asks for payouts, and the chairperson and the secretary authorise them. Change them under the SACCO's officials.")
     row = setup_row(entity)
     if row is None:
         raise EntityWalletError("Open the business wallet first, then add its makers and checkers")
@@ -1422,6 +1447,13 @@ def _people(ids):
     return list(Users.objects.filter(pk__in=list(ids))) if ids else []
 
 
+def _sacco_guide(entity):
+    from saccos.wallet_handover import GUIDE_OPEN
+    from saccos.whitelabel import is_sacco
+
+    return GUIDE_OPEN if is_sacco(entity) else None
+
+
 def status_for(entity, user=None):
     """For Profile -> Business wallet: the rule, the wallet or its setup, roles and (role holders) payouts."""
     from payments.models import EntityWalletPayouts, PayoutAccounts
@@ -1448,6 +1480,8 @@ def status_for(entity, user=None):
         "collect_all": collect_all_on(),
         "has_payout_account": PayoutAccounts.objects.filter(entity=entity, is_active="true").exists(),
         "entity": {"id": str(entity.id), "title": entity.title},
+        # Saccos: the number to open it on. Their payouts are in Sacco console -> Money (saccos/payouts.py).
+        "sacco_guide": _sacco_guide(entity),
         "wallet": {"account_number": w.account_number, "account_name": w.account_name, "phone": w.phone} if w else None,
         "setup": None if (w or row is None) else {
             "status": setup_label(row), "note": row.note, "phone": row.phone,
@@ -1496,6 +1530,29 @@ def status_for(entity, user=None):
             for a in PayoutAccounts.objects.filter(entity=entity, is_active="true").order_by("-created")[:20]
         ]
     return out
+
+
+def access_for(user):
+    """
+    GetBusinessWalletAccess: may the caller see the business wallet screen of the business they are
+    signed in to? For the menu, so records only: JamboPay is never asked and no money is returned.
+
+      entity     the business, or None (shopping account, platform session)
+      can_see    a role on the wallet (owner / holder, maker, checker, business administrator), or WaziPOS staff
+      state      OPEN, SETUP (started, not open yet), NONE, or None when this kind of business has no wallet
+    """
+    entity = getattr(user, "entity", None)
+    if not entity or not wallet_rule(entity.entity_type):
+        return {"entity": None if not entity else {"id": str(entity.id), "title": entity.title}, "can_see": False, "state": None}
+    row = setup_row(entity)
+    can_see = bool(_can_manage(entity, user) or _roles_of(row, user))
+    state = "OPEN" if collection_wallet(entity) else "SETUP" if row is not None else "NONE"
+    return {
+        "entity": {"id": str(entity.id), "title": entity.title},
+        "can_see": can_see,
+        # Whether it is open is for those who may see it.
+        "state": state if can_see else None,
+    }
 
 
 def open_for_user(data, user, files=None):
@@ -1550,6 +1607,7 @@ def open_for_user(data, user, files=None):
 
 
 ACTIONS = {
+    "GetBusinessWalletAccess",
     "GetMyCollectionWallet", "OpenMyCollectionWallet", "SetCollectionWalletRoles", "SetBusinessAdministrator",
     "RequestCollectionWalletPayout", "ApproveCollectionWalletPayout", "RejectCollectionWalletPayout",
     "CancelCollectionWalletPayout", "SendCollectionWalletPayoutOtp", "AuthorizeCollectionWalletPayout",
@@ -1561,6 +1619,8 @@ ACTIONS = {
 
 def handle(action, data, user):
     """API dispatcher (payments.views.accountPaymentsAPIView). Returns (message, payload, key)."""
+    if action == "GetBusinessWalletAccess":
+        return "Business wallet access", access_for(user), "access"
     if action == "GetMyCollectionWallet":
         entity = user.entity
         if user.is_staff and data.get("entity"):

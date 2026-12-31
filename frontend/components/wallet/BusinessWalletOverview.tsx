@@ -2,16 +2,17 @@
 //
 // Business wallet reports (/businessWallet/overview): the current business's own collection
 // wallet, separate from the person's My Wallet. Balance, what is waiting (payouts going through
-// approvals, settlements due, escrow), Lipa Baadaye repayments coming up, this month vs last,
+// approvals, settlements due, escrow), repayments of existing WaziPOS Credit loans, this month vs last,
 // six months of in / out, where money came from and went, and the full activity list.
 // Same sections as My Wallet (components/wallet/WalletOverview.tsx), fed by
 // walletApi.businessSummary / businessActivity (backend payments/utils/business_wallet_summary.py).
-// Payouts themselves are requested and approved on Profile → Business wallet.
+// Payouts themselves are requested and approved on the Payouts tab of the Business wallet screen
+// (components/wallet/BusinessWallet.tsx), which shows this as its first tab (`embedded`).
 
 import walletApi from '@/api/walletApi';
 import { useIsWide, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { t as tt } from '@/utils/i18n';
@@ -19,11 +20,11 @@ import { t as tt } from '@/utils/i18n';
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, kes, useWalletSummary } from './WalletOverview';
 import PayoutReminderCard from './PayoutReminderCard';
 
-export default function BusinessWalletOverview() {
+/** embedded: inside the Business wallet screen, which has the title and scrolls. onPayouts: opens its Payouts tab. */
+export default function BusinessWalletOverview({ embedded, onPayouts }: { embedded?: boolean; onPayouts?: () => void } = {}) {
     const t = useListTokens();
     const { theme } = t;
     const wide = useIsWide();
-    const router = useRouter();
     const overview = useWalletSummary(walletApi.businessSummary);
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -40,20 +41,16 @@ export default function BusinessWalletOverview() {
 
     const s = overview.summary;
 
-    return (
-        <ScrollView
-            style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 1040, width: '100%', alignSelf: 'center', paddingBottom: 48 }}
-            refreshControl={<RefreshControl refreshing={overview.loading && !!s} onRefresh={reload} />}
-        >
-            <View style={{ gap: 4 }}>
+    const body = (
+        <>
+            {embedded ? null : <View style={{ gap: 4 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tt('Business wallet')}</Text>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {s?.entity?.title
                         ? tt('{business}: customer payments, settlements and payouts', { business: s.entity.title })
                         : tt('Customer payments, settlements and payouts')}
                 </Text>
-            </View>
+            </View>}
 
             {overview.error ? (
                 <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: '#f43f5e18' }}>
@@ -77,13 +74,13 @@ export default function BusinessWalletOverview() {
                                 {tt('Wallet {account_number}', { account_number: s.wallet.account_number })}
                             </Text>
                             <Pressable
-                                onPress={() => router.push('/(tabs)/profile' as any)}
+                                onPress={onPayouts}
                                 accessibilityRole="button"
                                 className="flex-row items-center rounded-lg px-3 py-2"
                                 style={{ gap: 6, backgroundColor: 'rgba(255,255,255,0.18)' }}
                             >
                                 <Ionicons name="arrow-up-circle-outline" size={15} color="#fff" />
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tt('Payouts and approvals')}</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tt('Payouts')}</Text>
                             </Pressable>
                         </View>
                     </View>
@@ -102,6 +99,16 @@ export default function BusinessWalletOverview() {
                     <Activity summary={s} reloadKey={reloadKey} onChanged={reload} fetcher={walletApi.businessActivity} />
                 </>
             ) : null}
+        </>
+    );
+    if (embedded) return <View style={{ gap: 16 }}>{body}</View>;
+    return (
+        <ScrollView
+            style={{ flex: 1, backgroundColor: theme.background }}
+            contentContainerStyle={{ padding: 16, gap: 16, maxWidth: 1040, width: '100%', alignSelf: 'center', paddingBottom: 48 }}
+            refreshControl={<RefreshControl refreshing={overview.loading && !!s} onRefresh={reload} />}
+        >
+            {body}
         </ScrollView>
     );
 }

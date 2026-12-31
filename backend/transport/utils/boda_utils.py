@@ -134,6 +134,21 @@ def update_bodaboda_trip(data,user):
         if models.BodabodaTrips.objects.filter(id=data['trip']).exists():
             trip =models.BodabodaTrips.objects.filter(id=data['trip']).first()
 
+    # Only the passenger or the rider of this trip may change it (it used to be anyone signed in).
+    is_rider = bool(trip and trip.boda and trip.boda.user_id == user.id)
+    is_passenger = bool(trip and trip.owner_id == user.id)
+    if trip is None or not (is_rider or is_passenger):
+        errors.append("Trip not found")
+        return errors, None
+    # Answering, starting and completing are the rider's to do; the fare is fixed when the trip is made.
+    RIDER_ONLY = ("status", "departure", "arrival", "is_accepted", "is_declined", "is_started", "is_completed")
+    if not is_rider and any(data.get(key) is not None for key in RIDER_ONLY):
+        errors.append("Only the rider can update that")
+        return errors, None
+    if data.get("fare") is not None:
+        errors.append("The fare cannot be changed")
+        return errors, None
+
     if "status" in data and not data['status']==None:
         trip.status=data['status']
         trip.save()

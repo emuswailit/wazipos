@@ -30,6 +30,8 @@ import eventsSw from './events';
 import faresSw from './fares';
 import farmSw from './farm';
 import fulfilmentSw from './fulfilment';
+import haulageSw from './haulage';
+import matatusSw from './matatus';
 import homeSw from './home';
 import hooksSw from './hooks';
 import hospitalSw from './hospital';
@@ -47,7 +49,9 @@ import onboardingSw from './onboarding';
 import payoutsSw from './payouts';
 import restaurantsSw from './restaurants';
 import retailersSw from './retailers';
+import ridesSw from './rides';
 import saccoConsoleSw from './saccoConsole';
+import saccoLoansSw from './saccoLoans';
 import salonsSw from './salons';
 import servicesSw from './services';
 import sharedSw from './shared';
@@ -91,6 +95,8 @@ const SW: Record<string, string> = {
     ...faresSw,
     ...farmSw,
     ...fulfilmentSw,
+    ...haulageSw,
+    ...matatusSw,
     ...homeSw,
     ...hooksSw,
     ...hospitalSw,
@@ -108,7 +114,9 @@ const SW: Record<string, string> = {
     ...payoutsSw,
     ...restaurantsSw,
     ...retailersSw,
+    ...ridesSw,
     ...saccoConsoleSw,
+    ...saccoLoansSw,
     ...salonsSw,
     ...servicesSw,
     ...sharedSw,

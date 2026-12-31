@@ -618,6 +618,9 @@ def check_in(user, data):
         p.save(update_fields=["coupon_code", "checked_in_at", "checked_in_by", "check_in_latitude",
                               "check_in_longitude", "check_in_distance_m", "updated"])
         _sms_coupon(p)
+        from billing.signals import checked_in
+
+        checked_in(p)  # tokens, once per person and event
     return {"participant": participant_json(p, with_qr=True), "already": already}
 
 

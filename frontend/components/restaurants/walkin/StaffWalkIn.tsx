@@ -10,7 +10,8 @@ import { errorText, isOk } from '@/api/diningApi';
 import qrMenuApi, { newOrderToken, type WalkInMenu, type WalkInOrder, type WalkInPayment } from '@/api/qrMenuApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { InlineNotice, liftShadow, PaymentMethodCards, PrimaryCTA } from '@/components/ui/pos';
-import CreditOffer from '@/components/credit/CreditOffer';
+// SHELVED 2026-12-30: original code, kept to restore
+// import CreditOffer from '@/components/credit/CreditOffer';
 import { Check, Smartphone } from 'lucide-react-native';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useStaffPaymentMethods } from '@/hooks/useStaffPaymentMethods';
@@ -100,8 +101,11 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
                 </View>
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Take payment')}</Text>
             </View>
-            {/* WaziPOS Credit for the food bill: the diner repays the lender later (consent by SMS code). */}
-            {order.food_order?.id && !waiting ? <CreditOffer kind="food" orderId={String(order.food_order.id)} onPaid={() => void qrMenuApi.staffOrder(order.token).then((res: any) => isOk(res) && onOrder(res.data.order))} /> : null}
+            {
+            // SHELVED 2026-12-30: original code, kept to restore
+            // {/* WaziPOS Credit for the food bill: the diner repays the lender later (consent by SMS code). */}
+            // {order.food_order?.id && !waiting ? <CreditOffer kind="food" orderId={String(order.food_order.id)} onPaid={() => void qrMenuApi.staffOrder(order.token).then((res: any) => isOk(res) && onOrder(res.data.order))} /> : null}
+            }
             {methods.length ? (
                 <View style={{ gap: 8 }}>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('PAID BY')}</Text>

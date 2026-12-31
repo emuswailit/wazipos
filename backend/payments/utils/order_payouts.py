@@ -405,6 +405,9 @@ def _on_paid(row):
         ShipmentLeg.objects.filter(id=row.leg_id).update(
             is_settled=True, settled_at=row.paid_at, pay_out_reference_number=(row.psp_reference or row.reference_number),
         )
+        from haulage.services.orders import paid_from_wallet
+
+        paid_from_wallet(row)  # a pickup or lorry hired for the order
 
 
 # JamboPay's words for a payout's state (fetch_transaction upper-cases them).

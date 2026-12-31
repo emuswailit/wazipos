@@ -107,6 +107,9 @@ export function normalizeEntity(item: any): EntityItem {
         entity_code: item.entity_code ? String(item.entity_code) : null,
         bank_code: item.bank_code ? String(item.bank_code) : null,
 
+        // Saccos: what it does (utils/saccoActivities).
+        ...(Array.isArray(item.sacco_activities) ? { sacco_activities: item.sacco_activities } : {}),
+
         // Contact info
         ...(item.phone ? { phone: String(item.phone) } : {}),
         ...(item.phone1 ? { phone1: String(item.phone1) } : {}),

@@ -16,6 +16,7 @@
 #                            wallet (JambopayAccounts kind PERSONAL), see fares.fare_destination.
 #   Matatu / Shuttle / Bus   always their own vehicle wallet, within the transport business,
 #                            held by the individual who owns the vehicle (its administrator).
+#   Pickups, vans, lorries   NO vehicle wallet and no fares: whoever hires one pays its owner.
 #   Other types              as below.
 # Only INTRACITY vehicles must have one. INTERCITY vehicles may skip it: their fares then
 # go to the sacco's own collection wallet (JambopayAccounts kind BUSINESS,
@@ -27,6 +28,8 @@ import logging
 from django.db import transaction
 
 from transport import models
+from transport.utils.freelance import approved, on_platform
+from transport.utils.goods_vehicles import NOT_FOR_FARES, is_goods
 
 log = logging.getLogger(__name__)
 
@@ -101,8 +104,12 @@ def open_collection_account(vehicle):
     from payments.models import JambopayAccounts
     from payments.utils import user_wallets
 
+    if is_goods(vehicle):
+        raise CollectionAccountError(NOT_FOR_FARES.format(registration=vehicle.registration))
     if rider_paid(vehicle):
         raise CollectionAccountError("Bodabodas have no vehicle wallet: fares go straight to the rider's own WaziPOS wallet")
+    if on_platform(vehicle) and not approved(vehicle):  # an owner working alone: WaziPOS checks them first
+        raise CollectionAccountError(f"WaziPOS must approve {vehicle.registration} and its owner before its wallet opens")
 
     row = _till_row(vehicle)
     if row.status == JambopayAccounts.Status.ACTIVE and row.account_number:
@@ -138,7 +145,7 @@ def needs_collection_account(vehicle, requested=False):
     Bodabodas never (their rider's wallet); matatus, shuttles and buses always; other
     intracity vehicles always; other intercity vehicles only when asked for.
     """
-    if rider_paid(vehicle):
+    if rider_paid(vehicle) or is_goods(vehicle):
         return False
     if str(getattr(vehicle, "vehicle_type", "") or "") in OWN_WALLET_TYPES:
         return True
@@ -181,7 +188,9 @@ def open_for_user(data, user):
     vehicle = models.Vehicles.objects.select_related("administrator__user", "owner").filter(id=str(data.get("vehicle") or "")).first()
     if not vehicle:
         return ["Vehicle not found"], None
-    allowed = user.is_staff or vehicle.owner_id == user.pk or getattr(getattr(vehicle.administrator, "user", None), "pk", None) == user.pk or vehicle.entity_id == getattr(user, "entity_id", None)
+    # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    # allowed = user.is_staff or vehicle.owner_id == user.pk or getattr(getattr(vehicle.administrator, "user", None), "pk", None) == user.pk or vehicle.entity_id == getattr(user, "entity_id", None)
+    allowed = user.is_staff or vehicle.owner_id == user.pk or getattr(getattr(vehicle.administrator, "user", None), "pk", None) == user.pk or (vehicle.entity_id == getattr(user, "entity_id", None) and not on_platform(vehicle))
     if not allowed:
         return ["You can't manage this vehicle"], None
     try:
@@ -194,15 +203,25 @@ def open_for_user(data, user):
 
 def entity_collection_account(entity):
     """The sacco / transport company's collection wallet (payments/utils/entity_wallets.py), or None."""
+    # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    # from payments.utils.entity_wallets import collection_wallet
+    from authentication.utils.platform_entity import is_platform_entity
     from payments.utils.entity_wallets import collection_wallet
 
+    if is_platform_entity(entity):  # WaziPOS itself is no sacco: nobody's fares or dues go to it
+        return None
     return collection_wallet(entity)
 
 
 def open_entity_collection_account(entity):
     """Open the sacco / company collection wallet (payments/utils/entity_wallets.py)."""
+    # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    # from payments.utils.entity_wallets import EntityWalletError, open_collection_wallet
+    from authentication.utils.platform_entity import is_platform_entity
     from payments.utils.entity_wallets import EntityWalletError, open_collection_wallet
 
+    if is_platform_entity(entity):
+        raise CollectionAccountError("Only a sacco or transport company has a collection wallet for fares")
     try:
         return open_collection_wallet(entity)
     except EntityWalletError as e:
@@ -211,7 +230,11 @@ def open_entity_collection_account(entity):
 
 def schedule_entity_collection_account(entity):
     """Open the sacco wallet after the commit, unless it already has one."""
-    if entity_collection_account(entity):
+    # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    # if entity_collection_account(entity):
+    from authentication.utils.platform_entity import is_platform_entity
+
+    if is_platform_entity(entity) or entity_collection_account(entity):
         return
     entity_id = entity.pk
 
@@ -240,3 +263,31 @@ def open_entity_for_user(data, user):
     except CollectionAccountError as e:
         return e.errors, None
     return [], {"entity": str(entity.id), "account_number": row.account_number, "account_name": row.account_name}
+
+
+# ---------------------------------------------------------------- owners working alone
+
+def sweep_freelance(limit=20):
+    """Approved matatus of owners working alone whose wallet still isn't open: try again. Returns how many opened."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from transport.utils.freelance import PASSENGER_TYPES
+
+    done, now = 0, timezone.now()
+    due = models.Vehicles.objects.filter(
+        haul__status="APPROVED", haul__owner__status="APPROVED", haul__decided_at__gte=now - timedelta(days=3), haul__decided_at__lte=now - timedelta(minutes=5),
+        vehicle_type__in=PASSENGER_TYPES, is_active="true").select_related("entity", "owner", "haul__owner").order_by("haul__decided_at")
+    for vehicle in due:
+        if collection_account_of(vehicle):
+            continue
+        if limit <= 0:
+            break
+        limit -= 1
+        try:
+            open_collection_account(vehicle)
+            done += 1
+        except CollectionAccountError as e:
+            log.warning("Matatu %s collection account not opened: %s", vehicle.pk, e)
+    return done

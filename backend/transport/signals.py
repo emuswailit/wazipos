@@ -21,6 +21,12 @@ def _link_person(sender, instance, **kwargs):
 
     old = getattr(instance, "_old_type", None)
     transaction.on_commit(lambda: sync_personnel(instance, old_type=old if old != instance.personnel_type else None))
+    # A new bodaboda rider gets their own wallet, however they were registered (utils/rider_wallets.py).
+    new_rider = instance.personnel_type == "BODABODA" and (kwargs.get("created") or old != "BODABODA")
+    if new_rider and instance.user_id and not kwargs.get("raw") and not getattr(instance.entity, "is_demo", False):
+        from transport.utils.rider_wallets import start
+
+        transaction.on_commit(lambda: start(instance.user), robust=True)
 
 
 def _rider_wallet(sender, instance, **kwargs):

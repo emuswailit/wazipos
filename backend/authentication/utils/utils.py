@@ -828,6 +828,15 @@ def entity_location_errors(entity_details):
     return []
 
 
+def sacco_activity_errors(entity_details):
+    """A new sacco must say what it does (at least one of Savings, Matatu, Bodaboda)."""
+    from saccos import activities
+
+    if str((entity_details or {}).get("entity_type") or "").strip() != activities.SACCO_TYPE:
+        return []
+    return activities.of_details(entity_details)[0]
+
+
 def validate_create_local_entity_data(data, user):
     errors = []
     
@@ -862,6 +871,9 @@ def validate_create_local_entity_data(data, user):
 
     # Every new entity must have its location (GPS) captured.
     errors += entity_location_errors(entity_details)
+
+    # A sacco says what it does: savings, matatus, bodabodas (saccos/activities.py).
+    errors += sacco_activity_errors(entity_details)
 
     # Validate uniqueness
     title = entity_details.get("title", "")
@@ -920,6 +932,7 @@ def validate_create_international_entity_data(data):
     # Every new entity must have its location (GPS) captured.
     if "entity_details" in data:
         errors += entity_location_errors(data["entity_details"])
+        errors += sacco_activity_errors(data["entity_details"])
         # Tax details are optional; checked when given (taxes/profiles.py).
         from taxes.profiles import details_errors as tax_details_errors
 
@@ -1065,6 +1078,8 @@ def create_local_entity(data, user, *, demo_test=False):
     # Saccos: members pay into the payout account from their wallets, so it is required.
     if entity_type == "Sacco" and not demo_test and not (isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip()):
         errors.append("A sacco needs its payout account: the mobile number, till, paybill or bank account members pay into.")
+    if not demo_test:
+        errors += sacco_activity_errors(entity_details)
     if isinstance(payout_details, dict) and (payout_details.get("account_number") or "").strip():
         from payments.utils.admin_payout_accounts import validate_new_entity_payout_account
 
@@ -1282,6 +1297,15 @@ def update_entity(data, user):
         else:
             entity.categories.set(category_objs)
 
+    # What a sacco does may be changed (saccos/activities.py); left out = unchanged.
+    sacco_activities = None
+    if isinstance(entity_details.get("sacco"), dict) and "activities" in entity_details["sacco"]:
+        from saccos import activities
+
+        if str(entity_details.get("entity_type") or entity.entity_type) == activities.SACCO_TYPE:
+            activity_errors, sacco_activities = activities.of_details(entity_details)
+            errors += activity_errors
+
     # If there are validation errors, stop and raise them
     if errors:
         raise exceptions.ValidationError({"errors": errors})
@@ -1326,6 +1350,10 @@ def update_entity(data, user):
 
     # Save the Entity updates
     entity.save()
+    if sacco_activities:
+        from saccos import activities
+
+        activities.save(entity, sacco_activities)
 
     # ---------------------------------------------------------
     # 6. UPDATE LOCATION
@@ -1373,7 +1401,7 @@ def create_local_entity_by_agent(data, user):
     employee = None
 
     # Every new entity must have its location (GPS) captured.
-    errors = entity_location_errors(data.get("entity_details"))
+    errors = entity_location_errors(data.get("entity_details")) + sacco_activity_errors(data.get("entity_details"))
     if errors:
         return errors, None
 
@@ -1476,6 +1504,10 @@ def create_local_entity_by_agent(data, user):
             from taxes.profiles import apply_creation_details
 
             apply_creation_details(created, data.get("entity_details") or {})
+            if created.entity_type == "Sacco":
+                from saccos.community import setup_sacco
+
+                setup_sacco(created, data.get("entity_details"), created.owner)
 # Set default roless
             # The owner's <EntityType>SuperAdmin role (e.g. GeneralRetailerSuperAdmin): the
             # value the menus and permissions check. (This used to create
@@ -1576,6 +1608,10 @@ def create_international_entity(data, user):
                     category = authentication_models_validators.verify_category_exists(cat)
                     created.categories.add(category)
             details = data["entity_details"]
+            if created.entity_type == "Sacco":
+                from saccos.community import setup_sacco
+
+                setup_sacco(created, details, created.owner)
             Locations.objects.create(
                 entity=created,
                 point=Point(float(details["longitude"]), float(details["latitude"]), srid=4326),

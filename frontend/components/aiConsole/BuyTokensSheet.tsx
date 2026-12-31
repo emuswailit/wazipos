@@ -21,14 +21,16 @@ const fmt = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 
 const KE_PHONE = /^(?:\+?254|0)?[17]\d{8}$/;
 const WATCH_MS = 3 * 60 * 1000;
 type Method = 'MOBILE' | 'WALLET';
+const dayAfter = (days: number) => new Date(Date.now() + days * 86400000).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
-export default function BuyTokensSheet({ visible, home, onClose, onPaid }: { visible: boolean; home: ConsoleHome; onClose: () => void; onPaid: () => void }) {
+// title, subtitle, doneLabel: other screens that sell the same tokens (components/jobTokens). startAmount: KES to suggest.
+export default function BuyTokensSheet({ visible, home, onClose, onPaid, title, subtitle, doneLabel, startAmount }: { visible: boolean; home: ConsoleHome; onClose: () => void; onPaid: () => void; title?: string; subtitle?: string; doneLabel?: string; startAmount?: number }) {
     const { theme, border } = useListTokens();
     const { token } = useAuth() as any;
     const packs = home.pricing.packs;
     const [method, setMethod] = useState<Method>('MOBILE');
-    const [code, setCode] = useState<string>(packs[0]?.code ?? 'CUSTOM');
-    const [amount, setAmount] = useState('');
+    const [code, setCode] = useState<string>(startAmount ? 'CUSTOM' : packs[0]?.code ?? 'CUSTOM');
+    const [amount, setAmount] = useState(startAmount ? String(startAmount) : '');
     const [phone, setPhone] = useState(home.phone || '');
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
@@ -194,12 +196,12 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid }: { vis
     const locked = busy || !!purchase;
 
     return (
-        <AdminSheet visible={visible} onClose={onClose} title={t('Buy WaziPOS AI tokens')} subtitle={t('Your own tokens for WaziPOS AI · 1 token = KES 1')} icon="flash-outline" dismissible={!busy} width={600}>
+        <AdminSheet visible={visible} onClose={onClose} title={title ?? t('Buy WaziPOS AI tokens')} subtitle={subtitle ?? t('Your own tokens for WaziPOS AI · 1 token = KES 1')} icon="flash-outline" dismissible={!busy} width={600}>
             {done === 'SUCCESS' ? (
                 <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }}>
                     <Ionicons name="checkmark-circle" size={54} color="#10b981" />
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{t('{tokens} tokens added', { tokens: fmt(n(purchase?.tokens)) })}</Text>
-                    <SheetButton label={t('Back to WaziPOS AI')} onPress={onClose} />
+                    <SheetButton label={doneLabel ?? t('Back to WaziPOS AI')} onPress={onClose} />
                 </View>
             ) : (
                 <View style={{ gap: 14 }}>
@@ -265,6 +267,11 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid }: { vis
                         </View>
                     ) : null}
                     {err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text> : null}
+                    {home.pricing.token_days ? (
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            {t('Use these tokens by {day}. What is left then expires. Older tokens are used first.', { day: dayAfter(home.pricing.token_days) })}
+                        </Text>
+                    ) : null}
                     {awaitingOtp ? (
                         <FormRow>
                             <SheetButton label={t('New OTP')} variant="secondary" onPress={resend} grow />

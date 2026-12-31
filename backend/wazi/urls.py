@@ -102,6 +102,9 @@ urlpatterns = [
     path("api/v1/ai-console/", include("aiconsole.urls")),
     path("api/v1/social/", include("socialauth.urls")),
     path("api/v1/broadcasts/", include("broadcasts.urls")),
+    path("api/v1/rides/", include("rides.urls")),
+    path("api/v1/job-tokens/", include("jobtokens.urls")),
+    path("api/v1/haulage/", include("haulage.urls")),
     path("__reload__/", include("django_browser_reload.urls")),
 ]
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

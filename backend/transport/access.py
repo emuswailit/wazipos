@@ -38,6 +38,10 @@ OPERATOR_ACTIONS = frozenset({
     "GetAllTransferBookings", "CreateJourney", "UpdateJourney", "GetAllJourneys", "GetAllJourneyBookings",
     # console (transport/utils/console.py)
     "GetTransportOverview", "GetVehicleWallets",
+    # the sacco's records of its vehicles' fares (transport/utils/matatu.py)
+    "GetSaccoTakings", "AssignFareVehicle",
+    # matatu owners asking to join the sacco (haulage/services/saccos.py)
+    "GetJoinRequests", "DecideJoinRequest",
     # offices and the fare between every pair (transport/utils/office_fares.py)
     "SaveFareOffice", "SaveOfficeFares", "FillApproximateFares", "GetFareGaps",
 })
@@ -50,11 +54,19 @@ CREW_ACTIONS = frozenset({
     "CreateSingleTicket", "CreateBatchedTickets", "GetUserTickets",
     "GetEntityTransferPoints", "GetCityTransferPoints", "GetTowns",
     "SearchVehicleByRegistration",
+    # a matatu's takings, fares and dues; only its own crew, checked in transport/utils/matatu.py
+    "GetVehicleTakings", "CollectFare", "GetVehicleDues",
     # offices and fares, to sell seats between offices
     "GetFareOffices", "GetOfficeFares",
 })
 
-STAFF_ACTIONS = frozenset({"SearchAllTrips", "FilterAllVehicles", "GetUserTicketsById"})
+# REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+# STAFF_ACTIONS = frozenset({"SearchAllTrips", "FilterAllVehicles", "GetUserTicketsById"})
+STAFF_ACTIONS = frozenset({"SearchAllTrips", "FilterAllVehicles", "GetUserTicketsById", "GetTripTokenSettings", "SaveTripTokenSettings"})
+
+# About one matatu, by its owner or its own crew, whichever business they are signed in to: a matatu
+# whose owner registered it themselves (transport/utils/freelance.py).
+OWN_MATATU_ACTIONS = frozenset({"CreateTrip", "UpdateTrip", "GetVehicleTakings", "CollectFare", "GetVehicleDues"})
 
 
 def is_platform_admin(user):
@@ -83,12 +95,21 @@ def is_crew(user, entity=None):
     return bool(entity and SaccoPersonnel.objects.filter(user=user, entity=entity, is_active="true").exists())
 
 
-def check(action, user):
+# REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+# def check(action, user):
+def check(action, user, data=None):
     """(refusal or None, entity id to scope ids to or None)."""
     if action in STAFF_ACTIONS:
         return (None, None) if is_platform_admin(user) else ("Only WaziPOS admins can search across businesses", None)
     if action not in OPERATOR_ACTIONS and action not in CREW_ACTIONS:
         return None, None
+    if action in OWN_MATATU_ACTIONS and data is not None:
+        from transport.utils.freelance import named_in
+        from transport.utils.matatu import on_vehicle
+
+        vehicle = named_in(data)
+        if vehicle is not None and on_vehicle(user, vehicle):
+            return None, vehicle.entity_id
     entity = transport_entity(user)
     if entity is None:
         return "Sign in to your sacco or transport company first", None

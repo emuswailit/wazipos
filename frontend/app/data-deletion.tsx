@@ -30,6 +30,7 @@ const BLOCKS: LegalBlock[] = [
             'Your profile: name, contact details, password, photos and identity details.',
             'Your sign-in links to Google or Facebook, and any data we received from them.',
             'Your sign-in on every device, push notifications, your roles in businesses and your favourites.',
+            'Boda riders: your riding licence, insurance and photo.',
         ],
     },
 

@@ -216,6 +216,8 @@ interface TakePhotoOptions {
     facing?: "front" | "back";
     /** 0–1. Default 0.8. */
     quality?: number;
+    /** Web: keep the whole picture instead of cropping its middle (documents: nothing may be cut off). */
+    whole?: boolean;
 }
 
 /**
@@ -261,7 +263,7 @@ function takePhotoWeb(options: TakePhotoOptions): Promise<PickedImage | null> {
             const file = input.files?.[0] ?? null;
             cleanup();
             if (!file) return resolve(null);
-            const cropped = await centreCropWeb(file, options.aspect ?? [1, 1], options.quality ?? 0.85).catch(() => null);
+            const cropped = await centreCropWeb(file, options.whole ? null : options.aspect ?? [1, 1], options.quality ?? 0.85).catch(() => null);
             const out = cropped ?? file;
             resolve({ kind: "web", uri: URL.createObjectURL(out), file: out, name: out.name, type: out.type || "image/jpeg" });
         };
@@ -274,12 +276,12 @@ function takePhotoWeb(options: TakePhotoOptions): Promise<PickedImage | null> {
 }
 
 /** Web: crop the middle of the picture to the aspect, at most 1600 px wide, as JPEG. */
-function centreCropWeb(file: File, aspect: [number, number], quality: number): Promise<File | null> {
+function centreCropWeb(file: File, aspect: [number, number] | null, quality: number): Promise<File | null> {
     return new Promise((resolve) => {
         const url = URL.createObjectURL(file);
         const img = new (window as any).Image() as HTMLImageElement;
         img.onload = () => {
-            const want = aspect[0] / aspect[1];
+            const want = aspect ? aspect[0] / aspect[1] : img.naturalWidth / img.naturalHeight;
             let sw = img.naturalWidth;
             let sh = img.naturalHeight;
             if (sw / sh > want) sw = Math.round(sh * want);

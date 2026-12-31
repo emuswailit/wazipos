@@ -131,6 +131,23 @@ const SW: Record<string, string> = {
     "Waiting for the SMS code": "Inasubiri msimbo wa SMS",
     "Not opened yet": "Bado haijafunguliwa",
     "No accounts yet.": "Bado hakuna akaunti.",
+    // Separate wallet screens (2026-12-31)
+    "Accounts of the other businesses you own or administer": "Akaunti za biashara nyingine unazomiliki au kusimamia",
+    "Change them under Approvals.": "Zibadilishe kwenye Idhini.",
+    "My vehicle accounts": "Akaunti za magari yangu",
+    "No business wallet": "Hakuna pochi ya biashara",
+    "Only for the people who run this wallet": "Ni kwa wanaosimamia pochi hii pekee",
+    "Open the business wallet first, then add the approvals here.": "Fungua pochi ya biashara kwanza, kisha uongeze idhini hapa.",
+    "Other businesses": "Biashara nyingine",
+    "Switch to one of your businesses to see its wallet. Your own money is in My Wallet.": "Badili uingie kwenye mojawapo ya biashara zako ili uone pochi yake. Pesa zako mwenyewe ziko kwenye Pochi yangu.",
+    "The business wallet shows to the owner, the business administrator, makers and checkers. Ask the owner if you should be one of them.": "Pochi ya biashara inaonekana kwa mmiliki, msimamizi wa biashara, watayarishaji na wakaguzi. Muulize mmiliki kama unapaswa kuwa mmoja wao.",
+    "This kind of business has no wallet of its own.": "Aina hii ya biashara haina pochi yake yenyewe.",
+    "WaziPOS collects your payments and pays them to your payout account. Add or change it under Accounts.": "WaziPOS inakusanya malipo yako na kuyalipa kwenye akaunti yako ya kupokea malipo. Iongeze au ibadilishe kwenye Akaunti.",
+    "Where your own earnings are paid.": "Mahali mapato yako mwenyewe yanalipwa.",
+    "You are not signed in to a business": "Hujaingia kwenye biashara yoyote",
+    "Your own money": "Pesa zako mwenyewe",
+    "{count} saved. Where your own earnings are paid.": "{count} zimehifadhiwa. Mahali mapato yako mwenyewe yanalipwa.",
+    "Payouts": "Malipo ya kutoa",
 };
 
 export default SW;

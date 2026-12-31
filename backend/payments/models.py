@@ -1092,23 +1092,27 @@ class OfflinePayments(models.Model):
     updated = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
-        memberAccount = None
-        if self.accountNo:
-            if "saccos.MemberAccounts".objects.filter(accountNumber=self.accountNo).exists():
-                memberAccount="saccos.MemberAccounts".objects.filter(accountNumber=self.accountNo).first()
-                created ="saccos.MemberAccountTransactions".objects.create(
-                    memberAccount=memberAccount,
-                    branch = memberAccount.branch,
-                    transactionType = "DEPOSIT",
-                    originAccountType="MOBILE",
-                    transactionStatus=self.status,
-                    referenceNumber=self.providerRef,
-                    transactionAmount=self.amount,
-                    
-
-                )
-
-        super(PaymentServicesProvider, self).save(*args, **kwargs)
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # memberAccount = None
+        # if self.accountNo:
+        #     if "saccos.MemberAccounts".objects.filter(accountNumber=self.accountNo).exists():
+        #         memberAccount="saccos.MemberAccounts".objects.filter(accountNumber=self.accountNo).first()
+        #         created ="saccos.MemberAccountTransactions".objects.create(
+        #             memberAccount=memberAccount,
+        #             branch = memberAccount.branch,
+        #             transactionType = "DEPOSIT",
+        #             originAccountType="MOBILE",
+        #             transactionStatus=self.status,
+        #             referenceNumber=self.providerRef,
+        #             transactionAmount=self.amount,
+        #
+        #
+        #         )
+        #
+        # super(PaymentServicesProvider, self).save(*args, **kwargs)
+        # END REPLACED
+        # Kept as received; payments/utils/offline_callback.py verifies it and records the fare.
+        super(OfflinePayments, self).save(*args, **kwargs)
 
 
 class OrderPayouts(models.Model):
@@ -1288,6 +1292,8 @@ class UserWalletTransactions(models.Model):
         TOPUP = "TOPUP", _("Top-up")
         PAYOUT = "PAYOUT", _("Payout")
         PURCHASE = "PURCHASE", _("Paid from wallet")
+        # Money somebody else sent: a SACCO's loan, or a payment the owner asked for ("Get paid").
+        RECEIVED = "RECEIVED", _("Received")
 
     class Status(models.TextChoices):
         # Payout asked for; the owner authorises it with the OTP JamboPay SMSed them
@@ -1478,6 +1484,8 @@ class EntityWalletPayouts(models.Model):
     destination_name = models.CharField(max_length=140, null=True, blank=True)
     payout_account = models.ForeignKey(PayoutAccounts, related_name="wallet_payouts", on_delete=models.SET_NULL, null=True, blank=True)
     narration = models.CharField(max_length=60, null=True, blank=True)
+    # White-label SACCOs: the fund the money comes from (SAVINGS, WELFARE...; saccos/payouts.py). Blank elsewhere.
+    fund = models.CharField(max_length=20, blank=True, default="")
     requested_by = models.ForeignKey(Users, related_name="wallet_payouts_requested", on_delete=models.SET_NULL, null=True)
     maker_approved_by = models.ForeignKey(Users, related_name="wallet_payouts_made", on_delete=models.SET_NULL, null=True, blank=True)
     maker_approved_at = models.DateTimeField(null=True, blank=True)
@@ -1621,6 +1629,9 @@ class JambopayAccounts(models.Model):
     # The mobile-money number it is opened on (JamboPay SMSes payout OTPs there).
     phone = EncryptedPhoneField(max_length=32, null=True, blank=True)
     phone_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
+    # A white-label SACCO's wallet on a number registered to the SACCO itself: it stays in use when the
+    # treasurer changes, and the new one takes it over with an SMS code (saccos/wallet_handover.py).
+    entity_number = models.BooleanField(default=False)
     # BUSINESS / VEHICLE: the entity (VEHICLE: the sacco / company); WaziPOS's own: the "Default" business.
     entity = models.ForeignKey(Entities, related_name="jambopay_accounts", on_delete=models.CASCADE, null=True, blank=True)
     vehicle = models.ForeignKey("transport.Vehicles", related_name="jambopay_accounts", on_delete=models.CASCADE, null=True, blank=True)

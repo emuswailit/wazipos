@@ -446,6 +446,10 @@ def expressStaffAPIView(request):
             return custom_success_message(0, "A new code was sent", ex.resend_code(request.user, data, request), "onboarding")
         if action == "ConfirmExpressCode":
             return custom_success_message(0, "Phone confirmed — person added", ex.confirm_code(request.user, data, request), "onboarding")
+        if action == "ReadExpressIdPhoto":
+            return custom_success_message(0, "Photo read", ex.read_id_photo(request.user, data, request.FILES, request), "id_check")
+        if action == "RetryExpressWallet":
+            return custom_success_message(0, "Wallet", ex.retry_wallet(request.user, data, request), "onboarding")
         if action == "ResendExpressEmail":
             return custom_success_message(0, "Email link sent again", ex.resend_email(request.user, data, request), "onboarding")
         if action == "CancelExpressOnboarding":

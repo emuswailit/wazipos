@@ -28,6 +28,21 @@ export interface ExpressPlacement {
     /** Barbershops, salons, garages, car washes: they take bookings (stylist / mechanic / washer). */
     bookable?: boolean;
     commission_pct?: string;
+    /** Bodaboda riders: a motorcycle to register, one from the sacco's pool, or none yet. */
+    motorcycle?: { mode: 'NONE' | 'NEW' | 'EXISTING'; registration?: string; title?: string; vehicle?: string; logbook_name?: string };
+}
+
+/** What the photo of the ID / passport says against the typed number. OFF: nothing read it, compare by eye. */
+export interface IdPhotoCheck {
+    status: 'MATCH' | 'MISMATCH' | 'UNREADABLE' | 'OFF';
+    read: string | null;
+    by_eye?: boolean;
+}
+
+export interface RiderMotorcycle {
+    id: string;
+    registration: string;
+    title: string | null;
 }
 
 export interface ExistingPerson {
@@ -70,6 +85,12 @@ export interface ExpressOnboarding {
     completed_at: string | null;
     notes: string | null;
     created: string | null;
+    /** Bodaboda riders. */
+    id_check?: IdPhotoCheck | null;
+    /** The new motorcycle's logbook is already uploaded. */
+    has_logbook?: boolean;
+    wallet?: { status: 'OPEN' | 'PENDING' | 'SUSPENDED'; account: string | null; note: string | null } | null;
+    motorcycle?: RiderMotorcycle | null;
     existing?: ExistingPerson | null;
     reused?: boolean;
 }
@@ -89,6 +110,8 @@ export interface ExpressOptions {
     member_jobs: string[];
     tenures: string[];
     onboardings: ExpressOnboarding[];
+    /** Saccos: adding bodaboda riders. problem = why this business can't. */
+    rider?: { problem: string | null; passports: boolean; reads_id_photo: boolean; motorcycles: RiderMotorcycle[] } | null;
 }
 
 export interface ExpressDetails {
@@ -96,6 +119,8 @@ export interface ExpressDetails {
     entity?: string;
     category: ExpressCategory;
     confirm_match: boolean;
+    /** The photo's number differs from the typed one, and the admin checked it by eye. */
+    confirm_number?: boolean;
     identifier_type?: 'NationalId' | 'Passport';
     identifier_number?: string;
     first_name?: string;
@@ -113,6 +138,8 @@ export interface ExpressPhotos {
     id_front?: PickedImage | null;
     id_back?: PickedImage | null;
     photo?: PickedImage | null;
+    /** Riders with a new motorcycle: its logbook, a photo or PDF. */
+    logbook?: PickedImage | null;
 }
 
 const ENDPOINT = '/employees/express';
@@ -160,11 +187,23 @@ const expressStaffApi = {
         if (photos.id_front) appendToFormData(form, 'id_front', photos.id_front);
         if (photos.id_back) appendToFormData(form, 'id_back', photos.id_back);
         if (photos.photo) appendToFormData(form, 'photo', photos.photo);
+        if (photos.logbook) appendToFormData(form, 'logbook', photos.logbook);
         return multipartClient.post(ENDPOINT, form, { timeout: 60000 });
     },
     resendCode: (onboarding: string, entity?: string) => call('ResendExpressCode', { onboarding, entity }),
     confirmCode: (onboarding: string, code: string, entity?: string) => call('ConfirmExpressCode', { onboarding, code, entity }),
     resendEmail: (onboarding: string, entity?: string) => call('ResendExpressEmail', { onboarding, entity }),
+    /** Riders: compare the document photo with the typed number while the form is open. Saves nothing. */
+    readIdPhoto: (identifier_number: string, id_front: PickedImage, entity?: string) => {
+        const form = new FormData();
+        form.append('action', 'ReadExpressIdPhoto');
+        form.append('identifier_number', identifier_number);
+        if (entity) form.append('entity', entity);
+        appendToFormData(form, 'id_front', id_front);
+        return multipartClient.post(ENDPOINT, form, { timeout: 60000 });
+    },
+    /** Riders: try again to open the wallet (Jambopay can be slow). */
+    retryWallet: (onboarding: string, entity?: string): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'RetryExpressWallet', ...withMode({ onboarding, entity }) }, { timeout: 100000 }),
     cancel: (onboarding: string, entity?: string) => call('CancelExpressOnboarding', { onboarding, entity }),
 };
 

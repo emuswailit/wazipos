@@ -192,6 +192,27 @@ class VehiclesSerializer(serializers.ModelSerializer):
     collector_account_number = serializers.SerializerMethodField(read_only=True)
     driver_title = serializers.SerializerMethodField(read_only=True)
     sacco_subscriptions = serializers.SerializerMethodField(read_only=True)
+    # The business's admins and WaziPOS admins only; None for everyone else (transport/utils/logbooks.py).
+    logbook_name = serializers.SerializerMethodField(read_only=True)
+    has_logbook = serializers.SerializerMethodField(read_only=True)
+    logbook = serializers.SerializerMethodField(read_only=True)
+
+    def _logbook(self, obj):
+        from transport.utils.logbooks import out
+
+        if not hasattr(obj, "_logbook_out"):
+            obj._logbook_out = out(obj, self.context.get("request"))
+        return obj._logbook_out
+
+    def get_logbook_name(self, obj):
+        return self._logbook(obj)["logbook_name"]
+
+    def get_has_logbook(self, obj):
+        return self._logbook(obj)["has_logbook"]
+
+    def get_logbook(self, obj):
+        return self._logbook(obj)["logbook"]
+
     class Meta:
         model = models.Vehicles
         fields = (
@@ -208,6 +229,8 @@ class VehiclesSerializer(serializers.ModelSerializer):
             "collector_account_number",
             "vehicle_make",
             "vehicle_model",
+            "tonnage",
+            "photo",
             "vehicle_type",
             "service_scope",
             "driver",
@@ -215,6 +238,9 @@ class VehiclesSerializer(serializers.ModelSerializer):
             "title",
             "description",
             "is_active",
+            "logbook_name",
+            "has_logbook",
+            "logbook",
             "sacco_subscriptions",
             "crew_members",
             "routes",
@@ -624,7 +650,9 @@ class TicketPaymentSettlementSerializer(serializers.ModelSerializer):
             return "No adminisrator" 
     def get_trip_title(self,obj):
         if obj.trip: 
-            return f"{obj.trip.route.title} - {obj.trip.departure_date} at {obj.trip.departure_time}"
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # return f"{obj.trip.route.title} - {obj.trip.departure_date} at {obj.trip.departure_time}"
+            return f"{obj.trip.label} - {obj.trip.departure_date} at {obj.trip.departure_time}"
     def get_vehicle_title(self,obj):
         if obj.vehicle: 
             return f"{obj.vehicle.registration}"
@@ -664,9 +692,13 @@ class TicketPaymentSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("owner", "created", "updated", "entity", "id")
     def get_trip_title(self,obj):
-        if obj.trip and obj.trip.route:
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # if obj.trip and obj.trip.route:
+        #     formatted = obj.created.strftime("%Y-%m-%d %H:%M:%S")
+        #     return f"{obj.trip.route.title} - {formatted}"
+        if obj.trip:
             formatted = obj.created.strftime("%Y-%m-%d %H:%M:%S")
-            return f"{obj.trip.route.title} - {formatted}"
+            return f"{obj.trip.label} - {formatted}"
         else:
             return f"N/A  {obj.created}"
     def get_vehicle_title(self,obj):
@@ -838,6 +870,9 @@ class TripSerializer(serializers.ModelSerializer):
             "route",
             "route_title",
             "route_details",
+            "origin",
+            "destination",
+            "fare",
             "departure_date",
             "departure_time",
             "expected_arrival_date",
@@ -860,11 +895,15 @@ class TripSerializer(serializers.ModelSerializer):
     def get_vehicle_seats(self,obj):
         return obj.vehicle.seats
     def get_route_title(self,obj):
-        return obj.route.title
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # return obj.route.title
+        return obj.label
     def get_vehicle_details(self,obj):
          return VehiclesSerializer(obj.vehicle, context=self.context, many=False).data
     def get_route_details(self,obj):
-         return OperationRoutesSerializer(obj.route, context=self.context, many=False).data
+         # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+         # return OperationRoutesSerializer(obj.route, context=self.context, many=False).data
+         return OperationRoutesSerializer(obj.route, context=self.context, many=False).data if obj.route_id else None
     def get_sold_seats(self,obj):
         sold_seats_array=["D"]
         one_minutes_ago = datetime.now() - timedelta(minutes=1)

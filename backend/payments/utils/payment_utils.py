@@ -321,76 +321,88 @@ def check_jambopay_profile_exists_by_phone(data):
     return bool(h and JambopayAccounts.objects.filter(phone_hash=h).exclude(account_number__isnull=True).exclude(account_number="").exists())
 
 
+# REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+# def create_offline_payment(data):
+#     errors =[]
+#     status = None
+#     ref =None
+#     amount = None
+#     checksum =None
+#     accountNo=None
+#     orderId=None
+#     providerRef=None
+#     description=""
+#
+#     if not "status" in data or data["status"]=="":
+#         errors.append("status is required")
+#         return errors, None
+#     else:
+#         status = data["status"]
+#
+#     if not "ref" in data or data["ref"]=="":
+#         errors.append("ref is required")
+#         return errors, None
+#     else:
+#         ref = data["ref"]
+#
+#     if not "amount" in data or data["amount"]==None:
+#         errors.append("amount is required")
+#         return errors, None
+#     else:
+#         amount = data["amount"]
+#
+#     if not "checksum" in data or data["checksum"]=="":
+#         errors.append("checksum is required")
+#         return errors, None
+#     else:
+#         checksum = data["checksum"]
+#
+#
+#     if not "accountNo" in data or data["accountNo"]=="":
+#         errors.append("accountNo is required")
+#         return errors, None
+#     else:
+#         accountNo = data["accountNo"]
+#
+#     if not "orderId" in data or data["orderId"]=="":
+#         errors.append("orderId is required")
+#         return errors, None
+#     else:
+#         orderId = data["orderId"]
+#
+#
+#     if not "providerRef" in data or data["providerRef"]=="":
+#         errors.append("providerRef is required")
+#         return errors, None
+#     else:
+#         providerRef = data["providerRef"]
+#
+#     if "description" in data:
+#         description = data["description"]
+#
+#     if OfflinePayments.objects.filter(ref=ref,orderId=orderId).exists():
+#         errors.append(f"Similar entry already exists")
+#         return errors, None
+#     else:
+#         try:
+#             offline_payment = OfflinePayments.objects.create(status=status,providerRef=providerRef,orderId=orderId,accountNo=accountNo,amount=amount,ref=ref,description=description,checksum=checksum)
+#             if offline_payment:
+#                 return [],offline_payment
+#         except Exception as e:
+#             errors.append(str(e))
+#             return errors,None
+# END REPLACED
+
 def create_offline_payment(data):
-    errors =[]
-    status = None
-    ref =None
-    amount = None
-    checksum =None
-    accountNo=None
-    orderId=None
-    providerRef=None
-    description=""
+    """JamboPay's offline (paybill) notice: verified, kept once, and turned into a fare (offline_callback.py)."""
+    from payments.utils.offline_callback import OfflineCallbackError, receive
 
-    if not "status" in data or data["status"]=="":
-        errors.append("status is required")
-        return errors, None
-    else:
-        status = data["status"]
-
-    if not "ref" in data or data["ref"]=="":
-        errors.append("ref is required")
-        return errors, None
-    else:
-        ref = data["ref"]
-
-    if not "amount" in data or data["amount"]==None:
-        errors.append("amount is required")
-        return errors, None
-    else:
-        amount = data["amount"]
-
-    if not "checksum" in data or data["checksum"]=="":
-        errors.append("checksum is required")
-        return errors, None
-    else:
-        checksum = data["checksum"]
+    try:
+        return [], receive(data)
+    except OfflineCallbackError as e:
+        return e.errors, None
 
 
-    if not "accountNo" in data or data["accountNo"]=="":
-        errors.append("accountNo is required")
-        return errors, None
-    else:
-        accountNo = data["accountNo"]
-
-    if not "orderId" in data or data["orderId"]=="":
-        errors.append("orderId is required")
-        return errors, None
-    else:
-        orderId = data["orderId"]
-
-
-    if not "providerRef" in data or data["providerRef"]=="":
-        errors.append("providerRef is required")
-        return errors, None
-    else:
-        providerRef = data["providerRef"]
-
-    if "description" in data:
-        description = data["description"]
-
-    if OfflinePayments.objects.filter(ref=ref,orderId=orderId).exists():
-        errors.append(f"Similar entry already exists")
-        return errors, None
-    else:
-        try:
-            offline_payment = OfflinePayments.objects.create(status=status,providerRef=providerRef,orderId=orderId,accountNo=accountNo,amount=amount,ref=ref,description=description,checksum=checksum)
-            if offline_payment:
-                return [],offline_payment
-        except Exception as e:
-            errors.append(str(e))
-            return errors,None
-        
 def create_peer_to_peer_payment(data):
     created = models.PeerToPeerPayments.objects.create(
         status=data['status'], 

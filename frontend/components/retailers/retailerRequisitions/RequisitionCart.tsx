@@ -15,7 +15,8 @@ import { exportToPdf } from '@/components/common/Exportable';
 import { DeliveryOptionsPicker } from '@/components/deliveries/DeliveryOptionsPicker';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { FulfilmentPanel } from '@/components/fulfilment/FulfilmentPanel';
-import CreditOffer from '@/components/credit/CreditOffer';
+// SHELVED 2026-12-30: original code, kept to restore
+// import CreditOffer from '@/components/credit/CreditOffer';
 import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
 import { useSellerMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
@@ -310,7 +311,10 @@ export function RequisitionCart({ order, onClose, onRefreshParentLedger, viewer 
                         {noMobileMoney ? (
                             <View className="mt-1" style={{ gap: 8 }}>
                                 <NoMobileMoneyNote />
-                                <CreditOffer kind="retailer" orderId={String(order.remote_id)} onPaid={onRefreshParentLedger} />
+                                {
+                                // SHELVED 2026-12-30: original code, kept to restore
+                                // <CreditOffer kind="retailer" orderId={String(order.remote_id)} onPaid={onRefreshParentLedger} />
+                                }
                             </View>
                         ) : (
                         <View className="mt-1">

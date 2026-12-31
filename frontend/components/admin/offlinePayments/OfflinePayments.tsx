@@ -88,6 +88,15 @@ export default function OfflinePayments() {
                 <CustomTextField label={t('To')} value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" />
             </FormRow>
             {error ? <Banner text={error} tone="danger" /> : null}
+            {data?.unverified?.count ? (
+                <Banner
+                    tone="warning"
+                    text={t('{count} JamboPay notice(s) could not be verified and are not counted. Check them in JamboPay: {list}', {
+                        count: data.unverified.count,
+                        list: data.unverified.results.slice(0, 5).map((u) => `${u.ref} (${money(u.amount)}, ${u.account})`).join('; '),
+                    })}
+                />
+            ) : null}
             {!data && loading ? <Loading /> : null}
             {data && !data.results.length ? <Empty icon="receipt-outline" title={t('No offline payments')} text={t('Paybill payments appear here as M-Pesa confirms them.')} /> : null}
             {data?.results.length ? (

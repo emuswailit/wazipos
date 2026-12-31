@@ -109,10 +109,21 @@ def list_offline(data, user):
         "total": str(totals["s"] or Decimal("0")),
         "unmatched_count": unmatched["n"] or 0,
         "unmatched_total": str(unmatched["s"] or Decimal("0")),
+        # JamboPay notices that could not be verified (payments/utils/offline_callback.py): not counted above.
+        "unverified": _unverified(),
         "page": page,
         "pages": max(1, -(-(totals["n"] or 0) // PAGE)),
         "results": [_row(p) for p in rows],
     }
+
+
+def _unverified():
+    from payments.models import OfflinePayments
+
+    rows = OfflinePayments.objects.filter(status__in=("UNVERIFIED", "RETRY")).order_by("-created")
+    return {"count": rows.count(), "results": [
+        {"ref": r.ref, "receipt": r.providerRef, "account": r.accountNo, "amount": str(r.amount), "created": r.created.isoformat()} for r in rows[:20]
+    ]}
 
 
 def map_payment(data, user):

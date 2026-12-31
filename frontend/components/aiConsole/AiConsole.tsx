@@ -82,6 +82,7 @@ export default function AiConsole() {
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <StatChip label={t('My tokens')} value={tokens(h.balance)} color={n(h.balance) > 0 ? GREEN : RED} />
                     {h.business ? <StatChip label={h.business.title} value={tokens(h.business.balance)} /> : null}
+                    {h.expiry?.expires_at ? <StatChip label={t('Expire {day}', { day: new Date(h.expiry.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })} value={tokens(h.expiry.tokens ?? 0)} /> : null}
                     <StatChip label={t('Spent today')} value={`${tokens(h.spent_today)} / ${tokens(h.daily_cap)}`} />
                 </View>
             ) : null}

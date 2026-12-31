@@ -93,6 +93,8 @@ export interface MyBusinessInput {
     collection_wallet_phone?: string;
     title: string;
     entity_type: string;
+    /** Saccos: what it does, at least one (utils/saccoActivities). */
+    sacco?: { activities: string[] };
     town: string;
     road: string;
     building: string;

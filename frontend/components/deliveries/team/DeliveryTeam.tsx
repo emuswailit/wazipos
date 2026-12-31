@@ -9,7 +9,9 @@
 //                    (AssignShipmentLeg).
 //         Done       delivered in the last 3 days.
 //   Team  own delivery persons (employees, and riders recruited nearby): checked in, busy, jobs.
-//   Find riders  invite verified riders and transporters near the business (FindRiders.tsx).
+//         Pickup or lorry  ask approved owners nearby for prices for one order (haulage/HireLorry).
+//   Find riders  invite verified riders and transporters near the business (FindRiders.tsx), or
+//                approved pickup and lorry owners (FindLorries.tsx).
 //   Pay riders   what the business owes them, paid from its wallet to theirs (PayRiders.tsx).
 // A business with no active delivery persons takes pickup orders only (core/shop_status.py).
 // Backend: logistics/utils/delivery_team.py (GetDeliveryBoard).
@@ -30,11 +32,14 @@ import { useAlert } from '@/components/common/AlertProvider';
 import { SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { AgentPicker } from '@/components/deliveries/ShipmentTracker';
 import { AgentForm } from '@/components/deliveries/settings/DeliverySettings';
+import FindLorries from './FindLorries';
 import FindRiders from './FindRiders';
 import PayRiders from './PayRiders';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+// REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+// import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
@@ -57,7 +62,15 @@ const MEMBER_STATE: Record<DeliveryTeamMember['state'], { label: string; color: 
 export default function DeliveryTeam() {
     const { theme } = useListTokens();
     const { width } = useWindowDimensions();
-    const [tab, setTab] = useState<Tab>('JOBS');
+    // REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+    // const [tab, setTab] = useState<Tab>('JOBS');
+    const params = useLocalSearchParams<{ tab?: string }>();
+    const asked = String(params.tab ?? '').toUpperCase();
+    const [tab, setTab] = useState<Tab>(['JOBS', 'TEAM', 'FIND', 'PAY'].includes(asked) ? (asked as Tab) : 'JOBS');
+    const [who, setWho] = useState<'riders' | 'lorries'>('riders');
+    useEffect(() => {
+        if (['JOBS', 'TEAM', 'FIND', 'PAY'].includes(asked)) setTab(asked as Tab); // opened again from a link, e.g. ?tab=pay
+    }, [asked]);
     const [board, setBoard] = useState<DeliveryBoard | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [refreshing, setRefreshing] = useState(false);
@@ -100,12 +113,30 @@ export default function DeliveryTeam() {
                     onChange={setTab}
                     variant={width < 600 ? 'mobile' : 'web'}
                 />
+                {tab === 'FIND' ? (
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                        {([['riders', 'bicycle-outline', tx('Riders')], ['lorries', 'bus-outline', tx('Pickups and lorries')]] as const).map(([key, icon, label]) => (
+                            <Pressable
+                                key={key}
+                                onPress={() => setWho(key)}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: who === key }}
+                                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 14, borderWidth: 1, borderColor: who === key ? theme.primary : theme.textDark + '40', backgroundColor: who === key ? theme.primary + '14' : theme.panel }}
+                            >
+                                <Ionicons name={icon} size={18} color={who === key ? theme.primary : theme.textDark} />
+                                <Text style={{ color: who === key ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                            </Pressable>
+                        ))}
+                    </View>
+                ) : null}
             </View>
             {error && !board ? <Text style={{ margin: 16, color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
             {!board ? (
                 error ? null : <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />
             ) : tab === 'JOBS' ? (
                 <Jobs board={board} refreshing={refreshing} onRefresh={load} goToTeam={() => setTab('FIND')} />
+            ) : tab === 'FIND' && who === 'lorries' ? (
+                <FindLorries onChanged={() => void load()} />
             ) : tab === 'FIND' ? (
                 <FindRiders invitations={board.invitations ?? []} onChanged={() => void load()} />
             ) : tab === 'PAY' ? (
@@ -185,13 +216,15 @@ function Jobs({ board, refreshing, onRefresh, goToTeam }: { board: DeliveryBoard
                     {tx('Nothing here right now.')}
                 </Text>
             ) : (
-                shown.map((j) => <JobCard key={j.shipment} job={j} onChanged={onRefresh} />)
+                shown.map((j) => <JobCard key={j.shipment} job={j} onChanged={onRefresh} hiringOpen={!!board.hiring_open} />)
             )}
         </ScrollView>
     );
 }
 
-function JobCard({ job, onChanged }: { job: DeliveryJob; onChanged: () => void }) {
+// REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+// function JobCard({ job, onChanged }: { job: DeliveryJob; onChanged: () => void }) {
+function JobCard({ job, onChanged, hiringOpen }: { job: DeliveryJob; onChanged: () => void; hiringOpen: boolean }) {
     const { theme, border, cardShadow } = useListTokens();
     const alert = useAlert();
     const [open, setOpen] = useState(false);
@@ -231,14 +264,18 @@ function JobCard({ job, onChanged }: { job: DeliveryJob; onChanged: () => void }
             {job.blocked ? (
                 <Text style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}>{tx(job.blocked)}</Text>
             ) : null}
-            {job.can_assign && job.leg ? (
-                <View style={{ flexDirection: 'row', gap: 8, paddingTop: 4 }}>
+            {job.hire ? <Hired hire={job.hire} /> : null}
+            {(job.can_assign && job.leg) || (job.can_hire && hiringOpen) ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
+                    {job.can_assign && job.leg ? (
                     <SheetButton
                         label={open ? tx('Close') : dispatching ? tx('Assign') : tx('Reassign')}
                         icon={open ? 'close-outline' : 'person-add-outline'}
                         variant={open ? 'ghost' : 'primary'}
                         onPress={() => setOpen((v) => !v)}
                     />
+                    ) : null}
+                    {job.can_hire && hiringOpen && !open ? <SheetButton label={tx('Hire a pickup or lorry')} icon="pricetags-outline" variant="secondary" onPress={() => router.push(`/hireLorry?shipment=${job.shipment}` as any)} /> : null}
                 </View>
             ) : null}
             {open && job.leg ? (
@@ -257,6 +294,31 @@ function JobCard({ job, onChanged }: { job: DeliveryJob; onChanged: () => void }
                     }}
                 />
             ) : null}
+        </View>
+    );
+}
+
+/** Prices asked for this order, or the vehicle hired for it. Only the person who asked can open it. */
+function Hired({ hire }: { hire: NonNullable<DeliveryJob['hire']> }) {
+    const { theme } = useListTokens();
+    const open = hire.status === 'OPEN';
+    const text = open
+        ? hire.quotes
+            ? tx('Pickup or lorry: {n} prices to compare', { n: hire.quotes })
+            : tx('Pickup or lorry: waiting for prices')
+        : [hire.driver, hire.plate, hire.price ? formatKES(hire.price) : null].filter(Boolean).join(' · ');
+    return (
+        <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: theme.primary + '12' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="bus-outline" size={17} color={theme.primary} />
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{text}</Text>
+                {open ? null : <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx(hire.status_label)}</Text>}
+            </View>
+            {hire.mine ? (
+                <SheetButton label={open ? tx('See the prices') : tx('Open the job')} icon="arrow-forward" variant="secondary" onPress={() => router.push(`/hireLorry?request=${hire.id}` as any)} />
+            ) : (
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[tx('Asked by {name}', { name: hire.by }), open ? null : hire.phone].filter(Boolean).join(' · ')}</Text>
+            )}
         </View>
     );
 }
@@ -327,7 +389,7 @@ function Team({ board, refreshing, onRefresh, findRiders }: { board: DeliveryBoa
                                 <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 12 }}>{tx(st.label)}</Text>
                             </View>
                             <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
-                                {[m.recruited ? tx('Recruited rider') : tx('Employee'), tx(m.mode_label), m.vehicle_registration, m.phone, m.max_weight_kg ? tx('up to {kg} kg', { kg: Number(m.max_weight_kg).toLocaleString() }) : null]
+                                {[m.recruited ? tx('Recruited rider') : tx('Employee'), tx(m.mode_label), m.vehicle, m.vehicle_registration, m.phone, m.max_weight_kg ? tx('up to {kg} kg', { kg: Number(m.max_weight_kg).toLocaleString() }) : null]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </Text>

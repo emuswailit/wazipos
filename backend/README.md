@@ -22,7 +22,7 @@ This is a Django REST Framework API backed by PostGIS. It also runs Channels (we
 | Supply chain | `manufacturers` → `distributors` → `wholesalers` → `retailers`, with `products` (SKUs and unit ladders) and `drugs` |
 | Hospitality | `restaurants` (bars, restaurants and hotels), `salons` |
 | Delivery and transport | `logistics`, `transport`, `saccos`, `parking` |
-| Money services | `credit` (Lipa Baadaye), `insurance` (WaziPOS Cover), `charities`, `stocktakes` |
+| Money services | `credit` (shelved 2026-12-30: only existing loans can still be repaid), `insurance` (WaziPOS Cover), `charities`, `stocktakes` |
 | People and community | `employees` (staff, jobs board, CVs, job conversations), `events`, `broadcasts`, `churches` (hidden), `loyalty`, `chats`, `messaging` |
 | Other | `hospitals`, `properties`, `expenses`, `shopguard`, `wifi` (hotspots, RADIUS on its own database through `settings/routers.py`), `ussd`, `analytics`, `stats`, `taxes` (dormant) |
 

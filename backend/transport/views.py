@@ -89,11 +89,21 @@ def transportAPIView(request):
     action = request.data.get("action") if hasattr(request.data, "get") else None
     if not action:
         raise exceptions.ValidationError("Action is not supplied")
-    refusal, scope = access.check(action, request.user)
+    # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    # refusal, scope = access.check(action, request.user)
+    refusal, scope = access.check(action, request.user, request.data)
     if refusal:
         return custom_errors_response(1, "Not allowed", [refusal])
     with transport_validators.scoped_to(scope):
         return _transport_action(request, scope)
+
+
+def _vehicle_request(request):
+    """(data, user, logbook file) of CreateVehicle / UpdateVehicle, sent as JSON or with a file."""
+    from .utils.logbooks import unpack
+
+    data, logbook = unpack(request)
+    return data, request.user, logbook
 
 
 def _transport_action(request, scope=None):
@@ -102,6 +112,32 @@ def _transport_action(request, scope=None):
     if request.data["action"] in console.ACTIONS:
         message, result = console.handle(request.data["action"], request.data, request.user)
         return custom_success_message(0, message, result, "result")
+    from .utils import matatu
+
+    if request.data["action"] in matatu.ACTIONS:
+        try:
+            message, result = matatu.handle(request.data["action"], request.data, request.user)
+        except matatu.MatatuError as e:
+            return custom_errors_response(1, str(e), e.errors)
+        return custom_success_message(0, message, result, "result")
+    if request.data["action"] in ("GetJoinRequests", "DecideJoinRequest"):
+        """The sacco's admins: matatu owners asking to join (haulage/services/saccos.py)."""
+        from haulage.services import saccos
+        from haulage.services.common import HaulError
+
+        try:
+            return custom_success_message(0, "Requests", saccos.handle(request.data["action"], request.data, request.user, request), "result")
+        except HaulError as e:
+            return custom_errors_response(1, e.message, e.errors)
+    if request.data["action"] in ("GetTripTokenSettings", "SaveTripTokenSettings"):
+        """WaziPOS admins: tokens matatu owners pay per trip (transport/utils/trip_tokens.py)."""
+        from .utils import trip_tokens
+
+        try:
+            result = trip_tokens.settings_out() if request.data["action"] == "GetTripTokenSettings" else trip_tokens.save_settings(request.data, request.user)
+            return custom_success_message(0, "Trip tokens", result, "result")
+        except trip_tokens.TripTokenError as e:
+            return custom_errors_response(1, str(e), [str(e)])
     from .utils import office_fares
 
     if request.data["action"] in office_fares.ACTIONS:
@@ -307,21 +343,21 @@ def _transport_action(request, scope=None):
         else:
             return custom_errors_response(1, "No vehicles were retrieved", [])
     elif request.data["action"] == "CreateVehicle":
-        errors, vehicle = vehicle_utils.create_vehicle(request.data, request.user)
+        errors, vehicle = vehicle_utils.create_vehicle(*_vehicle_request(request))
         if vehicle:
             serializer =serializers.VehiclesSerializer(vehicle,many=False).data
             return custom_success_message(0, "Vehicle sucessfully created",serializer,"vehicle")
         else:
             return custom_errors_response(1, "Vehicle could not be created", errors)
     elif request.data["action"] == "CreateVehicleByAgent":
-        errors, vehicle = vehicle_utils.create_vehicle_by_agent(request.data, request.user)
+        errors, vehicle = vehicle_utils.create_vehicle_by_agent(*_vehicle_request(request))
         if vehicle:
             serializer =serializers.VehiclesSerializer(vehicle,many=False).data
             return custom_success_message(0, "Vehicle sucessfully created",serializer,"vehicle")
         else:
             return custom_errors_response(1, "Vehicle could not be created", errors)
     elif request.data["action"] == "UpdateVehicle":
-        errors, vehicle = vehicle_utils.update_vehicle(request.data, request.user)
+        errors, vehicle = vehicle_utils.update_vehicle(*_vehicle_request(request))
         if vehicle:
             serializer =serializers.VehiclesSerializer(vehicle,many=False).data
             return custom_success_message(0, "Vehicle sucessfully updated",serializer,"vehicle")

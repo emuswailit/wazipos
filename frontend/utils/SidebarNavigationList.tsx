@@ -4,6 +4,9 @@ import { t } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
 import { businessTypeOf, menuForBusinessType } from "@/utils/navigationData";
+import { saccoActivitiesOf } from "@/utils/saccoActivities";
+import { useMySaccos } from "@/utils/mySaccos";
+import { useBusinessWalletAccess } from "@/utils/businessWalletAccess";
 import { isSuperUser } from "@/utils/platformAdmin";
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 import { anyMatch, bestMatch } from "@/utils/navActive";
@@ -143,14 +146,20 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     // Inside a business: that business type's own sections first, named for it (e.g.
     // Boutique), and other types' sections left out (utils/navigationData menuForBusinessType).
     const businessType = businessTypeOf(user);
+    // A sacco's menu follows what it does: savings, matatus, bodabodas (utils/saccoActivities).
+    const does = saccoActivitiesOf(user);
+    // "My sacco" shows to people who belong to one (utils/mySaccos).
+    const inSacco = useMySaccos().length > 0;
+    // "Business wallet" shows to people with a part in it (utils/businessWalletAccess).
+    const seesBusinessWallet = useBusinessWalletAccess().visible;
 
     const authorizedRoutes = useMemo(
         () =>
-            menuForBusinessType(businessType).filter(
-                (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey))
+            menuForBusinessType(businessType, undefined, does).filter(
+                (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.saccoPeopleOnly || inSacco) && (!item.businessWalletOnly || seesBusinessWallet)
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [userRolesArray, hidden, businessType, superuser]
+        [userRolesArray, hidden, businessType, superuser, does, inSacco, seesBusinessWallet]
     );
 
     const visibleSubs = (link: any): any[] =>

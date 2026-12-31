@@ -29,7 +29,12 @@
 //               CreateVehicleSubscriptionPayment {vehicle, subscription} (same two steps)
 // Lists come back paginated ({results}); an empty list may come back as response_code 1.
 
+import type { PassengerType } from './haulageApi';
+import { GOODS_TYPES } from './haulageApi';
+import { appendToFormData, type PickedImage } from '@/components/common/imagePicker';
+
 import client from './client';
+import multipartClient from './multipartClient';
 
 export type TF = 'true' | 'false';
 
@@ -72,6 +77,11 @@ export interface Vehicle {
     title: string | null;
     description: string | null;
     vehicle_type: string | null;
+    vehicle_make?: string | null;
+    vehicle_model?: string | null;
+    /** Pickups, vans, lorries, tippers and trailers: the tonnes it carries. */
+    tonnage?: string | null;
+    photo?: string | null;
     service_scope: 'INTRACITY' | 'INTERCITY' | string;
     seats: number;
     is_active: TF | string;
@@ -85,6 +95,11 @@ export interface Vehicle {
     collector_title?: string | null;
     routes: { id: string; title: string }[] | any[];
     sacco_subscriptions: any[];
+    /** The owner exactly as the logbook shows it (may be a bank). null = you may not see it. */
+    logbook_name?: string | null;
+    has_logbook?: boolean | null;
+    /** A link to the private copy, good for 30 minutes. */
+    logbook?: string | null;
 }
 
 export interface Personnel {
@@ -113,6 +128,9 @@ export interface Trip {
     vehicle_seats?: number;
     route: string | null;
     route_title: string | null;
+    origin?: string | null;
+    destination?: string | null;
+    fare?: string | null;
     departure_date: string;
     departure_time: string;
     expected_arrival_date: string | null;
@@ -285,6 +303,77 @@ export interface VehicleWallet {
     note: string | null;
 }
 
+/** A trip as its crew set it: origin, destination and the fare per passenger (null: a saved route's fares). */
+export interface TripTerms {
+    id: string;
+    route: string | null;
+    route_title: string | null;
+    origin: string | null;
+    destination: string | null;
+    fare: string | null;
+    departure_date: string;
+    departure_time: string;
+}
+
+/** What a passenger types into Lipa na M-Pesa; account null: the vehicle has no wallet, so cash only. */
+export interface PayDetails {
+    paybill: string | null;
+    account: string | null;
+    pays: 'VEHICLE' | 'SACCO' | 'RIDER' | null;
+}
+
+export type FareKind = 'PAYBILL' | 'PROMPT' | 'WALLET' | 'CASH' | 'OTHER';
+
+/** A payment against the fare its trip had: EXACT, UNDER (difference short), OVER (difference extra), NONE (no fare set). */
+export interface FareCheck {
+    status: 'EXACT' | 'UNDER' | 'OVER' | 'NONE';
+    passengers: number | null;
+    difference: string;
+}
+
+export interface FareRow {
+    id: string;
+    reference: string | null;
+    amount: string;
+    status: string;
+    kind: FareKind;
+    phone: string | null;
+    created: string;
+    trip: string | null;
+    vehicle: string | null;
+    registration: string | null;
+    trip_label: string | null;
+    fare: string | null;
+    check: FareCheck;
+}
+
+export interface FareTotals {
+    total: string;
+    cash: string;
+    cashless: string;
+    count: number;
+    pending: number;
+    by_kind: Record<FareKind, { amount: string; count: number }>;
+}
+
+export interface VehicleTakings {
+    vehicle: { id: string; registration: string; sacco: string };
+    from_date: string;
+    to_date: string;
+    pay: PayDetails;
+    trip: (TripTerms & FareTotals & { seats: number; passengers: number; to_check: number }) | null;
+    totals: FareTotals;
+    payments: FareRow[];
+}
+
+export interface SaccoTakings {
+    from_date: string;
+    to_date: string;
+    totals: FareTotals;
+    vehicles: { vehicle: string; registration: string; vehicle_type: string | null; trips: number; count: number; to_check: number; cash: string; cashless: string; paybill: string; total: string }[];
+    unassigned: { total: string; count: number; payments: FareRow[] };
+}
+
 export interface DeskVehicle {
     id: string;
     registration: string;
@@ -295,8 +384,52 @@ export interface DeskVehicle {
     is_active: boolean;
     my_roles: ('driver' | 'standby_driver' | 'conductor' | 'standby_conductor' | 'administrator')[];
     routes: { id: string; title: string }[];
-    current_trip: { id: string; route: string | null; route_title: string | null; departure_date: string; departure_time: string } | null;
+    // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    // current_trip: { id: string; route: string | null; route_title: string | null; departure_date: string; departure_time: string } | null;
+    // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+    // current_trip: TripTerms | null;
+    current_trip: (TripTerms & { can_cancel?: boolean }) | null;
+    /** The open trip, else the last one: its terms start the next trip. */
+    last_trip: TripTerms | null;
+    pay: PayDetails;
     wallet: { status: WalletStatus; account_number: string | null; note: string | null; holder?: string | null };
+    /** Its owner runs it on their own, not under a sacco; app payments start once WaziPOS has approved it. */
+    freelance?: boolean;
+    approved?: boolean;
+    /** The sacco, or the operator the owner says it is licensed under. */
+    run_by?: string;
+    /** Tokens for each trip; null while WaziPOS has them switched off. `mine` is the signed-in person's own balance. */
+    tokens?: { per_trip: number; enough: boolean; is_mine: boolean; owner: string; mine: { balance: string; trips_left: number; free: number } } | null;
+}
+
+/** A matatu owner asking to join the sacco. */
+export interface JoinRequest {
+    id: string;
+    created: string;
+    owner: string;
+    owner_phone: string | null;
+    vehicle: {
+        registration: string;
+        vehicle_type: PassengerType;
+        vehicle_make: string | null;
+        vehicle_model: string | null;
+        seats: number;
+        licensed_operator: string;
+        photo: string | null;
+        logbook_name: string;
+        logbook: string | null;
+    };
+    crew: { name: string; role: string }[];
+}
+
+export interface TripTokenSettings {
+    is_on: boolean;
+    small: number;
+    medium: number;
+    large: number;
+    free_tokens: number;
+    small_seats: number;
+    medium_seats: number;
 }
 
 export interface CrewDesk {
@@ -327,7 +460,9 @@ export type PayoutChannel = 'Mpesa' | 'Airtel' | 'Bank' | 'Till' | 'Paybill';
 
 /* ------------------------------------------------------------------ helpers */
 
-export const VEHICLE_TYPES = ['Matatu', 'Bus', 'Shuttle', 'Taxi', 'Bodaboda', 'Tuktuk'] as const;
+// REPLACED 2026-12-31 (pickups and lorries): earlier code, kept for reference
+// export const VEHICLE_TYPES = ['Matatu', 'Bus', 'Shuttle', 'Taxi', 'Bodaboda', 'Tuktuk'] as const;
+export const VEHICLE_TYPES = ['Matatu', 'Bus', 'Shuttle', 'Taxi', 'Bodaboda', 'Tuktuk', ...GOODS_TYPES] as const;
 export const PERSONNEL_TYPES: { value: string; label: string }[] = [
     { value: 'DRIVER', label: 'Driver' },
     { value: 'CONDUCTOR', label: 'Conductor' },
@@ -433,6 +568,11 @@ export default {
     overview: () => one<Overview>('GetTransportOverview', {}, 'result', 'Could not load the overview.'),
     vehicleWallets: () => one<VehicleWallet[]>('GetVehicleWallets', {}, 'result', 'Could not load vehicle wallets.'),
     towns: (q: string) => one<{ id: string; title: string }[]>('GetTowns', { q }, 'result', 'Could not load towns.'),
+    joinRequests: () => one<{ requests: JoinRequest[] }>('GetJoinRequests', {}, 'result', 'Could not load this.'),
+    decideJoinRequest: (request: string, accept: boolean, reason = '') =>
+        one<{ accepted: boolean; registration: string; without_a_place: string[]; requests: JoinRequest[] }>('DecideJoinRequest', { request, accept, reason }, 'result', 'Not saved. Try again.'),
+    tripTokenSettings: () => one<TripTokenSettings>('GetTripTokenSettings', {}, 'result', 'Could not load this.'),
+    saveTripTokenSettings: (settings: Record<string, any>) => one<TripTokenSettings>('SaveTripTokenSettings', settings, 'result', 'Not saved. Try again.'),
     crewDesk: () => one<CrewDesk>('GetCrewDesk', {}, 'result', 'Could not load your desk.'),
     // offices and the fare between every pair (backend transport/utils/office_fares.py)
     fareOffices: () => one<FareOffice[]>('GetFareOffices', {}, 'result', 'Could not load your offices.'),
@@ -459,8 +599,18 @@ export default {
 
     // fleet
     vehicles: () => list<Vehicle>('GetEntityVehicles'),
-    saveVehicle: (vehicle_details: Record<string, any>) =>
-        one<Vehicle>(vehicle_details.id ? 'UpdateVehicle' : 'CreateVehicle', { vehicle_details }, 'vehicle', 'The vehicle was not saved.'),
+    /** With a logbook file it goes as a form (backend transport/utils/logbooks.py); new vehicles need one. */
+    saveVehicle: async (vehicle_details: Record<string, any>, logbook?: PickedImage | null): Promise<Vehicle> => {
+        const action = vehicle_details.id ? 'UpdateVehicle' : 'CreateVehicle';
+        if (!logbook) return one<Vehicle>(action, { vehicle_details }, 'vehicle', 'The vehicle was not saved.');
+        const form = new FormData();
+        form.append('action', action);
+        form.append('vehicle_details', JSON.stringify(vehicle_details));
+        appendToFormData(form, 'logbook', logbook);
+        const res: any = await multipartClient.post('/transport/ticketing', form, { timeout: 60000 });
+        if (isOk(res)) return res.data?.vehicle as Vehicle;
+        throw new Error(errorOf(res, 'The vehicle was not saved.'));
+    },
     attach: (vehicle: string, sacco_personnel: string, role: string) =>
         one<Vehicle>('AttachVehiclePersonnel', { attachment_details: { vehicle, sacco_personnel, role } }, 'vehicle', 'Not attached.'),
     detach: (vehicle: string, role: string) => one<Vehicle>('DetachVehiclePersonnel', { attachment_details: { vehicle, role } }, 'vehicle', 'Not detached.'),
@@ -501,6 +651,17 @@ export default {
     saveJourney: (journey_details: Record<string, any>) =>
         one<Journey>(journey_details.journey_id ? 'UpdateJourney' : 'CreateJourney', { journey_details }, 'journey', 'The journey was not saved.'),
     journeyBookings: (from_date: string, to_date: string) => list<Booking>('GetAllJourneyBookings', { from_date, to_date }),
+
+    // matatu takings, fares and dues (backend transport/utils/matatu.py)
+    vehicleTakings: (vehicle: string, period: { from_date?: string; to_date?: string; trip?: string } = {}) =>
+        one<VehicleTakings>('GetVehicleTakings', { vehicle, ...period }, 'result', 'Could not load the takings.'),
+    collectFare: (data: { vehicle: string; method: 'CASH' | 'MOBILE'; passengers: number; phone?: string; amount?: number }) =>
+        one<FareRow>('CollectFare', data, 'result', 'The fare was not recorded.'),
+    saccoTakings: (from_date: string, to_date: string) => one<SaccoTakings>('GetSaccoTakings', { from_date, to_date }, 'result', 'Could not load the takings.'),
+    assignFareVehicle: (payment: string, vehicle: string) => one<FareRow>('AssignFareVehicle', { payment, vehicle }, 'result', 'The payment was not assigned.'),
+    vehicleDues: (vehicle: string) => one<BodaDue[]>('GetVehicleDues', { vehicle }, 'result', 'Could not load the dues.'),
+    promptDue: (vehicle: string, sacco_subscription: string, mobile_money_phone_number: string) =>
+        one<SubscriptionPayment>('CreateSaccoSubscriptionPayment', { sacco_subscription_payment_details: { vehicle, sacco_subscription, mobile_money_phone_number } }, 'sacco_subscription_payment', 'The due was not paid.'),
 
     // crew desk
     paymentMethods: () => list<PaymentMethod>('GetPaymentMethods'),

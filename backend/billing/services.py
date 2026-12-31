@@ -8,13 +8,13 @@
 #            working; past it (after a first top-up) the business must top up.
 #
 # There is no free trial: approval credits WELCOME tokens (pricing.welcome_tokens),
-# spent before bought ones; what is left of them WELCOME_DAYS later expires
+# spent before bought ones; what is left of them TOKEN_DAYS later expires
 # (welcome_remaining / expire_welcome). Sales made offline are recorded at 0 tokens.
 #
-# Bought tokens expire too (user rule, 2026-12-17): each top-up (with its pack bonus) is a
-# TokenLot valid pricing.TOPUP_DAYS from payment. Spending order: welcome tokens, then other
-# free tokens (gifts, adjustments, top-ups from before lots), then lots oldest first; what is
-# left of a lot when it is due is taken back (lots_left / expire_topups / topup_daily).
+# Every token expires (Omaria, 2026-12-17 and 2026-12-31): each top-up (with its pack bonus) and each
+# gift is a TokenLot (add_lot) valid pricing.TOKEN_DAYS. Spending order: welcome tokens, then tokens
+# with no date (gifts and adjustments from before 2026-12-31), then lots oldest first; what is left of
+# a lot when it is due is taken back (lots_left / expire_topups / topup_daily).
 #
 # Usage is metered from successful order payments (billing/signals.py), once per
 # payment (idem_key), charged to the SELLING business.
@@ -26,7 +26,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from billing import pricing
@@ -140,12 +140,16 @@ def can_operate(entity):
         return False, "You are not working in any business"
     if getattr(entity, "is_active", True) is False:
         return False, f"{_name(entity)} has been deactivated by WaziPOS. Contact WaziPOS support."
-    wallet = expire_welcome(entity) or wallet_for(entity)
+    wallet = current_wallet(entity)
     m = mode_of(entity, wallet)
     if m in ("LEGACY", "SETUP", "EXEMPT"):
         return True, ""
     if wallet.balance > 0:
         return True, ""
+    from billing import charges
+
+    if charges.not_charged_yet(entity):
+        return True, ""  # its work has never cost tokens: having none locks nobody out
     if wallet.has_topped_up and wallet.balance > -pricing.OVERDRAFT_TOKENS:
         return True, ""
     if wallet.welcome_granted_at and not wallet.has_topped_up:
@@ -254,7 +258,11 @@ def offline_problem(user, entity, made_at=None):
 # ---------------------------------------------------------------- metering
 
 def _month_usage(entity, now=None):
-    rows = TokenLedger.objects.filter(entity=entity, kind__in=USAGE_KINDS, created__gte=_month_start(now))
+    from billing import charges
+
+    # Work that is still free (billing/charges.py) is recorded, but isn't part of the month's figures.
+    rows = (TokenLedger.objects.filter(entity=entity, kind__in=USAGE_KINDS, created__gte=_month_start(now))
+            .exclude(meter__in=charges.off_meters()))
     agg = rows.aggregate(charged=Sum("tokens"), listed=Sum("list_tokens"), value=Sum("order_value"))
     orders = rows.exclude(order_ref="").values("order_ref").distinct().count()
     return {
@@ -273,6 +281,10 @@ def meter(entity, meter_code, value, reference, order_ref="", note="", free=None
         return None
     if entity.entity_type in pricing.BILLING_EXEMPT:
         return None  # not billed: nothing recorded, nothing charged
+    from billing import charges
+
+    if not charges.meter_on(meter_code):
+        free = free or "Free for now"
     key = f"USE:{meter_code}:{reference}"
     if TokenLedger.objects.filter(idem_key=key).exists():
         return None
@@ -320,15 +332,43 @@ def service_cost(entity, code):
     return pricing.SERVICES[code][1]
 
 
+def _costly():
+    return Q(meter__in=pricing.COSTLY_SERVICES) | Q(meter__startswith="AI_")
+
+
+def _welcome_limit(w):
+    """How many of this business's welcome tokens may go to services WaziPOS pays for (SMS, ID checks,
+    AI), or None: welcome tokens given before there was a limit have none."""
+    if not w.welcome_granted_at or w.welcome_expired_at:
+        return None
+    ref = TokenLedger.objects.filter(idem_key=f"WELCOME:{w.entity_id}").values_list("reference", flat=True).first() or ""
+    return Decimal(ref.split(":")[1]) if ref.startswith("WELCOME:") else None
+
+
+def spendable_on_service(w, code=""):
+    """Tokens this business can use on a paid service now. Welcome tokens past the limit are kept for
+    its orders; tokens it bought are all usable, and the overdraft once it has topped up."""
+    room = w.balance + (pricing.OVERDRAFT_TOKENS if w.has_topped_up else Decimal("0"))
+    limit = _welcome_limit(w) if code in pricing.COSTLY_SERVICES or code.startswith("AI_") else None
+    if limit is None:
+        return room
+    used = -(TokenLedger.objects.filter(_costly(), entity_id=w.entity_id, created__gte=w.welcome_granted_at, tokens__lt=0)
+             .aggregate(t=Sum("tokens"))["t"] or Decimal("0"))
+    kept = welcome_remaining(w) - max(Decimal("0"), limit - used)
+    return room if kept <= 0 else w.balance - kept
+
+
 def service_problem(entity, code, units=1):
     """Why this business can't pay for the service now (`units` uses of it), or None."""
     cost = service_cost(entity, code) * Decimal(str(units))
     if cost <= 0:
         return None
     wallet = wallet_for(entity)
-    floor = -pricing.OVERDRAFT_TOKENS if wallet.has_topped_up else Decimal("0")
-    if wallet.balance - cost < floor:
+    room = spendable_on_service(wallet, code)
+    if cost > room:
         label = pricing.SERVICES[code][0]
+        if wallet.balance >= cost:  # only the welcome limit stands in the way
+            return welcome_limit_message(entity, wallet)
         if units != 1:
             return (f"{units} × {label} cost {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
                     f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
@@ -336,6 +376,11 @@ def service_problem(entity, code, units=1):
         return (f"{article} {label} costs {pricing.q(cost)} WaziPOS tokens (KES {pricing.q(cost * pricing.TOKEN_KES)}); "
                 f"{_name(entity)} has {pricing.q(wallet.balance)}. Top up from Billing.")
     return None
+
+
+def welcome_limit_message(entity, w):
+    return (f"Up to {_welcome_limit(w):,.0f} of {_name(entity)}'s welcome tokens can go to SMS, ID checks and WaziPOS AI. "
+            "The rest are for your orders. Buy tokens in Billing to use more.")
 
 
 def charge_service(entity, code, reference, note="", units=1):
@@ -460,7 +505,7 @@ def set_reminder(user, data):
 def grant_welcome(entity, by=None):
     """
     On approval: credit the business's welcome tokens (pricing.welcome_tokens), valid
-    WELCOME_DAYS. Given once per business, ever. Returns the wallet.
+    TOKEN_DAYS. Given once per business, ever. Returns the wallet.
     """
     if getattr(entity, "entity_type", None) in pricing.BILLING_EXEMPT:
         return wallet_for(entity)
@@ -476,7 +521,8 @@ def grant_welcome(entity, by=None):
         w.save(update_fields=["welcome_granted_at", "welcome_expires_at", "welcome_tokens", "balance", "updated"])
         TokenLedger.objects.create(
             wallet=w, entity=entity, kind=TokenLedger.Kind.WELCOME, tokens=tokens, balance_after=w.balance,
-            reference="WELCOME", idem_key=f"WELCOME:{entity.pk}", created_by=by if getattr(by, "pk", None) else None,
+            # The reference keeps the limit these tokens were given with (spendable_on_service).
+            reference=f"WELCOME:{pricing.WELCOME_SERVICE_LIMIT:.0f}", idem_key=f"WELCOME:{entity.pk}", created_by=by if getattr(by, "pk", None) else None,
             note=f"Welcome tokens: valid until {timezone.localtime(w.welcome_expires_at):%d %b %Y}"[:255],
         )
     try:
@@ -486,7 +532,8 @@ def grant_welcome(entity, by=None):
         later(lambda: deliver_to_entity(
             entity, f"{_s(tokens)} welcome tokens for {_name(entity)}",
             [f"WaziPOS has added {_s(tokens)} free tokens to {_name(entity)}: enough for a busy month of orders.",
-             f"They are valid until {until}; whatever is left then expires.", "Buy more any time in Billing."],
+             f"They are valid until {until}; whatever is left then expires.",
+             f"Up to {pricing.WELCOME_SERVICE_LIMIT:.0f} of them can go to SMS, ID checks and WaziPOS AI.", "Buy more any time in Billing."],
             push=True, data={"type": "billing"},
         ))
     except Exception:
@@ -502,6 +549,11 @@ def welcome_remaining(w, now=None):
     spent = -(TokenLedger.objects.filter(entity_id=w.entity_id, created__gte=w.welcome_granted_at, tokens__lt=0)
               .exclude(kind__in=(TokenLedger.Kind.WELCOME_EXPIRED, TokenLedger.Kind.TOPUP_EXPIRED))
               .aggregate(t=Sum("tokens"))["t"] or Decimal("0"))
+    limit = _welcome_limit(w)
+    if limit is not None:  # services past the limit were paid with bought tokens, not these
+        services = -(TokenLedger.objects.filter(_costly(), entity_id=w.entity_id, created__gte=w.welcome_granted_at, tokens__lt=0)
+                     .aggregate(t=Sum("tokens"))["t"] or Decimal("0"))
+        spent -= max(Decimal("0"), services - limit)
     return pricing.q(max(Decimal("0"), min(w.welcome_tokens - spent, w.balance)))
 
 
@@ -528,27 +580,38 @@ def expire_welcome(entity, now=None):
     return w
 
 
+def current_wallet(entity):
+    """The business's wallet with everything that is due already taken back."""
+    changed = expire_welcome(entity)
+    return wallet_for(entity) if expire_topups(entity) or changed is None else changed
+
+
+SHORT_LIFE = timedelta(days=10)  # tokens that last no longer than this get no "5 days left" reminder
+TOLD_WITHIN = timedelta(days=2)  # tokens taken back between two daily runs are still reported
+
+
 def welcome_daily():
-    """Daily: reminders 5 days and 1 day before the welcome tokens expire, then expiry."""
+    """Daily: reminders 5 days (when they last that long) and 1 day before the welcome tokens expire, then expiry."""
     from core.notify import deliver_to_entity, later
 
     now = _now()
     sent = 0
     soon = TokenWallet.objects.select_related("entity").filter(
-        welcome_expired_at__isnull=True, welcome_expires_at__isnull=False, welcome_expires_at__lte=now + timedelta(days=5))
+        Q(welcome_expired_at__isnull=True) | Q(welcome_expired_at__gte=now - TOLD_WITHIN),
+        welcome_expires_at__isnull=False, welcome_expires_at__lte=now + timedelta(days=5))
     for w in soon:
         entity = w.entity
         days = (w.welcome_expires_at - now).total_seconds() / 86400
         if days <= 0:
-            left = welcome_remaining(w)
             expire_welcome(entity, now)
+            left = -(TokenLedger.objects.filter(idem_key=f"WELCOME_EXPIRED:{entity.pk}").values_list("tokens", flat=True).first() or Decimal("0"))
             if left <= 0:
                 continue
             tag = "END"
         else:
             tag = "D1" if days <= 1.2 else "D5"
             left = welcome_remaining(w)
-            if left <= 0:
+            if left <= 0 or (tag == "D5" and w.welcome_granted_at and w.welcome_expires_at - w.welcome_granted_at <= SHORT_LIFE):
                 continue
         if tag in (w.welcome_reminders or []):
             continue
@@ -577,9 +640,18 @@ def _day(dt):
     return timezone.localtime(dt).strftime("%d %b %Y")
 
 
+def add_lot(w, tokens, payment=None):
+    """Tokens just added to the wallet last pricing.TOKEN_DAYS from now: a paid top-up, or a gift (no
+    payment). Call it with the balance already raised, in the same transaction."""
+    if tokens > 0:
+        return TokenLot.objects.create(
+            wallet=w, entity_id=w.entity_id, payment=payment, tokens=pricing.q(tokens),
+            expires_at=_now() + timedelta(days=pricing.TOKEN_DAYS))
+
+
 def lots_left(w):
-    """[(lot, tokens left)] for the wallet's unexpired top-ups, soonest expiry first. Lots are
-    spent oldest first, after the welcome and other free tokens, so what the balance holds
+    """[(lot, tokens left)] for the wallet's unexpired top-ups and gifts, soonest expiry first. Lots are
+    spent oldest first, after the welcome tokens and any with no date, so what the balance holds
     beyond the welcome tokens belongs to the newest lots."""
     lots = list(TokenLot.objects.filter(wallet_id=w.pk, expired_at__isnull=True).order_by("expires_at", "created"))
     pool = max(Decimal("0"), w.balance - welcome_remaining(w))
@@ -593,7 +665,7 @@ def lots_left(w):
 
 
 def expire_topups(entity, now=None):
-    """Take back what is left of every top-up that is due (idempotent).
+    """Take back what is left of every top-up and gift that is due (idempotent).
     Returns [(lot, tokens taken back)] for the lots expired now."""
     now = now or _now()
     if not TokenLot.objects.filter(entity=entity, expired_at__isnull=True, expires_at__lte=now).exists():
@@ -610,7 +682,7 @@ def expire_topups(entity, now=None):
                 TokenLedger.objects.create(
                     wallet=w, entity=entity, kind=TokenLedger.Kind.TOPUP_EXPIRED, tokens=-left, balance_after=w.balance,
                     reference=getattr(lot.payment, "reference_number", "") or "", idem_key=f"TOPUP_EXPIRED:{lot.pk}",
-                    payment=lot.payment, note=f"Unused tokens bought {_day(lot.created)} expired",
+                    payment=lot.payment, note=f"Unused tokens {'bought' if lot.payment_id else 'given'} {_day(lot.created)} expired",
                 )
             lot.expired_at, lot.expired_tokens = now, left
             lot.save(update_fields=["expired_at", "expired_tokens"])
@@ -619,39 +691,42 @@ def expire_topups(entity, now=None):
 
 
 def topup_daily():
-    """Daily: reminders 5 days and 1 day before bought tokens expire, then expiry."""
+    """Daily: reminders 5 days (when they last that long) and 1 day before tokens expire, then expiry."""
     from core.notify import deliver_to_entity, later
 
     now = _now()
     sent = 0
     due = (TokenLot.objects.select_related("entity", "wallet")
-           .filter(expired_at__isnull=True, expires_at__lte=now + timedelta(days=5)).order_by("expires_at"))
+           .filter(Q(expired_at__isnull=True) | Q(expired_at__gte=now - TOLD_WITHIN), expires_at__lte=now + timedelta(days=5))
+           .order_by("expires_at"))
     for lot in due:
         entity = lot.entity
         if lot.expires_at <= now:
-            expired = dict((x.pk, left) for x, left in expire_topups(entity, now))
-            left = expired.get(lot.pk, Decimal("0"))
-            tag = "END"
+            expire_topups(entity, now)  # it may already have been taken back when the wallet was read
+            lot.refresh_from_db(fields=["expired_tokens"])
+            left, tag = lot.expired_tokens, "END"
         else:
             tag = "D1" if (lot.expires_at - now).total_seconds() / 86400 <= 1.2 else "D5"
+            if tag == "D5" and lot.expires_at - lot.created <= SHORT_LIFE:
+                continue
             w = TokenWallet.objects.get(pk=lot.wallet_id)
             left = next((t for x, t in lots_left(w) if x.pk == lot.pk), Decimal("0"))
         if left <= 0 or tag in (lot.reminders or []):
             continue
         TokenLot.objects.filter(pk=lot.pk).update(reminders=list(lot.reminders or []) + [tag])
         balance = TokenWallet.objects.filter(pk=lot.wallet_id).values_list("balance", flat=True).first() or Decimal("0")
-        bought = _day(lot.created)
+        came = f"{'bought' if lot.payment_id else 'was given'} on {_day(lot.created)}"
         if tag == "END":
-            lines = [f"{_s(left)} unused tokens {_name(entity)} bought on {bought} have expired.",
+            lines = [f"{_s(left)} unused tokens {_name(entity)} {came} have expired.",
                      f"Your balance is now {_s(balance)} tokens.", "Buy a token pack in Billing to keep selling."]
         else:
-            lines = [f"{_name(entity)} has {_s(left)} tokens from the top-up of {bought}; "
+            lines = [f"{_name(entity)} has {_s(left)} unused tokens it {came}; "
                      f"they expire {'tomorrow' if tag == 'D1' else 'in 5 days'} ({_day(lot.expires_at)}).",
                      "Tokens are used oldest first, so keep selling and they are used before newer ones."]
         needs_action = tag == "END" and balance <= 0
         later(lambda e=entity, ls=lines, a=needs_action, t=tag: deliver_to_entity(
             e, f"{_name(e)}: WaziPOS tokens {'expired' if t == 'END' else 'expiring soon'}", ls, push=True, sms=a,
-            sms_text=f"WaziPOS: {_name(e)}'s bought tokens have expired. Buy tokens in the app (Billing) to keep selling." if a else None,
+            sms_text=f"WaziPOS: {_name(e)}'s tokens have expired. Buy tokens in the app (Billing) to keep selling." if a else None,
             data={"type": "billing"},
         ))
         sent += 1
@@ -659,7 +734,7 @@ def topup_daily():
 
 
 def topup_expiry(payment):
-    """When the tokens a top-up bought expire (its lot, else TOPUP_DAYS from now)."""
+    """When the tokens a top-up bought expire (its lot, else TOKEN_DAYS from now)."""
     lot = TokenLot.objects.filter(payment_id=getattr(payment, "pk", None)).first()
     return lot.expires_at if lot else _now() + timedelta(days=pricing.TOPUP_DAYS)
 
@@ -802,11 +877,7 @@ def credit_topup(payment):
                     wallet=w, entity=payment.entity, kind=TokenLedger.Kind.BONUS, tokens=bonus, balance_after=w.balance,
                     reference=payment.reference_number or "", idem_key=f"BONUS:{payment.pk}", payment=payment, note="Pack bonus",
                 )
-            # Bought tokens (and their bonus) expire TOPUP_DAYS after payment.
-            TokenLot.objects.create(
-                wallet=w, entity=payment.entity, payment=payment, tokens=pricing.q(base + bonus),
-                expires_at=_now() + timedelta(days=pricing.TOPUP_DAYS),
-            )
+            add_lot(w, base + bonus, payment)
             w.has_topped_up = True
             w.last_empty_alert_at = None
             w.last_low_alert_at = None
@@ -863,6 +934,7 @@ def adjust(user, data):
         w.balance = pricing.q(w.balance + tokens)
         w.save(update_fields=["balance", "updated"])
         TokenLedger.objects.create(wallet=w, entity=entity, kind=TokenLedger.Kind.ADJUST, tokens=tokens, balance_after=w.balance, note=note[:255], created_by=user)
+        add_lot(w, tokens)
     return _wallet_row(w)
 
 
@@ -922,11 +994,12 @@ def send_trial_tokens(user, data):
         w.save(update_fields=["balance", "updated"])
         TokenLedger.objects.create(wallet=w, entity=entity, kind=TokenLedger.Kind.BONUS, tokens=tokens, balance_after=w.balance,
                                    reference=TRIAL_GIFT_REF, note=note[:255], created_by=user)
+        until = _day(add_lot(w, tokens).expires_at)
     try:
         from core.notify import deliver_to_entity, later
 
         later(lambda: deliver_to_entity(entity, f"{_s(tokens)} trial tokens for {_name(entity)}",
-                                        [f"WaziPOS has added {_s(tokens)} tokens to {_name(entity)} so you can try it out.",
+                                        [f"WaziPOS has added {_s(tokens)} tokens to {_name(entity)} so you can try it out. Use them by {until}; what is left then expires.",
                                          f"Your balance is now {_s(w.balance)} tokens.", note]))
     except Exception:
         pass
@@ -953,7 +1026,7 @@ def status(user):
     entity = getattr(user, "entity", None)
     if not entity:
         raise BillingError("No business", ["You are not working in any business"])
-    w = wallet_for(entity)
+    w = current_wallet(entity)
     m = mode_of(entity, w)
     ok, reason = can_operate(entity)
     if not is_entity_admin(user, entity):
@@ -987,6 +1060,12 @@ def status(user):
          "days_left": max(0, -(-int((lot.expires_at - now).total_seconds()) // 86400))}
         for lot, left in lots_left(w) if left > 0
     ]
+    # Tokens can't outlast their date, however slowly they are used.
+    ends = [x for x in [welcome_end, *(lot.expires_at for lot, left in lots_left(w) if left > 0)] if x]
+    dated = welcome_left + sum((Decimal(t["tokens"]) for t in topups), Decimal("0"))
+    last_day = max(0, (max(ends) - now).days) if ends and dated >= w.balance else None
+    from billing import auto_sms, charges
+
     by_meter = (
         TokenLedger.objects.filter(entity=entity, kind__in=USAGE_KINDS, created__gte=_month_start(now))
         .values("meter").annotate(n=Count("id"), listed=Sum("list_tokens"), charged=Sum("tokens"), value=Sum("order_value"))
@@ -1007,25 +1086,27 @@ def status(user):
         "low_balance_at": _s(w.low_balance_at),
         "is_low": low,
         # About how many days the tokens last at the recent pace (None: no recent use).
-        "days_left": days_left,
+        "days_left": days_left if days_left is None or last_day is None else min(days_left, last_day),
         "has_topped_up": w.has_topped_up,
         "welcome_left": _s(welcome_left),
         "welcome_expires_at": welcome_end.isoformat() if welcome_end else None,
         "welcome_days_left": welcome_days_left,
-        # Bought tokens still held, soonest expiry first.
+        # Bought and given tokens still held, soonest expiry first.
         "topups": topups,
         "legacy_until": legacy.end_date.isoformat() if legacy else None,
-        "runway_days": runway,
+        "runway_days": runway if runway is None or last_day is None else min(runway, last_day),
         "month": {
             "orders": usage["orders"], "charged": _s(usage["charged"]), "listed": _s(usage["listed"]),
             "value": _s(usage["value"]), "projected": _s(min(projected, cap)), "cap": _s(cap),
             "cap_used_pct": int(min(100, (usage["charged"] / cap * 100))) if cap else 0,
             "by_meter": [
                 {"meter": r["meter"], "label": pricing.METERS.get(r["meter"], (r["meter"],))[0], "orders": r["n"],
-                 "listed": _s(r["listed"]), "charged": _s(-(r["charged"] or 0)), "value": _s(r["value"])}
+                 "listed": _s(r["listed"]), "charged": _s(-(r["charged"] or 0)), "value": _s(r["value"]),
+                 "free_now": not charges.meter_on(r["meter"])}
                 for r in by_meter
             ],
         },
+        "auto_sms_month": auto_sms.sent_this_month(entity),
         "is_admin": is_entity_admin(user, entity),
         "pricing": pricing.catalogue(entity.entity_type),
         "applies": pricing.meter_for_entity_type(entity.entity_type),

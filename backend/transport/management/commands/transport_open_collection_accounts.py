@@ -9,6 +9,8 @@ from django.core.management.base import BaseCommand
 
 from transport import models
 from transport.utils.collection_accounts import CollectionAccountError, open_collection_account
+from transport.utils.freelance import approved, on_platform
+from transport.utils.goods_vehicles import GOODS_TYPES
 
 
 class Command(BaseCommand):
@@ -22,7 +24,10 @@ class Command(BaseCommand):
 
         opened = failed = skipped = 0
         qs = models.Vehicles.objects.filter(is_active="true").select_related("administrator__user", "owner")
-        for vehicle in qs:
+        for vehicle in qs.exclude(vehicle_type__in=GOODS_TYPES):  # goods vehicles have no fares
+            if on_platform(vehicle) and not approved(vehicle):  # an owner working alone, not checked yet
+                skipped += 1
+                continue
             row = JambopayAccounts.vehicle_till(vehicle)
             if row and row.status == JambopayAccounts.Status.ACTIVE and row.account_number:
                 continue
@@ -35,4 +40,6 @@ class Command(BaseCommand):
             except CollectionAccountError as e:
                 failed += 1
                 self.stdout.write(self.style.WARNING(f"{vehicle.registration}: {e.message} ({'; '.join(e.errors)})"))
-        self.stdout.write(self.style.SUCCESS(f"Opened {opened}, failed {failed}, intercity skipped {skipped}."))
+        # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+        # self.stdout.write(self.style.SUCCESS(f"Opened {opened}, failed {failed}, intercity skipped {skipped}."))
+        self.stdout.write(self.style.SUCCESS(f"Opened {opened}, failed {failed}, skipped {skipped}."))

@@ -40,8 +40,15 @@ export interface TokenPack {
     bonus: string;
     tokens: string;
 }
+/** `days`: how long tokens last. The rest: the next of the person's tokens to expire, null when none have a date. */
+export interface TokenExpiry {
+    days: number;
+    tokens: string | null;
+    expires_at: string | null;
+}
 export interface ConsoleHome {
     balance: string;
+    expiry?: TokenExpiry;
     business: { id: string; title: string; balance: string; spendable: string } | null;
     wallet: { open: boolean; account: string | null };
     phone: string;
@@ -50,7 +57,7 @@ export interface ConsoleHome {
     markup: string;
     tiers: { value: ConsoleTier; label: string; hint: string; model: string }[];
     chats: ChatRow[];
-    pricing: { token_kes: string; packs: TokenPack[]; custom: { min: string; max: string }; test_discount_pct: string };
+    pricing: { token_kes: string; packs: TokenPack[]; custom: { min: string; max: string }; test_discount_pct: string; token_days?: number };
     limits: { max_file_mb: number; max_files: number };
 }
 export interface ChatRow {

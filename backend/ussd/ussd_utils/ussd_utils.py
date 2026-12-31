@@ -336,9 +336,12 @@ def get_today_ticket_payment_settlements(user, vehicle):
 
 def get_today_ticket_payments(user, vehicle):
     qs = TicketPayment.objects.filter(
-            entity=user.entity, 
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # entity=user.entity, 
+            # vehicle=vehicle,
+            # status="SETTLED"
             vehicle=vehicle,
-            status="SETTLED"
+            status__in=("SUCCESS", "SETTLED")
         ).filter(Q(created__gte=get_formatted_from_date(data=None), created__lte=get_formatted_to_date(data=None))).all().order_by("-created")
     
     return qs
@@ -512,7 +515,18 @@ def handle_start_trip(splitted, phone_number):
             response = f"END {vehicle} has an active trip created thirty minutes ago"
             return response
         else:
-            trip = Trip.objects.create(entity=vehicle.entity, vehicle=vehicle,route=selected_route, departure_date =datetime.datetime.now().date(), departure_time = datetime.datetime.now().time() )
+            # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+            # trip = Trip.objects.create(entity=vehicle.entity, vehicle=vehicle,route=selected_route, departure_date =datetime.datetime.now().date(), departure_time = datetime.datetime.now().time() )
+            from django.db import transaction
+            from transport.utils import trip_tokens
+
+            try:
+                with transaction.atomic():
+                    trip = Trip.objects.create(entity=vehicle.entity, vehicle=vehicle,route=selected_route, departure_date =datetime.datetime.now().date(), departure_time = datetime.datetime.now().time() )
+                    trip_tokens.charge(trip, sacco_personnel.user)
+            except trip_tokens.TripTokenError as e:
+                trip_tokens.ask_owner(vehicle)
+                return f"END {e}"
             if trip:
                 response = f"END Trip for {vehicle} - {selected_route.title} created"
                 return response
@@ -572,7 +586,9 @@ def handle_list_trips(splitted, phone_number):
             
             departure_date = val.departure_date.strftime("%b %d, %Y")  
             departure_time = val.departure_time.strftime("%H:%M")  
-            response +=f"{str(index+1)}. {val.route.title} on {departure_date} at {departure_time} - {active}\n"
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # response +=f"{str(index+1)}. {val.route.title} on {departure_date} at {departure_time} - {active}\n"
+            response +=f"{str(index+1)}. {val.label} on {departure_date} at {departure_time} - {active}\n"
         return response
     else:
         response = f"No trips to list for {vehicle}"
@@ -589,7 +605,9 @@ def display_trip_options(splitted, phone_number):
     departure_date = trip.departure_date.strftime("%b %d, %Y")  
     departure_time = trip.departure_time.strftime("%H:%M") 
     print("trips", trips)
-    response = f"CON {trip.route.title} on {departure_date} at {departure_time}  \n"
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # response = f"CON {trip.route.title} on {departure_date} at {departure_time}  \n"
+    response = f"CON {trip.label} on {departure_date} at {departure_time}  \n"
     response += "1. Trip Collection\n"
     response += "2. Close Trip \n"
     response += "0. Back \n"
@@ -605,15 +623,20 @@ def get_trip_collection(splitted, phone_number):
     trip = trips[selected_trip_index]
     print("Trip here", trip)
 
-    if TicketPaymentSettlement.objects.filter(trip=trip).exists():
-        trip_settlements = TicketPaymentSettlement.objects.filter(trip=trip).all()
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # if TicketPaymentSettlement.objects.filter(trip=trip).exists():
+    #     trip_settlements = TicketPaymentSettlement.objects.filter(trip=trip).all()
+    if TicketPayment.objects.filter(trip=trip, status__in=("SUCCESS", "SETTLED")).exists():
+        trip_settlements = TicketPayment.objects.filter(trip=trip, status__in=("SUCCESS", "SETTLED"))
 
         balance = 0.00
         for ts in trip_settlements:
             balance+=float(ts.amount)
         departure_date = trip.departure_date.strftime("%b %d, %Y")  
         departure_time = trip.departure_time.strftime("%H:%M")
-        response = f"CON {trip.route.title} on {departure_date} at {departure_time}  \n"
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # response = f"CON {trip.route.title} on {departure_date} at {departure_time}  \n"
+        response = f"CON {trip.label} on {departure_date} at {departure_time}  \n"
         response += f"Collected: KES {balance}\n"
         response += "0. Back \n"
         return response
@@ -706,8 +729,11 @@ def check_subscription_status(splitted, phone_number):
             selected_subscription = vehicle_subscriptions[selected_subscription_index]
             print("Sel sub", selected_subscription)
             date_now = datetime.datetime.now().date()
-            if SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, valid_to__gte=date_now, status="SETTLED").exists():
-                valid_subscriptions = SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, valid_to__gte=date_now, status="SETTLED").all()
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # if SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, valid_to__gte=date_now, status="SETTLED").exists():
+            #     valid_subscriptions = SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, valid_to__gte=date_now, status="SETTLED").all()
+            if SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, vehicle=vehicle, valid_to__gte=date_now, status="SETTLED").exists():
+                valid_subscriptions = SaccoSubscriptionPayment.objects.filter(sacco_subscription=selected_subscription, vehicle=vehicle, valid_to__gte=date_now, status="SETTLED").all()
                 print("se Sub at stat", selected_subscription)
                 response = f"CON Valid subscriptions: {len(valid_subscriptions)}\n"         
                 for index, val in enumerate(valid_subscriptions):   
@@ -738,7 +764,9 @@ def pay_sacco_subscription(splitted, phone_number):
         vehicle_subscriptions = vehicle.sacco_subscriptions.all().order_by('-created')
         if len(vehicle_subscriptions)>0:
             selected_subscription = vehicle_subscriptions[selected_subscription_index]
-            payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
+            payment_methods = PaymentMethods.objects.filter(title="MOBILE MONEY")  # wallets need an OTP: the app
             response = f"CON PAY {selected_subscription.title}:\n"
             response += "Select payment method \n"
             for index, val in enumerate(payment_methods):      
@@ -763,7 +791,9 @@ def finalize_subscription_payment(splitted, phone_number):
         vehicle_subscriptions = vehicle.sacco_subscriptions.all().order_by('-created')
         if len(vehicle_subscriptions)>0:
             selected_subscription = vehicle_subscriptions[selected_subscription_index]
-            payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # payment_methods = PaymentMethods.objects.all().exclude(title="CASH")
+            payment_methods = PaymentMethods.objects.filter(title="MOBILE MONEY")  # wallets need an OTP: the app
             selected_payment_method = payment_methods[selected_payment_method_index]
             print("selected_payment_method",selected_payment_method)
 
@@ -773,15 +803,23 @@ def finalize_subscription_payment(splitted, phone_number):
                         "vehicle":vehicle.id,
                         "sacco_subscription":selected_subscription.id,
                         "payment_method":selected_payment_method.id,
-                        "mobile_money_phone_number": "254722217348"
+                        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+                        # "mobile_money_phone_number": "254722217348"
+                        "mobile_money_phone_number": phone_number  # the owner dialling
                     }
                 }
             errors, subscription_payment = create_sacco_subscription_payment(data, vehicle.administrator.user)
             if subscription_payment:
-                response = f"CON Enter pin to complete transaction\n"
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            #     response = f"CON Enter pin to complete transaction\n"
+            #     return response
+            # else:
+            #     response = f"Subscription payment not created \n"
+            # END REPLACED
+                response = f"END Enter your M-Pesa PIN when prompted to pay KES {subscription_payment.amount:,.0f}\n"
                 return response
             else:
-                response = f"Subscription payment not created \n"
+                response = f"END Subscription payment not created \n"
                 for index, val in enumerate(errors):      
                     response +=f"{str(index+1)}.{val}\n"
                 return response

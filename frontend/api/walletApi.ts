@@ -23,7 +23,7 @@ export type WalletTxStatus = 'AWAITING_PIN' | 'PENDING' | 'SUCCESS' | 'FAILED';
 
 export interface WalletTransaction {
     id: string;
-    kind: 'TOPUP' | 'PAYOUT' | 'PURCHASE';
+    kind: 'TOPUP' | 'PAYOUT' | 'PURCHASE' | 'RECEIVED';
     amount: string;
     status: WalletTxStatus;
     reference_number: string;
@@ -149,7 +149,7 @@ export const pinNotSet = (res: any) => Array.isArray(res?.data?.errors) && res.d
 
 export type WalletEntryStatus = 'DONE' | 'PENDING' | 'NEEDS_OTP' | 'FAILED';
 export type WalletSource =
-    | 'TOPUP' | 'DELIVERY' | 'COMMISSION' | 'STOCKTAKE' | 'FARES' | 'EARNINGS'
+    | 'TOPUP' | 'RECEIVED' | 'DELIVERY' | 'COMMISSION' | 'STOCKTAKE' | 'FARES' | 'EARNINGS'
     | 'PURCHASE' | 'WITHDRAWAL' | 'TRANSFER' | 'COMMUNITY' | 'DONATION'
     // business collection wallets (backend payments/utils/business_wallet_summary.py)
     | 'SALES' | 'ORDERS' | 'LENDING' | 'PAYOUT';
@@ -337,6 +337,8 @@ export default {
     /** A wallet JamboPay won't pay out of gets a new account on the same number. */
     /** Reopen a REOPEN wallet; KYC details missing since sign-up (ID, date of birth, gender) go with it. */
     reopen: (details: Record<string, string> = {}) => call('ReopenMyWallet', details),
+    /** "Get paid": an M-Pesa / Airtel prompt on somebody else's phone; what they pay lands in this wallet. */
+    askPayment: (phone: string, amount: number, reason?: string) => call('AskWalletPayment', { phone, amount, ...(reason ? { reason } : {}) }),
     topUp: (amount: number, phone?: string) => call('TopUpMyWallet', { amount, ...(phone ? { phone } : {}) }),
     requestPayout: (amount: number, destination: PayoutDestination) => call('RequestWalletPayout', { amount, ...destination }),
     /** Release a payout with the OTP JamboPay SMSed the owner (no PINs). */
@@ -355,6 +357,8 @@ export default {
     // number). Payouts: a maker (where set) -> every checker (where set) -> the business administrator
     // (when not the owner) -> the owner's OTP. No PINs. Only the owner sets makers / checkers and the administrator.
     businessWallet: () => call('GetMyCollectionWallet'),
+    /** For the menu: may I see it? No balance, JamboPay not asked. res.data.access: BusinessWalletAccess. */
+    businessAccess: () => call('GetBusinessWalletAccess'),
     /** Owner: appoint an employee (administrator), or start it for themselves.
      *  Administrator: step 1 {id_number, phone} -> IPRS checks the ID, a code is SMSed to the phone;
      *  step 2 {code} -> the wallet opens; {resend: true} -> a new code. */
@@ -430,11 +434,20 @@ export interface BusinessPayout {
 /** ADMINISTRATOR = the wallet holder (always the owner); BUSINESS_ADMINISTRATOR = the business's administrator when not the owner. */
 export type WalletRole = 'ADMINISTRATOR' | 'MAKER' | 'CHECKER' | 'OWNER' | 'BUSINESS_ADMINISTRATOR';
 
+export interface BusinessWalletAccess {
+    entity: { id: string; title: string } | null;
+    can_see: boolean;
+    /** null: this kind of business has no wallet, or the caller may not see it. */
+    state: 'OPEN' | 'SETUP' | 'NONE' | null;
+}
+
 export interface BusinessWallet {
     rule: 'OPTIONAL' | 'REQUIRED' | null;
     /** WaziPOS collects every payment and pays it out to a payout account (no collection wallet needed). */
     collect_all?: boolean;
     has_payout_account?: boolean;
+    /** Saccos only: which number to open the wallet on. Their payouts are in Sacco console → Money. */
+    sacco_guide?: string | null;
     entity?: { id: string; title: string };
     wallet: { account_number: string; account_name: string; phone: string | null } | null;
     /** A wallet not open yet: AWAITING_ADMIN (appointed employee must start it), AWAITING_PHONE_CODE

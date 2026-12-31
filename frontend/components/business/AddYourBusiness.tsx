@@ -6,7 +6,9 @@
 
 import { Button } from '@/components/common/Button';
 import { useListTokens } from '@/components/common/listScreen';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable } from '@/components/common/StablePressable';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -22,6 +24,7 @@ const PERKS: { icon: React.ComponentProps<typeof Ionicons>['name']; title: strin
 
 export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
     const { theme, border } = useListTokens();
+    const router = useRouter();
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, paddingBottom: 48, alignItems: 'center' }}>
             <View style={{ width: '100%', maxWidth: 640, gap: 16 }}>
@@ -41,6 +44,30 @@ export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
                 </View>
 
                 <ProfileGapsCard />
+
+                {/* Pickup and lorry owners register their vehicle, not a shop (components/haulage). */}
+                <Pressable onPress={() => router.push('/haulage' as any)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
+                    <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}14` }}>
+                        <MaterialCommunityIcons name="truck" size={26} color={theme.primary} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Have a pickup or lorry?')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{tx('Register it to be hired for house moves, goods, sand and stones.')}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
+                </Pressable>
+
+                {/* A matatu's owner registers it on their own, or under a sacco. */}
+                <Pressable onPress={() => router.push('/myMatatu' as any)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
+                    <View style={{ width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}14` }}>
+                        <MaterialCommunityIcons name="van-passenger" size={26} color={theme.primary} />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Have a matatu?')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{tx('Run it on your own or under a sacco. Passengers pay by phone into its own wallet.')}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
+                </Pressable>
 
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                     {PERKS.map((p) => (

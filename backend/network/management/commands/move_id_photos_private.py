@@ -5,6 +5,7 @@
 # Run once right after the migration that puts UserDocuments on private storage:
 #     python manage.py move_id_photos_private --dry-run
 #     python manage.py move_id_photos_private
+# Run it again after the 2026-12-31 migration that makes StaffOnboarding's ID photos private.
 # Safe to run again: files already moved are skipped.
 
 import os
@@ -28,8 +29,14 @@ class Command(BaseCommand):
         dry = opts["dry_run"]
         public_root = str(settings.MEDIA_ROOT)
         moved = already = missing = 0
-        for doc in UserDocuments.objects.all().only("pk", "document", "thumbnail").iterator():
-            for f in (doc.document, doc.thumbnail):
+        # ID photos taken by "Add a person" (employees.StaffOnboarding) are private too since
+        # 2026-12-31: the same files the people's UserDocuments point at.
+        from employees.models import StaffOnboarding
+
+        rows = [(d.document, d.thumbnail) for d in UserDocuments.objects.all().only("pk", "document", "thumbnail").iterator()]
+        rows += [(o.id_front, o.id_back) for o in StaffOnboarding.objects.all().only("pk", "id_front", "id_back").iterator()]
+        for files in rows:
+            for f in files:
                 name = getattr(f, "name", "") or ""
                 if not name:
                     continue

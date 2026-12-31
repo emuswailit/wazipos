@@ -1,11 +1,13 @@
 # python manage.py whitelabel_sacco --sacco <code, id or exact title> --app-name "NIF SACCO" --site nifsacco.co.ke
 #        [--primary "#1F5A2E"] [--secondary "#C9A227"] [--logo-url https://...] [--tagline "..."]
-#        [--support-email ...] [--support-phone ...] [--terms-url ...] [--privacy-url ...] [--fees "500:10,5000:1%"] [--off] [--dry-run]
+#        [--support-email ...] [--support-phone ...] [--terms-url ...] [--privacy-url ...] [--off] [--dry-run]
 #
 # Turns a SACCO's own website / app on (saccos/whitelabel.py), or off with --off. Safe to run again:
 # only what is given changes. --site is repeatable; the first one is where messages send members.
 # From then on phone payments to the SACCO go into its OWN collection wallet, so open that first
 # (Profile -> Business wallet, by the SACCO's owner). Until it is open, phone prompts are refused.
+# The treasurer holds the wallet (saccos/payouts.py), so make them the SACCO's owner before opening it,
+# on a mobile-money number registered to the SACCO (saccos/wallet_handover.py).
 
 import uuid
 
@@ -26,7 +28,6 @@ class Command(BaseCommand):
         parser.add_argument("--secondary")
         for name in TEXT:
             parser.add_argument(f"--{name.replace('_', '-')}")
-        parser.add_argument("--fees", help='Members\' fee on phone payments by size: "500:10,5000:35,250000:1%%"; "0" for none')
         parser.add_argument("--off", action="store_true", help="Back to plain WaziPOS")
         parser.add_argument("--dry-run", action="store_true")
 
@@ -34,7 +35,6 @@ class Command(BaseCommand):
         from authentication.models import Entities
         from payments.utils.entity_wallets import collection_wallet
         from saccos import whitelabel as wl
-        from saccos.bills import parse_fees
         from saccos.community import SaccoError, ensure_profile
         from saccos.models import SaccoBrands
         from saccos.payouts import gate_problem
@@ -70,11 +70,6 @@ class Command(BaseCommand):
                     wl.apply_fields(row, values, {**wl.STYLE_FIELDS, **wl.STAFF_FIELDS})
                 except SaccoError as e:
                     raise CommandError("; ".join(e.errors))
-                if o.get("fees") is not None:
-                    try:
-                        row.fee_bands = parse_fees(o["fees"])
-                    except ValueError as e:
-                        raise CommandError(f"--fees: {e}")
                 profile = ensure_profile(sacco)
                 for host in sites:
                     other = wl._by_host(host)
@@ -86,14 +81,18 @@ class Command(BaseCommand):
                 row.is_active = True
                 row.save()
                 self.stdout.write(self.style.SUCCESS(f"{sacco.title} is white-labelled as {row.app_name}; code {sacco.entity_code}; sites: {profile.signup_sites or 'none'}"))
-                if row.fee_bands is None:
-                    self.stdout.write(self.style.WARNING("Its fees are not set: phone payments are refused until you run this again with --fees."))
-                problem = gate_problem(sacco)
+                wallet = collection_wallet(sacco)
+                problem = gate_problem(wallet) if wallet else None
                 if problem:
                     self.stdout.write(self.style.WARNING(f"Payouts are refused for now: {problem}"))
-                if collection_wallet(sacco) is None:
+                if wallet is None:
                     self.stdout.write(self.style.WARNING(
-                        "Its own collection wallet is not open: phone prompts are refused until its owner opens it (Profile -> Business wallet)."))
+                        "Its own collection wallet is not open: phone prompts are refused until its owner opens it (Profile -> Business wallet). "
+                        "Make the treasurer the owner first, and open it on a mobile-money number registered to the SACCO."))
+                elif not wallet.entity_number:
+                    self.stdout.write(self.style.WARNING(
+                        "If the wallet's number is registered to the SACCO, say so in the console (Money and payouts): "
+                        "the wallet then carries on when the treasurer changes."))
             if o["dry_run"]:
                 transaction.set_rollback(True)
                 self.stdout.write("Dry run: nothing was saved")

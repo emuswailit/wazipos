@@ -1,6 +1,7 @@
 from authentication.pii import EncryptedEmailField, EncryptedEmailTextField, EncryptedNameField, EncryptedPhoneField  # noqa: F401
 from django.db import models
 from core.models import EntityRelatedModel
+from network.storage import private_storage
 from authentication.models import  Users, Countries, Entities, DocumentNumbers,Roles
 from django.utils.translation import gettext_lazy as _
 from django.core.files import File                  
@@ -376,6 +377,12 @@ class VehicleType(models.TextChoices):
     Shuttle = "Shuttle", _("Shuttle")
     Taxi = "Taxi", _("Taxi")
     Tuktuk = "Tuktuk", _("Tuktuk")
+    # Goods, not passengers (transport/utils/goods_vehicles.py)
+    Pickup = "Pickup", _("Pickup")
+    Van = "Van", _("Van")
+    Lorry = "Lorry", _("Lorry")
+    Tipper = "Tipper", _("Tipper")
+    Trailer = "Trailer", _("Trailer")
 
 class ServiceScope(models.TextChoices):
     """Where a vehicle operates. Intracity vehicles must have a Vehicle Collection Account."""
@@ -387,7 +394,12 @@ class ServiceScope(models.TextChoices):
 class Vehicles(EntityRelatedModel):
     class Meta:
         verbose_name_plural = "Vehicles"
-        unique_together=("entity", "registration")
+        # REPLACED 2026-12-31 (pickups and lorries): owners without a business share the default entity,
+        # so a vehicle sold from one to another is there twice, only once on the road.
+        # unique_together=("entity", "registration")
+        constraints = [
+            models.UniqueConstraint(fields=["entity", "registration"], condition=models.Q(is_active="true"), name="one_active_plate_per_entity"),
+        ]
     routes = models.ManyToManyField(OperationRoutes,blank=True)
     vehicle_type = models.CharField(
         verbose_name=_("Vehicle Type"),
@@ -449,14 +461,27 @@ class Vehicles(EntityRelatedModel):
     sacco_subscriptions = models.ManyToManyField(SaccoSubscription,blank=True)
     # Unused: a vehicle collects AND pays out through its one Vehicle Collection Account.
     payout_accounts = models.ManyToManyField("payments.PayoutAccounts",blank=True)
-    seats = models.IntegerField()
+    # REPLACED 2026-12-31 (pickups and lorries): goods vehicles have no seats to sell
+    # seats = models.IntegerField()
+    seats = models.IntegerField(default=0)
+    # Goods vehicles: the load it carries, in tonnes.
+    tonnage = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    # The vehicle itself, with its number plate showing.
+    photo = models.ImageField(upload_to="vehicles/", null=True, blank=True)
     # Intracity: collection account required (created with the vehicle). Intercity: optional.
     service_scope = models.CharField(max_length=10, choices=ServiceScope.choices, default=ServiceScope.INTRACITY)
-    vehicle_make = models.CharField(max_length=10, null=True,blank=True)
-    vehicle_model = models.CharField(max_length=10, null=True,blank=True)
+    # REPLACED 2026-12-31 (pickups and lorries): too short for "Mitsubishi" + "Fuso Fighter"
+    # vehicle_make = models.CharField(max_length=10, null=True,blank=True)
+    # vehicle_model = models.CharField(max_length=10, null=True,blank=True)
+    vehicle_make = models.CharField(max_length=40, null=True,blank=True)
+    vehicle_model = models.CharField(max_length=40, null=True,blank=True)
     registration = models.CharField(max_length=10, null=True,blank=True)
     title = models.CharField(max_length=256, null=True, blank=True)
     description = models.CharField(max_length=48, null=True, blank=True)
+    # The owner's name exactly as the logbook shows it (it may be a bank's), and a private copy of
+    # the logbook: transport/utils/logbooks.py. Not the wallet holder (administrator above).
+    logbook_name = models.CharField(max_length=160, blank=True, default="")
+    logbook = models.FileField(upload_to="transport/logbooks/", storage=private_storage, null=True, blank=True)
     is_active = models.CharField(
         max_length=50, choices=TRUE_FALSE_OPTIONS, default="true"
     )
@@ -568,8 +593,20 @@ class Trip(EntityRelatedModel):
     expected_arrival_date=models.DateField(null=True,blank =True)
     expected_arrival_time=models.TimeField(null=True,blank=True)
     slot=models.IntegerField(default=0,null=True,blank=True)
+    # Set by the conductor when the trip starts (transport/utils/trip_utils.py); fare per passenger.
+    origin = models.CharField(max_length=120, null=True, blank=True)
+    destination = models.CharField(max_length=120, null=True, blank=True)
+    fare = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)  # started by mistake: before any fare was recorded
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
+
+    @property
+    def label(self):
+        """Where the trip goes: what the conductor set, else its route."""
+        if self.origin and self.destination:
+            return f"{self.origin} - {self.destination}"
+        return self.route.title if self.route_id else "Trip"
 
     def save(self, *args, **kwargs):
         if self.vehicle:
@@ -1276,6 +1313,8 @@ class TicketPayment(EntityRelatedModel):
     )
     narrative =models.TextField(null=True,blank=True)
     is_settled = models.BooleanField(default=False)
+    # The trip's fare per passenger when this was paid (transport/utils/matatu.fare_check compares them).
+    trip_fare = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     # The vehicle's own wallet this fare belongs to (paid into it, or cash attributed to it).
     collection_account = models.ForeignKey(
         "payments.JambopayAccounts", related_name="vehicle_fare_payments", on_delete=models.SET_NULL, null=True, blank=True,
@@ -1498,7 +1537,10 @@ def send_notification_on_create(sender, instance, created, **kwargs):
         notification_data = {
             "type": "send_notification",  # Custom type for your consumer
             "is_accepted": instance.is_accepted,
-            "s_declined": instance.s_declined,
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # "s_declined": instance.s_declined,
+            "is_declined": instance.is_declined,
+            "is_started": instance.is_started,
             "is_completed": instance.is_completed,
             "is_cancelled": instance.is_cancelled,
             "is_delivery": instance.is_delivery,
@@ -1622,3 +1664,22 @@ def send_notification_on_create(sender, instance, created, **kwargs):
 #     amount = models.DecimalField(max_digits=7, decimal_places=2)
 #     created = models.DateTimeField(auto_now_add=True)
 #     updated = models.DateTimeField(auto_now=True)
+
+
+class TripTokenSettings(models.Model):
+    """Tokens a matatu's owner pays for each trip (transport/utils/trip_tokens.py). One row."""
+
+    is_on = models.BooleanField(default=False)
+    small = models.PositiveIntegerField(default=5)       # up to 14 seats
+    medium = models.PositiveIntegerField(default=10)     # 15 to 33 seats
+    large = models.PositiveIntegerField(default=20)      # 34 seats and more
+    free_tokens = models.PositiveIntegerField(default=100)  # to an owner, once, with the matatu's first trip
+    updated_by = models.ForeignKey(Users, related_name="+", on_delete=models.SET_NULL, null=True, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Trip token settings"
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(pk=1)[0]

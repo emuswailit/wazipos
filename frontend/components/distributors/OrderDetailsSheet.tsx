@@ -1,7 +1,8 @@
 import { errorText } from '@/utils/apiFeedback';
 import SaleTax from '@/components/taxes/SaleTax';
 import InsuranceOffer from '@/components/insurance/InsuranceOffer';
-import CreditOffer from '@/components/credit/CreditOffer';
+// SHELVED 2026-12-30: original code, kept to restore
+// import CreditOffer from '@/components/credit/CreditOffer';
 // components/distributors/OrderDetailsSheet.tsx
 //
 // One wholesaler order on a distributor, for either side:
@@ -169,10 +170,14 @@ export default function OrderDetailsSheet({
                 {/* Seller's KRA PIN, VAT per rate, tax invoice number (backend taxes/invoices.py). */}
                 <SaleTax kind="wholesaler" order={String(order.id)} />
 
-                {/* WaziPOS Credit: a lender pays the distributor now; the wholesaler repays later. */}
-                {role === 'buyer' && unpaid ? (
-                    <CreditOffer kind="wholesaler" orderId={order.id} onPaid={() => void onChanged?.(order)} />
-                ) : null}
+                {
+                // SHELVED 2026-12-30: original code, kept to restore
+                // {/* WaziPOS Credit: a lender pays the distributor now; the wholesaler repays later. */}
+                // {role === 'buyer' && unpaid ? (
+                //     <CreditOffer kind="wholesaler" orderId={order.id} onPaid={() => void onChanged?.(order)} />
+                // ) : null}
+                // END SHELVED
+                }
                 {/* WaziPOS Cover: the buyer can insure goods on their way (until delivered). */}
                 {role === 'buyer' && order.delivery_method === 'COURIER' && !arrived && s !== 'REJECTED' && s !== 'CANCELLED' ? (
                     <InsuranceOffer

@@ -11,6 +11,8 @@ import transportApi, { isTrue, ksh, PERSONNEL_TYPES, personName, personnelLabel,
 import { ChoiceChips, AdminFormSheet, EmptyState, FormRow, FormSection, SearchField, SheetButton } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
+import { useAuth } from '@/context/AuthContext';
+import { saccoActivitiesOf } from '@/utils/saccoActivities';
 import { useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -21,6 +23,7 @@ const reg = (v: any) => (v && v.registration ? String(v.registration) : null);
 
 export default function Crew() {
     const router = useRouter();
+    const bodas = !!saccoActivitiesOf(useAuth().user)?.includes('BODABODA');
     const { data, error, loading, reload } = useLoad(() => transportApi.crew());
     const [q, setQ] = useState('');
     const [type, setType] = useState('ALL');
@@ -45,11 +48,12 @@ export default function Crew() {
 
     return (
         <View style={{ gap: 12 }}>
-            <View className="flex-row items-center" style={{ gap: 8 }}>
-                <View style={{ flex: 1 }}>
+            <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+                <View style={{ flexGrow: 1, flexBasis: 220 }}>
                     <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, phone or job')} variant="mobile" />
                 </View>
-                <SheetButton label={tx('Add a person')} icon="person-add-outline" onPress={() => router.push('/addStaff' as any)} />
+                {bodas ? <SheetButton label={tx('Add a rider')} icon="bicycle-outline" onPress={() => router.push('/addStaff?category=BODABODA' as any)} /> : null}
+                <SheetButton label={tx('Add a person')} icon="person-add-outline" variant={bodas ? 'secondary' : 'primary'} onPress={() => router.push('/addStaff' as any)} />
             </View>
             {data?.length ? (
                 <ChoiceChips

@@ -7,9 +7,11 @@
 #   FareLookup  {code}  the pay number shown in the vehicle, or its registration.
 #       ROUTE  mode: the vehicle is on an active trip whose route has destinations
 #                    -> pick a destination and the number of seats (matatu).
+#       TRIP   mode: the conductor set this trip's origin, destination and fare
+#                    -> pick the number of seats.
 #       AMOUNT mode: anything else -> enter the amount (boda / tuktuk, or no trip).
 #   PayFare     {code, method: WALLET | MOBILE, pin? | phone?,
-#                destination? + seats? (ROUTE) | amount? (AMOUNT)}
+#                destination? + seats? (ROUTE) | seats? + fare? (TRIP) | amount? (AMOUNT)}
 #       WALLET: the passenger's WaziPOS wallet pays the vehicle wallet (two steps: OTP SMSed, then entered).
 #       MOBILE: an M-Pesa / Airtel prompt to `phone`, straight into the vehicle wallet.
 #   MyFares     the passenger's recent fares (by their phone), newest first.
@@ -18,6 +20,8 @@ from decimal import Decimal, InvalidOperation
 
 from transport import models
 from transport.utils.fare_payments import _payment_method, _phone_candidates, current_trip, vehicle_for_code, WALLET_METHOD
+from transport.utils.freelance import run_by
+from transport.utils.goods_vehicles import NOT_FOR_FARES, is_goods
 
 MAX_SEATS = 20
 
@@ -32,11 +36,15 @@ def _vehicle(code):
     vehicle = vehicle_for_code(code)
     if not vehicle:
         raise AppFareError("No vehicle with this pay number or registration. Check the number shown in the vehicle.")
+    if is_goods(vehicle):
+        raise AppFareError(NOT_FOR_FARES.format(registration=vehicle.registration))
     return vehicle
 
 
 def _destinations(trip):
-    if not trip or not trip.route_id:
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # if not trip or not trip.route_id:
+    if not trip or not trip.route_id or trip.fare:  # the conductor's own fare for the trip wins
         return []
     return list(models.Destinations.objects.filter(route=trip.route).order_by("id"))
 
@@ -61,16 +69,29 @@ def lookup(user, data):
     vehicle = _vehicle(data.get("code"))
     trip = current_trip(vehicle)
     destinations = _destinations(trip)
+    from transport.utils.matatu import pay_details
+
+    trip_fare = trip.fare if trip and trip.fare else None
+    pay = pay_details(vehicle)
     return {
         "code": str(data.get("code") or "").replace(" ", "").upper(),
         "vehicle": {
             "id": str(vehicle.id),
             "registration": vehicle.registration,
             "type": getattr(vehicle, "vehicle_type", None),
-            "sacco": getattr(vehicle.entity, "title", None),
+            # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+            # "sacco": getattr(vehicle.entity, "title", None),
+            "sacco": run_by(vehicle) or None,
         },
-        "mode": "ROUTE" if destinations else "AMOUNT",
-        "route": trip.route.title if destinations else None,
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # "mode": "ROUTE" if destinations else "AMOUNT",
+        # "route": trip.route.title if destinations else None,
+        "mode": "TRIP" if trip_fare else "ROUTE" if destinations else "AMOUNT",
+        "route": trip.label if trip_fare or destinations else None,
+        "fare": str(trip_fare) if trip_fare else None,
+        # No wallet to pay into: cash only. The paybill and account number are for paying offline.
+        "takes_payments": bool(pay["account"]),
+        "pay": pay,
         "destinations": [{"id": str(d.id), "title": d.title, "fare": str(_fare(d))} for d in destinations],
         "has_wallet": bool(_wallet(user)),
         "phone": user.phone,
@@ -114,7 +135,9 @@ def fare_out(p):
         "amount": str(p.amount),
         "status": p.status or "PENDING",
         "registration": p.vehicle.registration if p.vehicle_id else None,
-        "sacco": p.vehicle.entity.title if p.vehicle_id and p.vehicle.entity_id else None,
+        # REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+        # "sacco": p.vehicle.entity.title if p.vehicle_id and p.vehicle.entity_id else None,
+        "sacco": (run_by(p.vehicle) or None) if p.vehicle_id and p.vehicle.entity_id else None,
         "method": "WALLET" if p.payment_method and p.payment_method.title == WALLET_METHOD else "MOBILE",
         "seats": p.tickets.count(),
         "created": p.created.isoformat() if p.created else None,
@@ -141,6 +164,9 @@ def pay(user, data):
     vehicle = _vehicle(data.get("code"))
     trip = current_trip(vehicle)
     destinations = _destinations(trip)
+    # The passenger saw a fare; the conductor may have changed it since.
+    if trip and trip.fare and data.get("fare") not in (None, "") and _amount(data["fare"]) != trip.fare:
+        raise AppFareError(f"The fare is now KES {trip.fare:,.0f}. Find the vehicle again to pay.")
 
     # Wallet: step 1 (no wallet_transaction) -> JamboPay SMSes an OTP, reply status AWAITING_OTP;
     # step 2: the same request with {wallet_transaction, otp}.
@@ -185,10 +211,16 @@ def pay(user, data):
         if errors:
             raise AppFareError(str(errors[0]), [str(e) for e in errors])
     else:
-        # Boda / tuktuk (or a vehicle without a route): the amount the rider asks for.
+        # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+        # # Boda / tuktuk (or a vehicle without a route): the amount the rider asks for.
+        # from authentication.utils.utils import generate_reference_number
+        #
+        # amount = _amount(data.get("amount"))
+        # END REPLACED
+        # A trip with the conductor's own fare; else boda / tuktuk or no trip: the amount asked for.
         from authentication.utils.utils import generate_reference_number
 
-        amount = _amount(data.get("amount"))
+        amount = (trip.fare * _seats(data.get("seats"))).quantize(Decimal("1")) if trip and trip.fare else _amount(data.get("amount"))
         reference = generate_reference_number(vehicle.entity, vehicle.owner)
         if method == "WALLET":
             from transport.utils.fare_payments import FareError, pay_from_wallet, start_wallet_fare
@@ -205,7 +237,9 @@ def pay(user, data):
             errors, result, row, telco = charge_fare(vehicle, amount, msisdn, reference)
             if errors:
                 raise AppFareError(f"Payment not started: {errors[0]}", errors)
-            record_fare(vehicle=vehicle, trip=None, amount=amount, reference=reference, payment_method=mobile_method,
+            # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+            # record_fare(vehicle=vehicle, trip=None, amount=amount, reference=reference, payment_method=mobile_method,
+            record_fare(vehicle=vehicle, trip=trip, amount=amount, reference=reference, payment_method=mobile_method,
                         status="PENDING", owner=vehicle.owner, entity=vehicle.entity, row=row, psp_result=result, telco=telco,
                         msisdn=msisdn)
 

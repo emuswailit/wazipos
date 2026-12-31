@@ -5,9 +5,8 @@
 //                   for a member's bereavement or another welfare event (illness, accident,
 //                   disaster…), with the amount each member pays; see who paid; close it with
 //                   what was handed over.
-//   MemberWelfare   members (their sacco's page): every open collection and what they owe; pay
-//                   from the wallet, then confirm with the OTP card on the sacco page (it picks up
-//                   the AWAITING_PIN payment).
+//   MemberWelfare   members (their sacco's page): every open collection and what they owe; paid
+//                   with the sacco page's PaySheet (community/SaccoBills.tsx).
 
 import saccoApi, {
     errorOf,
@@ -302,12 +301,8 @@ function WelfareCaseSheet({ sacco, caseId, onClose, onChanged }: { sacco: string
 
 /* ------------------------------------------------------------------ members */
 
-export function MemberWelfare({ sacco, onPaid }: { sacco: string; onPaid: () => void }) {
-    const alert = useAlert();
+export function MemberWelfare({ sacco, refreshed, onPay }: { sacco: string; /** Changes when the page reloads: so does this list. */ refreshed: unknown; onPay: (c: WelfareCase) => void }) {
     const [list, setList] = useState<WelfareCase[] | null>(null);
-    const [paying, setPaying] = useState<WelfareCase | null>(null);
-    const [amount, setAmount] = useState('');
-    const [busy, setBusy] = useState(false);
 
     const load = useCallback(async () => {
         const res: any = await saccoApi.welfareCases(sacco).catch(() => null);
@@ -315,28 +310,9 @@ export function MemberWelfare({ sacco, onPaid }: { sacco: string; onPaid: () => 
     }, [sacco]);
     useEffect(() => {
         void load();
-    }, [load]);
+    }, [load, refreshed]);
 
     if (!list || !list.length) return null;
-
-    const start = (c: WelfareCase) => {
-        setAmount(String(Number(c.my_owed ?? 0) || ''));
-        setPaying(c);
-    };
-    const pay = async () => {
-        if (!paying || !(Number(amount) > 0)) return;
-        setBusy(true);
-        try {
-            const res: any = await saccoApi.payWelfare(sacco, paying.id, Number(amount));
-            if (isOk(res)) {
-                setPaying(null);
-                void load();
-                onPaid(); // the sacco page shows the OTP card for this payment
-            } else alert(tx('Not sent'), errorOf(res, tx('The payment could not be prepared.')));
-        } finally {
-            setBusy(false);
-        }
-    };
 
     return (
         <Section title={tx('Welfare collections')} hint={tx('Raised by the officials, on top of the monthly welfare.')}>
@@ -354,21 +330,11 @@ export function MemberWelfare({ sacco, onPaid }: { sacco: string; onPaid: () => 
                             title={c.title}
                             subtitle={`${amountLine(c)}${gave > 0 ? ` · ${tx('you paid {paid}', { paid: money(gave) })}` : ''}`}
                             right={canPay ? <Pill label={tx('Pay {owed}', { owed: money(owes) })} tone="brand" /> : <Pill label={tx('Paid')} tone="success" />}
-                            onPress={canPay ? () => start(c) : undefined}
+                            onPress={canPay ? () => onPay(c) : undefined}
                         />
                     );
                 })}
             </Card>
-            <Sheet
-                visible={!!paying}
-                onClose={() => setPaying(null)}
-                title={paying?.title ?? tx('Welfare')}
-                subtitle={paying ? amountLine(paying) : undefined}
-                footer={<SheetButton label={tx('Pay from my wallet')} icon="send-outline" loading={busy} loadingLabel={tx('Preparing…')} disabled={!(Number(amount) > 0)} onPress={pay} />}
-            >
-                {paying?.description ? <Banner text={paying.description} tone="info" /> : null}
-                <CustomTextField label={tx('Amount (KES)')} value={amount} onChangeText={setAmount} keyboardType="numeric" />
-            </Sheet>
         </Section>
     );
 }

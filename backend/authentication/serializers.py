@@ -2636,6 +2636,14 @@ class EntitySerializer(serializers.ModelSerializer):
 
         return takes_delivery(obj)
 
+    # What a sacco does: SAVINGS / MATATU / BODABODA; None for others or when nobody has picked.
+    sacco_activities = serializers.SerializerMethodField(read_only=True)
+
+    def get_sacco_activities(self, obj):
+        from saccos.activities import chosen
+
+        return chosen(obj)
+
     # --- Write-only fields for GPS and Bank Code mapping ---
     code = serializers.CharField(write_only=True, required=False, allow_null=True, allow_blank=True)
     latitude = serializers.FloatField(write_only=True, required=False, allow_null=True)
@@ -2644,6 +2652,7 @@ class EntitySerializer(serializers.ModelSerializer):
     class Meta:
         model = models.Entities
         fields = [
+            "sacco_activities",
             "id", "entity_code", "bank_code", "title", "entity_title", "rating", "administrator",
             "owner", "owner_details", "registration", "phone", "phone1", "phone2", 
             "phone3", "email", "entity_type", "entity_ownership", "categories",

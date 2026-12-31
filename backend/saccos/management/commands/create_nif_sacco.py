@@ -152,6 +152,7 @@ class Command(BaseCommand):
             "title": TITLE,
             "entity_type": SACCO_TYPE,
             "entity_ownership": "COMMUNITY-BASED ORGANIZATION",
+            "sacco": {"activities": ["SAVINGS"]},  # a savings sacco (saccos/activities.py)
             "town": o["town"].strip(),
             "road": o["road"].strip(),
             "building": o["building"].strip(),
@@ -202,6 +203,7 @@ class Command(BaseCommand):
         sites = [x.strip() for x in str(profile.signup_sites or "").split(",") if x.strip()]
         profile.signup_sites = ", ".join(dict.fromkeys(sites + [x.strip() for x in (o.get("site") or DEFAULT_SITES)]))
         profile.sacco_type = o["sacco_type"]
+        profile.activities = profile.activities or ["SAVINGS"]
         # From the NIF membership form: motto, KSh 1,000 one-time registration fee, NIF numbers.
         profile.about = profile.about or "National Iteso Family Sacco: Unity and Prosperity."
         profile.registration_fee = REGISTRATION_FEE

@@ -15,6 +15,13 @@
 #   transport.JourneyBookingPayments    journey bookings         TRANSPORT_BOOKING
 #   transport.TransferBookingPayments   transfer bookings        TRANSPORT_BOOKING
 #   hospitals.*OrderPayments            lab / radiology / physio / prescription orders  HOSPITAL_SERVICE
+#   properties.PropertyUnitPayments     rent                     RENT_PAYMENT
+#   parking.ParkingPayment              parking                  PARKING_PAYMENT
+#   wifi.WifiSubscriptionPayments       WiFi packages            WIFI_PACKAGE
+#   farms.FarmCustomerPayment           monthly farm customers   FARM_ACCOUNT  (no status: counted when recorded)
+#   saccos.SaccoContributions           sacco_paid(), called by saccos/ when a phone or wallet payment is paid
+#   events.EventParticipant             checked_in(), called by events/services.check_in
+# The last six are free until WaziPOS gives them a start date (billing/charges.py).
 #
 # Hospital clinical work has no payment of its own: each record is charged a flat
 # amount when it is created (WATCHED_CREATED): visits, appointments, consultations,
@@ -44,7 +51,13 @@ WATCHED = {
     "hospitals.RadiologyOrderPayments": ("HOSPITAL_SERVICE", "radiology_order", "entity"),
     "hospitals.PhysiotherapyOrderPayments": ("HOSPITAL_SERVICE", "physiotherapy_order", "entity"),
     "hospitals.PrescriptionOrderPayments": ("HOSPITAL_SERVICE", "prescription_order", "entity"),
+    "properties.PropertyUnitPayments": ("RENT_PAYMENT", None, "entity"),
+    "parking.ParkingPayment": ("PARKING_PAYMENT", None, "entity"),
+    "wifi.WifiSubscriptionPayments": ("WIFI_PACKAGE", None, "entity"),
 }
+
+# Payments that are final when recorded: label -> meter.
+WATCHED_RECORDED = {"farms.FarmCustomerPayment": "FARM_ACCOUNT"}
 
 # Records charged a flat amount when created (no payment of their own): label -> meter.
 WATCHED_CREATED = {
@@ -80,6 +93,11 @@ def _paid(sender, instance, created, **kwargs):
             order = (getattr(p, order_attr, None) if order_attr else p) if p else None
             if not order:
                 return
+            if label == "transport.TicketPayment":
+                from transport.utils.trip_tokens import replaces_fare_charge
+
+                if replaces_fare_charge(p):  # the matatu's owner pays per trip instead, or works alone
+                    return
             seller = getattr(order, seller_attr, None) or getattr(p, "receiving_entity", None) or getattr(p, "entity", None)
             # A hotel's food orders are billed as food; its own entity type decides nothing here.
             # Sales made offline (on the business admin's device) are free: recorded at 0 tokens.
@@ -123,8 +141,62 @@ def _created(sender, instance, created, **kwargs):
     transaction.on_commit(run)
 
 
+def count(entity, meter_code, value, reference):
+    """Meter one piece of work that no watched model announces, after commit. Never raises."""
+    def run():
+        try:
+            from billing.services import meter
+
+            meter(entity, meter_code, value, reference, order_ref=reference)
+        except Exception as e:  # never break what was paid for
+            log.exception("token metering failed for %s", reference)
+            try:
+                from utils.logging import create_log
+
+                create_log("error", f"Token metering failed for {reference}: {e}")
+            except Exception:
+                pass
+
+    transaction.on_commit(run)
+
+
+def _recorded(sender, instance, created, **kwargs):
+    if created and not kwargs.get("raw", False):
+        label = sender._meta.label
+        count(instance.entity, WATCHED_RECORDED[label], instance.amount, f"{label}:{instance.pk}")
+
+
+def wifi_paid(payment):
+    """wifi/payments.resolve marks a package paid with .update(), which fires no signal."""
+    if payment.status == "SUCCESS":
+        label = "wifi.WifiSubscriptionPayments"
+        count(payment.entity, "WIFI_PACKAGE", payment.amount or 0, f"{label}:{payment.pk}")
+
+
+def sacco_paid(rows):
+    """One payment by a member (saccos/community.py) was paid. Several rows can share one phone prompt:
+    it counts once, on what the sacco gets (the member's fee is left out). Payments an official only
+    records, and refunds, are free."""
+    rows = [r for r in rows if r.method in ("MOBILE", "WALLET") and r.amount > 0]
+    if rows:
+        one = rows[0]
+        ref = one.reference_number if one.method == "MOBILE" and one.reference_number else one.pk
+        count(one.sacco, "SACCO_PAYMENT", sum(r.amount for r in rows), f"saccos.payment:{ref}")
+
+
+def checked_in(participant):
+    count(participant.event.entity, "EVENT_CHECKIN", 0, f"events.participant:{participant.pk}")
+
+
 def connect():
     from django.apps import apps
+
+    for label in WATCHED_RECORDED:
+        try:
+            m = apps.get_model(label)
+        except LookupError:
+            continue
+        post_save.connect(_recorded, sender=m, dispatch_uid=f"bill-recorded-{label}")
 
     for label in WATCHED_CREATED:
         try:

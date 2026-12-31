@@ -615,6 +615,8 @@ export interface EntityItem {
 
     is_subscribed: boolean;
     is_verified: string; // "true" | "false"
+    /** Saccos: what it does (utils/saccoActivities); missing = nobody has picked. */
+    sacco_activities?: ('SAVINGS' | 'MATATU' | 'BODABODA')[];
     /** false = deactivated by a WaziPOS admin (nobody can work in it). */
     is_active?: boolean;
 

@@ -15,6 +15,8 @@ import CustomMultiselectAutocompletePicker from '@/components/common/CustomMulti
 import { CustomTextField } from '@/components/common/CustomTextField';
 import LiveSearchAutocompletePicker from '@/components/common/LiveSearchAutocompletePicker';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
+import { SaccoActivityPicker } from '@/components/saccos/SaccoActivityPicker';
+import { PICK_ACTIVITY } from '@/utils/saccoActivities';
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
 import EntityPayoutFields, { PAYOUT_INITIAL_VALUES, PAYOUT_REQUIRED_TYPES, payoutSchema, toPayoutAccount } from '@/components/payouts/EntityPayoutFields';
@@ -70,6 +72,8 @@ export function toEntityDetails(values: any, editingRemoteId?: string | null) {
         expanded: false,
         plan: '',
         code: values.code || null,
+        // Saccos: savings, matatus, bodabodas. Left out when nobody picked (older saccos): unchanged.
+        ...(values.entity_type === 'Sacco' && values.sacco_activities?.length ? { sacco: { activities: values.sacco_activities } } : {}),
         latitude: values.latitude || null,
         longitude: values.longitude || null,
         // New entities: optional payout account (mobile / till / paybill / bank).
@@ -171,6 +175,10 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
         () =>
             schema.shape({
                 ...(ownerOptions ? { owner: Yup.string().required(tx("Pick the owner")) } : {}),
+                // A sacco says what it does; one from before this may stay without until someone picks.
+                ...(!isEdit || initialData?.sacco_activities?.length
+                    ? { sacco_activities: Yup.array().when('entity_type', { is: 'Sacco', then: (s) => s.min(1, PICK_ACTIVITY) }) }
+                    : {}),
                 // Every new entity: capture the GPS location at the premises.
                 // New shops, groceries, wholesalers, restaurants and hotels: GPS at the premises.
                 ...(isEdit
@@ -187,7 +195,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                       }),
                 ...(extraSchema ?? {}),
             }),
-        [ownerOptions, extraSchema, isEdit],
+        [ownerOptions, extraSchema, isEdit, initialData?.sacco_activities],
     );
 
     const captureLocation = (setFieldValue: (k: string, v: any) => void) => {
@@ -224,6 +232,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
             initialValues={{
                 title: initialData?.title || '',
                 entity_type: initialData?.entity_type || '',
+                sacco_activities: Array.isArray(initialData?.sacco_activities) ? initialData.sacco_activities : [],
                 entity_ownership: initialData?.entity_ownership || 'PRIVATE',
                 entity_level: initialData?.entity_level || '0',
                 country: initialData?.country || KENYA_COUNTRY_ID,
@@ -289,6 +298,17 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                                 {isBank ? <CustomTextField name="code" label={tx('Bank code (routing / SWIFT)')} required placeholder="e.g. 01-123-456" /> : null}
                             </FormRow>
                         </FormSection>
+
+                        {values.entity_type === 'Sacco' ? (
+                            <FormSection title={tx('Sacco')} zIndex={66}>
+                                <SaccoActivityPicker
+                                    value={values.sacco_activities}
+                                    onChange={(v) => setFieldValue('sacco_activities', v)}
+                                    error={f.submitCount > 0 && f.errors.sacco_activities ? String(f.errors.sacco_activities) : undefined}
+                                    hint={isEdit ? tx('Pick one or more. Turning one off keeps the riders, vehicles and money already there.') : undefined}
+                                />
+                            </FormSection>
+                        ) : null}
 
                         {!isEdit ? (
                             <FormSection

@@ -38,6 +38,8 @@ export interface TokenPack {
 
 export interface BillingPricing {
     token_kes: string;
+    /** Every token lasts this many days (backend .env BILLING_TOKEN_DAYS). */
+    token_days?: number;
     /** Free tokens on approval (the business type's monthly ceiling), valid welcome_days. */
     welcome_days: number;
     welcome_tokens: string;
@@ -45,7 +47,19 @@ export interface BillingPricing {
     topup_days?: number;
     monthly_cap: string;
     overdraft: string;
-    meters: { meter: string; label: string; rate_pct: string; min: string; max: string }[];
+    meters: {
+        meter: string; label: string; rate_pct: string; min: string; max: string;
+        /** The price in words, for a flat one ('' = rate, min and max). */
+        price_text?: string;
+        /** Not charged now; starts_on = the day it will be (null: no day set). */
+        free_now?: boolean; starts_on?: string | null;
+    }[];
+    /** Changes with a day still to come (backend billing/charges.py). */
+    upcoming?: { key: string; label: string; line: string; starts_on: string }[];
+    /** SMS WaziPOS sends this business's customers: free ones a month, then tokens each. */
+    auto_sms?: { free: number; tokens: string; free_now: boolean; starts_on: string | null } | null;
+    /** The most welcome tokens that can go to SMS, ID checks and AI. */
+    welcome_service_limit?: string;
     tiers: { from_orders: number; pays_pct: number; label: string }[];
     packs: TokenPack[];
     custom: { min: string; max: string };
@@ -71,7 +85,7 @@ export interface BillingStatus {
     welcome_left: string;
     welcome_expires_at: string | null;
     welcome_days_left: number | null;
-    /** Bought tokens still held, soonest expiry first. */
+    /** Bought and given tokens still held, soonest expiry first. */
     topups?: { tokens: string; bought: string; expires_at: string; days_left: number }[];
     legacy_until: string | null;
     runway_days: number | null;
@@ -85,8 +99,10 @@ export interface BillingStatus {
         projected: string;
         cap: string;
         cap_used_pct: number;
-        by_meter: { meter: string; label: string; orders: number; listed: string; charged: string; value: string }[];
+        by_meter: { meter: string; label: string; orders: number; listed: string; charged: string; value: string; free_now?: boolean }[];
     };
+    /** Automatic SMS sent this month. */
+    auto_sms_month?: number;
     is_admin: boolean;
     pricing: BillingPricing;
     applies: string[];

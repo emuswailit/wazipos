@@ -44,10 +44,21 @@ app.conf.beat_schedule = {
     "reconcile_charity_money": {"task": "charities.tasks.reconcile_charity_money", "schedule": 120.0},
     # Saccos: due contributions prepared for members on scheduled payments (07:00); pending payments followed.
     "sacco_due_requests": {"task": "saccos.tasks.sacco_due_requests", "schedule": crontab(hour=7, minute=0)},
+    "sacco_reminders": {"task": "saccos.tasks.sacco_reminders", "schedule": crontab(hour=8, minute=0)},
     "reconcile_sacco_payments": {"task": "saccos.tasks.reconcile_sacco_payments", "schedule": 120.0},
-    # WaziPOS Credit: repayments into lenders' wallets + float top-ups followed; daily reminders at 08:00.
+    # SHELVED 2026-12-30: original code, kept to restore
+    # # WaziPOS Credit: repayments into lenders' wallets + float top-ups followed; daily reminders at 08:00.
+    # "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
+    # "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},
+    # WaziPOS Credit is shelved (credit/services.py): only payments already started are followed.
     "reconcile_credit_payments": {"task": "credit.tasks.reconcile_credit_payments", "schedule": 60.0},
-    "credit_daily": {"task": "credit.tasks.credit_daily", "schedule": crontab(hour=8, minute=0)},
+    # Boda rides: unanswered offers move to the next rider; pending payments and silent riders; old routes deleted.
+    "sweep_ride_searches": {"task": "rides.tasks.sweep_searches", "schedule": 10.0},
+    "rides_minute": {"task": "rides.tasks.rides_minute", "schedule": 60.0},
+    # Pickups and lorries for hire: payments followed and old requests closed; forgotten check-ins ended.
+    "haulage_minute": {"task": "haulage.tasks.haulage_minute", "schedule": 60.0},
+    "haulage_midnight": {"task": "haulage.tasks.haulage_midnight", "schedule": crontab(hour=0, minute=5)},
+    "forget_ride_routes": {"task": "rides.tasks.forget_ride_routes", "schedule": crontab(hour=3, minute=30)},
     "billing_daily": {"task": "billing.tasks.billing_daily", "schedule": crontab(hour=9, minute=0)},
     # Owners told when an employee signs out (sign-ins are told at once).
     "staff_sign_outs": {"task": "notifications.tasks.staff_sign_outs", "schedule": 60.0},
@@ -226,6 +237,18 @@ app.conf.beat_schedule = {
     "check-pending-subscription-payments": {
         "task": "subscriptions.tasks.check_pending_subscription_payments",
         "schedule": 60.0, 
+        "args": None,
+    },
+
+    # Bodaboda riders whose wallet JamboPay hasn't opened yet: tried again for 3 days.
+    "open-rider-wallets": {"task": "transport.tasks.open_rider_wallets", "schedule": 300.0},
+
+    # ── Matatu / boda fares and sacco dues ─────────────────────────
+    # Pending M-Pesa prompts and wallet fares, vehicles' dues, and JamboPay offline
+    # (paybill) notices still to be verified (transport/utils/follow_up.py).
+    "follow-transport-fares": {
+        "task": "transport.tasks.follow_fares",
+        "schedule": 60.0,
         "args": None,
     },
 

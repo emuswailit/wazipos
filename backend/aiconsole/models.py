@@ -3,8 +3,10 @@
 #   UserTokenWallet  a person's own WaziPOS tokens (1 token = KES 1), for people with no
 #                    business (or who'd rather not use the business's). Bought by mobile money
 #                    from any number, or from their own WaziPOS wallet (OTP).
-#   UserTokenLedger  every movement, signed: TOPUP / BONUS / USAGE / ADJUST / REFUND.
+#   UserTokenLedger  every movement, signed: TOPUP / BONUS / USAGE / ADJUST / REFUND / EXPIRED.
 #                    `idem_key` is unique: a top-up or an answer is counted once.
+#   UserTokenLot     tokens that came in together, how many are left and when they expire
+#                    (aiconsole/lots.py; every change to a balance goes through lots.move).
 #   ConsoleChat      one conversation: the exact Messages API transcript (append-only, so
 #                    thinking blocks stay valid when replayed) and its code-execution container.
 #   ConsoleFile      a file the person uploaded (kept at Anthropic, Files API) or one the AI
@@ -40,6 +42,7 @@ class UserTokenLedger(models.Model):
         USAGE = "USAGE", "Usage"
         ADJUST = "ADJUST", "Adjustment"
         REFUND = "REFUND", "Refund"
+        EXPIRED = "EXPIRED", "Expired"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     wallet = models.ForeignKey(UserTokenWallet, related_name="entries", on_delete=models.CASCADE)
@@ -55,11 +58,30 @@ class UserTokenLedger(models.Model):
     payment = models.ForeignKey(
         "subscriptions.SubscriptionPayment", related_name="user_token_entries", on_delete=models.SET_NULL, null=True, blank=True,
     )
+    from_lots = models.JSONField(default=list, blank=True)  # tokens out: [[expiry, tokens]], for giving them back
     created = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         ordering = ("-created",)
         indexes = [models.Index(fields=["user", "created"])]
+
+
+class UserTokenLot(models.Model):
+    """Tokens a person got together (bought, free or given back). A balance can hold more than its lots:
+    the rest is from before lots and never expires."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    wallet = models.ForeignKey(UserTokenWallet, related_name="lots", on_delete=models.CASCADE)
+    tokens = models.DecimalField(max_digits=14, decimal_places=2)
+    left = models.DecimalField(max_digits=14, decimal_places=2)
+    expires_at = models.DateTimeField(db_index=True)
+    expired_tokens = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    reminded_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("expires_at", "created")
+        indexes = [models.Index(fields=["wallet", "expires_at"])]
 
 
 class ConsoleChat(models.Model):

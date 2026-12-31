@@ -168,7 +168,7 @@ function modeInfo(s: BillingStatus): { tone: 'success' | 'warning' | 'danger' | 
     }
     const soon = (s.topups || [])[0];
     if (soon && soon.days_left <= 7) {
-        return { tone: 'warning', label: tx('Tokens expiring'), line: tx("{left} tokens you bought expire on {day}. Tokens are used oldest first.", { left: fmt(soon.tokens), day: day(soon.expires_at) }) };
+        return { tone: 'warning', label: tx('Tokens expiring'), line: tx("{left} of your tokens expire on {day}. Tokens are used oldest first.", { left: fmt(soon.tokens), day: day(soon.expires_at) }) };
     }
     return { tone: 'success', label: tx('Pay as you go'), line: s.runway_days != null ? tx("At this month's pace your tokens last about {runway_days} more day{value}.", { runway_days: s.runway_days, value: s.runway_days === 1 ? '' : 's' }) : tx("Each order uses a few tokens, priced on its value.") };
 }
@@ -222,6 +222,9 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
     return (
         <View style={{ gap: 14 }}>
             <WaitingDevicesCard onBuy={onBuy} />
+            {(s.pricing.upcoming ?? []).map((u) => (
+                <InlineNotice key={u.key} tone="info" message={tx('From {day}: {line}.', { day: day(u.starts_on), line: tx(u.line) })} />
+            ))}
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
                 {/* Balance */}
                 <View style={{ flex: 1.1, borderRadius: 22, padding: 20, backgroundColor: theme.navy, gap: 10, overflow: 'hidden' }}>
@@ -234,6 +237,11 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
                         <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.medium, fontSize: 14, marginBottom: 8 }}>{tx('tokens · KES {balance}', { balance: fmt(s.balance) })}</Text>
                     </View>
                     <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{info.line}</Text>
+                    {s.is_admin && s.mode === 'TOKENS' && s.topups?.[0] && s.topups[0].days_left > 7 ? (
+                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            {tx('{n} tokens expire on {day}.', { n: fmt(s.topups[0].tokens), day: day(s.topups[0].expires_at) })}
+                        </Text>
+                    ) : null}
                     {s.is_admin && s.mode === 'TOKENS' && s.days_left != null && n(s.balance) > 0 ? (
                         <Text style={{ color: s.is_low ? '#fbbf24' : 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 12.5 }}>
                             {tx('About {days} day{s} of sales left at your recent pace', { days: s.days_left, s: s.days_left === 1 ? '' : 's' })}
@@ -277,7 +285,7 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
                                         {m.label} · {fmt(m.orders)}
                                     </Text>
                                     <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('KES {value} sold', { value: fmt(m.value) })}</Text>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 60, textAlign: 'right' }}>{tokensText(free ? m.listed : m.charged)} t</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 60, textAlign: 'right' }}>{m.free_now ? tx('Free') : `${tokensText(free ? m.listed : m.charged)} t`}</Text>
                                 </View>
                             ))}
                         </View>
@@ -309,8 +317,26 @@ function Stat({ label, value }: { label: string; value: string }) {
     );
 }
 
+/** One price: what it is for, how much, and whether it is still free. */
+function PriceRow({ label, price, note, free, starts }: { label: string; price: string; note?: string; free?: boolean; starts?: string | null }) {
+    const { theme } = useAuth();
+    return (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border, gap: 10 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                    {price}
+                    {note ? ` · ${note}` : ''}
+                </Text>
+            </View>
+            {free ? <StatusPill tone="success" label={starts ? tx('Free until {day}', { day: day(starts) }) : tx('Free for now')} /> : null}
+        </View>
+    );
+}
+
 function PriceList({ s }: { s: BillingStatus }) {
     const { theme } = useAuth();
+    const sms = s.pricing.auto_sms;
     const meters = s.pricing.meters.filter((m) => s.applies.includes(m.meter));
     return (
         <PosCard style={{ gap: 10 }}>
@@ -320,6 +346,7 @@ function PriceList({ s }: { s: BillingStatus }) {
             </View>
             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
                 {tx('1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. On approval you get {welcome_tokens} free welcome tokens, valid {welcome_days} days. Sales made offline are free.', { token_kes: s.pricing.token_kes, welcome_tokens: fmt(s.pricing.welcome_tokens), welcome_days: s.pricing.welcome_days })}
+                {n(s.pricing.welcome_service_limit) ? ` ${tx('Up to {n} welcome tokens can go to SMS, ID checks and WaziPOS AI.', { n: fmt(s.pricing.welcome_service_limit) })}` : ''}
             </Text>
             {/* Only what this kind of business is charged for (backend billing/pricing TYPE_METERS). */}
             {!meters.length ? (
@@ -328,12 +355,23 @@ function PriceList({ s }: { s: BillingStatus }) {
                 </Text>
             ) : null}
             {meters.map((m) => (
-                <View key={m.meter} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: 1, borderTopColor: theme.border, gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, flex: 1 }}>{m.label}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{m.rate_pct}%</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('min {min} · max {max}', { min: m.min, max: m.max })}</Text>
-                </View>
+                <PriceRow
+                    key={m.meter}
+                    label={m.label}
+                    price={m.price_text ? tx(m.price_text) : tx('{pct}% · min {min} · max {max}', { pct: m.rate_pct, min: m.min, max: m.max })}
+                    free={m.free_now}
+                    starts={m.starts_on}
+                />
             ))}
+            {sms ? (
+                <PriceRow
+                    label={tx('Automatic SMS to your customers')}
+                    price={tx('{free} free a month, then {tokens} token each', { free: sms.free, tokens: n(sms.tokens) })}
+                    note={tx('{n} sent this month', { n: fmt(s.auto_sms_month) })}
+                    free={sms.free_now}
+                    starts={sms.starts_on}
+                />
+            ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {s.pricing.tiers.map((t) => (
                     <View key={t.from_orders} style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
@@ -348,7 +386,7 @@ function PriceList({ s }: { s: BillingStatus }) {
     );
 }
 
-const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', WELCOME: 'Welcome tokens', WELCOME_EXPIRED: 'Welcome tokens expired', TOPUP_EXPIRED: 'Bought tokens expired', USAGE: 'Order', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
+const KIND_LABEL: Record<string, string> = { TOPUP: 'Top-up', BONUS: 'Bonus', WELCOME: 'Welcome tokens', WELCOME_EXPIRED: 'Welcome tokens expired', TOPUP_EXPIRED: 'Unused tokens expired', USAGE: 'Order', COVERED: 'Covered', ADJUST: 'Adjustment', SERVICE: 'Paid service' };
 
 function EntryRow({ e }: { e: LedgerEntry }) {
     const { theme } = useAuth();
@@ -688,6 +726,9 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                 {err ? <InlineNotice message={err} /> : null}
                 {stalled && topup ? <SoftButton label={tx('Check again')} onPress={() => void checkAgain()} /> : null}
 
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                    {tx('Use these tokens by {day}. What is left then expires. Older tokens are used first.', { day: day(new Date(Date.now() + (status.pricing.topup_days ?? 30) * 86400000).toISOString()) })}
+                </Text>
                 <PrimaryCTA
                     label={
                         busy
@@ -701,9 +742,6 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                     disabled={busy || (code === 'CUSTOM' && (!customKes || customKes < minK || customKes > maxK))}
                     onPress={() => void pay()}
                 />
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>
-                    {tx('Tokens are valid {days} days from payment and are used oldest first. You are charged only when you sell.', { days: status.pricing.topup_days ?? 30 })}
-                </Text>
             </View>
             {/* Mobile money status, as for customer orders: waiting -> paid / failed. */}
             <PaymentStatusModal

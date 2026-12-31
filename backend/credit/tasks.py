@@ -7,11 +7,11 @@ def reconcile_credit_payments():
     from credit.services import reconcile
 
     return reconcile()
-
-
-@shared_task
-def credit_daily():
-    """Reminders, overdue marking, late fees (capped), due-date repayment prompts, defaults."""
-    from credit.services import daily
-
-    return daily()
+# SHELVED 2026-12-30: original code, kept to restore
+# @shared_task
+# def credit_daily():
+#     """Reminders, overdue marking, late fees (capped), due-date repayment prompts, defaults."""
+#     from credit.services import daily
+#
+#     return daily()
+# END SHELVED

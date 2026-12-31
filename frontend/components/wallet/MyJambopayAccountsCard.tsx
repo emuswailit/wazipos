@@ -1,6 +1,8 @@
 // components/wallet/MyJambopayAccountsCard.tsx
 //
-// Profile → "My accounts": shortcuts to the person's accounts AS WAZIPOS KNOWS THEM (walletApi.
+// Shortcuts by `scope` (on the profile until 2026-12-31): My Wallet → vehicle tills they hold;
+// Business wallet → the other businesses they run; WaziPOS's own accounts for the platform owner.
+// Without a scope: every one of them. Shortcuts to the person's accounts AS WAZIPOS KNOWS THEM (walletApi.
 // jambopayAccounts → backend payments/utils/my_jambopay_accounts.py): their own WaziPOS wallet,
 // vehicle tills they hold, and the collection account of every business they own or administer
 // (WaziPOS's own accounts too, for the platform owner). JamboPay is never asked to list accounts on
@@ -26,7 +28,12 @@ const ICONS: Record<string, any> = {
     ESCROW: 'shield-checkmark-outline',
 };
 
-export default function MyJambopayAccountsCard() {
+type Scope = 'personal' | 'business' | 'platform';
+const inScope = (a: MyWaziposAccount, scope?: Scope) =>
+    !scope || scope === (a.kind === 'PERSONAL' || a.kind === 'VEHICLE' ? 'personal' : a.kind === 'BUSINESS' ? 'business' : 'platform');
+
+/** With a scope, nothing at all shows when there is no such account; `render` puts the list in the screen's section. */
+export default function MyJambopayAccountsCard({ scope, render }: { scope?: Scope; render?: (body: React.ReactNode) => React.ReactElement } = {}) {
     const tk = useListTokens();
     const { theme } = tk;
     const { user } = useAuth() as any;
@@ -66,11 +73,15 @@ export default function MyJambopayAccountsCard() {
     };
     const roleText: Record<string, string> = { HOLDER: t('Yours'), OWNER: t('You own it'), ADMINISTRATOR: t('You administer it') };
 
-    return (
+    // My Wallet and Business wallet already show the account they are about.
+    const shown = (data?.accounts ?? []).filter((a) => inScope(a, scope) && !(scope && (a.kind === 'PERSONAL' || isCurrentBusiness(a))));
+    if (scope && !shown.length) return null;
+
+    const body = (
         <View style={{ gap: 10 }}>
             {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
             {!data && loading ? <ActivityIndicator color={theme.primary} /> : null}
-            {data && !data.has_wallet ? (
+            {data && !data.has_wallet && !scope ? (
                 <Pressable
                     onPress={() => router.push('/myWallet' as any)}
                     accessibilityRole="button"
@@ -87,7 +98,7 @@ export default function MyJambopayAccountsCard() {
                     <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                 </Pressable>
             ) : null}
-            {(data?.accounts ?? [])
+            {shown
                 .filter((a) => a.kind !== 'PERSONAL' || data?.has_wallet)
                 .map((a) => {
                     const to = target(a);
@@ -126,4 +137,5 @@ export default function MyJambopayAccountsCard() {
             ) : null}
         </View>
     );
+    return render ? render(body) : body;
 }

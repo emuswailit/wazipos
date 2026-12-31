@@ -14,7 +14,6 @@
 #                            (office-to-office fares: manage.py fill_approximate_prices --buses)
 #   InternetServiceProvider  a hotspot router and its packages (hour / day / week / month)
 #   Park, Parking            a parking station with slots
-#   Bank, Facilitator        an ACTIVE lending profile with demo float
 #   Hospital, Clinic         departments and priced laboratory / radiology / physiotherapy
 #                            services from the service catalogue
 #   Realty                   rental properties with units
@@ -200,21 +199,21 @@ def parking(e, admin, out):
             out("parking slots", 1)
 
 
-# ---------------------------------------------------------------- lenders
-
-def lender(e, admin, out):
-    from credit.models import LenderProfiles
-
-    _, created = LenderProfiles.objects.get_or_create(entity=e, defaults={
-        "status": "ACTIVE", "display_name": e.title, "regulator": "CBK_BANK" if e.entity_type == "Bank" else "CBK_DCP",
-        "licence_number": "DEMO-LIC-0001", "segments": ["RETAILER_B2B", "WHOLESALER_B2B", "CUSTOMER", "FOOD"],
-        "float_balance": Decimal("500000"), "terms": "Demo lender: no real money is lent.",
-        "approved_by": admin, "approved_at": timezone.now(),
-    })
-    if created:
-        out("lending profiles", 1)
-
-
+# SHELVED 2026-12-30: original code, kept to restore
+# # ---------------------------------------------------------------- lenders
+#
+# def lender(e, admin, out):
+#     from credit.models import LenderProfiles
+#
+#     _, created = LenderProfiles.objects.get_or_create(entity=e, defaults={
+#         "status": "ACTIVE", "display_name": e.title, "regulator": "CBK_BANK" if e.entity_type == "Bank" else "CBK_DCP",
+#         "licence_number": "DEMO-LIC-0001", "segments": ["RETAILER_B2B", "WHOLESALER_B2B", "CUSTOMER", "FOOD"],
+#         "float_balance": Decimal("500000"), "terms": "Demo lender: no real money is lent.",
+#         "approved_by": admin, "approved_at": timezone.now(),
+#     })
+#     if created:
+#         out("lending profiles", 1)
+# END SHELVED
 # ---------------------------------------------------------------- hospitals / clinics
 
 def hospital(e, admin, out):
@@ -528,12 +527,16 @@ def farm(e, admin, out):
 
 SEEDERS = {
     "EventOrganizer": events, "Charity": charity, "Sacco": sacco, "TransportCompany": transport_company,
-    "InternetServiceProvider": isp, "Park": parking, "Parking": parking, "Bank": lender, "Facilitator": lender,
+    # SHELVED 2026-12-30: original code, kept to restore
+    # "InternetServiceProvider": isp, "Park": parking, "Parking": parking, "Bank": lender, "Facilitator": lender,
+    "InternetServiceProvider": isp, "Park": parking, "Parking": parking,
     "Hospital": hospital, "Clinic": hospital, "Realty": realty, "Courier": delivery, "Delivery": delivery,
     "SuperAgent": super_agent, "Church": church, "Farm": farm,
 }
 # Types whose demo business is complete with its profile, team and approval (no screens of their own yet).
-PROFILE_ONLY = {"Insurance", "Telco"}
+# SHELVED 2026-12-30: original code, kept to restore
+# PROFILE_ONLY = {"Insurance", "Telco"}
+PROFILE_ONLY = {"Insurance", "Telco", "Bank", "Facilitator"}  # lending (WaziPOS Credit) is shelved
 
 
 def seed(by_type, admin, out, warn):

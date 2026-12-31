@@ -1,6 +1,6 @@
 // components/business/BusinessPayoutGatesCard.tsx
 //
-// Profile → Current business → Payout approvals. ONLY the business owner edits these.
+// Business wallet → Approvals. ONLY the business owner edits these.
 // The owner holds the business wallet and releases every payout with the OTP sent to their phone.
 // WaziPOS's checks on business wallets (2026-12-11):
 //   - makers (any number): one of them asks for, or consents to, each payout;
@@ -123,7 +123,7 @@ export default function BusinessPayoutGatesCard() {
     );
 
     return (
-        <View style={{ padding: 14, gap: 12, borderTopWidth: 1, borderTopColor: theme.border }}>
+        <View style={{ padding: 14, gap: 12 }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <Ionicons name="shield-checkmark-outline" size={18} color={theme.primary} />
                 <View style={{ flex: 1 }}>
@@ -135,7 +135,7 @@ export default function BusinessPayoutGatesCard() {
                 {t('Optional checks before you release a payout: one of the makers asks for (or agrees to) it, every checker agrees, and the business administrator agrees when it is someone other than you. Leave them empty and the wallet works like your personal wallet.')}
             </Text>
             {!hasSetup ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Open the business wallet first (Business wallet, below), then add the approvals here.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Open the business wallet first, then add the approvals here.')}</Text>
             ) : people.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     {t('Add employees to the business first: the administrator, makers and checkers are chosen from them.')}

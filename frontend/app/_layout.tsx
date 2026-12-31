@@ -197,6 +197,7 @@ function GlobalAppShellLayout() {
       return;
     }
     if (segments[0] === 'menu' || segments[0] === 'verify-email' || segments[0] === 'job' || segments[0] === 'church') return;
+    if ((segments[0] as string) === 'trip') return; // a shared boda trip (/trip/<token>), signed in or not
     // Privacy, terms and data deletion: public, for everyone (Facebook / Google / stores link here).
     if (LEGAL_SEGMENTS.includes(segments[0])) return;
 
@@ -225,11 +226,12 @@ function GlobalAppShellLayout() {
   const inWelcome = segments.includes('welcome');
   const inPublicMenu = segments[0] === 'menu';
   const inPublicJob = segments[0] === 'job';
+  const inPublicTrip = (segments[0] as string) === 'trip';
   const inPublicChurch = CHURCH_MODULE_ENABLED && segments[0] === 'church';
   const inVerifyEmail = segments[0] === 'verify-email';
   const inLegal = LEGAL_SEGMENTS.includes(segments[0]);
 
-  if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicChurch || inLegal) {
+  if (inAuthGroup || inWelcome || inPublicMenu || inVerifyEmail || inPublicJob || inPublicTrip || inPublicChurch || inLegal) {
     if (DesktopConsole && (inAuthGroup || inWelcome)) {
       // Desktop console: sign-in / sign-up beside the console's brand panel.
       return (
@@ -267,6 +269,7 @@ function GlobalAppShellLayout() {
           {inWelcome && <Stack.Screen name="welcome" />}
           {inPublicMenu && <Stack.Screen name="menu/[entity]" />}
           {inPublicJob && <Stack.Screen name="job/[code]" />}
+          {inPublicTrip && <Stack.Screen name="trip/[token]" />}
           {inPublicChurch && <Stack.Screen name="church/[code]" />}
           {inVerifyEmail && <Stack.Screen name="verify-email/index" />}
           {inLegal && <Stack.Screen name={segments[0]} />}

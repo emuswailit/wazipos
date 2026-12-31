@@ -25,7 +25,9 @@ Case = SaccoWelfareCases
 
 
 def _paid(case, member):
-    return SaccoContributions.objects.filter(welfare_case=case, member=member, status=SaccoContributions.Status.SUCCESS).aggregate(s=Sum("amount"))["s"] or Decimal("0")
+    from saccos.billing import counted
+
+    return counted(SaccoContributions.objects.filter(welfare_case=case, member=member)).aggregate(s=Sum("amount"))["s"] or Decimal("0")
 
 
 def owed(case, member):
@@ -146,7 +148,7 @@ def raise_case(user, data):
         ask = f"Each member is asked to contribute {money(amount)} by {due_on:%d %b %Y}."
         later(lambda: notify_users(people, f"{sacco.title}: welfare contribution", [
             opening, f"{ask} Pay {f'at {brand.where}' if brand else 'in the app'} under Welfare.",
-        ], sms=True, brand=brand))
+        ], sms=True, brand=brand, sms_payer=sacco))
     except Exception:  # noqa: BLE001
         pass
     return case_json(case)

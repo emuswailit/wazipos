@@ -1,17 +1,20 @@
 // components/wallet/ProfileBusinessWalletCard.tsx
 //
-// Profile → Business wallet: the signed-in business's own collection wallet
+// Business wallet → Payouts (components/wallet/BusinessWallet.tsx; on the profile until 2026-12-31):
+// the signed-in business's own collection wallet
 // (backend payments/utils/entity_wallets.py). Optional for every business type except
 // manufacturers; hidden for those.
 //
 //   Opening: only the business owner holds it (2026-12-11); no employee can be appointed. The administrator gives their
 //     national ID (verified with IPRS) and a mobile-money number, then enters the code SMSed to
 //     that number. Only then is the wallet opened (named after the business).
-//   Approvals (owner only, Current business → Payout approvals): makers, checkers and the business
+//   Approvals (owner only, Business wallet → Approvals): makers, checkers and the business
 //     administrator. Payouts: asked for by a maker, the business administrator or the owner → a maker
 //     agrees (where set) → every checker agrees → the business administrator agrees (when not the
 //     owner) → the owner generates an OTP (JamboPay SMSes it to the wallet's number) and enters it.
 //     No approvals set: the owner asks and releases, like a personal wallet. No PINs.
+//   Saccos: members' payments go only into this wallet, and payouts are made in Sacco console → Money
+//     (from one fund, authorised by the chairperson and the secretary), so there is no payout form here.
 
 import walletApi, { errorOf, isOk, type BusinessPayout, type BusinessWallet, type WalletPerson } from '@/api/walletApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -39,7 +42,8 @@ const STATUS_COLOR: Record<string, string> = {
     CANCELLED: '#94a3b8',
 };
 
-export default function ProfileBusinessWalletCard({ theme, render }: { theme: any; render: (body: React.ReactNode) => React.ReactNode }) {
+/** embedded: inside the Business wallet screen (the balance and reports are on its first tab). onChanged: after each action. */
+export default function ProfileBusinessWalletCard({ theme, render, embedded, onChanged }: { theme: any; render: (body: React.ReactNode) => React.ReactNode; embedded?: boolean; onChanged?: () => void }) {
     const alert = useAlert();
     const [data, setData] = useState<BusinessWallet | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
@@ -63,6 +67,7 @@ export default function ProfileBusinessWalletCard({ theme, render }: { theme: an
                 if (res.data.collection_wallet) setData(res.data.collection_wallet);
                 else await load();
                 if (ok) alert(ok[0], ok[1], undefined, 'success');
+                onChanged?.();
                 return true;
             }
             alert(tx('Not done'), errorOf(res, 'Please try again.'));
@@ -115,7 +120,7 @@ export default function ProfileBusinessWalletCard({ theme, render }: { theme: an
     const body = (
         <View style={{ padding: 14, gap: 12 }}>
             {data.wallet ? (
-                <OpenWallet data={data} theme={t} busy={busy} run={run} label={label} small={small} input={input} button={button} chips={chips} />
+                <OpenWallet data={data} embedded={embedded} theme={t} busy={busy} run={run} label={label} small={small} input={input} button={button} chips={chips} />
             ) : (
                 <Setup data={data} theme={t} run={run} label={label} small={small} input={input} button={button} chips={chips} />
             )}
@@ -151,6 +156,7 @@ function Chip({ theme: t, active, text, onPress }: { theme: any; active: boolean
 
 type Helpers = {
     data: BusinessWallet;
+    embedded?: boolean;
     theme: any;
     busy?: string | null;
     run: (key: string, fn: () => Promise<any>, ok?: [string, string]) => Promise<boolean>;
@@ -179,8 +185,12 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
     return (
         <>
             {small(
-                tx("Optional: open the business's own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account."),
+                data.sacco_guide
+                    ? tx("The sacco's own collection wallet. Members can pay by phone only once it is open: their money goes straight into it, never into a WaziPOS account.")
+                    : tx("Optional: open the business's own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account."),
             )}
+            {data.sacco_guide ? small(tx(data.sacco_guide), AMBER) : null}
+            {data.sacco_guide ? small(tx("Make the treasurer the sacco's owner in WaziPOS before opening it: the person who opens it holds it.")) : null}
             {setup?.note ? small(setup.note, setup.status === 'FAILED' || disconnected ? RED : AMBER) : null}
             {!canStart ? small(tx("Only the business owner{value} can open its collection account.", { value: data.owner?.name ? ` (${data.owner.name})` : '' })) : null}
 
@@ -200,7 +210,11 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
             {canStart ? (
                 <View style={{ gap: 8 }}>
                     {label(awaitingCode ? tx("Or start again") : disconnected ? tx("Open a new collection account in your name") : tx("The owner's national ID and mobile-money number"))}
-                    {small(tx("The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number."))}
+                    {small(
+                        data.sacco_guide
+                            ? tx("Give the treasurer's national ID, and the sacco's own mobile-money number. Payout OTPs go to that number.")
+                            : tx("The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number."),
+                    )}
                     {input(idNumber, setIdNumber, tx("National ID number (checked with IPRS)"), 'number-pad')}
                     {input(phone, setPhone, tx("Safaricom or Airtel number, e.g. 0712345678"), 'phone-pad')}
                     {button('start', 'Verify ID and send code', () =>
@@ -214,10 +228,12 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
 
 // ---------------------------------------------------------------- open
 
-function OpenWallet({ data, theme: t, run, label, small, input, button, chips }: Helpers) {
+function OpenWallet({ data, embedded, theme: t, run, label, small, input, button, chips }: Helpers) {
+    const router = useRouter();
     const w = data.wallet!;
     const roles = data.my_roles;
     const isAdmin = roles.includes('ADMINISTRATOR');
+    const isSacco = !!data.sacco_guide;
     const canRequest = isAdmin || roles.includes('MAKER') || roles.includes('BUSINESS_ADMINISTRATOR');
     const makers = data.roles.makers ?? (data.roles.maker ? [data.roles.maker] : []);
     const checkers = data.roles.checkers ?? (data.roles.checker ? [data.roles.checker] : []);
@@ -278,7 +294,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
 
     return (
         <>
-            <View className="flex-row items-center" style={{ gap: 12 }}>
+            {embedded ? null : <View className="flex-row items-center" style={{ gap: 12 }}>
                 <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${GREEN}18` }}>
                     <Ionicons name="business-outline" size={20} color={GREEN} />
                 </View>
@@ -287,19 +303,25 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                     {small(tx("Wallet {account_number} · customer payments land here", { account_number: w.account_number }))}
                 </View>
                 {data.balance != null ? <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 15 }}>{tx('KES {balance}', { balance: Number(data.balance).toLocaleString() })}</Text> : null}
-            </View>
-            <ReportsLink theme={t} />
+            </View>}
+            {embedded ? null : <ReportsLink theme={t} />}
 
-            <View style={{ gap: 6 }}>
+            {isSacco ? (
+                <View style={{ gap: 6 }}>
+                    {small(tx("Payouts, fund balances, refunds and handing the wallet to a new treasurer are in Sacco console → Money."))}
+                    {button('money', tx("Open Sacco console"), () => router.push('/saccoConsole?tab=money' as any), t.primary, 'wallet-outline')}
+                </View>
+            ) : null}
+            {isSacco ? null : <View style={{ gap: 6 }}>
                 {label('Roles')}
                 {small(tx("Owner (releases payouts): {value}{value2}", { value: data.roles.administrator?.name || '-', value2: w.phone ? ` · OTPs to ${w.phone}` : '' }))}
                 {small(tx("Business administrator: {value}", { value: data.roles.business_administrator?.name || 'the owner' }))}
                 {small(tx("Makers: {value} · Checkers: {value2}", { value: makers.map((x) => x.name).join(', ') || 'none', value2: checkers.map((x) => x.name).join(', ') || 'none' }))}
-                {/* The owner's to set, with the business: Profile → Current business → Payout approvals. */}
-                {small(data.can_set_gates ? tx("Change them under Current business → Payout approvals.") : tx("Only the business owner can change them."))}
-            </View>
+                {/* The owner's to set: Business wallet → Approvals. */}
+                {small(data.can_set_gates ? tx("Change them under Approvals.") : tx("Only the business owner can change them."))}
+            </View>}
 
-            {canRequest ? (
+            {canRequest && !isSacco ? (
                 <View style={{ gap: 8 }}>
                     {label('New payout')}
                     {input(amount, setAmount, 'Amount (KES)', 'number-pad')}
@@ -314,7 +336,7 @@ function OpenWallet({ data, theme: t, run, label, small, input, button, chips }:
                 </View>
             ) : null}
 
-            {data.payouts.length ? (
+            {data.payouts.length && !isSacco ? (
                 <View style={{ gap: 8 }}>
                     {label('Payouts')}
                     {data.payouts.map((p) => (

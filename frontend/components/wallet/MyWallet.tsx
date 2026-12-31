@@ -31,6 +31,7 @@ import { t as tt } from '@/utils/i18n';
 import { useIsWide } from '@/components/common/listScreen';
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, useWalletSummary } from './WalletOverview';
 import PayoutReminderCard from './PayoutReminderCard';
+import MyJambopayAccountsCard from './MyJambopayAccountsCard';
 
 const money = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KES ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -38,7 +39,7 @@ const money = (v: string | number | null | undefined) =>
 export default function MyWallet() {
     const t = useListTokens();
     const { theme } = t;
-    // /myWallet?mode=payout (Profile → Wallet → Pay out) opens straight on "Pay out".
+    // /myWallet?mode=payout opens straight on "Pay out".
     const { mode: startMode } = useLocalSearchParams<{ mode?: string }>();
     const [data, setData] = useState<MyWalletData | null>(null);
     const [loading, setLoading] = useState(true);
@@ -103,7 +104,7 @@ export default function MyWallet() {
                 <>
                     <BalanceCard data={data} onRefresh={load} refreshing={loading} />
                     {/* Top-up first: a tap on an amount, then the M-Pesa / Airtel PIN on the phone. */}
-                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : 'TOPUP'} />
+                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : startMode === 'ask' ? 'ASK' : 'TOPUP'} />
                     {reopen ? <ReopenWallet data={data} onDone={setData} /> : null}
                     <PayoutReminderCard scope="PERSONAL" />
                     {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
@@ -127,7 +128,40 @@ export default function MyWallet() {
                     <Activity summary={overview.summary} reloadKey={reloadKey} onChanged={load} />
                 </>
             ) : null}
+            {data ? <PayoutAccountsLink count={data.payout_accounts} /> : null}
+            {/* Vehicle tills held in their own name. Businesses' accounts are on Business wallet. */}
+            <MyJambopayAccountsCard
+                scope="personal"
+                render={(body) => (
+                    <Card title={tt('My vehicle accounts')} icon="bus-outline">
+                        {body}
+                    </Card>
+                )}
+            />
         </ScrollView>
+    );
+}
+
+/** Where WaziPOS pays what it owes the person (delivery earnings and the like): their own accounts, not a business's. */
+function PayoutAccountsLink({ count }: { count?: number }) {
+    const t = useListTokens();
+    const router = useRouter();
+    return (
+        <Pressable
+            onPress={() => router.push('/myPayoutAccounts' as any)}
+            accessibilityRole="button"
+            className="flex-row items-center rounded-2xl p-4"
+            style={[{ gap: 12, backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder }, t.cardShadow]}
+        >
+            <Ionicons name="card-outline" size={20} color={t.theme.primary} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{tt('My payout accounts')}</Text>
+                <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12 }}>
+                    {count ? tt('{count} saved. Where your own earnings are paid.', { count }) : tt('Where your own earnings are paid.')}
+                </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={t.theme.textDark} />
+        </Pressable>
     );
 }
 
@@ -442,11 +476,16 @@ interface Bank {
     bank_code?: string | null;
 }
 
-function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletData; onChanged: () => void; initialMode?: 'TOPUP' | 'PAYOUT' }) {
+type Mode = 'TOPUP' | 'ASK' | 'PAYOUT';
+
+function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletData; onChanged: () => void; initialMode?: Mode }) {
     const { theme } = useListTokens();
     const { user } = useAuth() as any;
     const alert = useAlert();
-    const [mode, setMode] = useState<'TOPUP' | 'PAYOUT'>(initialMode);
+    const [mode, setMode] = useState<Mode>(initialMode);
+    // "Get paid": who is asked, and what for.
+    const [payer, setPayer] = useState('');
+    const [reason, setReason] = useState('');
     const [amount, setAmount] = useState('');
     const [phone, setPhone] = useState<string>(user?.phone || '');
     const [dest, setDest] = useState<DestKind>('MPESA');
@@ -496,7 +535,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             const now: WalletTransaction | undefined = res?.data?.transaction;
             if ((now && now.status !== 'PENDING') || tries >= 24) {
                 if (poll.current) clearInterval(poll.current);
-                if (now?.status === 'SUCCESS') alert(tt('Done'), tt('{amount} {value} your wallet.', { amount: money(now.amount), value: now.kind === 'TOPUP' ? tt('loaded into') : tt('paid out of') }), undefined, 'success');
+                if (now?.status === 'SUCCESS') alert(tt('Done'), tt('{amount} {value} your wallet.', { amount: money(now.amount), value: now.kind === 'TOPUP' ? tt('loaded into') : now.kind === 'RECEIVED' ? tt('received in') : tt('paid out of') }), undefined, 'success');
                 else if (now?.status === 'FAILED') alert(tt('Not completed'), now.note || tt('The payment did not go through.'));
                 onChanged();
             }
@@ -514,6 +553,15 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 if (!isOk(res)) return setErr(errorOf(res, tt("The top-up could not be started.")));
                 alert(tt('Check your phone'), res.data.transaction?.note || tt('Enter your mobile money PIN to load the wallet.'), undefined, 'success');
                 setAmount('');
+                follow(res.data.transaction);
+                onChanged();
+            } else if (mode === 'ASK') {
+                if (!payer.trim()) return setErr(tt('Enter the phone number of the person paying you.'));
+                const res: any = await walletApi.askPayment(payer.replace(/\s+/g, ''), amountNum, reason.trim() || undefined);
+                if (!isOk(res)) return setErr(errorOf(res, tt('The payment request was not sent.')));
+                alert(tt('Request sent'), tt('They will get a prompt on their phone. The money comes into your wallet when they enter their PIN.'), undefined, 'success');
+                setAmount('');
+                setReason('');
                 follow(res.data.transaction);
                 onChanged();
             } else {
@@ -607,9 +655,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
 
     return (
         <Card>
-            <ChoiceChips<'TOPUP' | 'PAYOUT'>
+            <ChoiceChips<Mode>
                 options={[
                     { value: 'TOPUP', label: tt('Load funds'), icon: 'arrow-down-circle-outline', color: '#10b981' },
+                    { value: 'ASK', label: tt('Get paid'), icon: 'hand-left-outline', color: '#0ea5e9' },
                     { value: 'PAYOUT', label: tt('Pay out'), icon: 'arrow-up-circle-outline', color: '#8b5cf6' },
                 ]}
                 value={mode}
@@ -630,6 +679,16 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                     ) : null}
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
                         {tt('A prompt pops up on that phone: enter the M-Pesa or Airtel Money PIN and the money lands in your wallet in seconds. Anyone can load it for you.')}
+                    </Text>
+                </>
+            ) : mode === 'ASK' ? (
+                <>
+                    <CustomTextField label={tt('Who is paying? (M-Pesa or Airtel Money number)')} value={payer} onChangeText={setPayer} keyboardType="phone-pad" placeholder="0712345678" />
+                    <CustomTextField label={tt('What for? (optional)')} value={reason} onChangeText={setReason} maxLength={80} placeholder={tt('e.g. Two crates of eggs')} />
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5, lineHeight: 16 }}>
+                        {data.wallet?.account_number
+                            ? tt('They get a prompt on their phone, and the money lands in your wallet. People with a WaziPOS wallet can also send to your account number: {number}.', { number: data.wallet.account_number })
+                            : tt('They get a prompt on their phone, and the money lands in your wallet.')}
                     </Text>
                 </>
             ) : (
@@ -702,10 +761,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
             )}
             {err ? <Banner text={err} tone="error" /> : null}
             <SheetButton
-                label={mode === 'TOPUP' ? (amountNum >= 10 ? tt('Load KES {amount}', { amount: amountNum.toLocaleString() }) : tt('Load wallet')) : tt('Continue')}
-                icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : 'arrow-forward'}
+                label={mode === 'TOPUP' ? (amountNum >= 10 ? tt('Load KES {amount}', { amount: amountNum.toLocaleString() }) : tt('Load wallet')) : mode === 'ASK' ? (amountNum >= 10 ? tt('Ask for KES {amount}', { amount: amountNum.toLocaleString() }) : tt('Ask to be paid')) : tt('Continue')}
+                icon={mode === 'TOPUP' ? 'arrow-down-circle-outline' : mode === 'ASK' ? 'send-outline' : 'arrow-forward'}
                 loading={busy}
-                loadingLabel={mode === 'TOPUP' ? tt('Sending request…') : tt('Preparing…')}
+                loadingLabel={mode !== 'PAYOUT' ? tt('Sending request…') : tt('Preparing…')}
                 onPress={submit}
             />
         </Card>

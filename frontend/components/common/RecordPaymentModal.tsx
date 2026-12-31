@@ -1,6 +1,7 @@
 // components/common/RecordPaymentModal.tsx
 
-import CreditOffer from '@/components/credit/CreditOffer';
+// SHELVED 2026-12-30: original code, kept to restore
+// import CreditOffer from '@/components/credit/CreditOffer';
 import { useAuth } from '@/context/AuthContext';
 import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
 import {
@@ -433,17 +434,21 @@ export default function RecordPaymentModal({
                             </View>
                         ) : (
                             <>
-                                {/* WaziPOS Credit: a lender pays this order now; the buyer repays later. */}
-                                {config.creditKind ? (
-                                    <CreditOffer
-                                        kind={config.creditKind}
-                                        orderId={orderId}
-                                        onPaid={() => {
-                                            onRefreshParentLedger?.();
-                                            void onSuccess?.({ method: null });
-                                        }}
-                                    />
-                                ) : null}
+                                {
+                                // SHELVED 2026-12-30: original code, kept to restore
+                                // {/* WaziPOS Credit: a lender pays this order now; the buyer repays later. */}
+                                // {config.creditKind ? (
+                                //     <CreditOffer
+                                //         kind={config.creditKind}
+                                //         orderId={orderId}
+                                //         onPaid={() => {
+                                //             onRefreshParentLedger?.();
+                                //             void onSuccess?.({ method: null });
+                                //         }}
+                                //     />
+                                // ) : null}
+                                // END SHELVED
+                                }
                                 {sellerMobileMoney === 'no' ? (
                                     <NoMobileMoneyNote />
                                 ) : (isLoadingMethods || sellerMobileMoney === 'checking') && noMethods ? (

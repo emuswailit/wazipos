@@ -20,6 +20,8 @@ const BLOCKS: LegalBlock[] = [
             'Orders and payments: what you buy or sell, amounts, payment method, mobile money number, wallet and payout details, and payment references.',
             'Health information: prescriptions you upload or that a pharmacy digitises for you, and the dispensing records pharmacies must keep. We treat this as sensitive data and use it only to fill your orders and meet legal record-keeping duties.',
             'Location: your device location, only when you allow it, to show nearby shops, set a business pin, plan deliveries or confirm event check-ins.',
+            'Boda rides, passengers: your pickup and destination, your trips, payments and ratings, and your location only while the ride screen is open during a ride.',
+            'Boda rides, riders: your riding licence, insurance and photo, and your location while you are online, also when the app is in the background. The route of each ride is kept for up to 90 days and then deleted.',
             'Device and usage: the app version, device type, push-notification token, and logs of the screens and requests you make, kept to run, secure and fix the service.',
             'Camera and photos: used only when you scan a barcode, take product, prescription or ID photos, or upload images.',
         ],
@@ -43,6 +45,8 @@ const BLOCKS: LegalBlock[] = [
         list: [
             'Businesses you deal with: when you order, book or pay, that business sees the details it needs to serve you (for example your name, phone, order and delivery address).',
             'Delivery riders and couriers: the pickup and drop-off details for your delivery.',
+            'Boda rides: your rider sees your first name, phone number and pickup during the ride. Passengers see their rider\'s name, photo, number plate, rating, phone number and position during the ride. Anyone you send a shared trip link to can follow that trip until shortly after it ends.',
+            'Google Maps: the places you search for and the pickup and destination of a boda ride, to find places and work out the distance. We do not send your name or phone number.',
             'Payment partners: JamboPay and mobile money and bank providers, to process payments, wallets and payouts.',
             'Identity verification: the IPRS service, to confirm ID details.',
             'Lenders and insurers: only if you choose a credit or cover product, the details needed to offer and run it.',

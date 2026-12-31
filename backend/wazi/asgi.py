@@ -27,6 +27,7 @@ from notifications.routing import notifications_websocket_urlpatterns
 from wifi.routing import wifi_websocket_urlpatterns
 from payments.routing import payments_websocket_urlpatterns
 from billing.routing import billing_websocket_urlpatterns
+from rides.routing import rides_websocket_urlpatterns
 
 
 routes = (
@@ -43,6 +44,7 @@ routes = (
     + wifi_websocket_urlpatterns
     + payments_websocket_urlpatterns
     + billing_websocket_urlpatterns
+    + rides_websocket_urlpatterns
 )
 
 

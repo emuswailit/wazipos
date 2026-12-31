@@ -49,6 +49,10 @@ class WalletError(Exception):
 
 # ---------------------------------------------------------------- JamboPay calls
 
+class WalletUnclear(WalletError):
+    """JamboPay didn't say whether the money moved. It must not be sent again until that is known."""
+
+
 def _jambopay(method, path, *, json_body=None, form=None, params=None):
     """Call JamboPay through the shared client (token, rate limit, cool-down). Returns (status, body)."""
     from intergrations.jambopay import client as jambopay
@@ -523,7 +527,7 @@ def authorize_send(kind, psp_reference, otp):
     except payout_core.PayoutError as e:
         raise WalletError(str(e), e.errors, raw=e.raw)
     except payout_core.PayoutUnreachable:
-        raise WalletError("JamboPay didn't confirm whether this was sent. Check that it hasn't gone through before you send it again.")
+        raise WalletUnclear("JamboPay didn't confirm whether this was sent. Check that it hasn't gone through before you send it again.")
 
 
 def check_wallet_number(number):
@@ -573,6 +577,60 @@ def top_up(data, user):
         psp_reference=str(result.get("ref") or "")[:120] or None, phone=msisdn,
         note=f"Check {msisdn} and enter your {'M-Pesa' if telco == 'MPESA' else 'Airtel Money'} PIN",
     )
+
+
+# ---------------------------------------------------------------- money from other people
+
+MAX_ASKS = 20  # payment requests to other people's phones, a day
+
+
+def ask_payment(data, user):
+    """AskWalletPayment {phone, amount, reason?} ("Get paid"): an M-Pesa / Airtel prompt on somebody else's phone; what they
+    pay lands in the caller's own wallet."""
+    wallet = active_wallet(user)
+    amount = _amount(data.get("amount"), MIN_TOPUP, MAX_TOPUP)
+    telco, msisdn = _msisdn(str(data.get("phone") or "").strip())
+    if not telco:
+        raise WalletError("Enter the payer's Safaricom or Airtel number")
+    T = UserWalletTransactions
+    recent = T.objects.filter(wallet=wallet, kind=T.Kind.RECEIVED, destination_type="ASKED")
+    if recent.filter(created__gte=timezone.now() - timezone.timedelta(days=1)).count() >= MAX_ASKS:
+        raise WalletError("You have sent many payment requests today. Try again tomorrow, or share your wallet number.")
+    if any(t.phone == msisdn for t in recent.filter(status=T.Status.PENDING, created__gte=timezone.now() - timezone.timedelta(minutes=2))):
+        raise WalletError("That phone was just asked. Wait two minutes before asking again.")
+    from payments.utils.system_till import push_to_account
+
+    reason = " ".join(str(data.get("reason") or "").split())[:80]
+    # Saved before JamboPay is asked: if its answer is lost, they may still pay.
+    tx = T.objects.create(
+        wallet=wallet, kind=T.Kind.RECEIVED, amount=amount, status=T.Status.PENDING, reference_number=_reference("WZGP"), phone=msisdn,
+        destination_type="ASKED", destination_name=reason or None, note=f"Waiting for {msisdn} to pay",
+    )
+    errors, result, _ = push_to_account(wallet.account_number, tx.reference_number, amount, msisdn, (reason or "WALLET PAYMENT")[:40], top_up=True)
+    if errors:
+        from intergrations.jambopay.client import CHECKOUT_UNCONFIRMED
+
+        if CHECKOUT_UNCONFIRMED not in errors:
+            tx.status, tx.note = T.Status.FAILED, "; ".join(str(e) for e in errors)[:300]
+            tx.save(update_fields=["status", "note", "updated"])
+            raise WalletError("The payment request was not sent", errors)
+    tx.psp_reference = str((result or {}).get("ref") or "")[:120] or None
+    tx.save(update_fields=["psp_reference", "updated"])
+    return tx
+
+
+def record_received(user, account_number, amount, reference, title):
+    """A line in the owner's wallet for money WaziPOS knows arrived (a SACCO's loan). Never raises."""
+    try:
+        wallet = JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, account_number=account_number).first()
+        if wallet is None:
+            return None
+        T = UserWalletTransactions
+        return T.objects.get_or_create(reference_number=reference, defaults={
+            "wallet": wallet, "kind": T.Kind.RECEIVED, "amount": amount, "status": T.Status.SUCCESS, "destination_name": title[:140]})[0]
+    except Exception as e:  # noqa: BLE001 - the money moved: a missing line must not undo it
+        create_log("error", f"Money received not shown in the wallet ({type(e).__name__}): {e}")
+        return None
 
 
 # ---------------------------------------------------------------- payouts
@@ -684,6 +742,11 @@ def authorize_payout(data, user):
         raise WalletError("This payout is not waiting for an OTP")
     try:
         authorize_send(tx.destination_type, tx.psp_reference, otp_value(data))
+    except WalletUnclear as e:
+        # It may have gone through: no new OTP and no cancelling. refresh() asks JamboPay how it ended.
+        tx.status, tx.note = UserWalletTransactions.Status.PENDING, "Waiting for JamboPay to say whether this was sent"
+        tx.save(update_fields=["status", "note", "updated"])
+        raise WalletUnclear("JamboPay has not confirmed this payment yet", ["We are checking whether it went through. Don't send it again."], raw=e.raw)
     except WalletError as e:
         raise WalletError("Payout not authorised", e.errors, raw=e.raw)
     tx.status = UserWalletTransactions.Status.PENDING
@@ -790,7 +853,7 @@ def refresh(tx):
     elif status in FAILED:
         tx.status, tx.note = UserWalletTransactions.Status.FAILED, str((state or {}).get("description") or status.title())[:300]
     elif tx.created < timezone.now() - timezone.timedelta(minutes=30) and tx.kind in (
-        UserWalletTransactions.Kind.TOPUP, UserWalletTransactions.Kind.PURCHASE,
+        UserWalletTransactions.Kind.TOPUP, UserWalletTransactions.Kind.PURCHASE, UserWalletTransactions.Kind.RECEIVED,
     ):
         # A top-up nobody approved, or a wallet checkout the payer never authorised.
         tx.status, tx.note = UserWalletTransactions.Status.FAILED, "Not paid in time"

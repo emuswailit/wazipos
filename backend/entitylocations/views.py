@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import generics, permissions, status, exceptions
 from rest_framework.exceptions import ValidationError
 from .models import Locations,BodaLocations,WifiLocations,PropertyLocations
-from .serializers import LocationsSerializer,LocationsGeofeatureSerializer,BodaLocationsSerializer
+from .serializers import LocationsSerializer,LocationsGeofeatureSerializer,BodaLocationsSerializer,NearbyBodaSerializer
 from rest_framework.decorators import api_view, permission_classes, parser_classes
 from django.contrib.gis.db.models.functions import Distance
 from rest_framework.pagination import PageNumberPagination
@@ -577,7 +577,8 @@ def bodaLocationsAPIView(request):
 
         paginator = PageNumberPagination()
         page = paginator.paginate_queryset(bodas, request)
-        serializer = BodaLocationsSerializer(
+        # Riders' names, phones and emails are not for every signed-in user (NearbyBodaSerializer).
+        serializer = NearbyBodaSerializer(
             page, many=True, context={"request": request, "user": request.user}
         )
         return paginator.get_paginated_response(serializer.data)

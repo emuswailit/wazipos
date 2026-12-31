@@ -493,3 +493,125 @@ class SettlementSurplusTests(SimpleTestCase):
                 mock.patch.object(ws, "_network_reserve", return_value=Decimal("1200")), \
                 mock.patch.object(ws.OrderPayouts.objects, "filter", return_value=qs):
             self.assertEqual(ws._owed(), Decimal("300.00"))
+
+
+class TenantAccountTests(SimpleTestCase):
+    """New JamboPay accounts are only opened under our own tenant (intergrations/jambopay/tenant_guard.py)."""
+
+    OURS = {"jpAuthId": "A1", "phoneNumber": "254700000001"}
+    OTHER = {"jpAuthId": "B2", "phoneNumber": "254700000002"}
+
+    def setUp(self):
+        from intergrations.jambopay import client, tenant_guard as tg
+
+        self.tg, self.cache, self.sent, self.alerts = tg, {}, [], []
+        self.env = {tg.KEY: "1000", "WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT": "2000"}
+        self.holder, self.reply = self.OURS, {"accountNo": "5555", "tenant": None}
+
+        def http(method, url, **kwargs):
+            body = self.reply
+            if url.endswith("/wallet/profile"):
+                body = self.OURS
+            elif method == "GET":
+                body = self.holder and {"accountNo": "1000", "isActive": True, "profile": self.holder}
+            else:
+                self.sent.append(json.loads(kwargs["data"]))
+            return SimpleNamespace(status_code=201 if body else 404, headers={}, text="", content=b"x", json=lambda: body or {"message": ["No"]})
+
+        for target, name, new in (
+            (client, "_rget", self.cache.get), (client, "_rset", lambda k, v, ttl: self.cache.__setitem__(k, v)),
+            (client, "_rdel", lambda *ks: [self.cache.pop(k, None) for k in ks]), (client, "blocked_for", lambda: 0),
+            (client, "_take_slot", lambda w: True), (client, "get_token", lambda: (None, "T")), (client, "_reachable", lambda: None),
+            (client, "_is_rate_limited", lambda r: False), (client.requests, "request", http),
+            (client, "_alert_admin", lambda sms, subject, text: self.alerts.append(text)), (tg, "_env", lambda k: self.env.get(k, "")),
+        ):
+            p = mock.patch.object(target, name, new)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def open(self, account="1000"):
+        from payments.utils import user_wallets as uw
+
+        with mock.patch.object(uw, "config", lambda *a, **k: account):
+            return uw.open_account("254711111111", "Jane", "WaziPOS wallet")
+
+    def refused(self, **kw):
+        with self.assertRaises(WalletError) as e:
+            self.open(**kw)
+        self.assertEqual(e.exception.errors, [self.tg.REFUSED])
+        self.assertEqual(len(self.alerts), 1)  # told once, not on every try
+
+    def test_our_tenant(self):
+        self.assertEqual(self.open(), "5555")
+        self.assertEqual((self.sent[0]["accountNo"], self.alerts), ("1000", []))
+
+    def test_wrong_numbers_are_never_sent(self):
+        self.refused(account="2000")  # the collection account passed by mistake
+        self.assertEqual(self.sent, [])
+
+    def test_blank(self):
+        self.env[self.tg.KEY] = ""
+        self.refused(account="")
+        self.assertEqual(self.sent, [])
+
+    def test_held_by_another_profile(self):
+        self.holder = self.OTHER
+        self.refused()
+        self.assertEqual(self.sent, [])
+
+    def test_unclear_answer_does_not_stop_wallets(self):
+        self.holder = None
+        self.assertEqual(self.open(), "5555")
+        self.assertEqual((self.tg.check()[0], self.alerts), (self.tg.UNSURE, []))
+
+    def test_reply_names_another_tenant(self):
+        self.reply = {"accountNo": "5555", "tenant": self.OTHER}
+        self.assertEqual(self.open(), "5555")  # its number is not lost
+        self.assertIn("5555", self.alerts[0])
+
+    def test_reply_is_our_own_account(self):
+        self.reply = {"accountNo": "2000"}
+        self.refused()
+
+    def test_same_as_collection_is_pointed_out(self):
+        self.env["WAZIPOS_JAMBOPAY_COLLECTION_ACCOUNT"] = "1000"
+        self.assertEqual(self.open(), "5555")
+        self.assertIn("collection account", self.alerts[0])
+
+
+class BusinessWalletAccessTests(SimpleTestCase):
+    """Who gets the Business wallet screen in their menu (entity_wallets.access_for)."""
+
+    def _ask(self, *, me=1, staff=False, entity_type="GeneralRetailer", row=True, opened=True, roles=()):
+        entity = SimpleNamespace(id="e1", title="Mama Njeri Shop", entity_type=entity_type, owner_id=1)
+        user = SimpleNamespace(pk=me, is_staff=staff, entity=entity)
+        wallet = SimpleNamespace(entity=entity) if row else None
+        with mock.patch.object(ew, "setup_row", return_value=wallet), \
+                mock.patch.object(ew, "collection_wallet", return_value=wallet if opened else None), \
+                mock.patch.object(ew, "_roles_of", return_value=list(roles)):
+            return ew.access_for(user)
+
+    def test_the_owner_sees_it_before_and_after_it_is_open(self):
+        self.assertEqual(self._ask(row=False, opened=False)["state"], "NONE")
+        self.assertEqual(self._ask(opened=False)["state"], "SETUP")
+        self.assertEqual(self._ask(), {"entity": {"id": "e1", "title": "Mama Njeri Shop"}, "can_see": True, "state": "OPEN"})
+
+    def test_makers_checkers_and_the_administrator_see_it(self):
+        for role in ("MAKER", "CHECKER", "BUSINESS_ADMINISTRATOR"):
+            self.assertTrue(self._ask(me=2, roles=[role])["can_see"], role)
+
+    def test_other_staff_do_not_and_are_not_told_if_it_is_open(self):
+        out = self._ask(me=3)
+        self.assertFalse(out["can_see"])
+        self.assertIsNone(out["state"])
+
+    def test_no_business_and_types_without_a_wallet(self):
+        self.assertFalse(ew.access_for(SimpleNamespace(pk=1, is_staff=True, entity=None))["can_see"])
+        with mock.patch.object(ew, "wallet_rule", return_value=None):
+            self.assertFalse(self._ask()["can_see"])
+
+    def test_no_money_and_no_call_to_jambopay(self):
+        with mock.patch("payments.utils.user_wallets.account_balance") as balance:
+            out = self._ask()
+        balance.assert_not_called()
+        self.assertEqual(set(out), {"entity", "can_see", "state"})

@@ -84,6 +84,16 @@ def blockers(user):
     except Exception:  # never let a wallet lookup crash the screen
         log.exception("account deletion: wallet check failed for %s", user.pk)
         out.append("We couldn't check your wallet balance just now. Try again in a few minutes.")
+    from rides.services.privacy import blocker as ride_blocker
+
+    ride = ride_blocker(user)  # a boda ride under way or not paid
+    if ride:
+        out.append(ride)
+    from haulage.services.privacy import blocker as haul_blocker
+
+    haul = haul_blocker(user)  # a pickup or lorry job, as customer or owner
+    if haul:
+        out.append(haul)
     return out
 
 
@@ -191,6 +201,13 @@ def _anonymise(user):
     user.set_unusable_password()
     fields.append("password")
     user.save(update_fields=fields)
+
+    from rides.services.privacy import forget_rider
+
+    forget_rider(user)  # a boda rider's licence, insurance and photo
+    from haulage.services.privacy import forget as forget_haulage
+
+    forget_haulage(user)  # pickup and lorry requests, their photos, and where an owner is
 
     user.roles.clear()
     user.allowed_roles.clear()

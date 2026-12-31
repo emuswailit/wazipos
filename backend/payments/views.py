@@ -546,20 +546,37 @@ def quantityDiscountsAdminAPIView(request):
 #     else:
 #         raise exceptions.ValidationError(f'Action { request.data["action"]} is unknown')
 
-@api_view(["POST","PUT","PATCH","GET"])
-# @permission_classes([permissions.AllowAny,])
+# REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+# @api_view(["POST","PUT","PATCH","GET"])
+# # @permission_classes([permissions.AllowAny,])
+# def offlinePaymentsAPIView(request):
+#     create_log("error", request)
+#     errors, offline_payment = payment_utils.create_offline_payment(request.data)
+#     if offline_payment:
+#         serializer = serializers.OfflinePaymentsSerializer(
+#             offline_payment, many=False, context={"request": request}
+#         )
+#         return custom_success_message(
+#             0,
+#             "Offline payment created successfully",
+#             serializer.data,
+#             "quantity_discount",
+#         )
+#     else:
+#         return custom_errors_response(1, "Offline payment could not be created",errors)
+# END REPLACED
+
+@api_view(["POST","PUT","PATCH"])
+@permission_classes([permissions.AllowAny])
 def offlinePaymentsAPIView(request):
-    create_log("error", request)
+    """JamboPay's offline payments callback: anyone can call it, only verified notices count (payments/utils/offline_callback.py)."""
     errors, offline_payment = payment_utils.create_offline_payment(request.data)
     if offline_payment:
-        serializer = serializers.OfflinePaymentsSerializer(
-            offline_payment, many=False, context={"request": request}
-        )
         return custom_success_message(
             0,
-            "Offline payment created successfully",
-            serializer.data,
-            "quantity_discount",
+            "Offline payment received",
+            {"ref": offline_payment.ref, "status": offline_payment.status},
+            "offline_payment",
         )
     else:
         return custom_errors_response(1, "Offline payment could not be created",errors)
@@ -952,6 +969,8 @@ WALLET_ACTIONS = {
     "AuthorizeWalletPayout", "CancelWalletPayout", "RefreshWalletTransaction", "ResendWalletPayoutOtp",
     # My Wallet overview + full activity (payments/utils/wallet_summary.py).
     "GetMyWalletSummary", "GetMyWalletActivity",
+    # "Get paid": a prompt on somebody else's phone that pays into the caller's wallet.
+    "AskWalletPayment",
     # The caller's accounts as WaziPOS knows them, no JamboPay listing (payments/utils/my_jambopay_accounts.py).
     "GetMyJambopayAccounts",
 }
@@ -1155,6 +1174,7 @@ def accountPaymentsAPIView(request):
                 return custom_success_message(0, "Your wallet is reopened", user_wallets.my_wallet(request.user), "wallet")
             handler = {
                 "TopUpMyWallet": user_wallets.top_up,
+                "AskWalletPayment": user_wallets.ask_payment,
                 "RequestWalletPayout": user_wallets.request_payout,
                 "AuthorizeWalletPayout": user_wallets.authorize_payout,
                 "CancelWalletPayout": user_wallets.cancel_payout,
@@ -1908,6 +1928,12 @@ def jambopayCallbackAPIView(request):
 
                     try:
                         jambopay_client.transaction_status(order_id, force=True)
+                        from saccos.community import payment_reported
+
+                        payment_reported(order_id)  # sacco payments and joining fees, also ones that timed out
+                        from transport.utils.follow_up import reported
+
+                        reported(order_id)  # fares and vehicles' sacco dues
                     finally:
                         connection.close()  # this thread's own database connection
 

@@ -180,3 +180,6 @@ backend/fixtures/demo_images/kenya/
 /backend/wazi.sql.gz
 /backend/dump.rdb
 /backend/temp-*.rdb
+
+# ID photos, logbooks and other private papers (network/storage.py): never in git
+private_media/

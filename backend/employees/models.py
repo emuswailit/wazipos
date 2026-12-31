@@ -4,6 +4,7 @@ import profile
 from rest_framework.validators import UniqueTogetherValidator
 from django.db import models
 from core.models import EntityRelatedModel
+from network.storage import private_storage
 from authentication.models import Cadres, Departments, Entities, EntityBranches, Profiles, Roles, Users
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -387,12 +388,22 @@ class StaffOnboarding(EntityRelatedModel):
     email_hash = models.CharField(max_length=64, null=True, blank=True, db_index=True, editable=False)
 
     # Photos (cropped on the device), moved to the user's records on confirmation.
-    id_front = models.FileField(upload_to="staff_onboarding/id/", null=True, blank=True)
-    id_back = models.FileField(upload_to="staff_onboarding/id/", null=True, blank=True)
+    # ID photos are private (network/storage.py): never in the public media folder. Older ones are
+    # moved by `manage.py move_id_photos_private`.
+    id_front = models.FileField(upload_to="staff_onboarding/id/", storage=private_storage, null=True, blank=True)
+    id_back = models.FileField(upload_to="staff_onboarding/id/", storage=private_storage, null=True, blank=True)
     photo = models.FileField(upload_to="staff_onboarding/photo/", null=True, blank=True)
 
+    # Bodaboda riders with a new motorcycle: its logbook, copied to the vehicle on confirmation.
+    logbook = models.FileField(upload_to="staff_onboarding/logbook/", storage=private_storage, null=True, blank=True)
+
+    # Bodaboda riders: what the reader saw on the ID photo against the typed number
+    # (employees/id_photos.py): {"status": MATCH | MISMATCH | UNREADABLE | OFF, "read", "by_eye"}.
+    id_check = models.JSONField(default=dict, blank=True)
+
     # Placement: {"roles": [...], "designation", "department", "hire_date", "can_deliver",
-    #             "personnel_type", "tenure", "retire_date", "branch"}.
+    #             "personnel_type", "tenure", "retire_date", "branch",
+    #             "motorcycle" (riders: transport/utils/rider_bikes.py)}.
     placement = models.JSONField(default=dict, blank=True)
 
     # The phone code (hashed; a few attempts).

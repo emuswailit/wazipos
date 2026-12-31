@@ -43,6 +43,11 @@ def _reference(order):
     for name in ("reference_number", "document_number"):
         v = getattr(order, name, None)
         if v:
+            # REPLACED 2026-12-31 (vendors hiring pickups and lorries): a plain text number has a
+            # .title method, which was printed instead of the number. Earlier code, kept for reference:
+            # return str(getattr(v, "title", None) or getattr(v, "number", None) or v)
+            if isinstance(v, str):
+                return v
             return str(getattr(v, "title", None) or getattr(v, "number", None) or v)
     return str(order.pk)[:8].upper()
 
@@ -72,7 +77,9 @@ def _person(agent):
     }
 
 
-def _job(shipment):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def _job(shipment):
+def _job(shipment, viewer=None):
     order, kind, link = _order_of(shipment)
     if order is None:
         return None
@@ -92,6 +99,11 @@ def _job(shipment):
         stage = "ASSIGNED"
     agent = leg.agent if leg is not None else None
     carrier = None
+    # A pickup or lorry hired for this order only (haulage/services/orders.py).
+    from haulage.services import orders as hiring
+
+    hire = hiring.on_board(shipment, viewer)
+    carried = hire is not None and hire["status"] != "OPEN"
     if agent is not None and agent.entity_id != shipment.entity_id:
         carrier = {**_person(agent), "own": False, "company": leg.provider.title if leg.provider_id else None}
     return {
@@ -115,7 +127,9 @@ def _job(shipment):
         "leg_status": leg.status if leg is not None else None,
         "leg_pay": str(leg.quoted_cost if leg is not None and leg.quoted_cost is not None else (leg.cost if leg is not None else 0)),
         # May still change hands: not dispatched, or assigned but not yet picked up.
-        "can_assign": stage == "TO_ASSIGN" and not blocked or (stage == "ASSIGNED" and leg is not None and leg.status in (LegStatus.PENDING, LegStatus.ASSIGNED)),
+        "can_assign": not carried and (stage == "TO_ASSIGN" and not blocked or (stage == "ASSIGNED" and leg is not None and leg.status in (LegStatus.PENDING, LegStatus.ASSIGNED))),
+        "hire": hire,
+        "can_hire": hire is None and stage in ("TO_ASSIGN", "ASSIGNED") and hiring.can_hire(shipment),
         "person": (_person(agent) if carrier is None else carrier) if agent is not None else None,
         "created": shipment.created.isoformat() if shipment.created else None,
         "since": (leg.picked_up_at or leg.assigned_at).isoformat() if leg is not None and (leg.picked_up_at or leg.assigned_at) else None,
@@ -123,7 +137,9 @@ def _job(shipment):
     }
 
 
-def jobs(entity):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def jobs(entity):
+def jobs(entity, viewer=None):
     recent = timezone.now() - timedelta(days=3)
     qs = (
         Shipment.objects.filter(entity=entity)
@@ -134,13 +150,13 @@ def jobs(entity):
     )
     qs = (
         qs.select_related("destination_collection_point", *ORDER_LINK.values())
-        .prefetch_related("legs__agent__user", "legs__provider")
+        .prefetch_related("legs__agent__user", "legs__provider", "haul_requests__customer", "haul_requests__owner__user")
         .order_by("-created")[:LIMIT]
     )
     out = []
     for s in qs:
         try:
-            row = _job(s)
+            row = _job(s, viewer)
         except Exception:  # noqa: BLE001 - one odd order never hides the rest
             row = None
         if row is not None:
@@ -154,7 +170,7 @@ def team(entity, job_rows):
     from logistics.utils.courier_console import _busy, rider_out
     from logistics.utils.duty import checked_in_ids
 
-    agents = list(DeliveryAgent.objects.filter(entity=entity).select_related("user").order_by("-is_active", "-is_available", "mode"))
+    agents = list(DeliveryAgent.objects.filter(entity=entity).select_related("user", "vehicle").order_by("-is_active", "-is_available", "mode"))
     busy = _busy(entity)
     on_duty = checked_in_ids([a.id for a in agents])
     open_jobs = {}
@@ -167,15 +183,22 @@ def team(entity, job_rows):
         row = rider_out(a, busy, on_duty)
         row["open_jobs"] = open_jobs.get(str(a.id), 0)
         row["recruited"] = a.own_vehicle  # joined by invitation, with their own vehicle
+        v = a.vehicle  # a pickup or lorry owner's own record
+        row["vehicle"] = " ".join(x for x in (v.vehicle_make, v.vehicle_model) if x) if v is not None else None
+        if v is not None:
+            row["vehicle_registration"] = v.registration
         rows.append(row)
     return rows
 
 
-def board(entity):
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def board(entity):
+def board(entity, viewer=None):
     from core.shop_status import has_delivery_persons
+    from haulage.services import market
     from logistics.utils.recruit import invitations_of
 
-    job_rows = jobs(entity)
+    job_rows = jobs(entity, viewer)
     team_rows = team(entity, job_rows)
     counts = {k: sum(1 for r in job_rows if r["stage"] == k) for k in ("TO_ASSIGN", "ASSIGNED", "PICKED_UP", "DONE")}
     counts["ready_to_assign"] = sum(1 for r in job_rows if r["stage"] == "TO_ASSIGN" and not r["blocked"])
@@ -183,6 +206,7 @@ def board(entity):
         "team": team_rows,
         "invitations": invitations_of(entity),
         "jobs": job_rows,
+        "hiring_open": market.open_to(viewer) if viewer is not None else False,
         "counts": counts,
         "has_delivery_persons": has_delivery_persons(entity),
         "delivery_enabled": bool(getattr(entity, "delivery_enabled", True)),

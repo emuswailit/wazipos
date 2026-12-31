@@ -509,7 +509,8 @@ const SW: Record<string, string> = {
     "The people we serve": "Watu tunaowahudumia",
     "Made for Kenyan commerce,": "Imetengenezwa kwa biashara ya Kenya,",
     "from the duka to the depot.": "kuanzia dukani hadi ghalani.",
-    "Lipa Baadaye —": "Lipa Baadaye —",
+    // SHELVED 2026-12-30: original code, kept to restore
+    // "Lipa Baadaye —": "Lipa Baadaye —",
     "stock now, pay later.": "chukua stoki sasa, lipa baadaye.",
     "A licensed lender pays your supplier the moment you order. You repay in 7, 14 or 28 days by M-Pesa — early, or in parts.": "Mkopeshaji mwenye leseni analipa msambazaji wako mara unapoagiza. Unarejesha ndani ya siku 7, 14 au 28 kwa M-Pesa — mapema, au kwa sehemu.",
     "My credit": "Mkopo wangu",

@@ -410,6 +410,16 @@ const SW: Record<string, string> = {
     "Up to (SKUs)": "Hadi (SKU)",
     "no limit": "bila kikomo",
     "Add band": "Ongeza kundi",
+    "Off": "Imezimwa",
+    "On since {day}": "Imewashwa tangu {day}",
+    "Starts {day}": "Inaanza {day}",
+    "Set a date": "Weka tarehe",
+    "Last 30 days it would have charged {tokens} tokens. Businesses: {count}.": "Kwa siku 30 zilizopita ingetoza tokeni {tokens}. Biashara: {count}.",
+    "Nothing to charge in the last 30 days.": "Hakuna cha kutoza kwa siku 30 zilizopita.",
+    "Start {day}": "Anza {day}",
+    "Or pick another day": "Au chagua siku nyingine",
+    "Now: {show}": "Sasa: {show}",
+    "Businesses are told by email and in the app, so the earliest day is {day}. Until then nothing changes.": "Biashara zinaarifiwa kwa barua pepe na kwenye programu, kwa hivyo siku ya mapema zaidi ni {day}. Hadi wakati huo hakuna kinachobadilika.",
 };
 
 export default SW;

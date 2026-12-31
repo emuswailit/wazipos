@@ -431,6 +431,9 @@ def resolve(payment, token=None, mac=None, tariff=None):
             broadcast(payment.pk)  # .update() fires no signal
 
     if payment.status == "SUCCESS":
+        from billing.signals import wifi_paid
+
+        wifi_paid(payment)  # tokens, once per payment
         ok, _ = activate(payment, mac=mac, tariff=tariff)
         if ok:
             broadcast(payment.pk)

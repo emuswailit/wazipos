@@ -8,16 +8,19 @@
 import settingsApi, { errorOf, isOk, type Band, type SettingChange, type SystemSetting, type Tier } from '@/api/systemSettingsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
+import { DateField } from '@/components/common/DateField';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { isSuperUser } from '@/utils/platformAdmin';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Banner, Body, Card, Muted, Page, Pill, Row } from './kit';
 import { t as tx } from '@/utils/i18n';
 
+const dayText = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
 const show = (s: { type: string }, v: any): string => {
+    if (s.type === 'date') return v ? dayText(String(v)) : tx('Off');
     if (v === null || v === undefined) return '—';
     if (s.type === 'money') return `KES ${Number(v).toLocaleString('en-KE')}`;
     if (s.type === 'pct') return `${v}%`;
@@ -76,7 +79,9 @@ export default function SystemSettingsScreen() {
             {error ? <Banner tone="red">{error}</Banner> : null}
             {groups.map(([cat, rows]) => (
                 <Card key={cat} title={cat} icon="options-outline">
-                    {rows.map((s) => (
+                    {rows.map((s) => s.type === 'date' ? (
+                        <ChargeRow key={s.key} s={s} onChange={() => setEditing(s)} />
+                    ) : (
                         <Row
                             key={s.key}
                             title={s.label}
@@ -139,7 +144,7 @@ function EditSetting({ setting, onClose, onSaved, border }: { setting: SystemSet
         setBusy(reset ? 'reset' : 'save');
         setError(null);
         try {
-            const v = setting.type === 'tiers' || setting.type === 'bands' ? value : Number(value);
+            const v = setting.type === 'tiers' || setting.type === 'bands' ? value : setting.type === 'date' ? value || null : Number(value);
             const res: any = await settingsApi.change(setting.key, v, otp.trim(), reason.trim() || undefined, reset);
             if (isOk(res)) onSaved(res.data.response_message || tx("Setting saved"));
             else setError(errorOf(res, 'Not saved.'));
@@ -157,14 +162,16 @@ function EditSetting({ setting, onClose, onSaved, border }: { setting: SystemSet
             icon="options-outline"
             footer={
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                    {!setting.is_default ? <SheetButton variant="ghost" label={tx('Back to default')} loading={busy === 'reset'} onPress={() => save(true)} /> : null}
+                    {!setting.is_default && setting.type !== 'date' ? <SheetButton variant="ghost" label={tx('Back to default')} loading={busy === 'reset'} onPress={() => save(true)} /> : null}
                     <SheetButton grow label={tx('Save')} icon="checkmark" loading={busy === 'save'} onPress={() => save(false)} />
                 </View>
             }
         >
             <View style={{ gap: 14 }}>
-                <Muted>{tx('Now: {show} · Default: {show2}', { show: show(setting, setting.value), show2: show(setting, setting.default) })}</Muted>
-                {setting.type === 'tiers' ? (
+                {setting.type !== 'date' ? <Muted>{tx('Now: {show} · Default: {show2}', { show: show(setting, setting.value), show2: show(setting, setting.default) })}</Muted> : null}
+                {setting.type === 'date' ? (
+                    <StartEditor setting={setting} value={value as string | null} onChange={setValue} />
+                ) : setting.type === 'tiers' ? (
                     <TiersEditor value={value as Tier[]} onChange={setValue} border={border} />
                 ) : setting.type === 'bands' ? (
                     <BandsEditor value={value as Band[]} onChange={setValue} border={border} />
@@ -188,6 +195,51 @@ function EditSetting({ setting, onClose, onSaved, border }: { setting: SystemSet
                 {error ? <Banner tone="red">{error}</Banner> : null}
             </View>
         </AdminSheet>
+    );
+}
+
+/** A token charge that starts on a day: off, starting, or on, and what it would have brought in. */
+function ChargeRow({ s, onChange }: { s: SystemSetting; onChange: () => void }) {
+    const { theme, rowBorder } = useListTokens();
+    const would = s.would_have;
+    return (
+        <View style={{ gap: 6, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: rowBorder }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{s.label}</Text>
+                    <Pill
+                        status={s.is_on ? 'ACTIVE' : s.value ? 'PENDING' : 'INACTIVE'}
+                        label={s.is_on ? tx('On since {day}', { day: dayText(s.value) }) : s.value ? tx('Starts {day}', { day: dayText(s.value) }) : tx('Off')}
+                    />
+                </View>
+                <SheetButton variant="secondary" label={s.value ? tx('Change') : tx('Set a date')} onPress={onChange} />
+            </View>
+            <Muted>{s.help}</Muted>
+            {would && !s.is_on ? (
+                <Muted>
+                    {would.businesses
+                        ? tx('Last 30 days it would have charged {tokens} tokens. Businesses: {count}.', { tokens: Number(would.tokens).toLocaleString('en-KE'), count: would.businesses })
+                        : tx('Nothing to charge in the last 30 days.')}
+                </Muted>
+            ) : null}
+        </View>
+    );
+}
+
+function StartEditor({ setting, value, onChange }: { setting: SystemSetting; value: string | null; onChange: (v: string | null) => void }) {
+    const first = setting.first_day ?? '';
+    return (
+        <View style={{ gap: 10 }}>
+            <Muted>{tx('Now: {show}', { show: show(setting, setting.value) })}</Muted>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <SheetButton variant={value === first ? 'primary' : 'secondary'} label={tx('Start {day}', { day: first ? dayText(first) : '' })} onPress={() => onChange(first)} />
+                <SheetButton variant={!value ? 'primary' : 'secondary'} label={tx('Off')} onPress={() => onChange(null)} />
+            </View>
+            <View style={{ marginHorizontal: -8 }}>
+                <DateField label={tx('Or pick another day')} value={value ?? ''} onChangeText={(v) => onChange(v ? v.slice(0, 10) : null)} />
+            </View>
+            <Muted>{tx('Businesses are told by email and in the app, so the earliest day is {day}. Until then nothing changes.', { day: first ? dayText(first) : '' })}</Muted>
+        </View>
     );
 }
 

@@ -12,8 +12,12 @@
 #   4. SMS and emails about it, and the account messages its site triggers (phone code, email link,
 #      password reset), carry its name and colours;
 #   5. M-Pesa / Airtel pay-ins go straight into its OWN collection wallet, also in collect-all mode
-#      (payments/utils/entity_wallets.route_for), the member paying the fee on top (saccos/bills.py).
-#      The treasurer asks for payouts to the bank and the chairperson approves (saccos/payouts.py).
+#      (payments/utils/entity_wallets.route_for), for exactly the bill (saccos/bills.py).
+#      The treasurer asks for payouts to the bank, the chairperson and the secretary both authorise
+#      them, and the treasurer releases them with the OTP (saccos/payouts.py).
+#
+# Point 5 is for every SACCO, in the WaziPOS app too, once its wallet is open: ask own_wallet() and
+# pays_by_phone() for that, and is_whitelabel() / brand_of() only about a SACCO's own site and look.
 #
 # Which SACCO a request is for (site_sacco), in order: the browser's Origin / Referer; the
 # X-Sacco header (entity code or id: mobile apps, the SACCO's own server, development); localhost
@@ -87,6 +91,25 @@ def brand_of(sacco):
 
 def is_whitelabel(entity):
     return _row(entity) is not None
+
+
+def is_sacco(entity):
+    return getattr(entity, "entity_type", None) == SACCO_TYPE
+
+
+def own_wallet(entity):
+    """The officials' payout rules and fund balances (saccos/payouts.py) apply: the SACCO has its collection
+    wallet open, or has its own site. Every SACCO's phone payments go into its own wallet, never into
+    WaziPOS's account (Omaria, 2026-12-30); without a wallet it takes none (entity_wallets.route_for)."""
+    from payments.utils.entity_wallets import collection_wallet
+
+    return is_sacco(entity) and (is_whitelabel(entity) or collection_wallet(entity) is not None)
+
+
+def pays_by_phone(sacco):
+    """Members pay by a phone prompt, only. Otherwise (no wallet yet) they pay from
+    their WaziPOS wallet to the SACCO's payout account. A SACCO with its own site is always paid by phone."""
+    return own_wallet(sacco)
 
 
 def _brand(row, sacco):
@@ -183,7 +206,7 @@ def pin(request, data):
 # Actions whose answer is a list across SACCOs, and where each row says which one it is.
 _LISTS = {
     "MySaccos": lambda r: r["id"], "FindSaccos": lambda r: r["id"], "MySaccoConsoles": lambda r: r["id"],
-    "MyJoinRequests": lambda r: r["sacco"]["id"],
+    "MyJoinRequests": lambda r: r["sacco"]["id"], "MemberHome": lambda r: r["id"],
 }
 
 
@@ -216,7 +239,6 @@ def public_json(sacco):
 def session(user, data):
     """SaccoSession {sacco}: who the signed-in person is at this SACCO, for the site's first screen."""
     from payments.utils.entity_wallets import collection_wallet
-    from saccos.bills import fees_set
     from saccos.community import _sacco, membership
     from saccos.models import SaccoMembershipApplications
     from saccos.roles import permissions_of, role_of
@@ -229,8 +251,8 @@ def session(user, data):
         "membership_number": member.membershipNumber if member else None,
         "application_status": app.status if app else None,
         "role": role_of(user, sacco), "permissions": sorted(permissions_of(user, sacco)),
-        # Phone prompts work only once the SACCO's own wallet is open (route_for) and its fees are set.
-        "mobile_payments": (collection_wallet(sacco) is not None and fees_set(sacco)) if is_whitelabel(sacco) else True,
+        # Phone prompts work only once the SACCO's own wallet is open (route_for).
+        "mobile_payments": collection_wallet(sacco) is not None,
     }
 
 

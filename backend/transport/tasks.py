@@ -3,7 +3,9 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 from intergrations.jambopay.jambopay_wallet import jambopay_check_wallet_payment_status
 from transport.models import TicketPayment, SaccoSubscriptionPayment, TransferBookings,JourneyBookings
-from celery import Celery
+# REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+# from celery import Celery
+from celery import Celery, shared_task
 from transport.transport_utils import get_unsynced_today_ticket_payments,create_sacco_subscription_settlement, create_cashless_ticket_settlement,get_administrator_account,get_unsynced_today_sacco_subscription_payments
 from intergrations.jambopay.jambopay_check_payment_status import jambopay_check_payment_status
 from authentication.utils.utils import generate_reference_number
@@ -416,4 +418,35 @@ def load_sacco_personnel_trips():
                 "type": "send_sacco_personnel_trips"
             },
         )
+    # REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+    # return result
     return result
+
+@shared_task(ignore_result=True)
+def open_rider_wallet(user_id):
+    """A bodaboda rider was just registered: open their wallet (transport/utils/rider_wallets.py)."""
+    from authentication.models import Users
+    from transport.utils.rider_wallets import open_now
+
+    user = Users.objects.filter(pk=user_id).first()
+    if user is not None:
+        open_now(user)
+
+
+@shared_task(ignore_result=True)
+def open_rider_wallets():
+    """Every 5 minutes: riders' wallets JamboPay hasn't opened yet."""
+    from transport.utils.collection_accounts import sweep_freelance
+    from transport.utils.rider_wallets import sweep
+
+    sweep()
+    sweep_freelance()  # matatus of owners working alone, once WaziPOS approved them
+
+
+@shared_task
+def follow_fares():
+    """Every minute: pending fares and sacco dues, and JamboPay offline notices still to be verified."""
+    from payments.utils.offline_callback import recheck
+    from transport.utils import follow_up
+
+    return {"fares": follow_up.follow_fares(), "dues": follow_up.follow_dues(), "offline": recheck()}

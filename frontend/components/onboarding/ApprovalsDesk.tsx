@@ -4,11 +4,13 @@
 // photo, location, payout account, stock). Approve = one click: the business goes
 // live, its payout account is confirmed and its welcome tokens are credited. Send back needs
 // a reason (the owner is emailed and texted).
+// Pickups & lorries: private owners, their vehicles and logbooks (components/haulage/AdminHaulage).
 // Sign-ups: every new account of the last 7 / 14 / 30 days and how far each got.
 
 import { SearchBar } from '@/components/common/SearchBar';
 import onboardingApi, { type ApprovalRow, type ApprovalStatus, type SignupRow } from '@/api/onboardingApi';
 import { AdminSheet } from '@/components/common/listScreen';
+import AdminHaulage from '@/components/haulage/AdminHaulage';
 import { useAlert } from '@/components/common/AlertProvider';
 import { toast } from '@/components/common/Toast';
 import { InlineNotice, PosCard, PosHeader, PrimaryCTA, Segmented, SoftButton, StatusPill } from '@/components/ui/pos';
@@ -22,14 +24,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-type Tab = 'approvals' | 'signups';
+type Tab = 'approvals' | 'haulage' | 'signups';
 const typeLabel = (t: string) => (t || '').replace(/([A-Z])/g, ' $1').trim();
 const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 
 export default function ApprovalsDesk() {
     const { theme, user } = useAuth() as any;
     const params = useLocalSearchParams<{ tab?: string }>();
-    const [tab, setTab] = useState<Tab>(params.tab === 'signups' ? 'signups' : 'approvals');
+    const [tab, setTab] = useState<Tab>(params.tab === 'signups' || params.tab === 'haulage' ? params.tab : 'approvals');
 
     if (!isPlatformAdmin(user)) {
         return (
@@ -43,9 +45,13 @@ export default function ApprovalsDesk() {
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View style={{ padding: 16, paddingBottom: 0, maxWidth: 1100, width: '100%', alignSelf: 'center', gap: 12 }}>
                 <PosHeader icon={UserPlus} title={tx('Sign-ups & approvals')} subtitle={tx('New accounts and the businesses waiting for your approval')} />
-                <Segmented options={[['approvals', 'Approvals'], ['signups', 'Sign-ups']]} value={tab} onChange={setTab} />
+                {
+                // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+                // <Segmented options={[['approvals', 'Approvals'], ['haulage', 'Pickups & lorries'], ['signups', 'Sign-ups']]} value={tab} onChange={setTab} />
+                }
+                <Segmented options={[['approvals', 'Approvals'], ['haulage', 'Vehicle owners'], ['signups', 'Sign-ups']]} value={tab} onChange={setTab} />
             </View>
-            {tab === 'approvals' ? <Approvals /> : <Signups />}
+            {tab === 'approvals' ? <Approvals /> : tab === 'haulage' ? <AdminHaulage /> : <Signups />}
         </View>
     );
 }

@@ -42,6 +42,8 @@ export interface UserProfile {
     entity_id?: string;
     entity_type?: string;
     entity_title?: string;
+    /** Saccos: what it does (SAVINGS / MATATU / BODABODA); null = nobody has picked (utils/saccoActivities). */
+    sacco_activities?: ('SAVINGS' | 'MATATU' | 'BODABODA')[] | null;
     /** The business is a demo one (backend core/demo.py): demo-only tools show only here. */
     entity_is_demo?: boolean;
     monthly_subscription?: string | number;

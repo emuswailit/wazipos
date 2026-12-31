@@ -8,8 +8,8 @@
 #               member of many saccos. People ask to join from "Find a sacco"; the
 #               officials approve, or add members by phone.
 #   Plans       shares, savings, welfare, subscription, loan repayment...: daily,
-#               weekly, fortnightly or monthly (cycle n due on cycle_start + (n-1)
-#               periods), or FLEXIBLE (no schedule). Mandatory plans include every
+#               weekly, fortnightly, monthly, every 3 or 6 months or yearly (cycle n due
+#               on cycle_start + (n-1) periods, up to ends_on if set), or FLEXIBLE (no schedule). Mandatory plans include every
 #               active member; others are joined by choice.
 #   Rotation    optional per plan (merry-go-round / table banking): cycle n's pot
 #               goes to the enrolled member at place ((n-1) mod count) + 1, by join
@@ -27,16 +27,17 @@
 
 from authentication.pii import pii_q
 import calendar
+import secrets
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_CEILING, Decimal, InvalidOperation
 
 from django.db import transaction
-from django.db.models import Max, Q, Sum
+from django.db.models import Exists, Max, OuterRef, Q, Sum
 from django.utils import timezone
 
 from authentication.models import Entities, Users
-from saccos import bills
-from saccos.whitelabel import brand_of
+from saccos import billing, bills
+from saccos.whitelabel import brand_of, pays_by_phone
 from saccos.models import (
     ContributionFrequency,
     ContributionKind,
@@ -57,6 +58,7 @@ SACCO_ADMIN_ROLE = "SaccoSuperAdmin"
 MIN_AMOUNT = Decimal("10")
 PAYABLE_TYPES = {"MOBILE", "TILL", "PAYBILL", "BANK"}
 PERIOD_DAYS = {ContributionFrequency.DAILY: 1, ContributionFrequency.WEEKLY: 7, ContributionFrequency.FORTNIGHTLY: 14}
+PERIOD_MONTHS = {ContributionFrequency.MONTHLY: 1, ContributionFrequency.QUARTERLY: 3, ContributionFrequency.HALF_YEARLY: 6, ContributionFrequency.YEARLY: 12}
 
 
 class SaccoError(Exception):
@@ -111,18 +113,26 @@ def _add_months(d, months):
 def due_date(plan, n):
     """Due date of cycle n (n may be 0: the day before cycle 1's period starts)."""
     k = n - 1
-    if plan.frequency == ContributionFrequency.MONTHLY:
-        return _add_months(plan.cycle_start, k)
+    if plan.frequency in PERIOD_MONTHS:
+        return _add_months(plan.cycle_start, k * PERIOD_MONTHS[plan.frequency])
     return plan.cycle_start + timedelta(days=PERIOD_DAYS[plan.frequency] * k)
 
 
-def current_cycle_number(plan, today=None):
-    """The cycle collecting today: the first whose due date is today or later."""
+def current_cycle_number(plan, today=None, clamp=True):
+    """The cycle collecting today: the first whose due date is today or later. A plan that has ended
+    stays on its last cycle (clamp)."""
+    n = _cycle_on(plan, today)
+    if clamp and plan.ends_on:
+        n = min(n, billing.last_period(plan))
+    return n
+
+
+def _cycle_on(plan, today=None):
     today = today or timezone.localdate()
     if today <= plan.cycle_start:
         return 1
-    if plan.frequency == ContributionFrequency.MONTHLY:
-        n = max(1, (today.year - plan.cycle_start.year) * 12 + today.month - plan.cycle_start.month)
+    if plan.frequency in PERIOD_MONTHS:
+        n = max(1, ((today.year - plan.cycle_start.year) * 12 + today.month - plan.cycle_start.month) // PERIOD_MONTHS[plan.frequency])
     else:
         n = max(1, (today - plan.cycle_start).days // PERIOD_DAYS[plan.frequency])
     while due_date(plan, n) < today:
@@ -168,12 +178,19 @@ def current_cycle(plan):
     return open_cycles(plan, current_cycle_number(plan)) if plan.is_scheduled and plan.cycle_start else None
 
 
+def cycle_at(plan, n):
+    """Cycle n: opened if it has started, else as it would be today, not saved (opening it early
+    would freeze its amount and recipient)."""
+    if n <= current_cycle_number(plan):
+        return open_cycles(plan, n)
+    return PlanCycles.objects.filter(plan=plan, number=n).select_related("recipient__member__user").first() or PlanCycles(
+        plan=plan, number=n, starts_on=billing.starts_on(plan, n), due_on=due_date(plan, n),
+        amount_per_member=plan.amount or Decimal("0"), recipient=_recipient(plan, n))
+
+
 def _paid(member, cycle):
-    return (
-        SaccoContributions.objects.filter(member=member, cycle=cycle, kind=SaccoContributions.Kind.SCHEDULED, status=SaccoContributions.Status.SUCCESS)
-        .aggregate(s=Sum("amount"))["s"]
-        or Decimal("0")
-    )
+    """Paid for this cycle, money paid ahead of it included. What is owed: billing.owed / billing.lines."""
+    return billing.lines(cycle, [member])[member.pk].paid
 
 
 # ---------------------------------------------------------------- who may do what
@@ -351,8 +368,8 @@ def _enroll(plan, member):
     nxt = (enrolled(plan).aggregate(m=Max("position"))["m"] or 0) + 1
     if e:
         if e.status != PlanEnrollments.Status.ACTIVE:
-            e.status, e.position = PlanEnrollments.Status.ACTIVE, nxt
-            e.save(update_fields=["status", "position", "updated"])
+            e.status, e.position, e.left_on = PlanEnrollments.Status.ACTIVE, nxt, None
+            e.save(update_fields=["status", "position", "left_on", "updated"])
         return e
     return PlanEnrollments.objects.create(plan=plan, member=member, position=nxt)
 
@@ -377,9 +394,15 @@ def _sacco_json(sacco, profile=None):
         "about": profile.about, "registration_number": profile.registration_number,
         "is_listed": profile.is_listed, "accepts_join_requests": profile.accepts_join_requests,
         "sacco_type": profile.sacco_type, "registration_fee": str(profile.registration_fee),
+        # What the sacco does (saccos/activities.py); [] = nobody has picked yet.
+        "activities": profile.activities or [],
         "approvals_required": profile.approvals_required, "membership_number_prefix": profile.membership_number_prefix,
         "bank_name": profile.bank_name, "bank_account_number": profile.bank_account_number,
         "paybill_number": profile.paybill_number, "paybill_account": profile.paybill_account,
+        # Paid by a phone prompt into its own wallet, not from the member's WaziPOS wallet.
+        "pays_by_phone": pays_by_phone(sacco),
+        # Its own wallet is open, so members may also pay from theirs (PaySacco method MY_WALLET).
+        "pays_from_wallet": is_open(sacco),
     }
 
 
@@ -390,6 +413,7 @@ def _plan_json(plan):
         "cycle_start": plan.cycle_start.isoformat() if plan.cycle_start else None,
         "is_mandatory": plan.is_mandatory, "rotation_enabled": plan.rotation_enabled,
         "is_active": plan.is_active, "description": plan.description,
+        "ends_on": plan.ends_on.isoformat() if plan.ends_on else None, "frequency_label": plan.get_frequency_display(),
     }
 
 
@@ -410,7 +434,8 @@ def _member_json(m, *, with_phone=False):
 
 
 def _enrollment_json(e):
-    return {"id": str(e.id), "member": _member_json(e.member), "position": e.position, "auto_request": e.auto_request, "status": e.status}
+    return {"id": str(e.id), "member": _member_json(e.member), "position": e.position, "auto_request": e.auto_request, "status": e.status,
+            "reminder": billing.reminder_of(e), "reminder_amount": str(e.reminder_amount) if e.reminder_amount else None}
 
 
 def _cycle_json(c):
@@ -431,13 +456,65 @@ def _contribution_json(c):
         "plan": str(c.plan_id) if c.plan_id else None, "plan_title": c.plan.title if c.plan_id else None,
         "plan_kind": narrative_of(c.plan.kind) if c.plan_id else None,
         "narrative": c.narrative, "narrative_label": ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else c.narrative,
-        "member_name": _name(c.member.user) if c.member.user_id else c.member.display_name(), "cycle": c.cycle.number if c.cycle_id else None,
+        "member_name": _name(c.member.user) if c.member.user_id else c.member.display_name(), "cycle": c.cycle.number if c.cycle_id else c.period,
         "kind": c.kind, "amount": str(c.amount), "fee": str(c.fee), "total": str(c.amount + c.fee), "purpose": c.purpose, "status": c.status,
         "auto_requested": c.auto_requested, "reference": tx.reference_number if tx else c.reference_number,
         "method": c.method, "welfare_case": str(c.welfare_case_id) if c.welfare_case_id else None,
         "loan": str(c.loan_id) if c.loan_id else None,
+        "bill": str(c.bill_line.bill_id) if c.bill_line_id else None,
         "note": tx.note if tx else None, "created": c.created.isoformat(),
     }
+
+
+_ROW = ("sacco", "plan", "member__user", "cycle", "wallet_transaction", "bill_line")
+
+
+def _payment_key(c):
+    """Rows of one phone or wallet payment share this; recorded payments and refunds stand alone."""
+    if c.method not in (SaccoContributions.Method.MOBILE, SaccoContributions.Method.WALLET):
+        return c.pk
+    return (c.member_id, c.wallet_transaction.reference_number if c.wallet_transaction_id else c.reference_number) if (
+        c.wallet_transaction_id or c.reference_number) else c.pk
+
+
+def _group_json(rows):
+    """One payment, whatever it was split into: the totals, and `shares` = what it paid for."""
+    rows = sorted(rows, key=lambda c: (-c.fee, c.created, c.period or 0, str(c.pk)))
+    head = next((c for c in rows if c.wallet_transaction_id), rows[0])
+    out = _contribution_json(head)
+    amount, fee = sum(c.amount for c in rows), sum(c.fee for c in rows)
+    shares = []
+    for c in sorted(rows, key=lambda c: (str(c.plan_id or ""), c.period or 0)):
+        due = (c.cycle.due_on if c.cycle_id else due_date(c.plan, c.period)) if c.plan_id and c.period and c.plan.is_scheduled and c.plan.cycle_start else None
+        # REPLACED 2026-12-31 (a payment for several things, one without a title, crashed the page): earlier code, kept for reference
+        # title = c.plan.title if c.plan_id else (c.purpose or ContributionKind(c.narrative).label)
+        # END REPLACED
+        title = c.plan.title if c.plan_id else (c.purpose or str(ContributionKind(c.narrative).label))
+        shares.append({"title": title, "narrative": c.narrative, "period": c.period, "due_on": due.isoformat() if due else None, "amount": str(c.amount)})
+    out.update({"amount": str(amount), "fee": str(fee), "total": str(amount + fee), "shares": shares})
+    if len(rows) > 1:
+        titles = list(dict.fromkeys(s["title"] for s in shares))
+        if len(titles) > 1:
+            out.update({"plan": None, "plan_title": None, "plan_kind": None, "cycle": None, "purpose": ", ".join(titles)[:140],
+                        "narrative_label": "Several bills" if len({c.narrative for c in rows}) > 1 else out["narrative_label"]})
+    return out
+
+
+def payment_json(c):
+    """The whole payment this row belongs to."""
+    if c.method == SaccoContributions.Method.MOBILE and c.reference_number:
+        rows = SaccoContributions.objects.filter(reference_number=c.reference_number, method=c.method, member_id=c.member_id)
+    else:
+        rows = SaccoContributions.objects.filter(pk=c.pk)
+    return _group_json(list(rows.select_related(*_ROW)))
+
+
+def payments_json(qs, limit):
+    """The latest `limit` payments in `qs`, one entry per payment."""
+    groups = {}
+    for c in qs.select_related(*_ROW)[: limit * 12]:
+        groups.setdefault(_payment_key(c), []).append(c)
+    return [_group_json(rows) for rows in list(groups.values())[:limit]]
 
 
 def _my_plan_json(plan, member):
@@ -448,14 +525,16 @@ def _my_plan_json(plan, member):
     out["total_paid"] = str(total)
     if not (joined and plan.is_scheduled and plan.cycle_start):
         return out
-    n = current_cycle_number(plan)
-    cycle = open_cycles(plan, n)
-    paid = _paid(member, cycle)
-    out["current_cycle"] = {**_cycle_json(cycle), "my_paid": str(paid), "my_due": str(max(Decimal("0"), cycle.amount_per_member - paid))}
-    for c in PlanCycles.objects.filter(plan=plan, number__lt=n, due_on__gte=e.joined_on).order_by("-number")[:24]:
-        owed = c.amount_per_member - _paid(member, c)
-        if owed > 0:
-            out["arrears"].append({"cycle": c.number, "due_on": c.due_on.isoformat(), "owed": str(owed)})
+    account = billing.PlanAccount(member, plan, e)
+    n = account.now
+    cycle, line = account.cycles[n], account.line(n)
+    out["current_cycle"] = {**_cycle_json(cycle), "my_amount": str(line.due), "my_paid": str(line.paid), "my_due": str(line.owed)}
+    for k, owed in reversed(list(account.unpaid(n - 1) if n > 1 else [])):
+        out["arrears"].append({"cycle": k, "due_on": account.due_on(k).isoformat(), "owed": str(owed)})
+    out["arrears"] = out["arrears"][:24]
+    out["paid_ahead"] = str(account.paid_ahead())
+    out["ahead"] = [{"cycle": k, "due_on": account.due_on(k).isoformat(), "amount": str(account.line(k).due), "paid": str(account.line(k).paid)}
+                    for k in account.paid_periods() if k > n]
     if plan.rotation_enabled:
         people = list(enrolled(plan))
         opened = {c.number: c for c in PlanCycles.objects.filter(plan=plan, number__gte=n).select_related("recipient__member__user")}
@@ -469,10 +548,15 @@ def _my_plan_json(plan, member):
 
 def setup_sacco(entity, details, owner):
     """Profile for a new sacco. Called by create_local_entity (its payout account is required there)."""
+    from saccos import activities
+
     s = (details or {}).get("sacco") or {}
+    # Checked by the callers (at least one); a demo test sacco made by command may leave it out.
+    _, picked = activities.of_details(details)
     SaccoProfiles.objects.update_or_create(
         sacco=entity,
         defaults={
+            "activities": picked or None,
             "about": (str(s.get("about") or "").strip() or None),
             "registration_number": (str(s.get("registration_number") or "").strip() or None),
         },
@@ -492,7 +576,7 @@ def my_saccos(user, data):
             if not (p.is_scheduled and p.cycle_start and PlanEnrollments.objects.filter(plan=p, member=m, status="ACTIVE").exists()):
                 continue
             c = current_cycle(p)
-            owed = c.amount_per_member - _paid(m, c)
+            owed = billing.owed(m, c)
             if owed > 0:
                 due += owed
                 next_due = min(next_due, c.due_on) if next_due else c.due_on
@@ -557,7 +641,7 @@ def withdraw_request(user, data):
 
 def sacco_page(user, data):
     sacco, member = _member_ctx(user, data)
-    _sync(SaccoContributions.objects.filter(member=member, status=SaccoContributions.Status.PENDING).select_related("wallet_transaction"))
+    _sync(one_per_payment(SaccoContributions.objects.filter(member=member, status=SaccoContributions.Status.PENDING), 20))
     plans = [_my_plan_json(p, member) for p in ContributionPlans.objects.filter(sacco=sacco, is_active=True)]
     total = SaccoContributions.objects.filter(member=member, status=SaccoContributions.Status.SUCCESS).aggregate(s=Sum("amount"))["s"] or Decimal("0")
     return {
@@ -568,7 +652,7 @@ def sacco_page(user, data):
         "plans": plans,
         "total_paid": str(total),
         "due_now": str(sum((Decimal(p["current_cycle"]["my_due"]) for p in plans if p["current_cycle"]), Decimal("0"))),
-        "payments": [_contribution_json(c) for c in SaccoContributions.objects.filter(member=member).select_related("sacco", "plan", "member__user", "cycle", "wallet_transaction")[:50]],
+        "payments": payments_json(SaccoContributions.objects.filter(member=member), 50),
     }
 
 
@@ -586,8 +670,8 @@ def leave_plan(user, data):
     e = PlanEnrollments.objects.filter(plan=plan, member=member, status=PlanEnrollments.Status.ACTIVE).first()
     if not e:
         raise SaccoError("You are not in this plan")
-    e.status, e.auto_request = PlanEnrollments.Status.LEFT, False
-    e.save(update_fields=["status", "auto_request", "updated"])
+    e.status, e.auto_request, e.reminder, e.left_on = PlanEnrollments.Status.LEFT, False, "", timezone.localdate()
+    e.save(update_fields=["status", "auto_request", "reminder", "left_on", "updated"])
     _renumber(plan)
     return {"left": True}
 
@@ -601,7 +685,7 @@ def set_auto_request(user, data):
     if not plan.is_scheduled:
         raise SaccoError("Flexible plans have no due dates to schedule")
     on = _bool(data.get("on"))
-    if on and not brand_of(sacco):  # a white-label SACCO's members pay by phone: the due day only reminds them
+    if on and not pays_by_phone(sacco):  # members pay by phone: the due day only reminds them
         from payments.models import JambopayAccounts
 
         if not JambopayAccounts.objects.filter(kind="PERSONAL", holder=user, status=JambopayAccounts.Status.ACTIVE).exists():
@@ -613,10 +697,11 @@ def set_auto_request(user, data):
 
 # ---------------------------------------------------------------- paying (member wallet -> sacco payout account)
 
-def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, purpose=None, narrative=None, welfare_case=None, loan=None):
+def _start_mobile(sacco, member, shares, phone):
     """
-    M-Pesa / Airtel prompt to the member's phone. Like every pay-in it goes through
-    collection_target: into the collection account, then settled to the SACCO's payout account.
+    M-Pesa / Airtel prompt to the member's phone for one or more shares (saccos/billing.py): one row
+    each, with the same reference_number; the fee is on the first. Like every pay-in it goes through
+    collection_target. Returns the first row.
     """
     from payments.utils import user_wallets
     from payments.utils.entity_wallets import EntityWalletError, collection_target
@@ -625,44 +710,132 @@ def _start_mobile(sacco, member, amount, kind, phone, *, plan=None, cycle=None, 
     telco, msisdn = user_wallets._msisdn(str(phone or member.user.phone or ""))
     if not telco:
         raise SaccoError("Pay from a Safaricom or Airtel number")
-    fee, total = bills.with_fee(sacco, amount)  # the member's fee, on top of what the sacco gets
-    if brand_of(sacco):
-        _no_prompt_waiting(member, plan, cycle, welfare_case, loan)
-    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
-    reference = f"SAC{timezone.now():%y%m%d%H%M%S}{str(member.pk)[:4].upper()}"
-    try:
-        account_to = collection_target(sacco, reference, amount=total, payer=msisdn, channel="STK")
-    except EntityWalletError as e:
-        raise SaccoError(f"{sacco.title} can't take M-Pesa payments yet.", [str(e)])
-    what = f"{plan.title} {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or narrative))
-    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn, f"{narrative} {what}"[:40])
-    if errors:
+    fee, total = bills.with_fee(sacco, sum(s["amount"] for s in shares))  # the member's fee, on top of what the sacco gets
+    # Saved BEFORE JamboPay is asked: if its answer is lost, the member may still get the prompt and
+    # pay, and the money must find these rows by their orderId.
+    with transaction.atomic():
+        Members.objects.select_for_update().get(pk=member.pk)  # two taps at once: the second waits, then is refused
+        if pays_by_phone(sacco):
+            _no_prompt_waiting(member, shares)
+        reference = new_order_id("SAC")
+        try:
+            account_to = collection_target(sacco, reference, amount=total, payer=msisdn, channel="STK")
+        except EntityWalletError as e:
+            raise SaccoError(f"{sacco.title} can't take M-Pesa payments yet.", [str(e)])
+        rows = [
+            SaccoContributions.objects.create(
+                sacco=sacco, plan=s["plan"], member=member, cycle=s["cycle"], period=s["period"], settles=s["settles"], kind=s["kind"],
+                narrative=s["narrative"], amount=s["amount"], fee=Decimal("0") if i else fee, purpose=s["purpose"],
+                status=SaccoContributions.Status.PENDING, method=SaccoContributions.Method.MOBILE, reference_number=reference,
+                phone=msisdn, welfare_case=s["welfare_case"], loan=s["loan"], bill_line=s["bill_line"],
+            )
+            for i, s in enumerate(shares)
+        ]
+    first, one = shares[0], len(shares) == 1
+    what = f"{first['plan'].title} {first['period'] or ''}".strip() if first["plan"] else (first["purpose"] or first["narrative"])
+    errors, result, _ = push_to_account(account_to, reference, int(total), msisdn,
+                                        (f"{first['narrative']} {what}" if one else f"{sacco.title} {len(shares)} payments")[:40])
+    mine = SaccoContributions.objects.filter(reference_number=reference, method=SaccoContributions.Method.MOBILE)
+    if errors and not unconfirmed(errors):
+        mine.filter(status=SaccoContributions.Status.PENDING).update(status=SaccoContributions.Status.FAILED, updated=timezone.now())
         raise SaccoError("The payment prompt was not sent", errors)
-    return SaccoContributions.objects.create(
-        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=amount, fee=fee, purpose=purpose,
-        status=SaccoContributions.Status.PENDING, method=SaccoContributions.Method.MOBILE, reference_number=reference,
-        psp_reference=str((result or {}).get("ref") or "")[:120] or None, phone=msisdn, welfare_case=welfare_case, loan=loan,
-    )
+    # No clear answer (time-out): it stays PENDING and is followed like any other.
+    psp = str((result or {}).get("ref") or "")[:120] or None
+    if psp:
+        mine.update(psp_reference=psp, updated=timezone.now())
+    return rows[0]
 
 
-def _no_prompt_waiting(member, plan, cycle, welfare_case, loan):
+def new_order_id(prefix):
+    """A JamboPay orderId for ONE payment attempt. JamboPay needs it unique, so it is random (64 bits),
+    never built from the time or the person, and checked against every pay-in recorded so far."""
+    from payments.models import PayInRoutes
+
+    while True:
+        reference = f"{prefix}{secrets.token_hex(8).upper()}"
+        if not (PayInRoutes.objects.filter(reference=reference).exists()
+                or SaccoContributions.objects.filter(reference_number=reference).exists()):
+            return reference
+
+
+def unconfirmed(errors):
+    """JamboPay gave no clear answer to the prompt request: the member may have got it all the same."""
+    from intergrations.jambopay.client import CHECKOUT_UNCONFIRMED
+
+    return CHECKOUT_UNCONFIRMED in errors
+
+
+def _no_prompt_waiting(member, shares):
     """One phone prompt at a time for the same bill, so a double tap can't charge a member twice."""
     recent = SaccoContributions.objects.filter(
-        member=member, plan=plan, cycle=cycle, welfare_case=welfare_case, loan=loan, method=SaccoContributions.Method.MOBILE,
+        member=member, method=SaccoContributions.Method.MOBILE,
         status=SaccoContributions.Status.PENDING, created__gt=timezone.now() - timedelta(minutes=2),
     )
-    if recent.exists():
-        raise SaccoError("A payment prompt was just sent. Check your phone, or try again in two minutes.")
+    for plan, case, loan, line in {billing._key(s) for s in shares}:
+        if recent.filter(plan=plan, welfare_case=case, loan=loan, bill_line=line).exists():
+            raise SaccoError("A payment prompt was just sent. Check your phone, or try again in two minutes.")
 
 
-def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, auto=False, narrative=None, method=None, phone=None, welfare_case=None, loan=None):
-    # A white-label SACCO's members pay only by phone: into its wallet, from which the treasurer
-    # pays the bank with the chairperson's approval (saccos/payouts.py).
-    if str(method or "").upper() == SaccoContributions.Method.MOBILE or brand_of(sacco):
-        return _start_mobile(sacco, member, amount, kind, phone, plan=plan, cycle=cycle, purpose=purpose, narrative=narrative, welfare_case=welfare_case, loan=loan)
+def is_open(sacco):
+    """The SACCO's own collection wallet is open."""
+    from payments.utils.entity_wallets import collection_wallet
+
+    return collection_wallet(sacco) is not None
+
+
+def _start_from_wallet(sacco, member, shares):
+    """PaySacco method MY_WALLET (Omaria, 2026-12-31): from the member's own wallet straight into the SACCO's, with the
+    OTP JamboPay sends to the member's phone. No fee is added here. One bill at a time, one row."""
+    from payments.utils import user_wallets
+    from payments.utils.entity_wallets import collection_wallet
+
+    to = collection_wallet(sacco)
+    if to is None:
+        raise SaccoError(f"{sacco.title}'s own wallet is not open yet, so it can't be paid from yours")
+    if len(shares) > 1 and shares[0]["narrative"] == ContributionKind.SAVINGS:
+        raise SaccoError("Pay savings one period at a time from your wallet")  # extra savings stay in their period
+    s, amount = shares[0], sum(x["amount"] for x in shares)
+    if amount != amount.to_integral_value():
+        amount = amount.to_integral_value(rounding=ROUND_CEILING)  # wallets move whole shillings
+    _no_prompt_waiting(member, shares)
+    plan, case, loan, line = billing._key(s)
+    if SaccoContributions.objects.filter(
+        member=member, method=SaccoContributions.Method.WALLET, status=SaccoContributions.Status.PENDING, narrative=s["narrative"],
+        plan=plan, welfare_case=case, loan=loan, bill_line=line, created__gt=timezone.now() - timedelta(days=1),
+    ).exists():
+        raise SaccoError("Your last wallet payment for this is still being confirmed. Wait for it before paying again.")
+    what = s["plan"].title if s["plan"] else (s["purpose"] or "")
+    try:
+        tx = user_wallets.start_payout(
+            member.user, amount, "WALLET", to.account_number, None, sacco.title,
+            narration=" ".join(x for x in (s["narrative"].replace("_", " "), what) if x)[:60],
+            note=f"Enter the OTP sent to your phone to pay {sacco.title} ({ContributionKind(s['narrative']).label})")
+    except user_wallets.WalletError as e:
+        raise SaccoError(str(e), e.errors)
+    return SaccoContributions.objects.create(
+        sacco=sacco, plan=s["plan"], member=member, cycle=s["cycle"], period=s["period"], settles=s["settles"], kind=s["kind"], narrative=s["narrative"],
+        amount=tx.amount, purpose=s["purpose"], status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx,
+        welfare_case=s["welfare_case"], loan=s["loan"], bill_line=s["bill_line"],
+    )
+
+
+def _start(sacco, member, shares, *, auto=False, method=None, phone=None):
+    if str(method or "").upper() == "MY_WALLET":
+        return _start_from_wallet(sacco, member, shares)
+    # A SACCO that collects into its own wallet is paid only by phone: into that wallet, from which the
+    # treasurer pays the bank once the chairperson and the secretary have authorised it (saccos/payouts.py).
+    if pays_by_phone(sacco):
+        return _start_mobile(sacco, member, shares, phone)
+    if str(method or "").upper() == SaccoContributions.Method.MOBILE:
+        # Never into WaziPOS's own account: nothing pays it on to the SACCO from there.
+        raise SaccoError(f"{sacco.title} doesn't take payments by phone prompt yet: its own collection wallet is not ready.", ["Pay from your WaziPOS wallet for now."])
+    if len(shares) > 1 and shares[0]["narrative"] == ContributionKind.SAVINGS:
+        raise SaccoError("Pay savings one period at a time from your wallet")  # extra savings stay in their period
     from payments.utils import user_wallets
 
-    narrative = narrative_of(narrative or (plan.kind if plan else ContributionKind.OTHER))
+    # One wallet payout is one row; what is more than its period needs moves on once paid (billing.rebalance).
+    s, amount = shares[0], sum(x["amount"] for x in shares)
+    plan, period, purpose, narrative = s["plan"], s["period"], s["purpose"], s["narrative"]
     # Each kind of payment to its own account where the SACCO set one (SaccoPayoutRoutes).
     acct = payout_account(sacco, narrative)
     if not acct:
@@ -671,7 +844,7 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     if kind_ not in PAYABLE_TYPES:
         raise SaccoError(f"{sacco.title}'s payout account can't receive wallet payments yet.")
     ref = acct.business_number if kind_ == "PAYBILL" else acct.account_code if kind_ == "BANK" else None
-    what = f"{plan.title} cycle {cycle.number}" if (plan and cycle) else (plan.title if plan else (purpose or ""))
+    what = f"{plan.title} cycle {period}" if (plan and period) else (plan.title if plan else (purpose or ""))
     # The narration JamboPay and the sacco see: "SHARES <sacco> <what>".
     narration = " ".join(x for x in (narrative.replace("_", " "), sacco.title, what) if x)[:60]
     try:
@@ -682,83 +855,41 @@ def _start(sacco, member, amount, kind, *, plan=None, cycle=None, purpose=None, 
     except user_wallets.WalletError as e:
         raise SaccoError(str(e), e.errors)
     return SaccoContributions.objects.create(
-        sacco=sacco, plan=plan, member=member, cycle=cycle, kind=kind, narrative=narrative, amount=tx.amount,
-        purpose=purpose, status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx, auto_requested=auto,
-        welfare_case=welfare_case, loan=loan,
+        sacco=sacco, plan=plan, member=member, cycle=s["cycle"], period=period, settles=s["settles"], kind=s["kind"], narrative=narrative,
+        amount=tx.amount, purpose=purpose, status=SaccoContributions.Status.AWAITING_PIN, wallet_transaction=tx, auto_requested=auto,
+        welfare_case=s["welfare_case"], loan=s["loan"], bill_line=s["bill_line"],
     )
+
+
+def catch_up(member, sacco):
+    """An earlier prompt may have been paid since: count it before working out what is still owed."""
+    mine = SaccoContributions.objects.filter(member=member, sacco=sacco, method=SaccoContributions.Method.MOBILE)
+    _sync(one_per_payment(mine.filter(status=SaccoContributions.Status.PENDING), 5))
+    _sync(one_per_payment(late_payments(mine, timedelta(days=1)), 5))
 
 
 def pay(user, data):
     """
-    SCHEDULED {sacco, plan, cycle?, amount?}: what a cycle still needs (default: all of it).
+    One bill (saccos/billing.py has the rules and pays several at once):
+    SCHEDULED {sacco, plan, cycle?, amount? | until?}: what a cycle still needs (default: all of this
+    one), any amount (the oldest unpaid first, extra goes to the next ones), or all up to a period.
     IMPROMPTU {sacco, plan?, amount, purpose?}: any amount, to a plan or as a general payment.
-    Prepares the wallet payout; the member then authorises it with the OTP JamboPay SMSes them.
+    Also {bill}, {welfare_case} and {loan}, each with amount?.
+    From the wallet: prepares the payout; the member then authorises it with the OTP JamboPay SMSes them.
     """
     sacco, member = _member_ctx(user, data)
     kind = str(data.get("kind") or "SCHEDULED").upper()
-    purpose = (str(data.get("purpose") or "").strip()[:140] or None)
-    how = {"method": data.get("method"), "phone": data.get("phone")}
-    if data.get("welfare_case"):
-        from saccos import welfare
-
-        case = welfare.open_case(sacco, data.get("welfare_case"))
-        owed = welfare.owed(case, member)
-        if owed <= 0:
-            raise SaccoError("You have already paid this welfare contribution")
-        amount = _money(data.get("amount")) if data.get("amount") else owed
-        c = _start(sacco, member, amount, SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.WELFARE,
-                   purpose=f"Welfare: {welfare.case_title(case)}"[:140], welfare_case=case, **how)
-        return _contribution_json(c)
-    if data.get("loan"):
-        # A loan repayment (saccos/loans.py): by default what is due now, at most the balance.
-        from saccos import loans
-
-        loan = SaccoLoans.objects.filter(sacco=sacco, member=member, id=str(data.get("loan"))).select_related("product").first()
-        if not loan or loan.status != SaccoLoans.Status.DISBURSED:
-            raise SaccoError("This loan is not being repaid")
-        st = loans.state(loan)
-        if st["balance"] <= 0:
-            raise SaccoError("This loan is fully repaid")
-        amount = _money(data.get("amount")) if data.get("amount") else (st["pay_now"] or st["balance"])
-        if amount > st["balance"]:
-            raise SaccoError(f"Only KES {st['balance']:,.0f} is left to repay on this loan")
-        c = _start(sacco, member, amount, SaccoContributions.Kind.IMPROMPTU, narrative=ContributionKind.LOAN_REPAYMENT,
-                   purpose=f"Loan repayment: {loan.product.title}"[:140], loan=loan, **how)
-        return _contribution_json(c)
-    if kind == SaccoContributions.Kind.IMPROMPTU:
-        plan = _plan(sacco, data.get("plan"), active_only=True) if data.get("plan") else None
-        raw = str(data.get("narrative") or "").upper().replace(" ", "_")
-        if plan:
-            narrative = narrative_of(plan.kind)
-        elif raw in ContributionKind.values:
-            narrative = raw
-        else:
-            raise SaccoError("Pick what the payment is for: Registration, Savings, Shares, Welfare, Loan repayment or Other")
-        if narrative == ContributionKind.OTHER and not plan and not purpose:
-            raise SaccoError("Say what the 'Other' payment is for")
-        c = _start(sacco, member, _money(data.get("amount")), kind, plan=plan, purpose=purpose, narrative=narrative, **how)
-    elif kind == SaccoContributions.Kind.SCHEDULED:
-        plan = _plan(sacco, data.get("plan"), active_only=True)
+    if kind not in SaccoContributions.Kind.values:
+        raise SaccoError("Pick a scheduled or an impromptu payment")
+    catch_up(member, sacco)
+    fields = ("plan", "cycle", "until", "amount", "narrative", "purpose", "welfare_case", "loan", "bill")
+    item = {"kind": kind, **{k: data.get(k) for k in fields}}
+    if kind == SaccoContributions.Kind.SCHEDULED and not any(item[k] for k in ("welfare_case", "loan", "bill")):
+        plan = _plan(sacco, item["plan"], active_only=True)
         if not (plan.is_scheduled and plan.cycle_start):
             raise SaccoError("This plan has no schedule: make an impromptu payment to it")
-        if not PlanEnrollments.objects.filter(plan=plan, member=member, status="ACTIVE").exists():
-            raise SaccoError("Join the plan first")
-        now = current_cycle_number(plan)
-        n = int(data.get("cycle") or now)
-        if n < 1 or n > now + 1:
-            raise SaccoError("You can pay this cycle, the next one, or earlier unpaid cycles")
-        cycle = open_cycles(plan, n)
-        owed = cycle.amount_per_member - _paid(member, cycle)
-        if owed <= 0:
-            raise SaccoError(f"Cycle {n} is already fully paid")
-        amount = _money(data.get("amount")) if data.get("amount") else owed
-        # Savings: the plan amount is the monthly minimum; members may save more (NIF SACCO, 2026-12-21).
-        if amount > owed and narrative_of(plan.kind) != ContributionKind.SAVINGS:
-            raise SaccoError(f"Cycle {n} needs only KES {owed:,.0f} more. Pay extra as an impromptu payment.")
-        c = _start(sacco, member, amount, kind, plan=plan, cycle=cycle, **how)
-    else:
-        raise SaccoError("Pick a scheduled or an impromptu payment")
-    return _contribution_json(c)
+    c = _start(sacco, member, billing.shares_of(sacco, member, [item]), method=data.get("method"), phone=data.get("phone"))
+    return payment_json(c)
 
 
 def _own(user, data):
@@ -780,6 +911,11 @@ def authorize(user, data):
         raise SaccoError("This payment is not waiting for your OTP")
     try:
         user_wallets.authorize_payout({"transaction": str(c.wallet_transaction_id), "otp": user_wallets.otp_value(data)}, user)
+    except user_wallets.WalletUnclear as e:
+        # It may have gone through: followed like any other pending payment, never sent twice.
+        SaccoContributions.objects.filter(pk=c.pk, status=SaccoContributions.Status.AWAITING_PIN).update(
+            status=SaccoContributions.Status.PENDING, updated=timezone.now())
+        raise SaccoError(str(e), e.errors)
     except user_wallets.WalletError as e:
         raise SaccoError(str(e), e.errors)
     c.status = SaccoContributions.Status.PENDING
@@ -821,35 +957,96 @@ def refresh(user, data):
     c = _own(user, data)
     _sync([c])
     c.refresh_from_db()
-    return _contribution_json(c)
+    return payment_json(c)
+
+
+LATE_FOR = timedelta(days=3)  # how long a payment that timed out is still looked for
+
+
+def late_payments(qs, within=LATE_FOR):
+    """Phone payments in `qs` marked FAILED only because no answer came in time: JamboPay itself never
+    said they failed (PayInRoutes), so the money may still arrive."""
+    from payments.models import PayInRoutes
+
+    refused = PayInRoutes.objects.filter(status="FAILED", reference=OuterRef("reference_number"))
+    return qs.filter(
+        status=SaccoContributions.Status.FAILED, method=SaccoContributions.Method.MOBILE,
+        reference_number__isnull=False, created__gte=timezone.now() - within,
+    ).filter(~Exists(refused))
+
+
+def payment_reported(reference):
+    """JamboPay's callback named this orderId and its status was just checked (payments/views.py):
+    settle the sacco payment or joining fee it belongs to, a timed-out one too."""
+    from saccos import membership
+
+    _sync(SaccoContributions.objects.filter(reference_number=reference, method=SaccoContributions.Method.MOBILE)
+          .select_related("sacco", "plan", "member__user", "cycle"))
+    membership.fee_reported(reference)
+
+
+def one_per_payment(qs, limit):
+    """At most `limit` payments of `qs`, as one row each: a phone payment for several bills is several rows."""
+    picked, seen = [], set()
+    for pk, reference in qs.values_list("pk", "reference_number")[:5000]:
+        if reference and reference in seen:
+            continue
+        seen.add(reference)
+        picked.append(pk)
+        if len(picked) >= limit:
+            break
+    return SaccoContributions.objects.filter(pk__in=picked).select_related("wallet_transaction", "sacco", "plan", "member__user", "cycle")
 
 
 def _sync(contributions):
-    """PENDING payments follow their wallet payout to paid / failed; people are told once."""
+    """PENDING payments follow their wallet payout to paid / failed; people are told once. A phone
+    payment that timed out (FAILED) becomes paid if JamboPay now says so. All the rows of one phone
+    payment change together."""
     from payments.utils import user_wallets
 
+    from billing.signals import sacco_paid  # tokens: once per payment (the app billing, not saccos/billing)
     from payments.utils.system_till import fetch_transaction
 
+    asked = set()
     for c in contributions:
-        if c.status != SaccoContributions.Status.PENDING:
+        by_phone = c.method == SaccoContributions.Method.MOBILE and c.reference_number
+        was = c.status
+        if was != SaccoContributions.Status.PENDING and not (by_phone and was == SaccoContributions.Status.FAILED):
             continue
-        if c.method == SaccoContributions.Method.MOBILE and c.reference_number:
+        if by_phone:
+            if c.reference_number in asked:
+                continue
+            asked.add(c.reference_number)
             raw = str((fetch_transaction(c.reference_number) or {}).get("status") or "").upper()
             status = "SUCCESS" if raw in user_wallets.DONE else "FAILED" if raw in user_wallets.FAILED else None
             if not status and c.created < timezone.now() - timedelta(minutes=30):
                 status = "FAILED"
-            if status:
+            if not status or status == was:
+                continue
+            with transaction.atomic():
+                # Only from the state we read: the callback, the app and Celery may all be checking it.
+                same = SaccoContributions.objects.filter(reference_number=c.reference_number, method=SaccoContributions.Method.MOBILE)
+                if not same.filter(status=was).update(status=status, updated=timezone.now()):
+                    continue
                 c.status = status
-                c.save(update_fields=["status", "updated"])
                 if status == SaccoContributions.Status.SUCCESS:
-                    _notify_paid(c)
+                    paid = list(same.filter(status=status).select_related("plan", "sacco"))
+                    billing.after_paid(paid)
+                    sacco_paid(paid)
+            if status == SaccoContributions.Status.SUCCESS:
+                _notify_paid(c)
             continue
         if not c.wallet_transaction_id:
             continue
         tx = user_wallets.refresh(c.wallet_transaction)
         if tx.status in (SaccoContributions.Status.SUCCESS, SaccoContributions.Status.FAILED):
-            c.status = tx.status
-            c.save(update_fields=["status", "updated"])
+            with transaction.atomic():
+                if not SaccoContributions.objects.filter(pk=c.pk, status=was).update(status=tx.status, updated=timezone.now()):
+                    continue
+                c.status = tx.status
+                if c.status == SaccoContributions.Status.SUCCESS:
+                    billing.after_paid([c])
+                    sacco_paid([c])
             if c.status == SaccoContributions.Status.SUCCESS:
                 _notify_paid(c)
 
@@ -865,25 +1062,36 @@ def _officials(sacco):
 
 def _notify_paid(c):
     """Notification policy: email every payment to the sacco's officials, a receipt to the member."""
-    if c.notified:
+    mine = SaccoContributions.objects.filter(pk=c.pk)
+    if c.method == SaccoContributions.Method.MOBILE and c.reference_number:
+        mine = SaccoContributions.objects.filter(reference_number=c.reference_number, method=c.method)
+    if not mine.filter(notified=False).update(notified=True):
         return
-    SaccoContributions.objects.filter(pk=c.pk).update(notified=True)
     try:
         from core.notify import deliver_to_users, later, money, parties, party
 
         sacco, user = c.sacco, c.member.user
-        label = ContributionKind(c.narrative).label if c.narrative in ContributionKind.values else "Payment"
-        what = f"{label}: " + (f"{c.plan.title} (cycle {c.cycle.number})" if (c.plan_id and c.cycle_id) else (c.plan.title if c.plan_id else (c.purpose or label.lower())))
+        paid = payment_json(c)
+        amount, fee = Decimal(paid["amount"]), Decimal(paid["fee"])
+
+        def told(s):
+            label = ContributionKind(s["narrative"]).label
+            return f"{label}: {s['title']}" + (f", due {date.fromisoformat(s['due_on']):%d %b %Y}" if s["due_on"] else "")
+
+        shares = paid["shares"]
+        what = told(shares[0]) if len(shares) == 1 else f"{len(shares)} bills"
+        items = [] if len(shares) == 1 else [f"{told(s)}: {money(s['amount'])}" for s in shares]
         ref = c.wallet_transaction.reference_number if c.wallet_transaction_id else (c.reference_number or str(c.pk))
         officials = _officials(sacco)
         brand = brand_of(sacco)
-        went = "It is in the sacco's collection wallet." if (brand and c.method == SaccoContributions.Method.MOBILE) else "It went straight to the sacco's payout account."
+        in_wallet = c.wallet_transaction_id and c.wallet_transaction.destination_type == "WALLET"
+        went = "It is in the sacco's collection wallet." if in_wallet or (pays_by_phone(sacco) and c.method == SaccoContributions.Method.MOBILE) else "It went straight to the sacco's payout account."
 
         both = parties(party(_name(user)), sacco)
 
         def build():
-            deliver_to_users(officials, f"{sacco.title}: {money(c.amount)} received", [f"{_name(user)} paid {sacco.title} {money(c.amount)} for {what}.", *both, f"Reference: {ref}. {went}"], brand=brand)
-            deliver_to_users([user], f"Receipt - {sacco.title}", [f"{_name(user)} paid {sacco.title} {money(c.amount)} for {what}.", *both, *([f"Transaction fee: {money(c.fee)}. Total: {money(c.amount + c.fee)}."] if c.fee else []), f"Reference: {ref}"], brand=brand)
+            deliver_to_users(officials, f"{sacco.title}: {money(amount)} received", [f"{_name(user)} paid {sacco.title} {money(amount)} for {what}.", *items, *both, f"Reference: {ref}. {went}"], brand=brand)
+            deliver_to_users([user], f"Receipt - {sacco.title}", [f"{_name(user)} paid {sacco.title} {money(amount)} for {what}.", *items, *both, *([f"Transaction fee: {money(fee)}. Total: {money(amount + fee)}."] if fee else []), f"Reference: {ref}"], brand=brand)
 
         later(build)
     except Exception:  # noqa: BLE001 - a notice never breaks a payment
@@ -905,9 +1113,16 @@ def my_consoles(user, data):
     ]
 
 
+def _activity_options(sacco):
+    """For "What does this sacco do?" in the console: the options, and what its own data suggests."""
+    from saccos import activities
+
+    return {"activity_options": activities.CHOICES, "suggested_activities": activities.suggested(sacco)}
+
+
 def console(user, data):
     sacco = _admin_ctx(user, data)
-    _sync(SaccoContributions.objects.filter(sacco=sacco, status=SaccoContributions.Status.PENDING).select_related("wallet_transaction")[:30])
+    _sync(one_per_payment(SaccoContributions.objects.filter(sacco=sacco, status=SaccoContributions.Status.PENDING), 30))
     month_start = timezone.localdate().replace(day=1)
     paid = SaccoContributions.objects.filter(sacco=sacco, status=SaccoContributions.Status.SUCCESS)
     by_kind = {
@@ -920,11 +1135,13 @@ def console(user, data):
         c = current_cycle(p) if p.is_active else None
         if c:
             people = list(enrolled(p))
-            got = sum((_paid(e.member, c) for e in people), Decimal("0"))
-            row["current_cycle"] = {**_cycle_json(c), "collected": str(got), "expected": str(c.amount_per_member * len(people))}
+            lines = billing.lines(c, [e.member for e in people]).values()
+            row["current_cycle"] = {**_cycle_json(c), "collected": str(sum((x.paid for x in lines), Decimal("0"))),
+                                    "expected": str(sum((x.due for x in lines), Decimal("0")))}
         plans.append(row)
     return {
         **_sacco_json(sacco),
+        **_activity_options(sacco),
         "pays_to": payout_destination(payout_account(sacco)),
         "has_payout_account": has_payout_account(sacco),
         "members_count": Members.objects.filter(entity=sacco, isActive="true").count(),
@@ -933,7 +1150,7 @@ def console(user, data):
         "collected_total": str(paid.aggregate(s=Sum("amount"))["s"] or 0),
         "this_month_by_kind": by_kind,
         "plans": plans,
-        "recent": [_contribution_json(c) for c in SaccoContributions.objects.filter(sacco=sacco).select_related("sacco", "plan", "member__user", "cycle", "wallet_transaction")[:10]],
+        "recent": payments_json(SaccoContributions.objects.filter(sacco=sacco), 10),
     }
 
 
@@ -951,6 +1168,13 @@ def save_profile(user, data):
         if kind not in SaccoProfiles.SaccoType.values:
             raise SaccoError("Pick BOSA or FOSA")
         profile.sacco_type = kind
+    if "activities" in data:
+        from saccos import activities
+
+        errors, picked = activities.clean(data.get("activities"))
+        if errors:
+            raise SaccoError(errors[0])
+        profile.activities = picked
     if "registration_fee" in data:
         profile.registration_fee = _money(data.get("registration_fee"), "registration fee", low=Decimal("0"))
     if "approvals_required" in data:
@@ -968,7 +1192,11 @@ def save_profile(user, data):
         if field in data:
             setattr(profile, field, str(data.get(field) or "").strip()[:size] or None)
     profile.save()
-    return _sacco_json(sacco, profile)
+    out = _sacco_json(sacco, profile)
+    # Menus read the activities from the sign-in token: a fresh one for whoever works in this sacco.
+    if "activities" in data and str(user.entity_id or "") == str(sacco.pk):
+        out["token"] = type(user).objects.get(pk=user.pk).tokens()["access"]
+    return out
 
 
 # -- members
@@ -999,7 +1227,7 @@ def member_statement(user, data):
     return {
         "member": _member_json(m, with_phone=True),
         "plans": [_my_plan_json(p, m) for p in ContributionPlans.objects.filter(sacco=sacco, is_active=True)],
-        "payments": [_contribution_json(c) for c in SaccoContributions.objects.filter(member=m).select_related("sacco", "plan", "member__user", "cycle", "wallet_transaction")[:100]],
+        "payments": payments_json(SaccoContributions.objects.filter(member=m), 100),
         # Savings and loans (saccos/loans.py), for onboarding and the member's position.
         "savings": str(_loans().savings(m)),
         "loans": [_loans().loan_json(_loans().settle(l)) for l in m.sacco_loans.select_related("product", "member__user")],
@@ -1057,7 +1285,8 @@ def set_member_active(user, data):
     else:
         m.isActive = "false"
         m.save()
-        PlanEnrollments.objects.filter(member=m, status=PlanEnrollments.Status.ACTIVE).update(status=PlanEnrollments.Status.LEFT, auto_request=False)
+        PlanEnrollments.objects.filter(member=m, status=PlanEnrollments.Status.ACTIVE).update(
+            status=PlanEnrollments.Status.LEFT, auto_request=False, reminder="", left_on=timezone.localdate())
         for p in ContributionPlans.objects.filter(sacco=sacco):
             _renumber(p)
     m.refresh_from_db()
@@ -1149,13 +1378,16 @@ def save_plan(user, data):
         plan.kind = kind
     freq = str(data.get("frequency") or plan.frequency or ContributionFrequency.MONTHLY).upper()
     if freq not in ContributionFrequency.values:
-        raise SaccoError("Pick daily, weekly, fortnightly, monthly or flexible")
+        raise SaccoError("Pick daily, weekly, fortnightly, monthly, every three or six months, yearly or flexible")
     start = _date(data["cycle_start"], "The first due date") if data.get("cycle_start") else (plan.cycle_start or (timezone.localdate() if freq != ContributionFrequency.FLEXIBLE else None))
     if not creating and (freq, start) != (plan.frequency, plan.cycle_start):
-        if SaccoContributions.objects.filter(plan=plan, cycle__isnull=False, status=SaccoContributions.Status.SUCCESS).exists() or PlanCycles.objects.filter(plan=plan).exclude(paid_out_at=None).exists():
+        if SaccoContributions.objects.filter(plan=plan, kind=SaccoContributions.Kind.SCHEDULED, status=SaccoContributions.Status.SUCCESS).exists() or PlanCycles.objects.filter(plan=plan).exclude(paid_out_at=None).exists():
             raise SaccoError("The schedule can't change once money is collected", ["Keep the schedule, or close this plan and start a new one."])
+        if SaccoContributions.objects.filter(plan=plan, kind=SaccoContributions.Kind.SCHEDULED, status=SaccoContributions.Status.PENDING).exists():
+            raise SaccoError("A member is paying this plan now. Try again in a few minutes.")
         SaccoContributions.objects.filter(plan=plan, cycle__isnull=False, status=SaccoContributions.Status.AWAITING_PIN).update(status=SaccoContributions.Status.FAILED)
         PlanCycles.objects.filter(plan=plan).delete()
+        plan.line_changes.all().delete()
     plan.frequency, plan.cycle_start = freq, (start if freq != ContributionFrequency.FLEXIBLE else None)
     if freq == ContributionFrequency.FLEXIBLE:
         plan.amount, plan.rotation_enabled = None, False
@@ -1167,12 +1399,32 @@ def save_plan(user, data):
     for field in ("is_mandatory", "is_active"):
         if field in data:
             setattr(plan, field, _bool(data[field]))
-    if "description" in data:
-        plan.description = str(data.get("description") or "").strip()[:500] or None
+    if "ends_on" in data or not plan.is_scheduled:
+        plan.ends_on = _date(data["ends_on"], "The last due date") if data.get("ends_on") and plan.is_scheduled else None
+    if plan.ends_on and plan.ends_on < plan.cycle_start:
+        raise SaccoError("The last due date can't be before the first")
+    if plan.ends_on and not creating:
+        last = SaccoContributions.objects.filter(plan=plan, kind=SaccoContributions.Kind.SCHEDULED).exclude(
+            status=SaccoContributions.Status.FAILED).aggregate(a=Max("period"), b=Max("cycle__number"))
+        if max(last["a"] or 0, last["b"] or 0) > billing.last_period(plan):
+            raise SaccoError("Members have already paid for periods after that date. Pick a later one.")
+    if plan.is_active:
+        plan.closed_on = None
+    elif not plan.closed_on:
+        plan.closed_on = timezone.localdate()  # what was paid ahead can now be refunded (saccos/refunds.py)
     plan.save()
     if plan.is_scheduled and not creating and "amount" in data:
-        # The current, not yet collected cycle follows the new amount.
-        PlanCycles.objects.filter(plan=plan, number__gte=current_cycle_number(plan)).exclude(contributions__status="SUCCESS").update(amount_per_member=plan.amount)
+        # The current cycle follows the new amount if nobody has paid it yet; later ones always do
+        # (members who already paid one in full keep it: SaccoContributions.settles).
+        now = current_cycle_number(plan)
+        later = PlanCycles.objects.filter(plan=plan, number__gt=now)
+        later.update(amount_per_member=plan.amount)
+        paid = SaccoContributions.objects.filter(plan=plan, kind=SaccoContributions.Kind.SCHEDULED, status=SaccoContributions.Status.SUCCESS)
+        if not paid.filter(Q(cycle__number=now) | Q(cycle__isnull=True, period=now)).exists():
+            PlanCycles.objects.filter(plan=plan, number=now).update(amount_per_member=plan.amount)
+        # A lower amount leaves money over in periods paid ahead: it moves on to the next ones.
+        for member_id in set(paid.filter(period__gt=now).values_list("member_id", flat=True)):
+            billing.rebalance(member_id, plan)
     if plan.is_mandatory and plan.is_active:
         for m in Members.objects.filter(entity=sacco, isActive="true"):
             _enroll(plan, m)
@@ -1186,14 +1438,24 @@ def plan_detail(user, data):
     people = list(enrolled(plan))
     out = {**_plan_json(plan), "enrollments": [_enrollment_json(e) for e in people], "current_cycle": None, "cycles": []}
     if plan.is_scheduled and plan.cycle_start:
-        n = int(data.get("cycle") or current_cycle_number(plan))
-        c = open_cycles(plan, n)
-        rows, got = [], Decimal("0")
+        now = current_cycle_number(plan)
+        n = billing._number(data.get("cycle") or now, "period")
+        furthest = now + billing.AHEAD[plan.frequency]
+        if plan.ends_on:
+            furthest = max(now, min(furthest, billing.last_period(plan)))
+        if not 1 <= n <= furthest:
+            raise SaccoError(f"Pick a period from 1 to {furthest}")
+        c = cycle_at(plan, n)
+        lines = billing.lines(c, [e.member for e in people])
+        reasons = dict(plan.line_changes.filter(number=n).values_list("member_id", "reason"))
+        rows = []
         for e in people:
-            p = _paid(e.member, c)
-            got += p
-            rows.append({"enrollment": _enrollment_json(e), "paid": str(p), "owed": str(max(Decimal("0"), c.amount_per_member - p))})
-        out["current_cycle"] = {**_cycle_json(c), "collected": str(got), "expected": str(c.amount_per_member * len(people)), "rows": rows}
+            x = lines[e.member_id]
+            rows.append({"enrollment": _enrollment_json(e), "amount": str(x.due), "paid": str(x.paid), "owed": str(x.owed),
+                         "changed": x.changed, "reason": reasons.get(e.member_id, "")})
+        out["current_cycle"] = {**_cycle_json(c), "collected": str(sum((x.paid for x in lines.values()), Decimal("0"))),
+                                "expected": str(sum((x.due for x in lines.values()), Decimal("0"))), "rows": rows}
+        out["now"], out["last"] = now, furthest
         out["cycles"] = [_cycle_json(x) for x in PlanCycles.objects.filter(plan=plan).select_related("recipient__member__user")[:60]]
     else:
         total = SaccoContributions.objects.filter(plan=plan, status="SUCCESS").aggregate(s=Sum("amount"))["s"] or 0
@@ -1231,7 +1493,7 @@ def reorder(user, data):
 def record_payout(user, data):
     sacco = _admin_ctx(user, data)
     plan = _plan(sacco, data.get("plan"))
-    c = PlanCycles.objects.filter(plan=plan, number=int(data.get("cycle") or 0)).select_related("recipient__member__user").first()
+    c = PlanCycles.objects.filter(plan=plan, number=billing._number(data.get("cycle"), "period")).select_related("recipient__member__user").first()
     if not c:
         raise SaccoError("Cycle not found")
     if c.paid_out_at:
@@ -1261,8 +1523,8 @@ def collections(user, data):
         qs = qs.filter(kind=str(data["kind"]).upper())
     if data.get("narrative"):
         qs = qs.filter(narrative=str(data["narrative"]).upper())
-    _sync(qs.filter(status=SaccoContributions.Status.PENDING)[:20])
-    return [_contribution_json(c) for c in qs[:300]]
+    _sync(one_per_payment(qs.filter(status=SaccoContributions.Status.PENDING), 20))
+    return payments_json(qs, 300)
 
 
 # -- officers
@@ -1285,34 +1547,45 @@ def send_scheduled_requests(today=None):
             continue
         PlanCycles.objects.filter(pk=c.pk).update(requests_sent_at=timezone.now())
         for e in enrolled(plan).filter(auto_request=True):
-            owed = c.amount_per_member - _paid(e.member, c)
+            owed = billing.owed(e.member, c)
             if owed < MIN_AMOUNT or SaccoContributions.objects.filter(member=e.member, cycle=c, status__in=["AWAITING_PIN", "PENDING"]).exists():
                 continue
             brand = brand_of(plan.sacco)
             where = f"at {brand.where}" if brand else "in Community > My saccos"
-            if brand:  # paid by phone: remind only, the member starts the prompt
+            if pays_by_phone(plan.sacco):  # paid by phone: remind only, the member starts the prompt
                 made += 1
-                _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}.", brand)
+                _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}.", brand, plan.sacco)
                 continue
             try:
-                _start(plan.sacco, e.member, owed, SaccoContributions.Kind.SCHEDULED, plan=plan, cycle=c, auto=True)
+                _start(plan.sacco, e.member, billing.shares_of(plan.sacco, e.member, [{"plan": str(plan.pk), "cycle": n}]), auto=True)
             except SaccoError as err:
-                _sms(e.member.user, f"Your {plan.sacco.title} {plan.title} payment of KES {owed:,.0f} could not be prepared ({err.message}). Pay it {where}.", brand)
+                _sms(e.member.user, f"Your {plan.sacco.title} {plan.title} payment of KES {owed:,.0f} could not be prepared ({err.message}). Pay it {where}.", brand, plan.sacco)
                 continue
             made += 1
-            _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}: ask for the OTP and enter it.", brand)
+            _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}: ask for the OTP and enter it.", brand, plan.sacco)
     return made
 
 
-def _sms(user, text, brand=None):
+def _sms(user, text, brand=None, payer=None):
     try:
         from core.notify import notify_users
 
-        notify_users([user], "Sacco payment", [text], email=False, sms=True, sms_text=text, brand=brand)
+        notify_users([user], "Sacco payment", [text], email=False, sms=True, sms_text=text, brand=brand, sms_payer=payer)
     except Exception:  # noqa: BLE001
         pass
 
 
 def reconcile_pending():
-    _sync(SaccoContributions.objects.filter(status=SaccoContributions.Status.PENDING).select_related("wallet_transaction", "sacco", "plan", "member__user", "cycle")[:200])
+    """Celery, every 2 minutes: pending payments and joining fees; those that timed out are looked at
+    again every 10 minutes for 3 hours, then hourly for 3 days."""
+    from saccos import loan_payouts, membership, refunds
+
+    now = timezone.localtime()
+    within = LATE_FOR if now.minute < 2 else timedelta(hours=3) if now.minute % 10 < 2 else None
+    _sync(one_per_payment(SaccoContributions.objects.filter(status=SaccoContributions.Status.PENDING).exclude(method=SaccoContributions.Method.REFUND), 200))
+    if within:
+        _sync(one_per_payment(late_payments(SaccoContributions.objects.all(), within).order_by("?"), 60))
+    refunds.follow()
+    loan_payouts.refresh_open()
+    membership.reconcile_fees(within)
     SaccoContributions.objects.filter(status=SaccoContributions.Status.AWAITING_PIN, created__lt=timezone.now() - timedelta(days=3)).update(status=SaccoContributions.Status.FAILED)

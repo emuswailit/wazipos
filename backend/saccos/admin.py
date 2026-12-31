@@ -1,12 +1,15 @@
 from django.contrib import admin
 from saccos.models import (
-    SaccoBrands,
+    PlanLineChanges, SaccoBillLines, SaccoBills, SaccoBrands, SaccoRefunds,
+    SaccoCommittees, SaccoCommitteeSeats, SaccoLoanPayouts, SaccoLoanRules,
     ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoLoanApprovals, SaccoLoanGuarantors,
     SaccoLoanProducts, SaccoLoans, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles,
 )
 
 for _m in (ContributionPlans, PlanCycles, PlanEnrollments, SaccoContributions, SaccoJoinRequests, SaccoOfficers, SaccoOfficerTenures, SaccoProfiles, SaccoBrands,
-           SaccoLoanProducts, SaccoLoans, SaccoLoanGuarantors, SaccoLoanApprovals):
+           PlanLineChanges, SaccoBills, SaccoBillLines, SaccoRefunds,
+           SaccoLoanProducts, SaccoLoans, SaccoLoanGuarantors, SaccoLoanApprovals,
+           SaccoCommittees, SaccoCommitteeSeats, SaccoLoanPayouts, SaccoLoanRules):
     try:
         admin.site.register(_m)
     except admin.sites.AlreadyRegistered:

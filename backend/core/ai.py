@@ -25,7 +25,7 @@ class AIError(Exception):
         self.errors = errors or [message]
 
 
-def _client():
+def _client(timeout=120.0, max_retries=2):
     try:
         import anthropic
     except ImportError:
@@ -33,11 +33,12 @@ def _client():
     key = getattr(settings, "ANTHROPIC_API_KEY", None) or os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise AIError("Assistant not set up", ["The AI assistant isn't configured yet"])
-    return anthropic, anthropic.Anthropic(api_key=key, timeout=120.0, max_retries=2)
+    return anthropic, anthropic.Anthropic(api_key=key, timeout=timeout, max_retries=max_retries)
 
 
-def structured(system, content, schema, effort="medium", max_tokens=12000):
-    anthropic, client = _client()
+def structured(system, content, schema, effort="medium", max_tokens=12000, timeout=120.0, max_retries=2):
+    """`timeout` / `max_retries`: shorter when a person is waiting on the screen (employees/id_photos.py)."""
+    anthropic, client = _client(timeout, max_retries)
     try:
         response = client.beta.messages.create(
             model=MODEL,

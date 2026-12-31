@@ -180,8 +180,11 @@ def _tell(users, subject, text, data=None):
     later(lambda: deliver_to_users(users, subject, [text], email=True, sms=True, push=True, sms_text=f"WaziPOS: {text}"[:300], data=data))
 
 
-def invite(entity, by, data):
-    """InviteRider {user, mode?, message?}: ask a verified person to deliver for this business."""
+# REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+# def invite(entity, by, data):
+def invite(entity, by, data, vehicle=None):
+    """InviteRider {user, mode?, message?}: ask a verified person to deliver for this business.
+    vehicle: their approved pickup or lorry (haulage/services/vendors.py)."""
     from authentication.models import Users
 
     demo = bool(getattr(entity, "is_demo", False))
@@ -190,7 +193,11 @@ def invite(entity, by, data):
         raise RecruitError("Pick the rider to invite")
     source = (DeliveryAgent.objects.filter(user=user, is_active=True, mode__in=list(LOCAL_MODES), entity__is_demo=demo)
               .exclude(entity=entity).order_by("-last_seen_at").first())
-    if demo and source is None:
+    # REPLACED 2026-12-31 (vendors hiring pickups and lorries): earlier code, kept for reference
+    # if demo and source is None:
+    #     raise RecruitError("Demo businesses recruit demo riders only")
+    # if not demo and missing
+    if demo and source is None and vehicle is None:
         raise RecruitError("Demo businesses recruit demo riders only")
     if not demo and missing(user):
         raise RecruitError("Only verified riders can be invited: ID checked, phone confirmed and wallet open")
@@ -211,6 +218,9 @@ def invite(entity, by, data):
         vehicle_registration=source.vehicle_registration if source and source.mode == mode else None,
         max_weight_kg=source.max_weight_kg if source and source.mode == mode else None,
     )
+    if vehicle is not None:
+        row.vehicle, row.vehicle_registration, row.max_weight_kg = vehicle, vehicle.registration[:20], vehicle.tonnage * 1000 if vehicle.tonnage is not None else None
+        row.save(update_fields=["vehicle", "vehicle_registration", "max_weight_kg", "updated"])
     _tell([user], f"{entity.title} wants you on its delivery team",
           f"{entity.title} invites you to deliver its orders ({DeliveryMode(mode).label.lower()}). It pays each delivery into "
           "your WaziPOS wallet. Accept or decline in WaziPOS under My deliveries.",
@@ -240,6 +250,7 @@ def respond(user, data):
             agent = DeliveryAgent.objects.filter(entity=row.entity, user=user).first() or DeliveryAgent(entity=row.entity, user=user, owner=row.owner)
             agent.mode, agent.is_active, agent.is_available, agent.own_vehicle = row.mode, True, True, True
             agent.vehicle_registration = row.vehicle_registration or agent.vehicle_registration
+            agent.vehicle = row.vehicle or agent.vehicle
             agent.max_weight_kg = row.max_weight_kg if row.max_weight_kg is not None else agent.max_weight_kg
             agent.phone = agent.phone or (getattr(user, "phone", None) or "")[:20] or None
             agent.save()

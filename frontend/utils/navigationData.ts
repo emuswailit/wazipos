@@ -1,5 +1,6 @@
 // utils/navigationData.ts
 
+import { doesAny, type SaccoActivity } from '@/utils/saccoActivities';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { t as tx } from '@/utils/i18n';
 
@@ -39,6 +40,12 @@ interface SidebarRoute {
      */
     entityTypes?: string[];
 
+    /**
+     * Saccos only: shown when the sacco does one of these (Savings, Matatu, Bodaboda; picked when
+     * it is created, utils/saccoActivities). Saccos that haven't picked see everything.
+     */
+    saccoDoes?: SaccoActivity[];
+
     /** The entry's title in a business of that type, e.g. { Boutique: 'Boutique' }. */
     titleFor?: Record<string, string>;
 
@@ -47,6 +54,18 @@ interface SidebarRoute {
      * the roles (the Admin role and staff are not enough). SidebarNavigationList, routeAccess.
      */
     superuserOnly?: boolean;
+
+    /**
+     * Shown only to people who belong to a sacco, as a member, rider, vehicle owner or crew,
+     * whichever business they are signed in to (utils/mySaccos). The server decides what they see.
+     */
+    saccoPeopleOnly?: boolean;
+
+    /**
+     * Only for people who may see the wallet of the business they are signed in to
+     * (utils/businessWalletAccess).
+     */
+    businessWalletOnly?: boolean;
 }
 
 /**
@@ -254,6 +273,46 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 tint: TINTS.violet,
             },
             {
+                // Hail a bodaboda: rider found nearby, followed live, paid on arrival (components/rides).
+                id: 801,
+                title: 'Hail a boda',
+                route: '/hailBoda',
+                allowedRoles: ['Anyone'],
+                showInSidebar: true,
+                icon: 'Bike',
+                tint: TINTS.violet,
+            },
+            {
+                // Ask pickup and lorry owners nearby for prices: moves, goods, sand, stones (components/haulage/HireLorry).
+                id: 807,
+                title: 'Hire a pickup or lorry',
+                route: '/hireLorry',
+                allowedRoles: ['Anyone'],
+                showInSidebar: true,
+                icon: 'Truck',
+                tint: TINTS.violet,
+            },
+            {
+                // Anyone with a pickup or lorry registers to be hired (components/haulage).
+                id: 805,
+                title: 'Hire out my vehicle',
+                route: '/haulage',
+                allowedRoles: ['Anyone'],
+                showInSidebar: true,
+                icon: 'Truck',
+                tint: TINTS.violet,
+            },
+            {
+                // Anyone with a matatu registers it, on their own or under a sacco; its crew find it here too.
+                id: 806,
+                title: 'My matatus',
+                route: '/myMatatu',
+                allowedRoles: ['Anyone'],
+                showInSidebar: true,
+                icon: 'Bus',
+                tint: TINTS.violet,
+            },
+            {
                 // Matatu / boda / tuktuk fares: wallet PIN or M-Pesa prompt, straight to the vehicle's wallet.
                 id: 8,
                 title: 'Pay Fare',
@@ -263,15 +322,17 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 icon: 'Bus',
                 tint: TINTS.violet,
             },
-            {
-                id: 3,
-                title: 'My Wallet',
-                route: '/myWallet',
-                allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
-                showInSidebar: true,
-                icon: 'Wallet',
-                tint: TINTS.violet,
-            },
+            // MOVED 2026-12-31 (wallets have their own menu entries, ids 143 and 144): earlier code, kept for reference
+            //             {
+            //                 id: 3,
+            //                 title: 'My Wallet',
+            //                 route: '/myWallet',
+            //                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
+            //                 showInSidebar: true,
+            //                 icon: 'Wallet',
+            //                 tint: TINTS.violet,
+            //             },
+            // END MOVED
             {
                 id: 4,
                 title: 'My Plans',
@@ -369,6 +430,40 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         ],
     },
     {
+        // The person's own money, whichever business they are signed in to (components/wallet/MyWallet).
+        id: 143,
+        title: 'My Wallet',
+        route: '/myWallet',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'Wallet',
+        tint: TINTS.violet,
+    },
+    {
+        // The money of the business they are signed in to: balance, payouts, payout accounts and
+        // approvals (components/wallet/BusinessWallet). The screen and the server check who may see it.
+        id: 144,
+        title: 'Business wallet',
+        route: '/businessWallet',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'Landmark',
+        tint: TINTS.teal,
+        businessWalletOnly: true,
+    },
+    {
+        // My sacco: the person's own bills, savings, statement, bike or vehicles and notices at their
+        // sacco, without switching to it (backend saccos/member_home.py). Not for sacco-less owners.
+        id: 142,
+        title: 'My sacco',
+        route: '/mySacco',
+        allowedRoles: ['Anyone'],
+        showInSidebar: true,
+        icon: 'UsersRound',
+        tint: TINTS.emerald,
+        saccoPeopleOnly: true,
+    },
+    {
         // Community: pay your saccos (shares, savings, welfare, subscription, loan repayment…)
         // from your WaziPOS wallet straight to the sacco (backend saccos/community.py).
         id: 32,
@@ -464,22 +559,24 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             { id: 4, title: 'Claims desk', route: '/insurance?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.emerald },
         ],
     },
-    {
-        id: 26,
-        title: 'Credit',
-        titleFor: { Bank: 'Bank', Facilitator: 'Lending' },
-        route: '/credit',
-        // Lipa Baadaye: everyone sees their loans; Bank / Facilitator admins lend; WaziPOS admins approve lenders.
-        allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'],
-        showInSidebar: true,
-        icon: 'HandCoins',
-        tint: TINTS.violet,
-        subRoutes: [
-            { id: 1, title: 'My loans', route: '/credit', allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.violet },
-            { id: 2, title: 'Lending', route: '/credit?tab=lending', allowedRoles: ['BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Building2', tint: TINTS.violet },
-            { id: 3, title: 'Lenders desk', route: '/credit?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ShieldCheck', tint: TINTS.violet },
-        ],
-    },
+    // SHELVED 2026-12-30: original code, kept to restore
+    // {
+    //     id: 26,
+    //     title: 'Credit',
+    //     titleFor: { Bank: 'Bank', Facilitator: 'Lending' },
+    //     route: '/credit',
+    //     // Lipa Baadaye: everyone sees their loans; Bank / Facilitator admins lend; WaziPOS admins approve lenders.
+    //     allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'],
+    //     showInSidebar: true,
+    //     icon: 'HandCoins',
+    //     tint: TINTS.violet,
+    //     subRoutes: [
+    //         { id: 1, title: 'My loans', route: '/credit', allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.violet },
+    //         { id: 2, title: 'Lending', route: '/credit?tab=lending', allowedRoles: ['BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Building2', tint: TINTS.violet },
+    //         { id: 3, title: 'Lenders desk', route: '/credit?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ShieldCheck', tint: TINTS.violet },
+    //     ],
+    // },
+    // END SHELVED
     {
         id: 27,
         title: 'Billing',
@@ -833,6 +930,26 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
                 tint: TINTS.violet,
+            },
+            {
+                // Boda rides: live map, trips, riders to approve, problems, fares and the on/off switch.
+                id: 802,
+                title: 'Boda rides',
+                route: '/bodaRides',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'Bike',
+                tint: TINTS.orange,
+            },
+            {
+                // Pickups and lorries for hire: jobs, problems, tokens and prices by size, and the on/off switch.
+                id: 808,
+                title: 'Pickup & lorry hire',
+                route: '/haulageAdmin',
+                allowedRoles: ['Admin'],
+                showInSidebar: true,
+                icon: 'Truck',
+                tint: TINTS.orange,
             },
             {
                 // Delivery companies and couriers, their riders / drivers and vehicles: whitelisted centrally.
@@ -1363,6 +1480,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         id: 39,
         title: 'Transport',
         entityTypes: TRANSPORT_TYPES,
+        saccoDoes: ['MATATU', 'BODABODA'],
         route: '/transport',
         allowedRoles: [...TRANSPORT_OPERATORS, 'Anyone'],
         showInSidebar: true,
@@ -1370,16 +1488,20 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         tint: TINTS.sky,
         subRoutes: [
             { id: 1, title: 'Overview', route: '/transport', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.sky },
-            { id: 2, title: 'Routes & fares', route: '/transport?tab=routes', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Route', tint: TINTS.sky },
+            { id: 2, saccoDoes: ['MATATU'], title: 'Routes & fares', route: '/transport?tab=routes', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Route', tint: TINTS.sky },
             { id: 3, title: 'Vehicles', route: '/transport?tab=fleet', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Bus', tint: TINTS.sky },
             { id: 4, title: 'Crew', route: '/transport?tab=crew', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'UsersRound', tint: TINTS.sky },
-            { id: 5, title: 'Trips', route: '/transport?tab=trips', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Clock', tint: TINTS.sky },
+            { id: 5, saccoDoes: ['MATATU'], title: 'Trips', route: '/transport?tab=trips', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Clock', tint: TINTS.sky },
             { id: 6, title: 'Takings', route: '/transport?tab=takings', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Banknote', tint: TINTS.sky },
             { id: 7, title: 'Dues', route: '/transport?tab=dues', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.sky },
-            { id: 8, title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', tint: TINTS.sky },
+            { id: 8, saccoDoes: ['MATATU'], title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', tint: TINTS.sky },
             // Long-distance operators: every office nationwide and the fare between each pair.
-            { id: 9, title: 'Offices & fares', route: '/transport?tab=offices', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Building2', tint: TINTS.sky },
-            { id: 9, title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', tint: TINTS.sky },
+            { id: 9, saccoDoes: ['MATATU'], title: 'Offices & fares', route: '/transport?tab=offices', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Building2', tint: TINTS.sky },
+            { id: 9, saccoDoes: ['MATATU'], title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', tint: TINTS.sky },
+            // The rider form: ID and photos, phone code, wallet and motorcycle (components/staff/RiderForm).
+            { id: 804, saccoDoes: ['BODABODA'], entityTypes: ['Sacco'], title: 'Add a bodaboda rider', route: '/addStaff?category=BODABODA', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'UserPlus', tint: TINTS.sky },
+            // Boda riders: go online, take rides, earnings (backend rides/).
+            { id: 803, saccoDoes: ['BODABODA'], title: 'Boda ride desk', route: '/rideDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Bike', tint: TINTS.sky },
         ],
     },
     {
@@ -2014,15 +2136,21 @@ export function alphabetical(items: SidebarRoute[]): SidebarRoute[] {
  * (Retailers -> Boutique), in A to Z order (alphabetical). A platform session ('') gets the
  * shared sections only. Roles are still checked by the caller.
  */
-export function menuForBusinessType(type: string, items: SidebarRoute[] = SIDEBAR_NAV_MANIFEST): SidebarRoute[] {
+// REPLACED 2026-12-31 (sacco activities): earlier code, kept for reference
+// export function menuForBusinessType(type: string, items: SidebarRoute[] = SIDEBAR_NAV_MANIFEST): SidebarRoute[] {
+//             .filter((item) => forType(item, type))
+//                     ?.filter((sub) => forType(sub, type))
+// END REPLACED
+// `does`: what the signed-in sacco does (saccoActivitiesOf); null shows everything.
+export function menuForBusinessType(type: string, items: SidebarRoute[] = SIDEBAR_NAV_MANIFEST, does: SaccoActivity[] | null = null): SidebarRoute[] {
     return alphabetical(
         items
-            .filter((item) => forType(item, type))
+            .filter((item) => forType(item, type) && doesAny(does, item.saccoDoes))
             .map((item) => ({
                 ...item,
                 title: (type && item.titleFor?.[type]) || item.title,
                 subRoutes: item.subRoutes
-                    ?.filter((sub) => forType(sub, type))
+                    ?.filter((sub) => forType(sub, type) && doesAny(does, sub.saccoDoes))
                     .map((sub) => ({ ...sub, title: (type && sub.titleFor?.[type]) || sub.title })),
             })),
     );

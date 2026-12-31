@@ -1,10 +1,7 @@
 # credit/views.py — POST /api/v1/credit/  (signed in)
-#   Buyers / sellers' staff:  Offers {order_kind, order_id} · RequestConsent {order_kind, order_id, lender_id, tenor, phone?}
-#                             Borrow {order_kind, order_id, lender_id, tenor, accept_terms, consent_id?, consent_code?}
-#                             MyLoans · Repay {facility_id, amount?, phone} · RefreshRepayment {repayment_id}
-#   Lenders (Bank / Facilitator admins): MyLender · SaveLender {...} · LenderBook {status?}
-#                             TopUpFloat {amount, phone} · RefreshTopUp {movement_id} · WithdrawFloat {amount}
-#   WaziPOS admins:           DeskLenders · DecideLender {lender_id, decision: APPROVE | SUSPEND}
+# WaziPOS Credit is shelved (2026-12-30, credit/services.py): only winding down what exists.
+#   Borrowers:  MyLoans · Repay {facility_id, amount?, phone} · RefreshRepayment {repayment_id}
+#   Lenders (Bank / Facilitator admins): MyLender · LenderBook {status?} · WithdrawFloat {amount}
 
 import logging
 
@@ -35,20 +32,25 @@ def creditAPIView(request):
     if not action:
         return custom_errors_response(1, "Check the details", ["Action is not supplied"])
     routes = {
-        "Offers": (lambda: credit.offers(user, data), "Offers", "offers"),
-        "RequestConsent": (lambda: credit.request_consent(user, data), "Code sent", "consent"),
-        "Borrow": (lambda: credit.borrow(user, data), "Order paid with WaziPOS Credit", "facility"),
+        # SHELVED 2026-12-30: original code, kept to restore
+        # "Offers": (lambda: credit.offers(user, data), "Offers", "offers"),
+        # "RequestConsent": (lambda: credit.request_consent(user, data), "Code sent", "consent"),
+        # "Borrow": (lambda: credit.borrow(user, data), "Order paid with WaziPOS Credit", "facility"),
         "MyLoans": (lambda: credit.my_facilities(user), "Loans", "facilities"),
         "Repay": (lambda: credit.repay(user, data), "Payment prompt sent", "repayment"),
         "RefreshRepayment": (lambda: credit.refresh_repayment(user, data), "Repayment", "repayment"),
         "MyLender": (lambda: credit.my_lender(user), "Lender", "lender"),
-        "SaveLender": (lambda: credit.save_lender(user, data), "Lending set-up saved", "profile"),
+        # SHELVED 2026-12-30: original code, kept to restore
+        # "SaveLender": (lambda: credit.save_lender(user, data), "Lending set-up saved", "profile"),
+        # "LenderBook": (lambda: credit.lender_book(user, data), "Loan book", "book"),
+        # "TopUpFloat": (lambda: credit.topup_float(user, data), "Payment prompt sent", "topup"),
+        # "RefreshTopUp": (lambda: credit.refresh_topup(user, data), "Top-up", "topup"),
+        # "WithdrawFloat": (lambda: credit.withdraw_float(user, data), "Withdrawal on its way", "withdrawal"),
+        # "DeskLenders": (lambda: credit.desk_lenders(user), "Lenders", "lenders"),
+        # "DecideLender": (lambda: credit.desk_decide_lender(user, data), "Lender updated", "profile"),
+        # END SHELVED
         "LenderBook": (lambda: credit.lender_book(user, data), "Loan book", "book"),
-        "TopUpFloat": (lambda: credit.topup_float(user, data), "Payment prompt sent", "topup"),
-        "RefreshTopUp": (lambda: credit.refresh_topup(user, data), "Top-up", "topup"),
         "WithdrawFloat": (lambda: credit.withdraw_float(user, data), "Withdrawal on its way", "withdrawal"),
-        "DeskLenders": (lambda: credit.desk_lenders(user), "Lenders", "lenders"),
-        "DecideLender": (lambda: credit.desk_decide_lender(user, data), "Lender updated", "profile"),
     }
     route = routes.get(str(action))
     if not route:

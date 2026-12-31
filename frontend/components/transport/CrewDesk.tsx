@@ -2,9 +2,9 @@
 //
 // Crew desk (/crewDesk): for drivers, conductors, boda riders and vehicle owners of the
 // sacco / transport company they are signed in to (backend GetCrewDesk):
-//   - each vehicle they drive, conduct or own: its routes and open trip
-//   - start / close a trip; sell tickets on the open trip (cash, or an M-Pesa prompt to the
-//     passenger's phone: the fare goes straight into the vehicle's wallet)
+//   - each matatu they drive, conduct or own (MatatuDesk.tsx): the trip with its origin,
+//     destination and fare, the paybill passengers pay to, and the fares coming in
+//   - a trip on a saved route sells tickets to its stops (SellSheet: cash or an M-Pesa prompt)
 //   - owners: the vehicle wallet's balance and payouts (M-Pesa, Airtel, bank, till, paybill),
 //     each released with the OTP JamboPay SMSes to the wallet holder
 //   - boda riders: sacco dues, paid from their own WaziPOS wallet with an OTP
@@ -12,19 +12,209 @@
 // vehicle_money.py.
 
 import transportApi, { errorOf, isOk, ksh, personnelLabel, SLOT_LABEL, type BodaDue, type DeskVehicle, type Fare, type PayoutChannel } from '@/api/transportApi';
-import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
+import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAlert } from '@/components/common/AlertProvider';
 import { useTakesMobileMoney } from '@/hooks/useStaffPaymentMethods';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { StartTripSheet } from './Trips';
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// import { StartTripSheet } from './Trips';
+import MatatuDesk from './MatatuDesk';
 import { Card, Muted, PickList, Pill, Status, useFields, useLoad, useSubmit } from './ui';
 import { t } from '@/utils/i18n';
 
-const DRIVING = ['driver', 'standby_driver', 'conductor', 'standby_conductor'];
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// const DRIVING = ['driver', 'standby_driver', 'conductor', 'standby_conductor'];
 const TOWN = ['Bodaboda', 'Tuktuk'];
+
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// export default function CrewDesk() {
+//     const { theme } = useListTokens();
+//     const router = useRouter();
+//     const alert = useAlert();
+//     const { data, error, loading, reload } = useLoad(async () => {
+//         const desk = await transportApi.crewDesk();
+//         const boda = desk.vehicles.some((v) => v.vehicle_type === 'Bodaboda') ? await transportApi.bodaDues().catch(() => null) : null;
+//         return { desk, boda };
+//     });
+//     const [trip, setTrip] = useState<DeskVehicle | null>(null);
+//     const [sell, setSell] = useState<DeskVehicle | null>(null);
+//     const [payout, setPayout] = useState<DeskVehicle | null>(null);
+//     const [due, setDue] = useState<BodaDue | null>(null);
+//     const [balances, setBalances] = useState<Record<string, string>>({});
+//
+//     const closeTrip = async (v: DeskVehicle) => {
+//         if (!v.current_trip) return;
+//         try {
+//             await transportApi.saveTrip({ trip_id: v.current_trip.id, is_active: 'false' });
+//         } catch (e: any) {
+//             alert(t('Trip not closed'), e?.message, undefined, 'danger');
+//         }
+//         void reload();
+//     };
+//     const balance = async (v: DeskVehicle) => {
+//         try {
+//             const b = await transportApi.walletBalance(v.registration);
+//             setBalances((x) => ({ ...x, [v.id]: b.balance }));
+//         } catch (e: any) {
+//             alert(t('Balance'), e?.message, undefined, 'danger');
+//         }
+//     };
+//     const openWallet = async (v: DeskVehicle) => {
+//         try {
+//             await transportApi.openVehicleWallet(v.id);
+//         } catch (e: any) {
+//             alert(t('Wallet not opened'), e?.message, undefined, 'danger');
+//         }
+//         void reload();
+//     };
+//
+//     const desk = data?.desk;
+//     return (
+//         <ScrollView
+//             style={{ flex: 1, backgroundColor: theme.background }}
+//             contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 900, width: '100%', alignSelf: 'center' }}
+//             refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
+//         >
+//             <View style={{ gap: 4 }}>
+//                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{t('Crew desk')}</Text>
+//                 <Muted>
+//                     {desk?.entity ? `${desk.entity.title}${desk.personnel ? ` · ${personnelLabel(desk.personnel.personnel_type)}` : ''}` : t('Your vehicles, trips, tickets and wallet.')}
+//                 </Muted>
+//             </View>
+//             <Status error={error} loading={loading && !data} />
+//             {desk && !desk.entity ? <EmptyState icon="bus-outline" title={t('Sign in to your sacco')} message={t('Switch to the sacco or transport company you work for (My businesses).')} /> : null}
+//             {desk?.entity && !desk.personnel ? (
+//                 <EmptyState
+//                     icon="person-outline"
+//                     title={t('You’re not on the crew list')}
+//                     message={desk.is_operator ? t('You run this business: manage it from the Transport console.') : t('Ask {title}’s admin to add you (Team → Add a person).', { title: desk.entity.title })}
+//                     actionLabel={desk.is_operator ? t('Open Transport console') : undefined}
+//                     onAction={desk.is_operator ? () => router.push('/transport' as any) : undefined}
+//                 />
+//             ) : null}
+//             {desk?.personnel && !desk.personnel.is_active ? <Card tint="#f59e0b" title={t('Your crew record is inactive')} sub={t('Ask your admin to make it active before you sell tickets.')} /> : null}
+//             {desk?.personnel && !desk.vehicles.length ? <EmptyState icon="car-outline" title={t('No vehicle yet')} message={t('Your admin puts you on a vehicle (Vehicles → Crew).')} /> : null}
+//
+//             {desk?.vehicles.map((v) => {
+//                 const crewed = v.my_roles.some((r) => DRIVING.includes(r));
+//                 const owner = v.my_roles.includes('administrator');
+//                 const town = TOWN.includes(v.vehicle_type ?? '');
+//                 return (
+//                     <Card key={v.id} title={`${v.registration}${v.title ? ` · ${v.title}` : ''}`} sub={[v.vehicle_type, v.my_roles.map((r) => SLOT_LABEL[r]).join(', ')].filter(Boolean).join(' · ')}>
+//                         {!town ? (
+//                             v.current_trip ? (
+//                                 <View style={{ gap: 8 }}>
+//                                     <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+//                                         <Pill label={t('Trip open')} color="#10b981" />
+//                                         <Muted>{t('{route_title} · left {departure_date} {departure_time}', { route_title: v.current_trip.route_title, departure_date: v.current_trip.departure_date, departure_time: v.current_trip.departure_time })}
+//                                         </Muted>
+//                                     </View>
+//                                     {crewed ? (
+//                                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+//                                             <SheetButton label={t('Sell tickets')} icon="ticket-outline" onPress={() => setSell(v)} />
+//                                             <SheetButton label={t('New trip')} variant="secondary" onPress={() => setTrip(v)} />
+//                                             <SheetButton label={t('Close trip')} variant="ghost" onPress={() => void closeTrip(v)} />
+//                                         </View>
+//                                     ) : null}
+//                                 </View>
+//                             ) : (
+//                                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+//                                     <Muted>{t('No open trip.')}</Muted>
+//                                     {crewed ? <SheetButton label={t('Start a trip')} icon="play-outline" onPress={() => setTrip(v)} /> : null}
+//                                 </View>
+//                             )
+//                         ) : (
+//                             <Muted>{t('Passengers pay you straight from Pay fare; the money goes to your own WaziPOS wallet.')}</Muted>
+//                         )}
+//                         {owner && !town ? (
+//                             <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 8 }}>
+//                                 {v.wallet.status === 'ACTIVE' ? (
+//                                     <>
+//                                         <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+//                                             <StatChip label={t('Wallet')} value={v.wallet.account_number ?? ''} />
+//                                             {balances[v.id] !== undefined ? <StatChip label={t('Balance')} value={ksh(balances[v.id])} color="#10b981" /> : null}
+//                                         </View>
+//                                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+//                                             <SheetButton label={t('Check balance')} variant="secondary" onPress={() => void balance(v)} />
+//                                             <SheetButton label={t('Pay out')} icon="arrow-up-outline" onPress={() => setPayout(v)} />
+//                                         </View>
+//                                     </>
+//                                 ) : v.service_scope === 'INTERCITY' && v.wallet.status === 'NONE' ? (
+//                                     <Muted>{t('This vehicle’s fares go to {title}’s collection wallet; the business pays you out.', { title: desk.entity?.title })}</Muted>
+//                                 ) : (
+//                                     <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
+//                                         <Muted>{v.wallet.note || t('The vehicle’s wallet isn’t open yet.')}</Muted>
+//                                         <SheetButton label={t('Open wallet')} variant="secondary" onPress={() => void openWallet(v)} />
+//                                     </View>
+//                                 )}
+//                             </View>
+//                         ) : null}
+//                     </Card>
+//                 );
+//             })}
+//
+//             {data?.boda?.dues.length ? (
+//                 <Card title={t('Sacco dues')} sub={data.boda.wallet ? t('Paid from your WaziPOS wallet {wallet}', { wallet: data.boda.wallet }) : t('Open your WaziPOS wallet first (My Wallet).')}>
+//                     {data.boda.dues.map((d) => (
+//                         <View key={`${d.vehicle}-${d.subscription}`} className="flex-row flex-wrap items-center" style={{ gap: 8, paddingVertical: 6 }}>
+//                             <View style={{ flex: 1, minWidth: 180 }}>
+//                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+//                                     {d.title} · {d.registration}
+//                                 </Text>
+//                                 <Muted>
+//                                     {ksh(d.amount)} {String(d.schedule || '').toLowerCase()} · {d.paid_to ? t('paid to {paid_to}', { paid_to: d.paid_to }) : t('never paid')}
+//                                 </Muted>
+//                             </View>
+//                             {d.due ? <Pill label={t('Due')} color="#f59e0b" /> : <Pill label={t('Paid up')} color="#10b981" />}
+//                             {data.boda?.wallet ? <SheetButton label={t('Pay')} onPress={() => setDue(d)} /> : null}
+//                         </View>
+//                     ))}
+//                 </Card>
+//             ) : null}
+//
+//             {trip ? (
+//                 <StartTripSheet
+//                     vehicles={[{ id: trip.id, registration: trip.registration, routes: trip.routes } as any]}
+//                     routes={trip.routes}
+//                     fixedVehicle={trip.id}
+//                     onClose={() => setTrip(null)}
+//                     onSaved={() => {
+//                         setTrip(null);
+//                         void reload();
+//                     }}
+//                 />
+//             ) : null}
+//             {sell ? (
+//                 <SellSheet
+//                     vehicle={sell}
+//                     onClose={() => setSell(null)}
+//                     onDone={(msg) => {
+//                         setSell(null);
+//                         alert(t('Tickets'), msg, undefined, 'success');
+//                     }}
+//                 />
+//             ) : null}
+//             {payout ? <PayoutSheet vehicle={payout} onClose={() => setPayout(null)} onDone={(msg) => { setPayout(null); alert(t('Payout'), msg, undefined, 'success'); }} /> : null}
+//             {due ? (
+//                 <DueSheet
+//                     due={due}
+//                     onClose={() => setDue(null)}
+//                     onDone={(msg) => {
+//                         setDue(null);
+//                         alert(t('Dues'), msg, undefined, 'success');
+//                         void reload();
+//                     }}
+//                 />
+//             ) : null}
+//         </ScrollView>
+//     );
+// }
+// END REPLACED
 
 export default function CrewDesk() {
     const { theme } = useListTokens();
@@ -35,43 +225,15 @@ export default function CrewDesk() {
         const boda = desk.vehicles.some((v) => v.vehicle_type === 'Bodaboda') ? await transportApi.bodaDues().catch(() => null) : null;
         return { desk, boda };
     });
-    const [trip, setTrip] = useState<DeskVehicle | null>(null);
     const [sell, setSell] = useState<DeskVehicle | null>(null);
     const [payout, setPayout] = useState<DeskVehicle | null>(null);
     const [due, setDue] = useState<BodaDue | null>(null);
-    const [balances, setBalances] = useState<Record<string, string>>({});
-
-    const closeTrip = async (v: DeskVehicle) => {
-        if (!v.current_trip) return;
-        try {
-            await transportApi.saveTrip({ trip_id: v.current_trip.id, is_active: 'false' });
-        } catch (e: any) {
-            alert(t('Trip not closed'), e?.message, undefined, 'danger');
-        }
-        void reload();
-    };
-    const balance = async (v: DeskVehicle) => {
-        try {
-            const b = await transportApi.walletBalance(v.registration);
-            setBalances((x) => ({ ...x, [v.id]: b.balance }));
-        } catch (e: any) {
-            alert(t('Balance'), e?.message, undefined, 'danger');
-        }
-    };
-    const openWallet = async (v: DeskVehicle) => {
-        try {
-            await transportApi.openVehicleWallet(v.id);
-        } catch (e: any) {
-            alert(t('Wallet not opened'), e?.message, undefined, 'danger');
-        }
-        void reload();
-    };
 
     const desk = data?.desk;
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: theme.background }}
-            contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 900, width: '100%', alignSelf: 'center' }}
+            contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 1200, width: '100%', alignSelf: 'center' }}
             refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
         >
             <View style={{ gap: 4 }}>
@@ -81,8 +243,21 @@ export default function CrewDesk() {
                 </Muted>
             </View>
             <Status error={error} loading={loading && !data} />
-            {desk && !desk.entity ? <EmptyState icon="bus-outline" title={t('Sign in to your sacco')} message={t('Switch to the sacco or transport company you work for (My businesses).')} /> : null}
-            {desk?.entity && !desk.personnel ? (
+            {
+            // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+            // {desk && !desk.entity ? <EmptyState icon="bus-outline" title={t('Sign in to your sacco')} message={t('Switch to the sacco or transport company you work for (My businesses).')} /> : null}
+            // {desk?.entity && !desk.personnel ? (
+            }
+            {desk && !desk.entity && !desk.vehicles.length ? (
+                <EmptyState
+                    icon="bus-outline"
+                    title={t('Sign in to your sacco')}
+                    message={t('Switch to the sacco or transport company you work for (My businesses). Have your own matatu? Register it and run it on your own.')}
+                    actionLabel={t('My matatus')}
+                    onAction={() => router.push('/myMatatu' as any)}
+                />
+            ) : null}
+            {desk?.entity && !desk.personnel && !desk.vehicles.length ? (
                 <EmptyState
                     icon="person-outline"
                     title={t('You’re not on the crew list')}
@@ -94,63 +269,27 @@ export default function CrewDesk() {
             {desk?.personnel && !desk.personnel.is_active ? <Card tint="#f59e0b" title={t('Your crew record is inactive')} sub={t('Ask your admin to make it active before you sell tickets.')} /> : null}
             {desk?.personnel && !desk.vehicles.length ? <EmptyState icon="car-outline" title={t('No vehicle yet')} message={t('Your admin puts you on a vehicle (Vehicles → Crew).')} /> : null}
 
-            {desk?.vehicles.map((v) => {
-                const crewed = v.my_roles.some((r) => DRIVING.includes(r));
-                const owner = v.my_roles.includes('administrator');
-                const town = TOWN.includes(v.vehicle_type ?? '');
-                return (
+            {desk?.vehicles.map((v) =>
+                TOWN.includes(v.vehicle_type ?? '') ? (
                     <Card key={v.id} title={`${v.registration}${v.title ? ` · ${v.title}` : ''}`} sub={[v.vehicle_type, v.my_roles.map((r) => SLOT_LABEL[r]).join(', ')].filter(Boolean).join(' · ')}>
-                        {!town ? (
-                            v.current_trip ? (
-                                <View style={{ gap: 8 }}>
-                                    <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                                        <Pill label={t('Trip open')} color="#10b981" />
-                                        <Muted>{t('{route_title} · left {departure_date} {departure_time}', { route_title: v.current_trip.route_title, departure_date: v.current_trip.departure_date, departure_time: v.current_trip.departure_time })}
-                                        </Muted>
-                                    </View>
-                                    {crewed ? (
-                                        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                                            <SheetButton label={t('Sell tickets')} icon="ticket-outline" onPress={() => setSell(v)} />
-                                            <SheetButton label={t('New trip')} variant="secondary" onPress={() => setTrip(v)} />
-                                            <SheetButton label={t('Close trip')} variant="ghost" onPress={() => void closeTrip(v)} />
-                                        </View>
-                                    ) : null}
-                                </View>
-                            ) : (
-                                <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                                    <Muted>{t('No open trip.')}</Muted>
-                                    {crewed ? <SheetButton label={t('Start a trip')} icon="play-outline" onPress={() => setTrip(v)} /> : null}
-                                </View>
-                            )
-                        ) : (
-                            <Muted>{t('Passengers pay you straight from Pay fare; the money goes to your own WaziPOS wallet.')}</Muted>
-                        )}
-                        {owner && !town ? (
-                            <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingTop: 8 }}>
-                                {v.wallet.status === 'ACTIVE' ? (
-                                    <>
-                                        <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                                            <StatChip label={t('Wallet')} value={v.wallet.account_number ?? ''} />
-                                            {balances[v.id] !== undefined ? <StatChip label={t('Balance')} value={ksh(balances[v.id])} color="#10b981" /> : null}
-                                        </View>
-                                        <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                                            <SheetButton label={t('Check balance')} variant="secondary" onPress={() => void balance(v)} />
-                                            <SheetButton label={t('Pay out')} icon="arrow-up-outline" onPress={() => setPayout(v)} />
-                                        </View>
-                                    </>
-                                ) : v.service_scope === 'INTERCITY' && v.wallet.status === 'NONE' ? (
-                                    <Muted>{t('This vehicle’s fares go to {title}’s collection wallet; the business pays you out.', { title: desk.entity?.title })}</Muted>
-                                ) : (
-                                    <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                                        <Muted>{v.wallet.note || t('The vehicle’s wallet isn’t open yet.')}</Muted>
-                                        <SheetButton label={t('Open wallet')} variant="secondary" onPress={() => void openWallet(v)} />
-                                    </View>
-                                )}
-                            </View>
-                        ) : null}
+                        <Muted>{t('Passengers pay you straight from Pay fare; the money goes to your own WaziPOS wallet.')}</Muted>
                     </Card>
-                );
-            })}
+                ) : (
+                    <MatatuDesk
+                        key={v.id}
+                        vehicle={v}
+                        // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
+                        // sacco={desk.entity?.title ?? ''}
+                        // office={desk.is_operator}
+                        sacco={v.run_by ?? desk.entity?.title ?? ''}
+                        office={desk.is_operator && !v.freelance}
+                        onChanged={() => void reload()}
+                        onPayout={() => setPayout(v)}
+                        onDue={setDue}
+                        onSell={() => setSell(v)}
+                    />
+                ),
+            )}
 
             {data?.boda?.dues.length ? (
                 <Card title={t('Sacco dues')} sub={data.boda.wallet ? t('Paid from your WaziPOS wallet {wallet}', { wallet: data.boda.wallet }) : t('Open your WaziPOS wallet first (My Wallet).')}>
@@ -171,18 +310,6 @@ export default function CrewDesk() {
                 </Card>
             ) : null}
 
-            {trip ? (
-                <StartTripSheet
-                    vehicles={[{ id: trip.id, registration: trip.registration, routes: trip.routes } as any]}
-                    routes={trip.routes}
-                    fixedVehicle={trip.id}
-                    onClose={() => setTrip(null)}
-                    onSaved={() => {
-                        setTrip(null);
-                        void reload();
-                    }}
-                />
-            ) : null}
             {sell ? (
                 <SellSheet
                     vehicle={sell}
@@ -284,7 +411,10 @@ const CHANNELS: { value: PayoutChannel; label: string; key: string }[] = [
 ];
 
 /** Pay out of the vehicle's wallet: step 1 asks JamboPay (OTP SMSed to the holder), step 2 sends the OTP. */
-function PayoutSheet({ vehicle, onClose, onDone }: { vehicle: DeskVehicle; onClose: () => void; onDone: (msg: string) => void }) {
+// REPLACED 2026-12-31 (My sacco opens it too): earlier code, kept for reference
+// function PayoutSheet({ vehicle, onClose, onDone }: { vehicle: DeskVehicle; onClose: () => void; onDone: (msg: string) => void }) {
+// END REPLACED
+export function PayoutSheet({ vehicle, onClose, onDone }: { vehicle: { registration: string; wallet: { account_number: string | null } }; onClose: () => void; onDone: (msg: string) => void }) {
     const { v, set, bind } = useFields({ channel: 'Mpesa' as PayoutChannel, amount: '', number: '', extra: '', narration: '', otp: '' });
     const [otpRef, setOtpRef] = useState<string | null>(null);
     const s = useSubmit();
@@ -348,14 +478,55 @@ function PayoutSheet({ vehicle, onClose, onDone }: { vehicle: DeskVehicle; onClo
     );
 }
 
-/** A boda rider's sacco due from their own wallet, in the same two steps. */
-function DueSheet({ due, onClose, onDone }: { due: BodaDue; onClose: () => void; onDone: (msg: string) => void }) {
+// REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
+// function DueSheet({ due, onClose, onDone }: { due: BodaDue; onClose: () => void; onDone: (msg: string) => void }) {
+//     const [otpRef, setOtpRef] = useState<string | null>(null);
+//     const [otp, setOtp] = useState('');
+//     const s = useSubmit();
+//     const save = () =>
+//         void s.run(async () => {
+//             const res: any = await transportApi.payDue(otpRef ? { otp_ref: otpRef, otp: otp.trim() } : { vehicle: due.vehicle, subscription: due.subscription });
+//             if (!isOk(res)) throw new Error(errorOf(res, t("The due was not paid.")));
+//             if (!otpRef) {
+//                 const ref = res.data?.otp?.otp_ref;
+//                 if (!ref) throw new Error(t('JamboPay did not ask for an OTP. Try again.'));
+//                 setOtpRef(ref);
+//                 return null;
+//             }
+//             return t("{title} paid for {registration}.", { title: due.title, registration: due.registration });
+//         }, (msg) => msg && onDone(msg));
+//     return (
+//         <AdminFormSheet visible onClose={onClose} title={t('Pay {title}', { title: due.title })} subtitle={t('{registration} · {amount} to {sacco}', { registration: due.registration, amount: ksh(due.amount), sacco: due.sacco })} icon="wallet-outline" submitLabel={otpRef ? t('Pay') : t('Continue')} submitting={s.saving} onSubmit={save} error={s.error} width={480}>
+//             {otpRef ? (
+//                 <FormSection title="OTP" hint={t('JamboPay sent an OTP to your phone.')}>
+//                     <CustomTextField label="OTP" keyboardType="number-pad" value={otp} onChangeText={setOtp} />
+//                 </FormSection>
+//             ) : (
+//                 <Muted>{t('Pays one period from your WaziPOS wallet into the sacco’s collection wallet. You’ll get an OTP next.')}</Muted>
+//             )}
+//         </AdminFormSheet>
+//     );
+// }
+// END REPLACED
+
+/** A sacco due: from the wallet behind the vehicle (rider's own, or the vehicle's) with an OTP, or by an M-Pesa prompt. */
+// REPLACED 2026-12-31 (My sacco opens it too): earlier code, kept for reference
+// function DueSheet({ due, onClose, onDone }: { due: BodaDue; onClose: () => void; onDone: (msg: string) => void }) {
+// END REPLACED
+export function DueSheet({ due, onClose, onDone }: { due: BodaDue; onClose: () => void; onDone: (msg: string) => void }) {
+    const { v, set, bind } = useFields({ how: 'WALLET' as 'WALLET' | 'MOBILE', otp: '', phone: '' });
     const [otpRef, setOtpRef] = useState<string | null>(null);
-    const [otp, setOtp] = useState('');
     const s = useSubmit();
-    const save = () =>
+    const save = () => {
+        if (v.how === 'MOBILE') {
+            if (!/^(\+?254|0)?[17]\d{8}$/.test(v.phone.replace(/\s+/g, ''))) return s.setError(t('Enter the M-Pesa number to pay from.'));
+            return void s.run(async () => {
+                await transportApi.promptDue(due.vehicle, due.subscription, v.phone.replace(/\s+/g, ''));
+                return t('Enter your M-Pesa PIN when prompted. The due shows as paid once M-Pesa confirms it.');
+            }, onDone);
+        }
         void s.run(async () => {
-            const res: any = await transportApi.payDue(otpRef ? { otp_ref: otpRef, otp: otp.trim() } : { vehicle: due.vehicle, subscription: due.subscription });
+            const res: any = await transportApi.payDue(otpRef ? { otp_ref: otpRef, otp: v.otp.trim() } : { vehicle: due.vehicle, subscription: due.subscription });
             if (!isOk(res)) throw new Error(errorOf(res, t("The due was not paid.")));
             if (!otpRef) {
                 const ref = res.data?.otp?.otp_ref;
@@ -365,14 +536,22 @@ function DueSheet({ due, onClose, onDone }: { due: BodaDue; onClose: () => void;
             }
             return t("{title} paid for {registration}.", { title: due.title, registration: due.registration });
         }, (msg) => msg && onDone(msg));
+    };
     return (
-        <AdminFormSheet visible onClose={onClose} title={t('Pay {title}', { title: due.title })} subtitle={t('{registration} · {amount} to {sacco}', { registration: due.registration, amount: ksh(due.amount), sacco: due.sacco })} icon="wallet-outline" submitLabel={otpRef ? t('Pay') : t('Continue')} submitting={s.saving} onSubmit={save} error={s.error} width={480}>
+        <AdminFormSheet visible onClose={onClose} title={t('Pay {title}', { title: due.title })} subtitle={t('{registration} · {amount} to {sacco}', { registration: due.registration, amount: ksh(due.amount), sacco: due.sacco })} icon="wallet-outline" submitLabel={otpRef || v.how === 'MOBILE' ? t('Pay') : t('Continue')} submitting={s.saving} onSubmit={save} error={s.error} width={480}>
             {otpRef ? (
                 <FormSection title="OTP" hint={t('JamboPay sent an OTP to your phone.')}>
-                    <CustomTextField label="OTP" keyboardType="number-pad" value={otp} onChangeText={setOtp} />
+                    <CustomTextField label="OTP" keyboardType="number-pad" {...bind('otp')} />
                 </FormSection>
             ) : (
-                <Muted>{t('Pays one period from your WaziPOS wallet into the sacco’s collection wallet. You’ll get an OTP next.')}</Muted>
+                <FormSection title={t('Pay from')}>
+                    <ChoiceChips<'WALLET' | 'MOBILE'> options={[{ value: 'WALLET', label: t('Wallet') }, { value: 'MOBILE', label: t('M-Pesa / Airtel') }]} value={v.how} onChange={(x) => set('how', x)} />
+                    {v.how === 'MOBILE' ? (
+                        <CustomTextField label={t('Phone to pay from')} keyboardType="phone-pad" placeholder={t('07XX XXX XXX')} {...bind('phone')} />
+                    ) : (
+                        <Muted>{t('Pays one period from the vehicle’s wallet (a boda: the rider’s own) into the sacco’s collection wallet. You’ll get an OTP next.')}</Muted>
+                    )}
+                </FormSection>
             )}
         </AdminFormSheet>
     );
