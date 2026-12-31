@@ -251,7 +251,7 @@ def advert_card(a, request=None, applied=None):
         "requires_license": a.requires_license,
         "license_body": a.license_body,
         "min_experience_years": a.min_experience_years,
-        "excerpt": _seeker_text(a.description)[:180],
+        "excerpt": (_seeker_text(a.description) or "")[:180],  # the description is optional
         "status": a.status,
         "is_open": _is_open(a),
         "applied": bool(applied and str(a.id) in applied),
@@ -707,7 +707,9 @@ def save_advert(user, data, request=None):
             advert = Adverts.objects.create(entity=entity, owner=user, designation=designation, **values)
         _pay_to_post(advert)  # first time live: posting tokens (refused, nothing saved, if short)
         _sync_designation(designation)
-    return employer_advert_out(Adverts.objects.select_related("entity", "entity__county", "designation", "cadre").get(pk=advert.pk), request=request)
+        # Built before the commit: if the reply can't be made, neither the advert nor the token charge
+        # is kept, so trying again never posts or charges twice.
+        return employer_advert_out(Adverts.objects.select_related("entity", "entity__county", "designation", "cadre").get(pk=advert.pk), request=request)
 
 
 # ---------------------------------------------------------------- tokens (user rule, 2026-12-12)
@@ -784,8 +786,8 @@ def set_status(user, data, request=None):
         advert.status = status
         advert.save()
         _pay_to_post(advert)
-    _sync_designation(advert.designation)
-    return employer_advert_out(advert, request=request)
+        _sync_designation(advert.designation)
+        return employer_advert_out(advert, request=request)  # before the commit, as in save_advert
 
 
 def advert_applications(user, data, request=None):
@@ -876,7 +878,8 @@ def _sync_designation(designation):
         d.advertised_slots = sum(max(0, a.vacancies - a.filled) for a in open_ads)
         if d.total_slots < d.filled_slots + d.advertised_slots:
             d.total_slots = d.filled_slots + d.advertised_slots
-        d.save()
+        with transaction.atomic():  # a failure here must not spoil the caller's own transaction
+            d.save()
     except Exception as e:  # counters are a convenience; never fail the request for them
         log.warning("designation sync failed for %s: %s", getattr(designation, "pk", None), e)
 
