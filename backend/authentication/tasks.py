@@ -15,6 +15,14 @@ def unsent_work_sweep():
 
 
 @app.task
+def check_pending_id_photos():
+    """ID and passport photos kept while Claude couldn't be reached: compare their numbers now."""
+    from authentication.utils.id_documents import check_pending
+
+    return check_pending()
+
+
+@app.task
 def load_agent_users():
 
     result= async_to_sync(channel_layer.group_send)(

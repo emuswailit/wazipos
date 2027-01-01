@@ -15,6 +15,7 @@ import { percent } from '@/components/admin/agents/agentsConfig';
 import AdminEntityDetailsModal from '@/components/admin/entities/AdminEntityDetailsModal';
 import AdminEntityEditModal, { AGENT_ENTITY_TYPES, toEntityDetails } from '@/components/admin/entities/AdminEntityEditModal';
 import { entitiesConfig } from '@/components/admin/entities/entitiesConfig';
+import { agentOwnerIdentityApi } from '@/api/agentsApi';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAlert } from '@/components/common/AlertProvider';
 import type { PageSize } from '@/components/common/PaginationBar';
@@ -368,6 +369,7 @@ export default function AgentEntitiesList() {
                 onSubmitTrigger={submit}
                 initialData={editing}
                 ownerOptions={owners}
+                identityApi={agentOwnerIdentityApi}
                 allowedTypes={AGENT_ENTITY_TYPES}
                 extraInitialValues={termsInitialValues(editingOnboarding)}
                 extraSchema={termsSchema(creating)}

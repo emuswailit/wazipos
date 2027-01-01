@@ -128,7 +128,7 @@ def checklist(owner, user):
     only_matatus = bool(rows) and all(is_passenger(v) for v in rows)  # nobody comes looking for them where they park
     steps = [
         {"key": "identity", "label": "Your phone and ID", "done": not missing, "required": True,
-         "detail": "National ID checked" if is_verified(user) else "Confirm your phone and national ID"},
+         "detail": "ID checked" if is_verified(user) else "Confirm your phone and ID"},
         {"key": "vehicle", "label": "Your vehicle", "done": bool(rows), "required": True, "detail": names or "Add your vehicle"},
         {"key": "logbook", "label": "Logbook", "done": papers, "required": True,
          "detail": "Attached" if papers else "Attach the logbook and type the name on it"},

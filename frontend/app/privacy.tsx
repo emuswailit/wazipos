@@ -15,7 +15,7 @@ const BLOCKS: LegalBlock[] = [
         list: [
             'Account details: your name, phone number, email address, gender, date of birth and password (stored only in hashed form).',
             'Sign-in with Google or Facebook: your name, email address and profile picture from that account. We never see your Google or Facebook password.',
-            'Identity checks: your ID type and number. When you open a business collection account or a wallet that needs it, we confirm your identity with the government population register (IPRS). Staff onboarding may also take ID and face photos.',
+            'Identity checks: your ID or passport number and photos of the document, when you open a business, a wallet or a role that needs them. We compare the number on the photo with the one you typed. Staff onboarding may also take ID and face photos.',
             'Businesses: the business name, type, location pin, staff, products, stock, prices, sales, orders, customers and payout accounts you add.',
             'Orders and payments: what you buy or sell, amounts, payment method, mobile money number, wallet and payout details, and payment references.',
             'Health information: prescriptions you upload or that a pharmacy digitises for you, and the dispensing records pharmacies must keep. We treat this as sensitive data and use it only to fill your orders and meet legal record-keeping duties.',
@@ -48,7 +48,7 @@ const BLOCKS: LegalBlock[] = [
             'Boda rides: your rider sees your first name, phone number and pickup during the ride. Passengers see their rider\'s name, photo, number plate, rating, phone number and position during the ride. Anyone you send a shared trip link to can follow that trip until shortly after it ends.',
             'Google Maps: the places you search for and the pickup and destination of a boda ride, to find places and work out the distance. We do not send your name or phone number.',
             'Payment partners: JamboPay and mobile money and bank providers, to process payments, wallets and payouts.',
-            'Identity verification: the IPRS service, to confirm ID details.',
+            'Identity verification: an AI service (Anthropic), which reads the number on the photo of your ID or passport.',
             'Lenders and insurers: only if you choose a credit or cover product, the details needed to offer and run it.',
             'Service providers who host, message, store or analyse data for us, under contract and only on our instructions.',
             'Authorities, when the law requires it.',

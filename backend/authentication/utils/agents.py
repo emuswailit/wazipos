@@ -888,8 +888,8 @@ def create_entity(data, agent, request_user):
     """
     AgentCreateEntity {entity_details: {..., owner}, onboarding: {terms}} — the
     owner must be one of the agent's users, with their phone confirmed by SMS code
-    and their national ID checked against IPRS (WaziPOS pays for the check). National IDs
-    only for now (iprs.PASSPORTS_ACCEPTED). The entity is tied to the agent (for
+    and their ID or passport number and photos in (AgentSaveUserIdentity; IPRS is off, id_documents.py).
+    The entity is tied to the agent (for
     commission) and gets the negotiated monthly subscription; a WELCOME start gives
     it welcome tokens (free, valid a month). The owner's entity changes to the new business — the only
     way an agent's user leaves WAZIPOS — so their next login opens it with its
@@ -906,8 +906,8 @@ def create_entity(data, agent, request_user):
         errors.append("Agents can't register their own business; another agent or WaziPOS must onboard it")
     elif not getattr(owner, "phone_verified_at", None):
         # The owner's phone must be confirmed with the SMS code sent when the agent saved them
-        # (AgentConfirmConsent). Their ID is checked against IPRS below (require_verified_owner,
-        # at WaziPOS's cost) when the business is created.
+        # (AgentConfirmConsent). Their ID or passport is checked below
+        # (require_verified_owner) when the business is created.
         errors.append("Confirm the owner's phone first: open the owner in Agent Panel → My users, tap Confirm next to the phone and enter the SMS code they received")
     else:
         from authentication.utils.admin_users import email_confirmed
@@ -915,6 +915,13 @@ def create_entity(data, agent, request_user):
         if not email_confirmed(owner):
             # Checked again in validate_create_local_entity_data; this wording points the agent to the fix.
             errors.append("Confirm the owner's email first: in Agent Panel → My users, send them the verification link and have them open it")
+        from authentication.utils.iprs import IdentityError, iprs_on, require_verified_owner
+
+        if not iprs_on():
+            try:  # before anything else is saved; an agent can't override it
+                require_verified_owner(owner, acting_user=request_user)
+            except IdentityError as e:
+                errors += e.errors
     if details.get("entity_type") not in AGENT_ENTITY_TYPES:
         errors.append("Agents register retailers, wholesalers, restaurants, hotels, delivery companies and couriers only")
     term_errors, terms = clean_terms(agent, data.get("onboarding"), creating=True, entity_type=details.get("entity_type"))

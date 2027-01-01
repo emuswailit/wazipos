@@ -12,6 +12,8 @@
 #     AdminLiftAgentBlacklist   {agent}          -> agent (onboarders' blacklist cleared)
 #
 #   POST /api/v1/authentication/agents/me      (active agents only)
+#     AgentGetUserIdentity      {user}                                -> identity (number, photos, comparison)
+#     AgentSaveUserIdentity     {user, identifier_type, id_number} + files id_front, id_back -> identity
 #     AgentGetProfile                                                -> {agent, summary}
 #     AgentGetUsers             {q?}                                  -> users[]
 #     AgentCreateUser / AgentUpdateUser {user?, ...same as AdminCreateUser}  (multipart with an ID file)
@@ -148,6 +150,13 @@ def agentsMeAPIView(request):
         out = au.admin_user_out(saved, request)
         out["consent_note"] = note
         return custom_success_message(0, "User created" if target is None else "User updated", out, "user")
+
+    if action in ("AgentGetUserIdentity", "AgentSaveUserIdentity"):
+        # The ID or passport of a shop owner the agent registered: needed before their business.
+        target = ag.own_user(agent, data.get("user"))
+        if not target:
+            return custom_errors_response(1, "Not done", ["You can only manage users you registered"])
+        return au.user_identity_response(action.endswith("SaveUserIdentity"), target, request)
 
     if action in ("AgentSendConsent", "AgentConfirmConsent", "AgentSendEmailVerification"):
         target = ag.own_user(agent, data.get("user"))

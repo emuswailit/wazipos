@@ -196,7 +196,9 @@ def live_riders(provider=None):
 # ---------------------------------------------------------------- ratings
 
 def _is_real(user):
-    return str(getattr(user, "iprs_verified", "")).lower() == "true" and getattr(user, "phone_verified_at", None) is not None
+    from authentication.utils.iprs import is_verified
+
+    return is_verified(user) and getattr(user, "phone_verified_at", None) is not None
 
 
 def rate(row):

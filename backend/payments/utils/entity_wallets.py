@@ -405,8 +405,20 @@ def _notify(users, subject, lines, sms=False, data=None):
 # ---------------------------------------------------------------- the administrator's identity
 
 def _verify_administrator(admin, id_number, acting_user=None, override=False):
-    """The administrator's national ID, checked with IPRS (once; a verified ID is reused)."""
-    from authentication.utils.iprs import IdentityError, is_verified, verify_identity
+    """The administrator's national ID, checked with IPRS (once; a verified ID is reused). While IPRS
+    is off: the owner's ID or passport number and photos have to be in (id_documents.py)."""
+    from authentication.utils.iprs import IdentityError, iprs_on, is_verified, verify_identity
+
+    if not iprs_on():
+        given = str(id_number or "").strip().replace(" ", "").upper()
+        if is_verified(admin) and given in ("", str(admin.identifier_number or "").strip().upper()):
+            return
+        if override and acting_user is not None and acting_user.is_staff:
+            log.warning("Collection wallet ID override by staff %s for %s", acting_user.pk, admin.pk)
+            return
+        if is_verified(admin):
+            raise EntityWalletError("That isn't the owner's ID or passport number on WaziPOS")
+        raise EntityWalletError("Add the owner's ID or passport number and photos of it first")
 
     id_number = str(id_number or "").strip().replace(" ", "")
     if not id_number and str(admin.identifier_type or "") == "NationalId":
@@ -1470,6 +1482,7 @@ def status_for(entity, user=None):
     row = setup_row(entity)
     w = collection_wallet(entity)
     roles = _roles_of(row, user) if user is not None else []
+    from authentication.utils.iprs import iprs_on, is_verified
     can_manage = bool(user is not None and _can_manage(entity, user))
     from payments.utils.collection import collect_all_on
 
@@ -1480,6 +1493,9 @@ def status_for(entity, user=None):
         "collect_all": collect_all_on(),
         "has_payout_account": PayoutAccounts.objects.filter(entity=entity, is_active="true").exists(),
         "entity": {"id": str(entity.id), "title": entity.title},
+        # IPRS off: the owner's ID or passport and its photos are enough; no number is asked for here.
+        "iprs_on": iprs_on(),
+        "owner_identified": bool(entity.owner_id and is_verified(entity.owner)),
         # Saccos: the number to open it on. Their payouts are in Sacco console -> Money (saccos/payouts.py).
         "sacco_guide": _sacco_guide(entity),
         "wallet": {"account_number": w.account_number, "account_name": w.account_name, "phone": w.phone} if w else None,

@@ -448,7 +448,12 @@ BILLING_TOKEN_DAYS = config("BILLING_TOKEN_DAYS", default=30, cast=int)
 ANTHROPIC_API_KEY = config("ANTHROPIC_API_KEY", default="")
 CV_AI_ENABLED = config("CV_AI_ENABLED", default=True, cast=bool)
 CV_AI_DAILY_LIMIT = config("CV_AI_DAILY_LIMIT", default=30, cast=int)
-# Bodaboda riders' ID photos: Claude reads the document number to compare it with the typed one
+# IPRS (the national register, paid per lookup, through JamboPay): off (2027-01-01). While it is off
+# nothing asks IPRS; people give their ID or passport number and photos instead, and Claude compares
+# the number on the photo with the typed one (authentication/utils/id_documents.py).
+IPRS_ENABLED = config("IPRS_ENABLED", default=False, cast=bool)
+
+# ID photos (business owners, staff, bodaboda riders): Claude reads the document number to compare it with the typed one
 # (employees/id_photos.py). The photo of the front goes to Anthropic. Needs ANTHROPIC_API_KEY.
 ID_AI_ENABLED = config("ID_AI_ENABLED", default=True, cast=bool)
 ID_AI_DAILY_LIMIT = config("ID_AI_DAILY_LIMIT", default=300, cast=int)

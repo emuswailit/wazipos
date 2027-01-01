@@ -100,7 +100,7 @@ export default function CollectionWalletPrompt() {
                         </Text>
                     ) : (
                         <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
-                            {t('It takes a few minutes: your national ID (checked with IPRS) and a mobile-money number. Payments then land straight in it.')}
+                            {t('It takes a few minutes: your ID or passport with photos, and a mobile-money number. Payments then land straight in it.')}
                         </Text>
                     )}
                     <Pressable

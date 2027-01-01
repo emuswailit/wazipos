@@ -1145,6 +1145,11 @@ def adminUsersAPIView(request):
         out = au.admin_user_out(saved, request)
         out["consent_note"] = note
         return custom_success_message(0, "User created" if target is None else "User updated", out, "user")
+    if action in ("AdminGetUserIdentity", "AdminSaveUserIdentity"):
+        target = models.Users.objects.filter(id=request.data.get("user")).first()
+        if not target:
+            return custom_errors_response(1, "Not done", ["User for provided ID does not exist"])
+        return au.user_identity_response(action == "AdminSaveUserIdentity", target, request)
     if action == "AdminSendEmailVerification":
         target = models.Users.objects.filter(id=request.data.get("user")).first()
         if not target:

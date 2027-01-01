@@ -21,6 +21,7 @@ from django.db.models import Q, Sum
 from django.utils import timezone
 
 from authentication.models import CollectionPoints
+from authentication.utils.iprs import is_verified
 from logistics.models import (
     DeliveryAgent,
     DeliveryMode,
@@ -228,7 +229,7 @@ def rider_out(a, busy, on_duty=None):
         "is_active": a.is_active,
         "is_available": a.is_available,
         "checked_in": a.id in on_duty,  # checked in today (logistics/utils/duty.py)
-        "verified": str(getattr(u, "iprs_verified", "")).lower() == "true" and getattr(u, "phone_verified_at", None) is not None,
+        "verified": is_verified(u) and getattr(u, "phone_verified_at", None) is not None,
         "live": live,
         "last_seen_at": a.last_seen_at.isoformat() if a.last_seen_at else None,
         "state": "INACTIVE" if not a.is_active else "BUSY" if job else "ON_DUTY" if (a.is_available and a.id in on_duty) else "OFF_DUTY",

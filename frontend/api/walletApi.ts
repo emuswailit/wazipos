@@ -360,7 +360,7 @@ export default {
     /** For the menu: may I see it? No balance, JamboPay not asked. res.data.access: BusinessWalletAccess. */
     businessAccess: () => call('GetBusinessWalletAccess'),
     /** Owner: appoint an employee (administrator), or start it for themselves.
-     *  Administrator: step 1 {id_number, phone} -> IPRS checks the ID, a code is SMSed to the phone;
+     *  Administrator: step 1 {id_number, phone} (phone only while IPRS is off) -> a code is SMSed to the phone;
      *  step 2 {code} -> the wallet opens; {resend: true} -> a new code. */
     openBusinessWallet: (input: { administrator?: string; id_number?: string; phone?: string; code?: string; resend?: boolean } = {}) =>
         call('OpenMyCollectionWallet', input),
@@ -446,6 +446,9 @@ export interface BusinessWallet {
     /** WaziPOS collects every payment and pays it out to a payout account (no collection wallet needed). */
     collect_all?: boolean;
     has_payout_account?: boolean;
+    /** False: no IPRS check, so no ID number is asked for; the owner's ID and photos must be in (owner_identified). */
+    iprs_on?: boolean;
+    owner_identified?: boolean;
     /** Saccos only: which number to open the wallet on. Their payouts are in Sacco console → Money. */
     sacco_guide?: string | null;
     entity?: { id: string; title: string };

@@ -17,6 +17,8 @@ import { CustomTextField } from '@/components/common/CustomTextField';
 import LiveSearchAutocompletePicker from '@/components/common/LiveSearchAutocompletePicker';
 import { SelectDropdown } from '@/components/common/SelectDropdown';
 import { SaccoActivityPicker } from '@/components/saccos/SaccoActivityPicker';
+import OwnerIdentityCard, { type IdentityCalls } from '@/components/identity/OwnerIdentityCard';
+import { ownerIdentityApi } from '@/api/adminUsersApi';
 import { PICK_ACTIVITY } from '@/utils/saccoActivities';
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
@@ -46,6 +48,8 @@ interface Props {
     initialData?: any;
     /** Owners to pick from (agents: their own users). Default: search every user. */
     ownerOptions?: { id: string; title: string }[];
+    /** Agents: their own calls for the owner's ID or passport. Default: WaziPOS admins' calls. */
+    identityApi?: IdentityCalls;
     /** Only these entity types (agents: AGENT_ENTITY_TYPES). */
     allowedTypes?: string[];
     /** Extra form fields (agents: subscription and onboarding terms), shown after Owner. */
@@ -129,7 +133,7 @@ const schema = Yup.object({
     ...taxSchema,
 });
 
-export default function AdminEntityEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData, ownerOptions, allowedTypes, extraInitialValues, extraSchema, renderExtra }: Props) {
+export default function AdminEntityEditModal({ visible, onClose, isSubmittingRemote, onSubmitTrigger, initialData, ownerOptions, identityApi, allowedTypes, extraInitialValues, extraSchema, renderExtra }: Props) {
     const { theme, isDarkMode } = useAuth();
     const isEdit = !!initialData;
     const { countriesRaw, getCountiesByCountry } = useEntitiesSync();
@@ -352,6 +356,10 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
                                 initialTitle={initialData?.owner_details}
                             />
                             )}
+                            {/* A new business needs its owner's ID or passport, with photos. */}
+                            {!isEdit && f.values.owner ? (
+                                <OwnerIdentityCard key={String(f.values.owner)} owner={String(f.values.owner)} api={identityApi ?? ownerIdentityApi} canConfirm={!identityApi} />
+                            ) : null}
                         </FormSection>
 
                         {renderExtra ? renderExtra(f) : null}

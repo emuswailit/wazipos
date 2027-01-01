@@ -262,10 +262,14 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
     const [current, setCurrent] = useState<ExpressOnboarding | null>(resume && resume.status !== 'ID_CHECKED' ? resume : null);
     const stage: Stage = !current ? 'FORM' : current.status === 'PHONE_PENDING' ? 'CODE' : 'DONE';
 
-    const iprsMode = kenyan && idType === 'NationalId';
+    const iprsMode = kenyan && idType === 'NationalId' && opts.iprs_on !== false;
     const employee = category === 'EMPLOYEE' || category === 'TRANSPORT_STAFF';
     const cost = Number(opts.iprs_cost || 0);
     const catInfo = opts.categories.find((c) => c.value === category);
+
+    // The number on the ID photo differs from the typed one: only after looking again.
+    const [differs, setDiffers] = useState(false);
+    const [byEye, setByEye] = useState(false);
 
     const check = async () => {
         setChecking(true);
@@ -288,6 +292,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                 entity: entityId,
                 category,
                 confirm_match: match,
+                confirm_number: byEye || undefined,
                 identifier_type: idType,
                 ...(iprsMode ? {} : { identifier_number: idNumber.trim(), first_name: names.first, middle_name: names.middle, last_name: names.last, gender: names.gender, date_of_birth: names.dob }),
                 dial_code: dial,
@@ -301,7 +306,10 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
         if (isOk(res)) {
             setCurrent(res.data.onboarding);
             onChanged();
-        } else setError(errorText(res, tx("Could not send the code.")));
+        } else {
+            if (res?.data?.response_message === 'Document number differs') setDiffers(true);
+            setError(errorText(res, tx("Could not send the code.")));
+        }
     };
 
     if (stage === 'CODE' && current) return <CodeStep onb={current} entityId={entityId} onDone={(o) => { setCurrent(o); onChanged(); }} onCancel={() => { onChanged(); onReset(); }} />;
@@ -357,7 +365,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
                     <View style={{ flex: 1 }}>
-                        <CustomTextField label={iprsMode ? tx('National ID number') : tx('ID / passport number')} required value={idNumber} onChangeText={(v) => { setIdNumber(v); if (checked && v.trim() !== checked.identifier_number) setChecked(null); }} keyboardType={iprsMode ? 'number-pad' : 'default'} autoCapitalize="characters" />
+                        <CustomTextField label={iprsMode ? tx('National ID number') : tx('ID / passport number')} required value={idNumber} onChangeText={(v) => { setIdNumber(v); setDiffers(false); setByEye(false); if (checked && v.trim() !== checked.identifier_number) setChecked(null); }} keyboardType={iprsMode ? 'number-pad' : 'default'} autoCapitalize="characters" />
                     </View>
                     {iprsMode ? <SheetButton label={checked ? tx('Checked') : tx('Check')} icon="shield-checkmark-outline" onPress={check} loading={checking} loadingLabel={tx('Checking…')} disabled={idNumber.trim().length < 6} /> : null}
                 </View>
@@ -392,10 +400,11 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                 <>
                     <Section n={transport ? 3 : 2} title={tx('Photos')} hint={tx('Tap to open the camera. Fill the frame with the card; crop to its edges. The face photo: plain background, no hat or dark glasses.')}>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                            <PhotoSlot label={tx('Front of ID')} hint={tx('The side with the photo')} aspect={[8, 5]} facing="back" value={photos.id_front ?? null} existing={resume?.photos.id_front} onChange={(p) => setPhotos((x) => ({ ...x, id_front: p }))} />
-                            <PhotoSlot label={tx('Back of ID')} hint={tx('The side with the fingerprint')} aspect={[8, 5]} facing="back" value={photos.id_back ?? null} existing={resume?.photos.id_back} onChange={(p) => setPhotos((x) => ({ ...x, id_back: p }))} />
+                            <PhotoSlot label={idType === 'Passport' ? tx('Photo page') : tx('Front of ID')} hint={idType === 'Passport' ? tx('The page with their photo and number') : tx('The side with the photo')} aspect={[8, 5]} facing="back" value={photos.id_front ?? null} existing={resume?.photos.id_front} onChange={(p) => setPhotos((x) => ({ ...x, id_front: p }))} />
+                            <PhotoSlot label={idType === 'Passport' ? tx('Entry stamp or permit') : tx('Back of ID')} hint={idType === 'Passport' ? tx('The page with the Kenyan stamp, visa or permit') : tx('The side with the fingerprint')} aspect={[8, 5]} facing="back" value={photos.id_back ?? null} existing={resume?.photos.id_back} onChange={(p) => setPhotos((x) => ({ ...x, id_back: p }))} />
                             <PhotoSlot label={tx('Their photo')} hint={tx('Head and shoulders')} aspect={[1, 1]} facing="front" value={photos.photo ?? null} existing={resume?.photos.photo} onChange={(p) => setPhotos((x) => ({ ...x, photo: p }))} />
                         </View>
+                        {differs ? <Tick value={byEye} onChange={setByEye} label={tx('I looked at the photo: the number on it is the one typed here')} /> : null}
                     </Section>
 
                     <Section n={transport ? 4 : 3} title={tx('Phone and email')} hint={tx('We SMS a code to this phone; they read it to you. Their passwords go to this phone and email.')}>
@@ -671,7 +680,7 @@ function RiderExtras({ onb, entityId, onChanged }: { onb: ExpressOnboarding; ent
 function Steps({ onb }: { onb: ExpressOnboarding }) {
     const { theme } = useListTokens();
     const rows: [string, boolean][] = useMemo(() => [
-        [onb.iprs_checked ? tx("ID checked with IPRS") : tx("ID details typed in (not IPRS)"), true],
+        [onb.iprs_checked ? tx("ID checked with IPRS") : tx("ID details typed in, with photos"), true],
         [tx("Phone confirmed with the code"), !!onb.phone_confirmed_at],
         [onb.existing_user ? tx("Kept their own password") : tx("Password sent by SMS"), onb.existing_user || !!onb.password_sms_at],
         ['Email confirmed', !!onb.email_confirmed_at],

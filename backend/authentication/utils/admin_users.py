@@ -202,6 +202,28 @@ def owner_email_errors(owner, *, own=False, acting_user=None) -> list:
             else f"The owner's email isn't confirmed: have them open the link sent to {owner.email} (send a new one if needed)"]
 
 
+def user_identity_response(save, target, request):
+    """
+    {Agent,Admin}GetUserIdentity / SaveUserIdentity: someone's ID or passport number and photos, given for
+    them by their agent or a WaziPOS admin. The caller has checked that they may act for `target`.
+    confirm_number: WaziPOS staff looked at the photo themselves (ignored for agents).
+    """
+    from authentication.utils import id_documents
+    from authentication.utils.iprs import IdentityError
+    from core.responses import custom_errors_response, custom_success_message
+
+    if save:
+        data = request.data
+        try:
+            id_documents.save_documents(
+                target, id_type=data.get("identifier_type"), number=data.get("id_number"), files=request.FILES, by=request.user,
+                by_eye=str(data.get("confirm_number", "")).lower() in ("true", "1", "yes"))
+        except IdentityError as e:
+            return custom_errors_response(1, e.message, e.errors)
+        target.refresh_from_db()
+    return custom_success_message(0, "ID saved" if save else "ID", id_documents.identity_json(target, request), "identity")
+
+
 def request_email_verification(user):
     """Email a one-time verification link. Returns (errors, sent)."""
     if not has_real_email(user):

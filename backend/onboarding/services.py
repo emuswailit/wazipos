@@ -108,13 +108,31 @@ def checklist(entity, owner):
     email_ok = has_real_email(owner) and str(owner.is_email_verified).lower() == "true"
     phone_ok = str(owner.phone_otp_verified).lower() == "true"
     ready = seller_readiness(owner)
+    from authentication.utils.iprs import iprs_on
+
+    identity_step = None
+    if not iprs_on():
+        # Since 2027-01-01 the owner's ID or passport number and photos come before the business. Businesses
+        # opened earlier aren't held back, unless the number on the photo turned out to be different.
+        from authentication.utils.id_documents import is_identified, number_check
+
+        known = is_identified(owner)
+        differs = (number_check(owner) or {}).get("status") == "MISMATCH"
+        fine = known or (entity is not None and not differs)
+        identity_step = {
+            "key": "identity", "label": "Your phone and ID", "done": phone_ok and fine, "required": True,
+            "detail": "Confirm your phone with the SMS code" if not phone_ok
+            else "The ID number and its photo are different" if differs
+            else "ID or passport added" if known
+            else "Phone confirmed" if fine else "Add your ID or passport number and photos",
+        }
     steps = [
         {"key": "email", "label": "Confirm your email", "done": email_ok, "required": True,
          "detail": owner.email if has_real_email(owner) else "Add an email address in your profile"},
         # A confirmed phone (SMS code) is what a business needs (decided 2026-12-10). The national ID is
         # checked with IPRS only for a collection account (payments/utils/entity_wallets.py); shown here
         # for WaziPOS's information when it has been done.
-        {"key": "identity", "label": "Your phone", "done": phone_ok, "required": True,
+        identity_step or {"key": "identity", "label": "Your phone", "done": phone_ok, "required": True,
          "detail": ("Confirmed by SMS code" if phone_ok else "Confirm it with the SMS code")
          + (" · national ID verified with IPRS" if (ready.get("identity") or {}).get("status") == "VERIFIED" else "")},
     ]
@@ -293,6 +311,10 @@ def _owner_out(u, request=None):
         from authentication.utils.iprs import owner_identity_status
 
         out["identity_status"] = owner_identity_status(u)
+        # The number, its photos and the comparison, for WaziPOS to look at before approving.
+        from authentication.utils.id_documents import identity_json
+
+        out["identity"] = identity_json(u, request)
         out["iprs_verified_at"] = u.iprs_verified_at.isoformat() if getattr(u, "iprs_verified_at", None) else None
     return out
 
@@ -382,6 +404,14 @@ def admin_approve(user, data):
     if row.status == EntityApprovals.Status.APPROVED:
         raise OnboardingError("Already approved", [f"{row.entity.title} is already live"])
     entity = row.entity
+    # The number on the owner's ID photo isn't the one they typed: only after looking at it (confirm_id).
+    from authentication.utils.id_documents import confirm_by_eye, number_check
+    from authentication.utils.iprs import iprs_on
+
+    if entity.owner_id and not iprs_on() and (number_check(entity.owner) or {}).get("status") == "MISMATCH":
+        if str(data.get("confirm_id", "")).lower() not in ("true", "1", "yes"):
+            raise OnboardingError("Check the owner's ID first", ["The number on the photo is different from the number they typed"])
+        confirm_by_eye(entity.owner, user)
     with transaction.atomic():
         row.status = EntityApprovals.Status.APPROVED
         row.decided_at, row.decided_by = timezone.now(), user

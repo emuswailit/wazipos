@@ -162,7 +162,7 @@ export default function SuperAgentConsole() {
                 <>
                     <Card title={t('Add an existing WaziPOS user')} icon="person-add-outline">
                         <Muted>
-                            {t('Agents need an IPRS-checked national ID, both ID photos, a confirmed phone and email, and their own WaziPOS wallet. You approve them once those are done. One person can only be in one network, in one role.')}
+                            {t('Agents need their ID or passport number with photos, a confirmed phone and email, and their own WaziPOS wallet. You approve them once those are done. One person can only be in one network, in one role.')}
                         </Muted>
                         <FindPerson
                             find={networkApi.findAgent}
@@ -177,7 +177,7 @@ export default function SuperAgentConsole() {
                         />
                     </Card>
                     <Card title={t('Register someone new')} icon="id-card-outline">
-                        <Muted>{t('Not on WaziPOS yet: check their ID with IPRS, take both ID photos and confirm their phone, in one go. Pick “Agent”.')}</Muted>
+                        <Muted>{t('Not on WaziPOS yet: take their ID details, both ID photos and confirm their phone, in one go. Pick “Agent”.')}</Muted>
                         <View style={{ minHeight: 400 }}>
                             <ExpressStaff network />
                         </View>

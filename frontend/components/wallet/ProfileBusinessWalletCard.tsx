@@ -6,7 +6,7 @@
 // manufacturers; hidden for those.
 //
 //   Opening: only the business owner holds it (2026-12-11); no employee can be appointed. The administrator gives their
-//     national ID (verified with IPRS) and a mobile-money number, then enters the code SMSed to
+//     ID or passport with photos (IPRS on: national ID, verified with it) and a mobile-money number, then enters the code SMSed to
 //     that number. Only then is the wallet opened (named after the business).
 //   Approvals (owner only, Business wallet → Approvals): makers, checkers and the business
 //     administrator. Payouts: asked for by a maker, the business administrator or the owner → a maker
@@ -20,6 +20,7 @@ import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk, type BusinessPayout, type BusinessWallet, type WalletPerson } from '@/api/walletApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { Pressable } from '@/components/common/StablePressable';
+import IdentityVerify from '@/components/identity/IdentityVerify';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -182,6 +183,9 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
     const disconnected = setup?.status === 'DISCONNECTED';
     const isOwner = !!data.owner && data.owner.id === data.me;
     const canStart = data.can_manage;
+    // IPRS off: no number is asked for here; the owner's ID or passport and its photos must be in.
+    const iprs = data.iprs_on !== false;
+    const [identified, setIdentified] = useState(data.owner_identified !== false);
 
     return (
         <>
@@ -208,18 +212,26 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
                 </View>
             ) : null}
 
-            {canStart ? (
+            {canStart && !iprs && !identified ? (
+                isOwner ? (
+                    <IdentityVerify purpose={tx('so the account is opened in your name')} continueLabel={tx('Continue')} onVerified={() => setIdentified(true)} />
+                ) : (
+                    small(tx("The owner's ID or passport number and photos of it are needed first. They add them in the app."), C.danger)
+                )
+            ) : canStart ? (
                 <View style={{ gap: 8 }}>
-                    {label(awaitingCode ? tx("Or start again") : disconnected ? tx("Open a new collection account in your name") : tx("The owner's national ID and mobile-money number"))}
+                    {label(awaitingCode ? tx("Or start again") : disconnected ? tx("Open a new collection account in your name") : iprs ? tx("The owner's national ID and mobile-money number") : tx("The owner's mobile-money number"))}
                     {small(
-                        data.sacco_guide
+                        !iprs
+                            ? tx("The collection account is held by the business owner. Payout OTPs go to this number.")
+                            : data.sacco_guide
                             ? tx("Give the treasurer's national ID, and the sacco's own mobile-money number. Payout OTPs go to that number.")
                             : tx("The collection account is held by the business owner: their own national ID and mobile-money number. Payout OTPs go to that number."),
                     )}
-                    {input(idNumber, setIdNumber, tx("National ID number (checked with IPRS)"), 'number-pad')}
+                    {iprs && input(idNumber, setIdNumber, tx("National ID number (checked with IPRS)"), 'number-pad')}
                     {input(phone, setPhone, tx("Safaricom or Airtel number, e.g. 0712345678"), 'phone-pad')}
-                    {button('start', 'Verify ID and send code', () =>
-                        void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.trim() }), [tx("ID verified"), tx("We sent a code to the number: enter it to open the wallet.")]),
+                    {button('start', iprs ? tx('Verify ID and send code') : tx('Send code'), () =>
+                        void run('start', () => walletApi.openBusinessWallet({ id_number: iprs ? idNumber.trim() : undefined, phone: phone.trim() }), [iprs ? tx("ID verified") : tx("Code sent"), tx("We sent a code to the number: enter it to open the wallet.")]),
                     )}
                 </View>
             ) : null}

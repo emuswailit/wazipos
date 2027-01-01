@@ -27,6 +27,8 @@ def debug_task(self):
 
 
 app.conf.beat_schedule = {
+    # ID and passport photos kept while Claude couldn't be reached: their numbers compared (10 minutes).
+    "check_pending_id_photos": {"task": "authentication.tasks.check_pending_id_photos", "schedule": 600.0},
     # Broadcasts: scheduled business messages go out when their time comes.
     "send_due_broadcasts": {"task": "broadcasts.tasks.send_due_broadcasts", "schedule": 60.0},
     # Farms: the morning brief (tasks, vaccinations, temperature, egg / milk drops, withdrawals) at 06:00.

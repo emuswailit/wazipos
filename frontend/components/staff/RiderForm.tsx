@@ -92,7 +92,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
     const [error, setError] = useState<string | null>(null);
     const lastRead = useRef(0);
 
-    const iprs = kenyan && !passport;
+    const iprs = kenyan && !passport && opts.iprs_on !== false;
     const number = idNumber.trim();
     const fullName = iprs ? checked?.names ?? '' : [names.first, names.middle, names.last].map((x) => x.trim()).filter(Boolean).join(' ');
     const has = { front: !!(photos.id_front || resume?.photos.id_front), back: !!(photos.id_back || resume?.photos.id_back), face: !!(photos.photo || resume?.photos.photo) };
@@ -145,7 +145,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
     const problemOf = (key: StepKey): string | null => {
         if (key === 'id') {
             if (iprs && !checked) return tx('Check the ID number first.');
-            if (!iprs && !(number && names.first.trim() && names.last.trim() && names.gender && names.dob)) return tx('Fill in the passport number, names, gender and date of birth.');
+            if (!iprs && !(number && names.first.trim() && names.last.trim() && names.gender && names.dob)) return passport ? tx('Fill in the passport number, names, gender and date of birth.') : tx('Fill in the ID number, names, gender and date of birth.');
             if (!match) return tx('Confirm that the details match the document.');
         }
         if (key === 'photos') {
@@ -252,7 +252,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
             <View style={{ gap: 14, padding: 16, borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                 {current === 'id' ? (
                     <>
-                        <Title title={passport ? tx('Their passport') : tx('Their national ID')} text={iprs ? tx('We look the number up in the national register. Compare what comes back with the card in your hand.') : tx('Type the details exactly as they are on the passport.')} />
+                        <Title title={passport ? tx('Their passport') : tx('Their national ID')} text={iprs ? tx('We look the number up in the national register. Compare what comes back with the card in your hand.') : passport ? tx('Type the details exactly as they are on the passport.') : tx('Type the details exactly as they are on the ID card.')} />
                         {rider.passports && kenyan ? (
                             <View className="flex-row" style={{ gap: 8 }}>
                                 <Chip label={tx('National ID')} active={!passport} onPress={() => { setPassport(false); changeNumber(''); }} />

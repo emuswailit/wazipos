@@ -101,19 +101,37 @@ def identity_checks(user, wallet="USER"):
     or None (super agent owners: their business's collection wallet is checked with the business).
     """
     from authentication.utils.admin_users import email_confirmed, has_real_email
-    from authentication.utils.iprs import id_photo, is_verified
+    from authentication.utils.iprs import accepted_id_types, id_photo, iprs_on, is_verified
 
     national = str(user.identifier_type or "") == "NationalId" and bool(user.identifier_number)
-    iprs = national and is_verified(user)
-    out = [
-        {"key": "iprs", "label": "National ID checked with IPRS", "ok": iprs,
-         "hint": "Verify the national ID number (names, gender and date of birth come from IPRS)"},
-        {"key": "names", "label": "All three names as on the ID", "ok": iprs and bool(user.first_name and user.last_name),
-         "hint": "Names are taken from IPRS when the ID is verified"},
-        {"key": "id_front", "label": "Photo of the front of the ID", "ok": national and id_photo(user, "FRONT") is not None,
-         "hint": "A clear photo of the front of the national ID"},
-        {"key": "id_back", "label": "Photo of the back of the ID", "ok": national and id_photo(user, "BACK") is not None,
-         "hint": "A clear photo of the back of the national ID"},
+    if not iprs_on():
+        # IPRS off (2027-01-01): an ID or passport number and photos of it (authentication/utils/id_documents.py).
+        given = bool(user.identifier_number) and str(user.identifier_type or "") in accepted_id_types()
+        passport = given and user.identifier_type == "Passport"
+        known = given and is_verified(user)
+        out = [
+            {"key": "iprs", "label": "ID or passport number", "ok": known,
+             "hint": "Add the number, and photos that show the same number"},
+            {"key": "names", "label": "Names as on the ID or passport", "ok": bool(user.first_name and user.last_name),
+             "hint": "Enter the names as they are on the ID or passport"},
+            {"key": "id_front", "label": "Photo page of the passport" if passport else "Photo of the front of the ID",
+             "ok": given and id_photo(user, "FRONT") is not None, "hint": "A clear photo with the number showing"},
+            {"key": "id_back", "label": "Passport pages" if passport else "Photo of the back of the ID",
+             "ok": given and (passport or id_photo(user, "BACK") is not None), "hint": "A clear photo of the back of the national ID"},
+        ]
+    else:
+        iprs = national and is_verified(user)
+        out = [
+            {"key": "iprs", "label": "National ID checked with IPRS", "ok": iprs,
+             "hint": "Verify the national ID number (names, gender and date of birth come from IPRS)"},
+            {"key": "names", "label": "All three names as on the ID", "ok": iprs and bool(user.first_name and user.last_name),
+             "hint": "Names are taken from IPRS when the ID is verified"},
+            {"key": "id_front", "label": "Photo of the front of the ID", "ok": national and id_photo(user, "FRONT") is not None,
+             "hint": "A clear photo of the front of the national ID"},
+            {"key": "id_back", "label": "Photo of the back of the ID", "ok": national and id_photo(user, "BACK") is not None,
+             "hint": "A clear photo of the back of the national ID"},
+        ]
+    out += [
         {"key": "phone", "label": "Phone confirmed by SMS code", "ok": bool(getattr(user, "phone_verified_at", None)),
          "hint": "Confirm the phone number with the code we SMS"},
         {"key": "email", "label": "Email confirmed", "ok": email_confirmed(user),

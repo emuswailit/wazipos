@@ -38,7 +38,7 @@ const STEPS = ['You', 'Vehicle', 'Parking', 'Send'] as const;
 const asksPlace = (s: MyHaulage, matatu: boolean) => !matatu || s.vehicles.some((v) => !v.passenger);
 const NEEDED: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
     { icon: 'call-outline', text: 'Your phone, for a code' },
-    { icon: 'id-card-outline', text: 'Your national ID card, to photograph both sides' },
+    { icon: 'id-card-outline', text: 'Your national ID (both sides) or passport, to photograph' },
     { icon: 'document-text-outline', text: "The vehicle's logbook, even if a bank's name is on it" },
     { icon: 'camera-outline', text: 'The vehicle nearby, for a photo with its number plate' },
 ];

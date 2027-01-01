@@ -90,7 +90,7 @@ export default function ProfileGapsCard() {
                         {input(last, setLast, 'Last name')}
                     </View>
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
-                        {t('As on your ID. Verifying your ID later fills these from IPRS.')}
+                        {t('As on your ID or passport.')}
                     </Text>
                     {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
                     <Button size="sm" fullWidth={false} icon="checkmark" loading={busy} onPress={() => void saveNames()}>

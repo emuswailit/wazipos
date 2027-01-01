@@ -11,7 +11,7 @@ import { ApiResponse } from 'apisauce';
 
 import { appendToFormData } from '@/components/common/imagePicker';
 
-import type { AdminUser, AdminUserDetails, PickedDocument, UsersApi } from './adminUsersApi';
+import { identityForm, type AdminUser, type AdminUserDetails, type PickedDocument, type SaveOwnerIdentity, type UsersApi } from './adminUsersApi';
 import client from './client';
 import multipartClient from './multipartClient';
 
@@ -155,6 +155,13 @@ export const agentsAdminApi = {
     /** Blocks the agent and blacklists all their onboarders. */
     blacklist: (agent: string, reason: string) => admin('AdminBlacklistAgent', { agent, reason }),
     liftBlacklist: (agent: string) => admin('AdminLiftAgentBlacklist', { agent }),
+};
+
+/** Agents: the ID or passport of a shop owner they registered (components/identity/OwnerIdentityCard). */
+export const agentOwnerIdentityApi = {
+    getIdentity: (user: string) => me('AgentGetUserIdentity', { user }),
+    saveIdentity: (user: string, input: SaveOwnerIdentity): Promise<ApiResponse<any>> =>
+        multipartClient.post(ME, identityForm('AgentSaveUserIdentity', user, input), { timeout: 60000 }),
 };
 
 /** Agents: the users they registered (same shape as adminUsersApi). */

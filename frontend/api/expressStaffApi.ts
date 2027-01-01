@@ -99,6 +99,8 @@ export interface ExpressOptions {
     platform_admin: boolean;
     international: boolean;
     iprs_cost: string;
+    /** False: names are typed from the ID, and its number is compared with the photo. */
+    iprs_on?: boolean;
     entity: { id: string; title: string; entity_type: string; kenyan: boolean; transport: boolean; bookings?: boolean; iso: string; verified: boolean };
     categories: { value: ExpressCategory; title: string; hint: string; employee: boolean }[];
     roles: { id: string; title: string; value: string }[];

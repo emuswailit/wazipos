@@ -26,6 +26,7 @@ from rest_framework.decorators import api_view, permission_classes
 
 from authentication.models import Entities
 from authentication.utils.admin_users import is_platform_admin
+from authentication.utils.iprs import is_verified
 from core.responses import custom_errors_response, custom_success_message
 
 ACTIONS = {"ChartOperators", "CourierRateChartsOf", "FareChartOf", "IntracityCourierOf"}
@@ -151,7 +152,7 @@ def intracity_courier(entity):
             "checked_in_at": shift.checked_in_at.isoformat() if shift else None,
             "last_seen_at": a.last_seen_at.isoformat() if a.last_seen_at else None,
             "phone_verified": bool(getattr(u, "phone_verified_at", None)),
-            "id_verified": bool(getattr(u, "iprs_verified_at", None) or str(getattr(u, "iprs_verified", "")).lower() == "true"),
+            "id_verified": bool(getattr(u, "iprs_verified_at", None) or is_verified(u)),
         })
     order = {"ON_DELIVERY": 0, "ON_DUTY": 1, "ON_DUTY_UNAVAILABLE": 2, "OFF_DUTY": 3, "INACTIVE": 4}
     riders.sort(key=lambda r: (order.get(r["status"], 9), r["name"]))

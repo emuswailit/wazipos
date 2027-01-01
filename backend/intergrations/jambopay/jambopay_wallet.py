@@ -1075,6 +1075,11 @@ def change_wallet_pin(phoneNumber, pin):
         return [],"Pin updated succesfully"  
 
 def iprs_verify(idNumber):
+    # Switched off (settings.IPRS_ENABLED): never asked, never paid for.
+    from django.conf import settings as django_settings
+
+    if not getattr(django_settings, "IPRS_ENABLED", False):
+        return ["IPRS checks are switched off"], None
     # Paid per lookup: the same ID at most 5 times a day, plus the platform's daily budget.
     from core.rate_limits import daily_budget, hit
 

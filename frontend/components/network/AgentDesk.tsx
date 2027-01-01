@@ -209,7 +209,7 @@ export default function AgentDesk() {
             {hiring ? (
                 <AdminSheet visible onClose={() => setHiring(false)} title={t('Hire a field assistant')} icon="person-add-outline" width={760}>
                     <View style={{ gap: 16 }}>
-                        <Muted>{t('They need an IPRS-checked national ID, both ID photos, a confirmed phone and email, and their own WaziPOS wallet. One person, one role, one network.')}</Muted>
+                        <Muted>{t('They need their ID or passport number with photos, a confirmed phone and email, and their own WaziPOS wallet. One person, one role, one network.')}</Muted>
                         <FindPerson
                             find={networkApi.findFieldAssistant}
                             actionLabel={t('Hire')}

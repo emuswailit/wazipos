@@ -78,7 +78,7 @@ export default function CollectionWalletField({ zIndex = 31 }: { zIndex?: number
                             />
                             <Note
                                 icon="shield-checkmark-outline"
-                                text={tx('The owner administers the wallet. Their national ID is verified with IPRS, and we SMS a code to this number: enter it on Profile → Business wallet to open the wallet. Payouts are released with an OTP sent to this number.')}
+                                text={tx('The owner administers the wallet. Their ID or passport and photos of it must be in, and we SMS a code to this number: enter it on Profile → Business wallet to open the wallet. Payouts are released with an OTP sent to this number.')}
                             />
                         </>
                     ) : null}

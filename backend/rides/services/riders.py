@@ -79,7 +79,8 @@ def problems(user, rider=None):
     elif vehicle is None:
         out.append(("BODA", "Your sacco has to register your boda under your name first"))
     # A passport can't be looked up in the national register: its own check (services/passports.py).
-    if not is_verified(user) and not passports.is_checked(user, rider):
+    national = is_verified(user) and getattr(user, "identifier_type", None) != "Passport"
+    if not national and not passports.is_checked(user, rider):
         if passports.registration(user) is not None:
             out.append(("PASSPORT", passports.WAITING))
         else:

@@ -238,12 +238,15 @@ export default function StartSelling() {
 /* ------------------------------------------------------------ step 1 */
 
 /**
- * Who owns the business: phone + national ID verified with IPRS (components/identity/IdentityVerify).
+ * Who owns the business: phone + national ID or passport with photos (components/identity/IdentityVerify).
+ * While IPRS is on:
  * People who signed up by email may use a passport instead (a copy, checked by WaziPOS at
  * approval); Google / Facebook sign-ups need the national ID.
  */
 export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness; onSaved: (r: SellerReadiness) => void }) {
     const social = !!readiness.identity?.social;
+    // IPRS off: IdentityVerify takes passports itself.
+    const iprs = readiness.identity?.iprs_on !== false;
     const [passport, setPassport] = useState(PASSPORTS_ACCEPTED && !social && readiness.identifier_type === 'Passport' && readiness.identity?.status !== 'VERIFIED');
 
     const reload = async () => {
@@ -251,13 +254,13 @@ export function ProfileStep({ readiness, onSaved }: { readiness: SellerReadiness
         if (res?.ok && String(res.data?.response_code) === '0') onSaved(res.data.readiness);
     };
 
-    if (passport) return <PassportStep readiness={readiness} onSaved={onSaved} onNationalId={() => setPassport(false)} />;
+    if (passport && iprs) return <PassportStep readiness={readiness} onSaved={onSaved} onNationalId={() => setPassport(false)} />;
     return (
         <IdentityVerify
-            purpose="so we know who owns the business"
+            purpose={tx('so we know who owns the business')}
             continueLabel={tx('Continue to my business')}
             onVerified={() => void reload()}
-            onPassport={social || !PASSPORTS_ACCEPTED ? undefined : () => setPassport(true)}
+            onPassport={!iprs || social || !PASSPORTS_ACCEPTED ? undefined : () => setPassport(true)}
         />
     );
 }

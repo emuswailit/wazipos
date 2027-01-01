@@ -207,7 +207,7 @@ def wallet_missing(user):
 
 KYC_LABELS = {"first_name": "first name", "last_name": "last name", "phone": "phone number", "identifier_type": "ID type",
               "identifier_number": "ID number", "date_of_birth": "date of birth", "gender": "gender",
-              "iprs": "national ID verified with IPRS"}
+              "iprs": "ID or passport number with photos"}
 
 
 def save_kyc(data, user):
@@ -241,7 +241,7 @@ def require_kyc(user, purpose, skip_phone=False):
     """Refuse, in plain words, when the person's KYC is still incomplete."""
     missing = [m for m in wallet_missing(user) if not (skip_phone and m == "phone")]
     if "iprs" in missing:
-        raise WalletError(f"Verify your phone and national ID (IPRS) before you {purpose}", ["IDENTITY_REQUIRED"])
+        raise WalletError(f"Confirm your phone and add your ID or passport with photos before you {purpose}", ["IDENTITY_REQUIRED"])
     if missing:
         raise WalletError("Add your " + ", ".join(KYC_LABELS[m] for m in missing) + f" to {purpose}")
 
@@ -350,7 +350,7 @@ def ensure_profile(user, msisdn=None):
     """
     missing = [m for m in wallet_missing(user) if not (msisdn and m == "phone")]
     if "iprs" in missing:
-        raise WalletError("Verify the phone and national ID (IPRS) first", ["IDENTITY_REQUIRED"])
+        raise WalletError("Confirm the phone and add the ID or passport with photos first", ["IDENTITY_REQUIRED"])
     if "phone" in missing:
         raise WalletError("Complete the account holder's details first", ["Missing: phone"])
     if msisdn:

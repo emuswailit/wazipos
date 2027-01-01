@@ -1,5 +1,6 @@
 // api/onboardingApi.ts — self sign-up to approved business (backend onboarding/, POST /api/v1/onboarding/).
 
+import type { OwnerIdentity } from './adminUsersApi';
 import { ApiResponse } from 'apisauce';
 
 import type { PayoutAccountDetails } from './payoutAccountsApi';
@@ -55,6 +56,8 @@ export interface OwnerOut {
     identifier_type: string | null;
     identifier_number: string | null;
     document_url: string | null;
+    /** Approvals: the ID or passport, its photos and the number check. */
+    identity?: OwnerIdentity | null;
     email_verified: boolean;
     phone_verified: boolean;
     joined: string | null;
@@ -87,7 +90,8 @@ export default {
     submit: () => call('SubmitForApproval'),
     adminSignups: (params: { days?: number; q?: string } = {}) => call('AdminSignups', params),
     adminApprovals: (params: { status?: ApprovalStatus | 'ALL'; q?: string } = {}) => call('AdminApprovals', params),
-    approve: (entity: string, note?: string) => call('AdminApprove', { entity, note }),
+    /** confirm_id: I looked at the owner's ID photo although its number reads differently. */
+    approve: (entity: string, note?: string, confirm_id?: boolean) => call('AdminApprove', { entity, note, confirm_id }),
     reject: (entity: string, reason: string) => call('AdminReject', { entity, reason }),
     note: (entity: string, note: string) => call('AdminNote', { entity, note }),
 };

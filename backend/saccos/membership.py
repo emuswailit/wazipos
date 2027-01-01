@@ -211,13 +211,13 @@ def _approval_json(a):
 
 def _id_json(app):
     """The applicant's national ID and whether an official has checked it."""
-    from authentication.utils.iprs import id_photo, is_verified
+    from authentication.utils.iprs import checked_with_iprs, id_photo
 
     user = app.user
     return {
         "number": user.identifier_number if user.identifier_type == "NationalId" else None,
         "photos": {"front": bool(id_photo(user, "FRONT")), "back": bool(id_photo(user, "BACK"))},
-        "iprs_verified": is_verified(user),
+        "iprs_verified": checked_with_iprs(user),
         "checked": bool(app.id_checked_at),
         "checked_at": app.id_checked_at.isoformat() if app.id_checked_at else None,
         "checked_by": _name(app.id_checked_by) if app.id_checked_by_id else None,

@@ -22,7 +22,17 @@ export type SellerRequirement = 'phone' | 'phone_confirmed' | 'iprs' | 'id_photo
 export type IdentityStep = 'phone' | 'phone_confirmed' | 'iprs' | 'id_photos';
 
 /** The identity gate: needed to open a business, and for Google / Facebook sign-ups to open a wallet. */
+/** The number on the photo of the ID / passport against the typed one (Claude reads it; PENDING: not yet; BY_EYE: WaziPOS looked). */
+export interface IdNumberCheck {
+    status: '' | 'MATCH' | 'MISMATCH' | 'UNREADABLE' | 'PENDING' | 'BY_EYE';
+    read: string | null;
+}
+
 export interface MyIdentity {
+    /** False: no register check; the number and its photos identify the person. */
+    iprs_on?: boolean;
+    checked_with_iprs?: boolean;
+    number_check?: IdNumberCheck | null;
     status: 'VERIFIED' | 'PASSPORT' | 'UNVERIFIED';
     /** Signed up with Google / Facebook (email only). */
     social: boolean;
@@ -124,14 +134,20 @@ export default {
     createBusiness: (details: MyBusinessInput): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'CreateMyBusiness', entity_details: details }),
     /** Where the identity gate stands (reply key: identity). */
     getIdentity: (): Promise<ApiResponse<any>> => client.post(ENDPOINT, { action: 'GetMyIdentity' }),
-    /** Phone + national ID → IPRS; names and gender come from IPRS. A new phone gets an SMS code (reply key: identity). */
-    completeIdentity: (phone: string, id_number: string, photos: { front?: PickedImage | null; back?: PickedImage | null } = {}): Promise<ApiResponse<any>> => {
+    /** Phone + ID or passport number and photos (front = a passport's photo page). A new phone gets an SMS code (reply key: identity). */
+    completeIdentity: (
+        phone: string,
+        id_number: string,
+        photos: { front?: PickedImage | null; back?: PickedImage | null } = {},
+        identifier_type: 'NationalId' | 'Passport' = 'NationalId',
+    ): Promise<ApiResponse<any>> => {
         // Both sides of the ID are required unless already on file for this ID number.
-        if (!photos.front && !photos.back) return client.post(ENDPOINT, { action: 'CompleteMyIdentity', phone, id_number });
+        if (!photos.front && !photos.back) return client.post(ENDPOINT, { action: 'CompleteMyIdentity', phone, id_number, identifier_type });
         const form = new FormData();
         form.append('action', 'CompleteMyIdentity');
         form.append('phone', phone);
         form.append('id_number', id_number);
+        form.append('identifier_type', identifier_type);
         if (photos.front) appendToFormData(form, 'id_front', photos.front);
         if (photos.back) appendToFormData(form, 'id_back', photos.back);
         return multipartClient.post(ENDPOINT, form);

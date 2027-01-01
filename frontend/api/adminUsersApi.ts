@@ -102,6 +102,50 @@ function save(action: 'AdminCreateUser' | 'AdminUpdateUser', details: Record<str
     return doc ? multipartClient.post(ENDPOINT, asForm(action, details, doc)) : call(action, details);
 }
 
+/** A person's ID or passport as their agent or a WaziPOS admin sees it (backend id_documents.identity_json). */
+export interface OwnerIdentity {
+    user: string;
+    name: string;
+    /** Number and photos are in, and the number isn't different on the photo. */
+    ready: boolean;
+    identifier_type: IdentifierType | null;
+    identifier_number: string | null;
+    missing_photos: ('FRONT' | 'BACK')[];
+    id_photos: { front: string | null; back: string | null };
+    number_check: { status: '' | 'MATCH' | 'MISMATCH' | 'UNREADABLE' | 'PENDING' | 'BY_EYE'; read: string | null } | null;
+}
+
+export interface SaveOwnerIdentity {
+    identifier_type: IdentifierType;
+    id_number: string;
+    /** The ID's front, or the passport's photo page. */
+    front?: PickedImage | null;
+    /** The ID's back, or the passport's stamp, visa or permit page (optional). */
+    back?: PickedImage | null;
+    /** WaziPOS admins: I looked at the photo and the number is right. */
+    confirm_number?: boolean;
+}
+
+/** {Agent,Admin}SaveUserIdentity as a form (reply key: identity). */
+export function identityForm(action: string, user: string, input: SaveOwnerIdentity): FormData {
+    const form = new FormData();
+    form.append('action', action);
+    form.append('user', user);
+    form.append('identifier_type', input.identifier_type);
+    form.append('id_number', input.id_number);
+    if (input.confirm_number) form.append('confirm_number', 'true');
+    if (input.front) appendToFormData(form, 'id_front', input.front);
+    if (input.back) appendToFormData(form, 'id_back', input.back);
+    return form;
+}
+
+/** The owner's ID on the business form (components/identity/OwnerIdentityCard). */
+export const ownerIdentityApi = {
+    getIdentity: (user: string) => call('AdminGetUserIdentity', { user }),
+    saveIdentity: (user: string, input: SaveOwnerIdentity): Promise<ApiResponse<any>> =>
+        multipartClient.post(ENDPOINT, identityForm('AdminSaveUserIdentity', user, input), { timeout: 60000 }),
+};
+
 /** What the users screen and form need; agents use the same shape (api/agentsApi.ts). */
 export interface UsersApi {
     getUsers: (params?: { q?: string }) => Promise<ApiResponse<any>>;

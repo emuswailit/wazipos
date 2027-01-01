@@ -7,7 +7,7 @@
 //   2. Email      confirm the email link. Skippable, but a business needs it (2026-12-11).
 //   3. Business   optional: "I'm here to shop" or pick a type of business → name, place, payout
 //                 (components/business/StartSelling BusinessStep). Confirmed phone + email; Google /
-//                 Facebook sign-ups also verify their national ID with IPRS first (ProfileStep).
+//                 Facebook sign-ups too: everyone gives their ID or passport and photos of it first (ProfileStep).
 //   4. Collection optional, for a business that can have one: the business's own collection account.
 //      account   National ID checked with IPRS + mobile-money number → SMS code → opened
 //                 (walletApi.openBusinessWallet = payments/utils/entity_wallets.open_for_user).
@@ -20,6 +20,7 @@ import { getCampaignSource } from '@/utils/campaignSource';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
 import walletApi, { errorOf, isOk, type BusinessWallet } from '@/api/walletApi';
 import { BusinessStep, ProfileStep } from '@/components/business/StartSelling';
+import IdentityVerify from '@/components/identity/IdentityVerify';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { InlineNotice, PrimaryCTA, SoftButton } from '@/components/ui/pos';
 import { useAuth } from '@/context/AuthContext';
@@ -423,9 +424,9 @@ function BusinessChoice({
     }, [readiness, onReload]);
 
     if (!readiness) return <ActivityIndicator color={theme.primary} />;
-    // Google / Facebook sign-ups may shop, use WaziPOS AI, CVs and jobs freely; to open a business
-    // they first verify their national ID with IPRS (and its photos).
-    const idNeeded = !!readiness.identity?.social && readiness.missing.some((m) => m === 'iprs' || m === 'id_photos');
+    // Shopping, WaziPOS AI, CVs and jobs need no ID; to open a business everyone first gives their
+    // ID or passport number and photos of it (with IPRS on: Google / Facebook sign-ups only, as before).
+    const idNeeded = (readiness.identity?.iprs_on === false || !!readiness.identity?.social) && readiness.missing.some((m) => m === 'iprs' || m === 'id_photos');
     if (mode === 'create' && idNeeded) {
         return (
             <View style={{ gap: 12 }}>
@@ -488,7 +489,7 @@ function ChoiceCard({ icon, title, text, onPress, primary }: { icon: any; title:
     );
 }
 
-/* ------------------------------------------------------------------ 3. collection account (optional, IPRS) */
+/* ------------------------------------------------------------------ 3. collection account (optional) */
 
 /** Also used on its own: app/businessWallet (the Business tab's "Open wallet" prompt). */
 export function CollectionStep({
@@ -517,7 +518,10 @@ export function CollectionStep({
     const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
     const cooldown = useCooldown(30);
     const name = business || status?.entity?.title || 'your business';
-    const idOk = /^\d{6,10}$/.test(idNumber.trim());
+    // IPRS off: no number here, the owner's ID and its photos must be in.
+    const iprs = status ? status.iprs_on !== false : false;
+    const [identified, setIdentified] = useState(status?.owner_identified !== false);
+    const idOk = !iprs || /^\d{6,10}$/.test(idNumber.trim());
     const phoneOk = KE_PHONE.test(phone.replace(/\s+/g, ''));
 
     const run = async (kind: 'start' | 'code' | 'resend', call: () => Promise<any>, onOk: (cw: BusinessWallet | null) => void) => {
@@ -551,41 +555,47 @@ export function CollectionStep({
                     title={tx('Open a collection account?')}
                     text={tx('Optional. {name} can have its own JamboPay collection account: customers\' mobile-money payments land straight in it. Without one, WaziPOS collects for you and pays your payout account.', { name })}
                 />
-                <ChoiceCard icon="shield-checkmark-outline" title={tx('Yes, open it')} text={tx('Needs your national ID (checked with IPRS) and a mobile-money number for payout codes.')} onPress={() => setWants(true)} primary />
+                <ChoiceCard icon="shield-checkmark-outline" title={tx('Yes, open it')} text={tx('Needs your ID or passport with photos, and a mobile-money number for payout codes.')} onPress={() => setWants(true)} primary />
                 <ChoiceCard icon="time-outline" title={tx('Not now')} text={tx('Open it any time from Profile → Business wallet.')} onPress={() => onDone(false)} />
             </View>
         );
+    }
+
+    if (stage === 'details' && !iprs && !identified) {
+        return <IdentityVerify purpose={tx('so the account is opened in your name')} continueLabel={tx('Continue')} onVerified={() => setIdentified(true)} />;
     }
 
     return (
         <View style={{ gap: 16 }}>
             <Heading
                 icon="shield-checkmark-outline"
-                title={stage === 'code' ? tx('Enter the SMS code') : tx('Verify your national ID')}
+                title={stage === 'code' ? tx('Enter the SMS code') : iprs ? tx('Verify your national ID') : tx('Number for payout codes')}
                 text={
                     stage === 'code'
                         ? tx('We texted a code to {value}. Enter it to open {name}\'s collection account.', { value: status?.setup?.phone || phone, name })
+                        : !iprs
+                        ? tx('The mobile-money number receives the codes that release payouts. We text it a code now.')
                         : tx('Your national ID is checked with IPRS (the national registry). The mobile-money number receives the codes that release payouts.')
                 }
             />
             {stage === 'details' ? (
                 <>
-                    <CustomTextField label={tx('National ID number')} value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" />
+                    {iprs ? <CustomTextField label={tx('National ID number')} value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" /> : null}
                     {idNumber && !idOk ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('A national ID number has 6 to 10 digits')}</Text> : null}
                     <CustomTextField label={tx('Mobile-money number (M-Pesa / Airtel)')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
                     <PrimaryCTA
-                        label={tx('Verify ID and send code')}
+                        label={iprs ? tx('Verify ID and send code') : tx('Send code')}
                         icon={ArrowRight}
                         loading={busy === 'start'}
                         disabled={!!busy || !idOk || !phoneOk}
                         onPress={() =>
-                            void run('start', () => walletApi.openBusinessWallet({ id_number: idNumber.trim(), phone: phone.replace(/\s+/g, '') }), (cw) => {
+                            void run('start', () => walletApi.openBusinessWallet({ id_number: iprs ? idNumber.trim() : undefined, phone: phone.replace(/\s+/g, '') }), (cw) => {
                                 cooldown.start();
                                 if (cw?.wallet) setStage('open');
                                 else {
                                     setStage('code');
-                                    setMsg({ text: tx('ID verified. Code sent.'), ok: true });
+                                    setMsg({ text: iprs ? tx('ID verified. Code sent.') : tx('Code sent'), ok: true });
                                 }
                             })
                         }

@@ -364,6 +364,11 @@ class UserDocuments(models.Model):
     # FRONT / BACK of the ID (passports: the details page = FRONT). Kept for WaziPOS records.
     SIDE_CHOICES = (("FRONT", "FRONT"), ("BACK", "BACK"))
     side = models.CharField(max_length=10, choices=SIDE_CHOICES, default="FRONT")
+    # FRONT only: the number on the photo against document_number (authentication/utils/id_documents.py):
+    # MATCH, MISMATCH, UNREADABLE, PENDING (Claude not reachable yet), BY_EYE (staff), "" (not compared).
+    number_check = models.CharField(max_length=12, blank=True, default="", db_index=True)
+    number_read = models.CharField(max_length=30, null=True, blank=True)
+    number_checked_at = models.DateTimeField(null=True, blank=True)
     is_verified = models.CharField(
         max_length=50, choices=IS_VERIFIED_OPTIONS, default="false"
     )

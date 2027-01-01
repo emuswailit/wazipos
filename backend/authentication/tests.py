@@ -5,7 +5,7 @@
 # Logic tests (SimpleTestCase): no database, no IPRS. What they cover:
 #   pii.py             phone / email normalising, lookup hashes, name tokens, masks shown to admins
 #   system_settings    validation of every kind of setting the super admin changes (numbers, tiers, bands)
-#   utils/iprs.py      reading IPRS replies (names, gender, date of birth), national IDs only
+#   utils/iprs.py      reading IPRS replies (names, gender, date of birth); without IPRS: test_id_documents.py
 #   utils/sessions.py  one device at a time: why a signed-out device was signed out, report links
 
 from datetime import date, timedelta
@@ -163,7 +163,7 @@ class IprsReplyTests(SimpleTestCase):
     def test_name_tokens_for_matching(self):
         self.assertEqual(iprs._tokens("Mary-Jane", "O'Neil K"), {"mary", "jane", "neil"})
 
-    def test_national_ids_only_for_now(self):
+    def test_accepted_documents(self):
         self.assertEqual(iprs.accepted_id_types(), ("NationalId",) if not iprs.PASSPORTS_ACCEPTED else ("NationalId", "Passport"))
 
     def test_verified_flag_is_a_string(self):

@@ -25,6 +25,13 @@ import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text
 import { t as tx } from '@/utils/i18n';
 
 type Tab = 'approvals' | 'haulage' | 'signups';
+/** The typed ID number against the one on the photo. */
+const numberLine = (c: { status: string; read: string | null }) =>
+    c.status === 'MATCH' ? tx('The number matches the photo.')
+    : c.status === 'BY_EYE' ? tx('Number checked by WaziPOS.')
+    : c.status === 'MISMATCH' ? tx('The photo shows a different number: {read}', { read: c.read || '—' })
+    : c.status === 'UNREADABLE' ? tx("The number on the photo couldn't be read. Compare it by eye.")
+    : tx('Number not compared with the photo yet. Compare it by eye.');
 const typeLabel = (t: string) => (t || '').replace(/([A-Z])/g, ' $1').trim();
 const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('en-KE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—');
 
@@ -86,9 +93,12 @@ function Approvals() {
 
     const approve = (r: ApprovalRow) => {
         const missing = r.steps.filter((s) => s.required && !s.done).map((s) => s.label);
+        const differs = r.owner?.identity?.number_check?.status === 'MISMATCH';
         alert(
             tx('Approve {title}?', { title: r.entity.title }),
-            missing.length
+            differs
+                ? tx("The number on the owner's ID photo is different from the one they typed. Approve only if you looked at the photo and the typed number is right.")
+                : missing.length
                 ? tx('Not done yet: {missing}. Approve anyway? Its welcome tokens are credited now.', { missing: missing.join(', ') })
                 : tx('It goes live, its payout account is confirmed and its welcome tokens are credited now.'),
             [
@@ -97,7 +107,7 @@ function Approvals() {
                     text: tx('Approve'),
                     onPress: async () => {
                         setBusy(r.entity.id);
-                        const res: any = await onboardingApi.approve(r.entity.id).catch(() => null);
+                        const res: any = await onboardingApi.approve(r.entity.id, undefined, differs).catch(() => null);
                         setBusy(null);
                         if (isServerOk(res)) {
                             toast.success('Approved', tx("{title} is live. The owner has been told.", { title: r.entity.title }));
@@ -155,6 +165,9 @@ function Approvals() {
                             <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {r.owner.identifier_type === 'Passport' ? tx('Passport') : tx('ID')} {r.owner.identifier_number || '—'}
                             </Text>
+                            {r.owner.identity?.number_check ? (
+                                <Text style={{ color: r.owner.identity.number_check.status === 'MISMATCH' ? theme.danger : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{numberLine(r.owner.identity.number_check)}</Text>
+                            ) : null}
                         </View>
                     ) : null}
 
@@ -177,7 +190,9 @@ function Approvals() {
                     {r.approval.reason ? <InlineNotice tone="warning" message={tx('Sent back: {reason}', { reason: r.approval.reason })} /> : null}
 
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                        {r.owner?.document_url ? <SoftButton label={tx('ID photo')} icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.document_url!)} /> : null}
+                        {r.owner?.identity?.id_photos.front ? <SoftButton label={r.owner.identity.identifier_type === 'Passport' ? tx('Photo page') : tx('Front of ID')} icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.identity!.id_photos.front!)} /> : null}
+                        {r.owner?.identity?.id_photos.back ? <SoftButton label={r.owner.identity.identifier_type === 'Passport' ? tx('Stamp or permit') : tx('Back of ID')} icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.identity!.id_photos.back!)} /> : null}
+                        {r.owner?.document_url && !r.owner.identity?.id_photos.front ? <SoftButton label={tx('ID photo')} icon={FileImage} tone="neutral" onPress={() => void Linking.openURL(r.owner!.document_url!)} /> : null}
                         {r.location ? (
                             <SoftButton label={tx('Location')} icon={MapPin} tone="neutral" onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${r.location!.latitude},${r.location!.longitude}`)} />
                         ) : null}

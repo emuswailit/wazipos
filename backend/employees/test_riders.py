@@ -38,6 +38,7 @@ def out(settings, monkeypatch, tmp_path):
     settings.CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
     settings.MEDIA_ROOT = str(tmp_path / "media")
     settings.ANTHROPIC_API_KEY, settings.ID_AI_ENABLED = "k", True
+    settings.IPRS_ENABLED = True  # the names come from IPRS in these; without it: test_without_iprs_*
     cache.clear()
     from network.storage import private_storage
 
@@ -424,3 +425,25 @@ def test_moving_old_public_id_photos(settings):
     open(f"{settings.MEDIA_ROOT}/staff_onboarding/id/a.jpg", "wb").write(b"x")
     call_command("move_id_photos_private")
     assert private_storage.exists(o.id_front.name) and not os.path.exists(f"{settings.MEDIA_ROOT}/staff_onboarding/id/a.jpg")
+
+
+# ---------------------------------------------------------------- while IPRS is off
+
+def test_without_iprs_names_are_typed_and_the_number_is_compared(out, settings, django_capture_on_commit_callbacks):
+    settings.IPRS_ENABLED = False
+    e = sacco()
+    assert "type the names" in str(ask(e.owner, "CheckExpressId", id_number="30111222", category="BODABODA"))
+    typed = {"identifier_type": "NationalId", "identifier_number": "30111222", "first_name": "Juma", "last_name": "Otieno",
+             "gender": "Male", "date_of_birth": "1995-02-03"}
+    out.read = "39999999"
+    assert ask(e.owner, "SubmitExpressDetails", True, **details(**typed))["response_message"] == "Document number differs"
+    out.read = "30111222"
+    # A new photo: what was read off the same one is remembered.
+    onb = ok(ask(e.owner, "SubmitExpressDetails", True, **(details(**typed) | {"id_front": photo("again.jpg", "blue")})))
+    assert onb["id_check"]["status"] == "MATCH" and not onb["iprs_checked"]
+    code = re.search(r"code is (\d{6})", out.sms[-1]).group(1)
+    confirm(e.owner, onb, code, django_capture_on_commit_callbacks)
+    from authentication.utils import iprs
+
+    rider = Users.objects.get(identifier_number="30111222")
+    assert iprs.is_verified(rider) and not iprs.checked_with_iprs(rider)

@@ -393,7 +393,9 @@ def options(admin, data=None, request=None):
     return {
         "platform_admin": platform,
         "international": platform,
-        "iprs_cost": str(service_cost(entity, "IPRS_CHECK")),
+        "iprs_cost": str(service_cost(entity, "IPRS_CHECK")) if iprs.iprs_on() else "0",
+        # False: the names are typed from the ID, and the number is compared with its photo.
+        "iprs_on": iprs.iprs_on(),
         "entity": {
             "id": str(entity.id), "title": entity.title, "entity_type": entity.entity_type,
             "kenyan": is_kenyan(entity), "transport": is_transport(entity), "bookings": is_bookings(entity), "iso": iso,
@@ -440,6 +442,8 @@ def _existing_by_id(id_number):
 def check_id(admin, data, request=None):
     """Kenya: look the national ID up in IPRS and start an onboarding with the record."""
     entity = _entity_of(admin, data)
+    if not iprs.iprs_on():
+        raise ExpressError("ID numbers aren't looked up for now: type the names from the ID. Update the app if it doesn't ask for them.")
     if not is_kenyan(entity):
         raise ExpressError("IPRS checks are for Kenyan businesses; type the names from the ID instead")
     from billing.services import charge_service, service_problem
@@ -613,7 +617,7 @@ def submit_details(admin, data, files, request=None):
         onb = _onboarding(admin, entity, data)
         if onb.status not in OPEN:
             raise ExpressError("This onboarding is past this step")
-    elif kenyan and id_type == "NationalId":
+    elif kenyan and id_type == "NationalId" and iprs.iprs_on():
         raise ExpressError("Check the national ID with IPRS first")
 
     errors = []
@@ -625,6 +629,8 @@ def submit_details(admin, data, files, request=None):
         number = _s(data, "identifier_number").replace(" ", "").upper()
         if not number:
             errors.append("Enter the ID / passport number")
+        elif kenyan and id_type == "NationalId" and not (number.isdigit() and 6 <= len(number) <= 10):
+            errors.append("Enter the national ID number (digits only)")
         first, last = _title(_s(data, "first_name")), _title(_s(data, "last_name"))
         if not first or not last:
             errors.append("Enter the first and last name exactly as on the ID")
@@ -725,7 +731,7 @@ def submit_details(admin, data, files, request=None):
     elif Users.objects.filter(identifier_number=onb.identifier_number, iprs_verified="true").exists():
         raise ExpressError("This ID number is already verified on another WaziPOS account")
 
-    if category == "BODABODA":
+    if category == "BODABODA" or not iprs.iprs_on():
         _check_id_photo(onb, front, _bool(data.get("confirm_number")))
     onb.category = category
     onb.placement = placement
@@ -948,8 +954,14 @@ def _record_consent(user, onb, admin, now):
 def _keep_photos(user, onb):
     for side, f in (("FRONT", onb.id_front), ("BACK", onb.id_back)):
         if f:
+            extra = {}
+            check = onb.id_check or {}
+            if side == "FRONT" and check.get("status") and not iprs.iprs_on():
+                # What the photo said (id_photos.py), kept with it. OFF: compared later (id_documents.py).
+                extra["number_check"] = "BY_EYE" if check.get("by_eye") else "PENDING" if check["status"] == "OFF" else check["status"]
+                extra["number_read"] = check.get("read")
             doc = UserDocuments.objects.create(owner=user, document=f.name, document_type=onb.identifier_type,
-                                               document_number=onb.identifier_number, side=side)
+                                               document_number=onb.identifier_number, side=side, **extra)
             user.documents.add(doc)
     if onb.photo:
         img = UserImages.objects.create(owner=user, image=onb.photo.name)

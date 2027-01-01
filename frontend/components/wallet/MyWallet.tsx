@@ -96,9 +96,9 @@ export default function MyWallet() {
             {!data && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
 
             {data && !active && data.identity_required && data.wallet?.status !== 'SUSPENDED' ? (
-                // Signed up with Google / Facebook: phone + national ID (IPRS) first.
+                // Signed up with Google / Facebook: phone + ID or passport with photos first.
                 <Card title={tt('Open your wallet')} icon="wallet-outline">
-                    <IdentityVerify purpose="to open a wallet in your name" continueLabel={tt('Continue to my wallet')} onVerified={() => void load()} />
+                    <IdentityVerify purpose={tt('to open a wallet in your name')} continueLabel={tt('Continue to my wallet')} onVerified={() => void load()} />
                 </Card>
             ) : data && !active ? (
                 <OpenWallet data={data} onOpened={setData} />

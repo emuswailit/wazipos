@@ -132,7 +132,7 @@ export default function MyNetwork() {
             {data ? (
                 <>
                     <Card title={t('Your identity')} icon="id-card-outline" right={identity.every((c) => c.ok) ? <Pill status="ACTIVE" label={t('All done')} /> : null}>
-                        <Muted>{t('Done once and used for every role. Names come from the national register (IPRS).')}</Muted>
+                        <Muted>{t('Done once and used for every role: your ID or passport number, with photos.')}</Muted>
                         <Checklist items={identity} />
                         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                             {idMissing ? <SheetButton label={t('Verify my ID and phone')} icon="shield-checkmark-outline" onPress={() => setVerifying(true)} /> : null}

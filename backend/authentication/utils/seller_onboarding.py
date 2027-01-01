@@ -77,7 +77,7 @@ def seller_readiness(user, request=None):
     missing = identity_gate(user)
     identity = owner_identity_status(user)
     doc = _document_on_file(user)
-    if identity == "PASSPORT" and "iprs" not in missing and not doc:
+    if identity == "PASSPORT" and "iprs" not in missing and "id_photos" not in missing and not doc:
         missing.append("document")
     doc_url = None
     if doc and doc.document:
@@ -215,7 +215,7 @@ def complete_seller_profile(data, files, user):
         errors.append(NATIONAL_ID_ONLY)
     elif id_type not in accepted_id_types():
         errors.append("Pick your identity document: National ID" + (" or passport" if PASSPORTS_ACCEPTED else ""))
-    id_number = get("identifier_number")
+    id_number = get("identifier_number").replace(" ", "")
     if not id_number:
         errors.append("Enter your document number")
     elif models.Users.objects.filter(identifier_number__iexact=id_number).exclude(id=user.id).exists():
@@ -230,6 +230,24 @@ def complete_seller_profile(data, files, user):
         errors.append("Upload a photo or scan of your ID / passport")
     if errors:
         return errors, None
+    from authentication.utils.iprs import IdentityError, iprs_on
+
+    if not iprs_on():
+        # Older app versions send one photo here: the front, compared like any other (the rest is
+        # asked for before the business is created).
+        from authentication.utils.id_documents import _compare, clean_number, taken
+
+        try:
+            id_number = clean_number(id_type, id_number)
+            if str(getattr(user, "iprs_verified", "")).lower() == "true" and id_number != str(user.identifier_number or ""):
+                return ["Your ID was already confirmed. Contact WaziPOS to change it."], None
+            if taken(user, id_number):
+                return ["This ID number is registered to another account"], None
+            number_check = _compare(user, document, id_number)[0] if document else ""
+        except IdentityError as e:
+            return e.errors, None
+    else:
+        number_check = ""
 
     phone_changed = phone != normalize_phone(user.phone or "")
     with transaction.atomic():
@@ -238,7 +256,7 @@ def complete_seller_profile(data, files, user):
         user.identifier_number = id_number
         user.save()
         if document:
-            doc = models.UserDocuments.objects.create(owner=user, document=document, document_type=id_type, document_number=id_number)
+            doc = models.UserDocuments.objects.create(owner=user, document=document, document_type=id_type, document_number=id_number, number_check=number_check)
             user.documents.add(doc)
 
     note = None
@@ -252,13 +270,20 @@ def create_my_business(data, user):
     """Open one of the user's shops (they may own several). Returns (errors, entity)."""
     from authentication.utils import utils
 
-    # A confirmed phone and email open a business (phone 2026-12-10, email 2026-12-11). The national ID is checked
-    # with IPRS only when the business opens its own collection account (payments/utils/entity_wallets.py).
+    # A confirmed phone and email open a business (phone 2026-12-10, email 2026-12-11), and since 2027-01-01
+    # the owner's ID or passport number with photos of it, compared by Claude (id_documents.py).
     readiness = seller_readiness(user)
     blocking = [m for m in readiness["missing"] if m in ("phone", "phone_confirmed")]
     if blocking:
         labels = {"phone": "your phone number", "phone_confirmed": "the SMS code sent to your phone"}
         return ["Confirm your phone first: " + ", ".join(labels[m] for m in blocking)], None
+    from authentication.utils.iprs import IdentityError, iprs_on, require_verified_owner
+
+    if not iprs_on():
+        try:
+            require_verified_owner(user, acting_user=user)
+        except IdentityError as e:
+            return e.errors, None
     # The owner's email must be confirmed too (link emailed at sign-up; resend from the wizard or profile).
     from authentication.utils.admin_users import owner_email_errors
 

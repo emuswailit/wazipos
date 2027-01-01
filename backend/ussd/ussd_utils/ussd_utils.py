@@ -1287,6 +1287,11 @@ def create_wallet_1(splitted, msisdn):
                 response = f"Your account number {wallet.account_number} has a balance of {balance}"
                 return response
         else:
+            from authentication.utils.iprs import iprs_on
+
+            if not iprs_on():
+                # No register check: names and a date of birth can't be taken from the number alone.
+                return "END To open a wallet, register in the WaziPOS app with your ID or passport."
             errors, result = jambopay_wallet.iprs_verify(national_id)
         # result = {'id': 0, 'dob': '18-05-1980', 'dod': None, 'firstName': 'LONNAH', 'gender': 'F', 'idNumber': '22028153', 'idType': 0, 'lastName': 'OBELAH', 'middleName': 'MAGUNIA', 'pin': None, 'serialNumber': '0', 'requestId': '6b227c75-71d3-461f-899c-52c0107dcca7'}
         # print("iprs", result)
