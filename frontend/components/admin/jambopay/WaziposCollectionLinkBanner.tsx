@@ -7,6 +7,7 @@
 // tap opens it at JamboPay on their phone (payout OTPs go there), recorded in their name.
 // "Later" hides it for this session.
 
+import { C } from '@/utils/looks';
 import jambopayApi, { errorOf, isOk, type WaziposCollectionLink, type WaziposOwnAccount } from '@/api/jambopayAccountsApi';
 import { useAuth } from '@/context/AuthContext';
 import { isSuperUser } from '@/utils/platformAdmin';
@@ -17,7 +18,7 @@ import { t } from '@/utils/i18n';
 
 let dismissedFor: string | null = null;
 
-const AMBER = '#b45309';
+
 
 export default function WaziposCollectionLinkBanner() {
     const { user, theme } = useAuth() as any;
@@ -68,12 +69,12 @@ export default function WaziposCollectionLinkBanner() {
     };
 
     return (
-        <View style={{ margin: 8, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: `${AMBER}88`, backgroundColor: `${AMBER}12`, gap: 10 }}>
+        <View style={{ margin: 8, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: `${C.quiet}88`, backgroundColor: `${C.quiet}12`, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                <AlertTriangle size={18} color={AMBER} />
+                <AlertTriangle size={18} color={C.quiet} />
                 <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 13.5 }}>{t('Set up WaziPOS\'s own wallet')}</Text>
-                    <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 12, lineHeight: 17 }}>
+                    <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 14.5 }}>{t('Set up WaziPOS\'s own wallet')}</Text>
+                    <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 13, lineHeight: 17 }}>
                         {setupText[String(link.status)] ||
                             t('Token payments can\'t be taken until it exists. It is opened at JamboPay on your phone (payout OTPs come to it) and recorded on {name} in your name.', { name })}
                     </Text>
@@ -84,13 +85,13 @@ export default function WaziposCollectionLinkBanner() {
             </View>
             {(link.accounts || []).map((a) => (
                 <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 10, backgroundColor: theme?.panel }}>
-                    {a.status === 'LINKED' ? <CheckCircle2 size={18} color="#10b981" /> : <AlertTriangle size={18} color={AMBER} />}
+                    {a.status === 'LINKED' ? <CheckCircle2 size={18} color={C.strong} /> : <AlertTriangle size={18} color={C.quiet} />}
                     <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 12.5 }}>
+                        <Text style={{ color: theme?.text, fontFamily: theme?.font?.bold, fontSize: 13.5 }}>
                             {titles[a.key] || a.title}
                             {a.account_number ? ` · ${a.account_number}` : ''}
                         </Text>
-                        <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 11.5, lineHeight: 16 }}>
+                        <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 13, lineHeight: 16 }}>
                             {a.status === 'WRONG_KIND' ? a.message : about[a.key] || a.description}
                         </Text>
                     </View>
@@ -99,19 +100,19 @@ export default function WaziposCollectionLinkBanner() {
                             onPress={() => void create(a.key)}
                             disabled={!!busy}
                             accessibilityRole="button"
-                            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 8, backgroundColor: AMBER, opacity: busy ? 0.6 : 1 }}
+                            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 8, backgroundColor: C.quietFill, opacity: busy ? 0.6 : 1 }}
                         >
                             {busy === a.key ? <ActivityIndicator size="small" color="#fff" /> : null}
-                            <Text style={{ color: '#fff', fontFamily: theme?.font?.semibold, fontSize: 12 }}>{t('Create')}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme?.font?.semibold, fontSize: 13 }}>{t('Create')}</Text>
                         </Pressable>
                     ) : a.status === 'MISSING' ? (
-                        <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 11 }}>
+                        <Text style={{ color: theme?.textDark, fontFamily: theme?.font?.medium, fontSize: 12.5 }}>
                             {link.owner?.name ? t('Only its owner ({owner}) can create it.', { owner: link.owner.name }) : t('Only its owner can create it.')}
                         </Text>
                     ) : null}
                 </View>
             ))}
-            {error ? <Text style={{ color: '#dc2626', fontFamily: theme?.font?.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme?.font?.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

@@ -4,6 +4,7 @@
 // by a business they registered (rate x fee, recorded when the payment
 // succeeds), and whether it has been paid out yet.
 
+import { C } from '@/utils/looks';
 import { agentMeApi, type AgentCommission, type CommissionStatus, type CommissionSummary } from '@/api/agentsApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock } from '@/components/admin/kit';
 import { commissionsConfig, percent } from '@/components/admin/agents/agentsConfig';
@@ -94,9 +95,9 @@ export default function AgentCommissionsList() {
                 allItems={filtered}
                 onPressItem={setViewing}
                 stats={[
-                    { label: t('Your rate'), value: percent(summary.percentage), color: '#8b5cf6' },
-                    { label: t('Earned'), value: formatKES(summary.earned), color: '#10b981' },
-                    { label: t('Owed to you'), value: formatKES(summary.pending), color: Number(summary.pending) ? '#f59e0b' : undefined },
+                    { label: t('Your rate'), value: percent(summary.percentage), color: C.strong },
+                    { label: t('Earned'), value: formatKES(summary.earned), color: C.strong },
+                    { label: t('Owed to you'), value: formatKES(summary.pending), color: Number(summary.pending) ? C.quiet : undefined },
                     { label: t('Paid out'), value: formatKES(summary.paid) },
                 ]}
                 filters={{

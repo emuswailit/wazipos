@@ -6,6 +6,7 @@
 //   request   HireRequest: compare quotes, pick one, follow the vehicle, pay, rate
 // The guide price is only a guide. Backend: haulage/services/requests.py.
 
+import { C } from '@/utils/looks';
 import { addLoadPhoto, hire, isMaterial, type CustomerJob, type HaulKind, type HaulSize, type HireHome, type OrderLoad } from '@/api/haulageApi';
 import type { Place } from '@/api/ridesApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -79,7 +80,7 @@ export default function HireLorry() {
     return (
         <Screen title={t('Hire a pickup or lorry')} onBack={router.canGoBack() ? () => router.back() : undefined} onRefresh={() => void load()}>
             {home.testing && home.open ? <Banner tone="warning" text={t('Testing: this is switched off for everyone except WaziPOS admins.')} /> : null}
-            <Hero title={t('Moving house? Need sand or stones?')} subtitle={t('Say what to carry. Owners near you send their prices and you pick one.')} colors={['#0f766e', '#0ea5e9']}>
+            <Hero title={t('Moving house? Need sand or stones?')} subtitle={t('Say what to carry. Owners near you send their prices and you pick one.')} colors={[C.primary, C.primary]}>
                 {home.open ? <HeroAction label={t('Ask for prices')} icon="add" onPress={() => setOpen('new')} /> : null}
             </Hero>
             {err ? <Banner tone="danger" text={err} /> : null}
@@ -127,7 +128,7 @@ function HowItWorks() {
                     <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}14` }}>
                         <Ionicons name={icon as any} size={19} color={theme.primary} />
                     </View>
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{tr(text)}</Text>
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 19 }}>{tr(text)}</Text>
                 </View>
             ))}
         </View>

@@ -9,6 +9,7 @@
 // Stock is counted in the stock unit; anything can be received in any "buy" unit and sold
 // in any "sell" unit — converted through the base unit.
 
+import { C } from '@/utils/looks';
 import { ChoiceChips } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useListTokens } from '@/components/common/listScreen';
@@ -113,14 +114,14 @@ export default function UnitLadderFields() {
 
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                 {tx('The smallest unit it is ever sold in is the base (a tot, a kg, a tablet, a piece). Every other unit holds a whole number of it. Stock is counted in the stock unit; any “buy” unit can be received, any “sell” unit sold — at every shop, wholesaler, bar and hotel.')}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {PRESETS.map((p) => (
                     <Pressable key={p.label} onPress={() => { set(p.rows.map((r) => ({ ...r }))); f.setFieldValue('base_measure', p.measure); f.setFieldValue('base_content', p.content); }}
                         style={{ paddingHorizontal: 10, height: 30, borderRadius: 999, borderWidth: 1, borderColor: border, justifyContent: 'center' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{tr(p.label)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tr(p.label)}</Text>
                     </Pressable>
                 ))}
             </View>
@@ -147,21 +148,21 @@ export default function UnitLadderFields() {
                         </View>
                         {idx !== 0 ? (
                             <Pressable onPress={() => set(rows.filter((_, j) => j !== i))} style={{ paddingBottom: 12 }}>
-                                <Ionicons name="trash-outline" size={18} color="#dc2626" />
+                                <Ionicons name="trash-outline" size={18} color={C.danger} />
                             </Pressable>
                         ) : null}
                     </View>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
                         <Pressable onPress={() => update(i, { is_stock_unit: true })} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             <Ionicons name={r.is_stock_unit ? 'radio-button-on' : 'radio-button-off'} size={18} color={r.is_stock_unit ? theme.primary : theme.textDark} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Stock unit')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Stock unit')}</Text>
                         </Pressable>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Sell')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Sell')}</Text>
                             <Switch value={r.can_sell} onValueChange={(v) => update(i, { can_sell: v })} />
                         </View>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Buy / receive')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Buy / receive')}</Text>
                             <Switch value={r.can_buy} onValueChange={(v) => update(i, { can_buy: v })} />
                         </View>
                     </View>
@@ -169,10 +170,10 @@ export default function UnitLadderFields() {
             ))}
             <Pressable onPress={() => set([...rows, { name: '', base_qty: '', is_stock_unit: false, can_sell: true, can_buy: true }])} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="add-circle-outline" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Add a unit (carton, crate, strip…)')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Add a unit (carton, crate, strip…)')}</Text>
             </Pressable>
             {preview.length ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{preview.join('  ·  ')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{preview.join('  ·  ')}</Text>
             ) : null}
         </View>
     );

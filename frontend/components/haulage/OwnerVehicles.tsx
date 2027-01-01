@@ -110,7 +110,7 @@ function VehicleCard({ v, more, children }: { v: HaulVehicle; more?: React.React
                     // <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     //     <Pill label={CHECK[v.status].label} tone={CHECK[v.status].tone} />
                     }
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{[typeName(v.vehicle_type), carries(v)].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{[typeName(v.vehicle_type), carries(v)].filter(Boolean).join(' · ')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         {v.sacco ? <Pill label="In a sacco" tone="success" /> : <Pill label={CHECK[v.status].label} tone={CHECK[v.status].tone} />}
                         {!v.is_active ? <Pill label="Off the road" tone="neutral" /> : null}
@@ -129,7 +129,7 @@ function Act({ icon, label, onPress, disabled }: { icon: keyof typeof Ionicons.g
     return (
         <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, opacity: disabled ? 0.5 : 1 }}>
             <Ionicons name={icon} size={17} color={theme.primary} />
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }

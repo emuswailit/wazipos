@@ -55,7 +55,6 @@ import { LogOut, Menu, Moon, ShoppingBag, Store, Sun, User } from 'lucide-react-
 import WaziposWordmark from '@/components/common/WaziposWordmark';
 import React, { useEffect, useState } from 'react';
 import {
-  Image,
   LogBox,
   Platform,
   Modal,
@@ -285,16 +284,14 @@ function GlobalAppShellLayout() {
   const userEmail = user?.email || 'no-email@wazipos.com';
 
   const structuralBorderColor = isDarkMode
-    ? '#334155'
+    ? theme.border
     : theme.border;
 
   const accentBorderColor = isDarkMode
-    ? '#334155'
-    : theme.primary;
+    ? theme.border
+    : theme.border;
 
-  const customTextColor = isDarkMode
-    ? '#ffffff'
-    : theme.primary;
+  const customTextColor = theme.text;
 
   const inTabsGroup = segments[0] === '(tabs)';
   const tabSegment = inTabsGroup ? (segments[1] as string | undefined) : undefined;
@@ -314,9 +311,9 @@ function GlobalAppShellLayout() {
     }
   }
 
-  const tabBarBg = isDarkMode ? '#0f172a' : '#ffffff';
-  const tabBarBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
-  const tabInactive = isDarkMode ? '#94a3b8' : theme.textDark;
+  const tabBarBg = theme.panel;
+  const tabBarBorder = theme.border;
+  const tabInactive = theme.textDark;
 
   // No TouchableWithoutFeedback around the whole shell: on Android it competes with
   // ScrollViews for the touch and stops screens (e.g. the dashboard) from scrolling.
@@ -331,38 +328,7 @@ function GlobalAppShellLayout() {
               <View className="flex-1 min-h-0">
                 {isLargeScreen && (
                   <View className="mb-6 px-1 flex-row items-center gap-x-3 h-10">
-                    <Image
-                      source={require('@/assets/images/wazipos_icon.png')}
-                      resizeMode="contain"
-                      className="w-5 h-5"
-                      style={{
-                        width: 22,
-                        height: 22,
-                        tintColor: theme.primary,
-                      }}
-                    />
-                    <View className="flex-1 items-start justify-center">
-                      <Text
-                        style={{
-                          color: customTextColor,
-                          fontFamily: theme.font.bold,
-                        }}
-                        className="text-base tracking-tight leading-none"
-                      >
-                        {t('wazipos')}
-                      </Text>
-                      <Text
-                        style={{
-                          color: isDarkMode
-                            ? '#ffffff'
-                            : theme.textDark,
-                          fontFamily: theme.font.medium,
-                        }}
-                        className="text-[9px] tracking-widest uppercase mt-1"
-                      >
-                        {t('Unified System')}
-                      </Text>
-                    </View>
+                    <WaziposWordmark size={22} />
                   </View>
                 )}
 
@@ -380,7 +346,7 @@ function GlobalAppShellLayout() {
                 style={{ borderTopColor: structuralBorderColor }}
                 className="pt-3 pb-2 border-t w-full px-1"
               >
-                <Text style={{ color: customTextColor, opacity: 0.75, fontFamily: theme.font.semibold, fontSize: 11, letterSpacing: 0.4, marginBottom: 8 }}>
+                <Text style={{ color: customTextColor, opacity: 0.75, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.4, marginBottom: 8 }}>
                   {t('Contact WaziPOS')}
                 </Text>
                 <ContactLinks variant="icons" />
@@ -401,7 +367,7 @@ function GlobalAppShellLayout() {
                   {isDarkMode ? <Sun size={17} color={customTextColor} strokeWidth={2} /> : <Moon size={17} color={customTextColor} strokeWidth={2} />}
                   <Text
                     numberOfLines={1}
-                    style={{ flexShrink: 1, color: customTextColor, fontFamily: theme.font.medium, fontSize: 13 }}
+                    style={{ flexShrink: 1, color: customTextColor, fontFamily: theme.font.medium, fontSize: 14 }}
                   >
                     {isDarkMode ? t('Light Mode') : t('Dark Mode')}
                   </Text>
@@ -413,10 +379,10 @@ function GlobalAppShellLayout() {
                   accessibilityRole="button"
                   accessibilityLabel={t('Sign Out')}
                   {...(Platform.OS === 'web' ? ({ title: t('Sign Out') } as any) : {})}
-                  style={{ backgroundColor: isDarkMode ? 'rgba(244,63,94,0.15)' : 'rgba(244,63,94,0.08)' }}
+                  style={{ backgroundColor: theme.surfaceAlt }}
                   className="w-10 h-10 rounded-xl items-center justify-center web:hover:opacity-80"
                 >
-                  <LogOut size={17} color="#f43f5e" strokeWidth={2.2} />
+                  <LogOut size={17} color={theme.text} strokeWidth={2.2} />
                 </TouchableOpacity>
               </View>
     </>
@@ -630,7 +596,7 @@ function GlobalAppShellLayout() {
                     style={{
                       color,
                       fontFamily: theme.font.bold,
-                      fontSize: 10,
+                      fontSize: 12,
                       letterSpacing: 0.3,
                     }}
                   >
@@ -672,12 +638,11 @@ const CHARITY_SEGMENTS = ['(charityConsole)', 'charityConsole', 'charityDesk'];
 const CHURCH_SEGMENTS = ['(church)', '(churchAdmin)', '(denomination)', 'church', 'churches', 'churchFind', 'churchFamily', 'denominationsDesk'];
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    'Inter-Light': require('@/assets/fonts/Inter-Light.ttf'),
-    'Inter-Regular': require('@/assets/fonts/Inter-Regular.ttf'),
-    'Inter-Medium': require('@/assets/fonts/Inter-Medium.ttf'),
-    'Inter-SemiBold': require('@/assets/fonts/Inter-SemiBold.ttf'),
-    'Inter-Bold': require('@/assets/fonts/Inter-Bold.ttf'),
-    'Inter-Italic': require('@/assets/fonts/Inter-Italic.ttf'),
+    'Rubik-Regular': require('@/assets/fonts/Rubik-Regular.ttf'),
+    'Rubik-Medium': require('@/assets/fonts/Rubik-Medium.ttf'),
+    'Rubik-SemiBold': require('@/assets/fonts/Rubik-SemiBold.ttf'),
+    'Rubik-Bold': require('@/assets/fonts/Rubik-Bold.ttf'),
+    'Rubik-ExtraBold': require('@/assets/fonts/Rubik-ExtraBold.ttf'),
     'JetBrainsMono': require('@/assets/fonts/JetBrainsMono-Regular.ttf'),
     'SpaceMono': require('@/assets/fonts/SpaceMono-Regular.ttf'),
   });

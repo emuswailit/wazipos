@@ -4,6 +4,7 @@
 // (added one by one or imported from Excel / CSV), check-in progress and stipends.
 // Backend: events/services.py via api/eventsApi.ts. The check-in desk is components/events/CheckInDesk.tsx.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -107,7 +108,7 @@ function EventsList({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <Screen refreshing={busy} onRefresh={load}>
-            <Hero eyebrow={org?.title ?? tx('Events')} title={tx('Your events')} subtitle={tx('Register participants, check them in with a QR coupon and pay stipends at check-out.')} colors={['#4f46e5', '#0ea5e9']}>
+            <Hero eyebrow={org?.title ?? tx('Events')} title={tx('Your events')} subtitle={tx('Register participants, check them in with a QR coupon and pay stipends at check-out.')} colors={[C.primary, C.primary]}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     {org?.is_admin ? <HeroAction label={tx('New event')} icon="add" onPress={() => setEditing('new')} /> : null}
                     <HeroAction label={tx('Check-in desk')} icon="qr-code-outline" onPress={() => router.push('/checkIn' as any)} />
@@ -174,8 +175,8 @@ function EventCard({ ev, onPress }: { ev: OrgEvent; onPress: () => void }) {
     return (
         <Card onPress={onPress} padded={false}>
             <View className="flex-row" style={{ gap: 14, padding: 14 }}>
-                <View className="rounded-2xl items-center justify-center" style={[{ width: 58, height: 64 }, gradient('#6366f1', '#0ea5e9', 160)]}>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.8, textTransform: 'uppercase' }}>
+                <View className="rounded-2xl items-center justify-center" style={[{ width: 58, height: 64 }, gradient(C.primary, C.primary, 160)]}>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.8, textTransform: 'uppercase' }}>
                         {start.toLocaleDateString(undefined, { month: 'short' })}
                     </Text>
                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 24, lineHeight: 28 }}>{start.getDate()}</Text>
@@ -185,11 +186,11 @@ function EventCard({ ev, onPress }: { ev: OrgEvent; onPress: () => void }) {
                         <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{ev.title}</Text>
                         <Pill label={s.label} tone={s.tone} icon={s.icon} />
                     </View>
-                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{span(ev)}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{span(ev)}</Text>
                     {ev.venue ? (
                         <View className="flex-row items-center" style={{ gap: 4 }}>
                             <Ionicons name="location-outline" size={12} color={theme.textDark} />
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{ev.venue}</Text>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{ev.venue}</Text>
                         </View>
                     ) : null}
                 </View>
@@ -212,7 +213,7 @@ function Mini({ icon, text }: { icon: IconName; text: string }) {
     return (
         <View className="flex-row items-center" style={{ gap: 4 }}>
             <Ionicons name={icon} size={13} color={theme.textDark} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{text}</Text>
         </View>
     );
 }
@@ -310,8 +311,8 @@ function EventSheet({ visible, event, onClose, onSaved }: { visible: boolean; ev
             {event ? (
                 <View className="flex-row items-center rounded-xl p-3" style={{ gap: 12, backgroundColor: `${theme.primary}0d` }}>
                     <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Event is on')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Switch off to cancel it: nobody can check in.')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Event is on')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Switch off to cancel it: nobody can check in.')}</Text>
                     </View>
                     <Switch value={f.active} onValueChange={set('active')} trackColor={{ true: theme.primary, false: undefined }} />
                 </View>
@@ -327,14 +328,14 @@ const FENCES = [100, 300, 500, 1000];
 function VenuePin({ pin, onPin, fence, onFence, locating, onHere }: { pin: LatLng | null; onPin: (v: LatLng | null) => void; fence: number; onFence: (m: number) => void; locating: boolean; onHere: () => void }) {
     const { theme } = useListTokens();
     return (
-        <View className="rounded-2xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: pin ? '#10b98155' : `${theme.primary}22`, backgroundColor: pin ? '#10b9810a' : `${theme.primary}08` }}>
+        <View className="rounded-2xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: pin ? C.a(C.strong, 0.33) : `${theme.primary}22`, backgroundColor: pin ? C.a(C.strong, 0.04) : `${theme.primary}08` }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
-                <View className="w-9 h-9 rounded-xl items-center justify-center" style={gradient(pin ? '#10b981' : '#6366f1', '#0ea5e9')}>
+                <View className="w-9 h-9 rounded-xl items-center justify-center" style={gradient(pin ? C.primary : C.primary, C.primary)}>
                     <Ionicons name={pin ? 'location' : 'location-outline'} size={18} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Venue on the map')} {pin ? '' : tx('(recommended)')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Venue on the map')} {pin ? '' : tx('(recommended)')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                         {pin
                             ? tx('Check-in and check-out only work within {fence} m of this pin.', { fence })
                             : tx('Pin the venue so participants can only be checked in and out there. You can also set it later.')}
@@ -415,7 +416,7 @@ function EventScreen({ id, onBack }: { id: string; onBack: () => void }) {
 
     return (
         <Screen onBack={onBack} title={ev.title} subtitle={span(ev)} refreshing={busy} onRefresh={load}>
-            <Hero eyebrow={s.label} title={tx("{checked_in}/{participants} checked in", { checked_in: ev.checked_in, participants: ev.participants })} subtitle={[ev.venue, stipend ? `Stipend ${money(ev.stipend_amount)} each` : null].filter(Boolean).join(' · ') || undefined} colors={ev.status === 'LIVE' ? ['#059669', '#0ea5e9'] : ['#4f46e5', '#0ea5e9']}>
+            <Hero eyebrow={s.label} title={tx("{checked_in}/{participants} checked in", { checked_in: ev.checked_in, participants: ev.participants })} subtitle={[ev.venue, stipend ? `Stipend ${money(ev.stipend_amount)} each` : null].filter(Boolean).join(' · ') || undefined} colors={ev.status === 'LIVE' ? [C.strong, C.strong] : [C.strong, C.strong]}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <HeroAction label={tx('Check-in desk')} icon="qr-code-outline" onPress={() => router.push({ pathname: '/checkIn', params: { event: ev.id } } as any)} />
                     {data.is_admin ? <HeroAction label={tx('Add')} icon="person-add-outline" onPress={() => setPerson('new')} /> : null}
@@ -512,7 +513,7 @@ function EventScreen({ id, onBack }: { id: string; onBack: () => void }) {
     );
 }
 
-const TONE_COLOR = { success: '#10b981', info: '#0ea5e9' };
+const TONE_COLOR = { get success() { return C.strong; }, get info() { return C.strong; } };
 
 const participantLine = (p: Participant) =>
     [p.id_number ? `${p.id_type === 'Passport' ? 'Passport' : 'ID'} ${p.id_number}` : null, p.phone, p.checked_in_at ? `In ${dateTime(p.checked_in_at)}${p.check_in_distance_m != null ? ` (${p.check_in_distance_m} m)` : ''}` : null, p.checked_out_at ? `Out ${dateTime(p.checked_out_at)}${p.check_out_distance_m != null ? ` (${p.check_out_distance_m} m)` : ''}` : null]
@@ -536,13 +537,13 @@ function WalletStrip({ wallet, owed, waiting, isAdmin, retrying, onRetry }: { wa
     return (
         <Card>
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <View className="w-11 h-11 rounded-2xl items-center justify-center" style={gradient('#f59e0b', '#f43f5e')}>
+                <View className="w-11 h-11 rounded-2xl items-center justify-center" style={gradient(C.quietFill, C.dangerFill)}>
                     <Ionicons name="wallet-outline" size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Business wallet · available')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Business wallet · available')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{available === null ? tx('Balance unavailable') : money(available)}</Text>
-                    <Text style={{ color: short ? TONE_COLOR_WARN : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: short ? C.quiet : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {owed ? tx('{owed} still to pay if everyone attends', { owed: money(owed) }) : tx('Every stipend is paid')}
                     </Text>
                 </View>
@@ -553,14 +554,14 @@ function WalletStrip({ wallet, owed, waiting, isAdmin, retrying, onRetry }: { wa
                     {isAdmin ? <SheetButton label={tx('Retry stipends')} icon="refresh" variant="secondary" loading={retrying} loadingLabel={tx('Retrying…')} onPress={onRetry} /> : null}
                 </View>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, lineHeight: 16 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 16 }}>
                 {tx('Each stipend becomes a wallet payout: after maker / checker consent (if set), the administrator releases it with the OTP on Profile → Business wallet.')}
             </Text>
         </Card>
     );
 }
 
-const TONE_COLOR_WARN = '#d97706';
+
 
 /* ------------------------------------------------------------------ participant form */
 
@@ -771,7 +772,7 @@ function ImportSheet({ visible, eventId, onClose, onDone }: { visible: boolean; 
                     {result.problems.length ? (
                         <Card padded={false}>
                             {result.problems.map((p, i) => (
-                                <Row key={`${p.row}-${i}`} first={i === 0} icon="warning-outline" color="#f59e0b" title={tx('Row {row}', { row: p.row })} subtitle={p.error} />
+                                <Row key={`${p.row}-${i}`} first={i === 0} icon="warning-outline" color={C.quiet} title={tx('Row {row}', { row: p.row })} subtitle={p.error} />
                             ))}
                         </Card>
                     ) : (
@@ -782,12 +783,12 @@ function ImportSheet({ visible, eventId, onClose, onDone }: { visible: boolean; 
                 <>
                     {isWeb ? (
                         <Pressable onPress={pickFile}>
-                            <View className="rounded-2xl items-center justify-center" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: rows.length ? '#10b981' : cardBorder, paddingVertical: 26, gap: 8, backgroundColor: rows.length ? '#10b9810d' : chipBg }}>
-                                <View className="w-12 h-12 rounded-2xl items-center justify-center" style={gradient('#6366f1', '#0ea5e9')}>
+                            <View className="rounded-2xl items-center justify-center" style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: rows.length ? C.strong : cardBorder, paddingVertical: 26, gap: 8, backgroundColor: rows.length ? C.a(C.strong, 0.05) : chipBg }}>
+                                <View className="w-12 h-12 rounded-2xl items-center justify-center" style={gradient(C.primary, C.primary)}>
                                     <Ionicons name={rows.length ? 'document-text-outline' : 'cloud-upload-outline'} size={22} color="#fff" />
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{rows.length ? fileName : tx('Choose Excel or CSV file')}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {rows.length ? tx('{count} rows read · tap to choose another', { count: rows.length }) : tx('.xlsx, .xls or .csv · up to 5,000 rows')}
                                 </Text>
                             </View>
@@ -803,25 +804,25 @@ function ImportSheet({ visible, eventId, onClose, onDone }: { visible: boolean; 
                         autoCapitalize="none"
                     />
                     <View className="rounded-xl p-3" style={{ gap: 6, backgroundColor: `${theme.primary}0d` }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Columns we read')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Columns we read')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                             {tx('First name, Middle name, Last name (or one "Name" column), Gender (M/F), National ID or Passport, Phone, Email. First and last name are required; ID and phone are optional.')}
                         </Text>
                         {isWeb ? (
                             <Pressable onPress={template}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Download the template ↓')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Download the template ↓')}</Text>
                             </Pressable>
                         ) : null}
                     </View>
                     {rows.length ? (
                         <Card padded={false}>
                             <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Preview · {headings}', { headings: headings.join(' · ') })}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Preview · {headings}', { headings: headings.join(' · ') })}</Text>
                             </View>
                             {rows.slice(0, 4).map((r, i) => (
                                 <Row key={i} first={i === 0} avatar={String(Object.values(r)[0] ?? '?')} title={Object.values(r).slice(0, 3).join(' ')} subtitle={Object.values(r).slice(3).filter(Boolean).join(' · ')} />
                             ))}
-                            {rows.length > 4 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, padding: 12, textAlign: 'center' }}>{tx('…and {value} more', { value: rows.length - 4 })}</Text> : null}
+                            {rows.length > 4 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, padding: 12, textAlign: 'center' }}>{tx('…and {value} more', { value: rows.length - 4 })}</Text> : null}
                         </Card>
                     ) : null}
                 </>

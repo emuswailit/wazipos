@@ -1,6 +1,7 @@
 // components/accounts/businessesMapShared.ts — shared by BusinessesMap (phones) and
 // BusinessesMap.web: Kenya's extent and how each business's pin is coloured.
 
+import { C } from '@/utils/looks';
 import type { MyEntity } from '@/api/myEntitiesApi';
 
 /** The whole of Kenya (≈ 4.7°S–5.0°N, 33.9°E–41.9°E). */
@@ -24,16 +25,16 @@ export const located = (rows: MyEntity[]) =>
 
 /** Working in it: green · approved: blue · awaiting approval: amber · set-up / changes needed: red · deactivated: grey. */
 export function pinColor(e: MyEntity): string {
-    if (e.is_active === false) return '#94a3b8';
-    if (e.current) return '#10b981';
-    if (e.approval === 'PENDING') return '#f59e0b';
-    if (e.approval === 'SETUP' || e.approval === 'REJECTED') return '#ef4444';
-    return '#2a6ff3';
+    if (e.is_active === false) return C.subtle;
+    if (e.current) return C.strong;
+    if (e.approval === 'PENDING') return C.quiet;
+    if (e.approval === 'SETUP' || e.approval === 'REJECTED') return C.danger;
+    return C.strong;
 }
 
 export const PIN_LEGEND = [
-    { color: '#10b981', label: 'Working in' },
-    { color: '#2a6ff3', label: 'Approved' },
-    { color: '#f59e0b', label: 'Awaiting approval' },
-    { color: '#ef4444', label: 'Needs setup' },
+    { get color() { return C.strong; }, label: 'Working in' },
+    { get color() { return C.strong; }, label: 'Approved' },
+    { get color() { return C.quiet; }, label: 'Awaiting approval' },
+    { get color() { return C.danger; }, label: 'Needs setup' },
 ];

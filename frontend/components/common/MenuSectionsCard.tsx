@@ -20,8 +20,8 @@ export default function MenuSectionsCard({ borderColor }: { borderColor: string 
                 return (
                     <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderColor }}>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tr(s.title)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5, marginTop: 2 }}>{tr(s.description)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tr(s.title)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, marginTop: 2 }}>{tr(s.description)}</Text>
                         </View>
                         <Switch
                             value={shown}

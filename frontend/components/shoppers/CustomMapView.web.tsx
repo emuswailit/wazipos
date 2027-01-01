@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -49,7 +50,7 @@ export const CustomMapView = forwardRef<any, CustomMapViewProps>((props, ref) =>
                 <Text style={{
                     fontSize: 16,
                     fontWeight: '600',
-                    color: isCurrentlyDarkMode ? '#f1f5f9' : '#0f172a',
+                    color: isCurrentlyDarkMode ? C.nightText : C.ink,
                     textAlign: 'center',
                     marginBottom: 4
                 }}>
@@ -57,7 +58,7 @@ export const CustomMapView = forwardRef<any, CustomMapViewProps>((props, ref) =>
                 </Text>
                 <Text style={{
                     fontSize: 14,
-                    color: isCurrentlyDarkMode ? '#94a3b8' : '#64748b',
+                    color: isCurrentlyDarkMode ? C.subtle : C.quiet,
                     textAlign: 'center'
                 }}>
                     {t('Please use a mobile phone for a better experience.')}
@@ -94,7 +95,7 @@ export const CustomMapView = forwardRef<any, CustomMapViewProps>((props, ref) =>
                     options={{
                         icon: {
                             path: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z",
-                            fillColor: "#3b82f6",
+                            fillColor: C.primary,
                             fillOpacity: 1,
                             strokeColor: "#ffffff",
                             strokeWeight: 2,
@@ -120,8 +121,8 @@ CustomMapView.displayName = 'CustomMapView';
 
 const lightMapStyles: google.maps.MapTypeStyle[] = [];
 const darkMapStyles: google.maps.MapTypeStyle[] = [
-    { elementType: 'geometry', stylers: [{ color: '#1e293b' }] },
-    { elementType: 'labels.text.stroke', stylers: [{ color: '#0f172a' }] },
-    { elementType: 'labels.text.fill', stylers: [{ color: '#94a3b8' }] },
-    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0f172a' }] },
+    { elementType: 'geometry', stylers: [{ get color() { return C.ink; } }] },
+    { elementType: 'labels.text.stroke', stylers: [{ get color() { return C.ink; } }] },
+    { elementType: 'labels.text.fill', stylers: [{ get color() { return C.subtle; } }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ get color() { return C.ink; } }] },
 ];

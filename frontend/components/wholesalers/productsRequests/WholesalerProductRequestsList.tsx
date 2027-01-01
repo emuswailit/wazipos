@@ -5,6 +5,7 @@
 // Offline-first: requests come from RetailerProductRequestsSyncContext (saved
 // on this device, live updates when online). Making an offer needs a connection.
 
+import { C } from '@/utils/looks';
 import wholesalersApi from '@/api/wholesalersApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { AdminListView, formatDateTime, type AdminListConfig, type BadgeTone, DetailsDock } from '@/components/common/listScreen';
@@ -151,7 +152,7 @@ export default function WholesalerProductRequestsList() {
                         ...(canOffer(r) ? [{ icon: 'pricetags-outline' as const, label: t('Make offer'), onPress: () => openOffer(r), tone: 'primary' as const }] : []),
                     ]}
                     stats={[
-                        { label: t('Open'), value: String(counts.PUBLISHED ?? 0), color: counts.PUBLISHED ? '#10b981' : undefined },
+                        { label: t('Open'), value: String(counts.PUBLISHED ?? 0), color: counts.PUBLISHED ? C.strong : undefined },
                         { label: t('Partly filled'), value: String(counts.PARTIALLY_FULFILLED ?? 0) },
                         { label: t('Filled'), value: String(counts.FULFILLED ?? 0) },
                     ]}

@@ -8,6 +8,7 @@
 //               whatever the switch says (has_delivery_persons): link to Delivery team.
 // Everyone in the business sees them; its admins change them.
 
+import { C } from '@/utils/looks';
 import verifyApi from '@/api/verifyApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,9 +62,9 @@ export default function ShopStatusCard({ style }: { style?: object }) {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{hint}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 2 }}>{hint}</Text>
             </View>
-            {busy === key ? <ActivityIndicator color={theme.primary} /> : <Switch value={value} onValueChange={onChange} trackColor={{ true: '#10b981' }} />}
+            {busy === key ? <ActivityIndicator color={theme.primary} /> : <Switch value={value} onValueChange={onChange} trackColor={{ true: C.strong }} />}
         </View>
     );
 
@@ -76,7 +77,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                 s.open_today ? t("Buyers can order from you. Switch off to close for the rest of today.") : t("Buyers can’t order until tomorrow, when you open again by yourself. Your staff can still sell."),
                 s.open_today,
                 (v) => void save('open', { open_today: v, ...(v ? {} : { closed_note: note }) }),
-                s.open_today ? '#10b981' : '#f59e0b',
+                s.open_today ? C.strong : C.quiet,
             )}
             {!s.open_today ? (
                 <TextInput
@@ -86,7 +87,7 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                     placeholder={t('Why, for buyers (optional) — e.g. stock taking')}
                     placeholderTextColor={theme.textDark}
                     maxLength={200}
-                    style={{ borderWidth: 1, borderColor: cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 0, height: 42, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}
+                    style={{ borderWidth: 1, borderColor: cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 0, height: 42, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}
                 />
             ) : null}
             {row(
@@ -98,17 +99,17 @@ export default function ShopStatusCard({ style }: { style?: object }) {
                     : t("Buyers can only collect. Deliveries already paid for still go out."),
                 s.delivery_enabled,
                 (v) => void save('delivery', { delivery_enabled: v }),
-                s.delivery_enabled ? '#2563eb' : '#94a3b8',
+                s.delivery_enabled ? C.strong : C.subtle,
             )}
             {s.has_delivery_persons === false ? (
                 <Text
                     onPress={() => router.push('/deliveryTeam?tab=deliveryTeam' as any)}
-                    style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}
+                    style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}
                 >
                     {t('Pickup only: you have no delivery persons yet. Invite riders near you under Deliveries → Delivery team.')}
                 </Text>
             ) : null}
-            {error ? <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

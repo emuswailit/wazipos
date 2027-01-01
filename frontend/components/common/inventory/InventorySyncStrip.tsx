@@ -4,6 +4,7 @@
 //   live · syncing · offline (changes kept on this device) · N changes waiting ·
 //   a push the server refused — with "Sync now" when it can help.
 
+import { C } from '@/utils/looks';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
@@ -24,35 +25,35 @@ type Props = {
 export function InventorySyncStrip({ online, live, syncing, pending, error, lastSynced, onSync }: Props) {
     const { theme } = useListTokens();
 
-    let tone = '#10b981';
+    let tone = C.strong;
     let icon: keyof typeof Ionicons.glyphMap = 'radio-outline';
     let title = t('Live');
     let detail = lastSynced ? t("Up to date · {lastSynced}", { lastSynced }) : t("Stock updates arrive as they happen");
 
     if (!online) {
-        tone = '#d97706';
+        tone = C.quiet;
         icon = 'cloud-offline-outline';
         title = 'Offline';
         detail = pending
             ? t("{pending} change{value} saved on this device — they sync when you're back online", { pending, value: pending === 1 ? '' : 's' })
             : t("Showing stock saved on this device. Changes you make sync when you're back online");
     } else if (syncing) {
-        tone = '#3b82f6';
+        tone = C.strong;
         icon = 'sync-outline';
         title = 'Syncing…';
         detail = pending ? t("Sending {pending} change{value}", { pending, value: pending === 1 ? '' : 's' }) : t("Fetching the latest stock");
     } else if (error) {
-        tone = '#e11d48';
+        tone = C.danger;
         icon = 'alert-circle-outline';
         title = t("Sync problem");
         detail = error;
     } else if (pending) {
-        tone = '#d97706';
+        tone = C.quiet;
         icon = 'cloud-upload-outline';
         title = t("{pending} change{value} waiting to sync", { pending, value: pending === 1 ? '' : 's' });
         detail = t("They are saved on this device");
     } else if (!live) {
-        tone = '#64748b';
+        tone = C.quiet;
         icon = 'time-outline';
         title = 'Connecting…';
         detail = lastSynced ? t("Last synced {lastSynced}", { lastSynced }) : t("Showing stock saved on this device");
@@ -70,17 +71,17 @@ export function InventorySyncStrip({ online, live, syncing, pending, error, last
                 {syncing ? <ActivityIndicator size="small" color={tone} /> : <Ionicons name={icon} size={17} color={tone} />}
             </View>
             <View className="flex-1 min-w-0">
-                <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                     {title}
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                     {detail}
                 </Text>
             </View>
             {canSync ? (
-                <Pressable onPress={onSync} className="flex-row items-center gap-1.5 px-3 h-8 rounded-xl" style={{ backgroundColor: tone }}>
+                <Pressable onPress={onSync} className="flex-row items-center gap-1.5 px-3 h-8 rounded-xl" style={{ backgroundColor: theme.primary }}>
                     <Ionicons name="sync" size={14} color="#fff" />
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{t('Sync now')}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Sync now')}</Text>
                 </Pressable>
             ) : null}
         </View>

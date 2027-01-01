@@ -1,5 +1,6 @@
 // components/common/EmployeePicker.tsx
 
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { EmployeeNormalized } from "@/databases/types";
 import { CheckCircle2, Search, X } from "lucide-react-native";
@@ -34,8 +35,8 @@ export function EmployeePicker({
     const [search, setSearch] = useState("");
     const [isOpen, setIsOpen] = useState(false);
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const inputBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
 
     const selectedEmployee = employees.find((e) => e.id === selectedId);
 
@@ -62,7 +63,7 @@ export function EmployeePicker({
                             {selectedEmployee.name}
                         </Text>
                         {selectedEmployee.phone ? (
-                            <Text style={{ fontFamily: theme.font.medium, color: theme.primary, fontSize: 11, opacity: 0.8 }}>
+                            <Text style={{ fontFamily: theme.font.medium, color: theme.primary, fontSize: 12.5, opacity: 0.8 }}>
                                 {selectedEmployee.phone}
                             </Text>
                         ) : null}
@@ -101,12 +102,12 @@ export function EmployeePicker({
                     onFocus={() => setIsOpen(true)}
                     editable={!disabled}
                     placeholder={tx('Search store staff by name…')}
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={C.subtle}
                     className="flex-1 h-full ml-2 outline-none"
                     style={{
                         fontFamily: theme.font.medium,
                         color: theme.text,
-                        fontSize: 13,
+                        fontSize: 14,
                     }}
                 />
                 <ClearInputButton value={search} onClear={() => setSearch('')} disabled={disabled} />
@@ -124,7 +125,7 @@ export function EmployeePicker({
                     {isLoading ? (
                         <View className="p-4 items-center">
                             <ActivityIndicator size="small" color={theme.primary} />
-                            <Text style={{ marginTop: 8, color: theme.textDark, fontSize: 12 }}>
+                            <Text style={{ marginTop: 8, color: theme.textDark, fontSize: 13 }}>
                                 {tx('Loading staff…')}
                             </Text>
                         </View>
@@ -148,7 +149,7 @@ export function EmployeePicker({
                                         style={{
                                             color: theme.text,
                                             fontFamily: emp.id === selectedId ? theme.font.bold : theme.font.medium,
-                                            fontSize: 13,
+                                            fontSize: 14,
                                         }}
                                     >
                                         {emp.name}
@@ -158,7 +159,7 @@ export function EmployeePicker({
                         </ScrollView>
                     ) : (
                         <View className="p-4 items-center">
-                            <Text style={{ color: theme.textDark, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontSize: 13 }}>
                                 {search ? tx('No staff found matching "{search}"', { search }) : tx('No active delivery staff found.')}
                             </Text>
                         </View>

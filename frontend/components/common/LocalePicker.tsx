@@ -8,6 +8,7 @@
 //
 // The choice is the device's (utils/i18n) and takes effect at once, no reload.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { COUNTRIES, useT, t as tx } from '@/utils/i18n';
 import { Ionicons } from '@expo/vector-icons';
@@ -46,8 +47,8 @@ function PickerPill({
 }) {
     const { theme, isDarkMode } = useAuth() as any;
     const [open, setOpen] = useState(false);
-    const border = isDarkMode ? '#334155' : '#e2e8f0';
-    const panel = isDarkMode ? '#0f172a' : '#ffffff';
+    const border = isDarkMode ? C.nightLine : C.line;
+    const panel = isDarkMode ? C.nightPanel : '#ffffff';
     return (
         <>
             <Pressable
@@ -74,7 +75,7 @@ function PickerPill({
                     }}
                 >
                     {lead ? <Text style={{ fontSize: 14 }}>{lead}</Text> : icon ? <Ionicons name={icon} size={15} color={theme.primary} /> : null}
-                    <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 12.5 }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 13.5 }} numberOfLines={1}>
                         {label}
                     </Text>
                     <Ionicons name="chevron-down" size={13} color={theme.textDark} />
@@ -111,13 +112,13 @@ function PickerPill({
                                             paddingHorizontal: 16,
                                             paddingVertical: 12,
                                             opacity: o.disabled ? 0.45 : 1,
-                                            backgroundColor: chosen ? `${theme.primary}14` : pressed ? (isDarkMode ? '#1e293b' : '#f1f5f9') : 'transparent',
+                                            backgroundColor: chosen ? `${theme.primary}14` : pressed ? (isDarkMode ? C.nightField : C.mist) : 'transparent',
                                         })}
                                     >
                                         {o.lead ? <Text style={{ fontSize: 18 }}>{o.lead}</Text> : null}
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: theme.text, fontFamily: chosen ? theme.font?.bold : theme.font?.medium, fontSize: 14 }}>{o.label}</Text>
-                                            {o.hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font?.medium, fontSize: 11.5 }}>{o.hint}</Text> : null}
+                                            {o.hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font?.medium, fontSize: 13 }}>{o.hint}</Text> : null}
                                         </View>
                                         {chosen ? <Ionicons name="checkmark" size={18} color={theme.primary} /> : null}
                                     </Pressable>

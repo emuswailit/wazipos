@@ -3,6 +3,7 @@
 //   Riders    papers, approval, suspension                          Problems  emergencies first
 //   Settings  on / off, fares, search, service areas                Figures   the day, or any dates
 
+import { C } from '@/utils/looks';
 import type { RideMethod } from '@/api/ridesApi';
 import { TokenFiguresView, TokenPurchases } from '@/components/admin/jobTokens/JobTokensAdmin';
 import { DateField } from '@/components/common/DateField';
@@ -102,9 +103,9 @@ function Live() {
         <View style={{ gap: 14 }}>
             <Problem text={error} retry={() => void reload()} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <Pill label={t('Riders free: {n}', { n: value.riders.filter((r) => !r.ride).length })} color="#2a6ff3" icon="bicycle" />
-                <Pill label={t('Trips running: {n}', { n: running.length })} color="#f59e0b" icon="bicycle" />
-                <Pill label={t('Passengers waiting: {n}', { n: waiting.length })} color="#8b5cf6" icon="person" />
+                <Pill label={t('Riders free: {n}', { n: value.riders.filter((r) => !r.ride).length })} color={C.strong} icon="bicycle" />
+                <Pill label={t('Trips running: {n}', { n: running.length })} color={C.quiet} icon="bicycle" />
+                <Pill label={t('Passengers waiting: {n}', { n: waiting.length })} color={C.strong} icon="person" />
             </View>
             <View style={{ flexDirection: wide ? 'row' : 'column', gap: 14 }}>
                 <View style={{ flex: wide ? 1.7 : undefined, height: wide ? Math.max(460, height - 260) : 360, borderRadius: 20, overflow: 'hidden' }}>
@@ -115,7 +116,7 @@ function Live() {
                         {value.rides.length ? (
                             <Card padded={false}>
                                 {value.rides.map((r, i) => (
-                                    <Row key={r.id} first={!i} icon={r.status === 'SEARCHING' ? 'person' : 'bicycle'} color={r.status === 'SEARCHING' ? '#8b5cf6' : '#f59e0b'} title={`${r.passenger}${r.rider ? ` · ${r.rider}` : ''}`} subtitle={`${r.pickup.name} → ${r.destination.name}`} right={<Pill label={t(STATUS_SHORT[r.status] ?? r.status)} tone={r.status === 'SEARCHING' ? 'info' : 'warning'} />} onPress={() => setTrip(r.id)} />
+                                    <Row key={r.id} first={!i} icon={r.status === 'SEARCHING' ? 'person' : 'bicycle'} color={r.status === 'SEARCHING' ? C.strong : C.quiet} title={`${r.passenger}${r.rider ? ` · ${r.rider}` : ''}`} subtitle={`${r.pickup.name} → ${r.destination.name}`} right={<Pill label={t(STATUS_SHORT[r.status] ?? r.status)} tone={r.status === 'SEARCHING' ? 'info' : 'warning'} />} onPress={() => setTrip(r.id)} />
                                 ))}
                             </Card>
                         ) : (

@@ -5,6 +5,7 @@
 // record what's used, wasted or counted. Mobile first; works offline (saved on
 // the device, synced when back online).
 
+import { C } from '@/utils/looks';
 import { kitchenHintText, useKitchenHints } from '@/components/restaurants/forecast/KitchenForecast';
 import diningApi, { isOk, SUPPLY_CATEGORIES, type CatalogueProduct, type Supply, type SupplyCategory, type SupplyMovement } from '@/api/diningApi';
 import { AdminSheet, ChoiceChips, FilterChips, FormRow, SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -90,7 +91,7 @@ export default function RestaurantSupplies() {
                 <View className="flex-row items-center justify-between gap-3">
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Supplies')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} items · {worth} at cost', { count: items.length, worth: kes(worth) })}{isOnline ? '' : tx(' · offline')}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} items · {worth} at cost', { count: items.length, worth: kes(worth) })}{isOnline ? '' : tx(' · offline')}
                         </Text>
                     </View>
                     <SheetButton label={tx('Receive')} icon="download-outline" onPress={() => setReceiving(true)} />
@@ -115,24 +116,24 @@ export default function RestaurantSupplies() {
                 {shown.map((i) => {
                     const meta = SUPPLY_CATEGORIES[i.category] ?? SUPPLY_CATEGORIES.OTHER;
                     return (
-                        <Pressable key={i.id} onPress={() => setOpenId(i.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: i.is_low ? 'rgba(217,119,6,0.5)' : border }}>
+                        <Pressable key={i.id} onPress={() => setOpenId(i.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: i.is_low ? C.a(C.quiet, 0.5) : border }}>
                             <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: `${meta.color}1c` }}>
                                 <Ionicons name={meta.icon as any} size={20} color={meta.color} />
                             </View>
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{i.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {[meta.label, i.expiry_date ? `exp ${i.expiry_date}` : null, i.supplier_name].filter(Boolean).join(' · ')}
                                 </Text>
                                 {kitchenHintText(hints[i.id]) ? (
-                                    <Text style={{ color: hints[i.id]?.flags.includes('RUNS_OUT_SOON') ? '#e11d48' : theme.primary, fontFamily: theme.font.semibold, fontSize: 11.5 }} numberOfLines={1}>
+                                    <Text style={{ color: hints[i.id]?.flags.includes('RUNS_OUT_SOON') ? C.danger : theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
                                         {kitchenHintText(hints[i.id])}
                                     </Text>
                                 ) : null}
                             </View>
                             <View className="items-end">
-                                <Text style={{ color: i.is_low ? '#d97706' : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{sellsInParts(i) && i.parts?.label ? i.parts.label : `${num(i.quantity)} ${i.unit}`}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{kes(i.value)}</Text>
+                                <Text style={{ color: i.is_low ? C.quiet : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{sellsInParts(i) && i.parts?.label ? i.parts.label : `${num(i.quantity)} ${i.unit}`}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{kes(i.value)}</Text>
                             </View>
                         </Pressable>
                     );
@@ -234,7 +235,7 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
                     {mode === 'RECEIVE' ? <CustomTextField label={tx('Cost per {unit}', { unit: item.unit })} value={cost} onChangeText={setCost} keyboardType="decimal-pad" /> : null}
                 </FormRow>
                 <CustomTextField label={mode === 'RECEIVE' ? tx('Supplier (optional)') : tx('Note (optional)')} value={reason} onChangeText={setReason} placeholder={mode === 'ISSUE' ? tx('e.g. Kitchen, lunch service') : mode === 'WASTE' ? tx('e.g. Spoilt') : ''} />
-                {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
+                {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{msg.text}</Text> : null}
                 <SheetButton label={tx('Save')} icon="checkmark" loading={busy} loadingLabel={tx('Saving…')} disabled={!Number(qty) && mode !== 'COUNT'} onPress={() => void save()} />
                 {setup ? (
                     <Formik initialValues={partsInitialValues(item)} onSubmit={(v) => saveParts(v)}>
@@ -248,19 +249,19 @@ function SupplySheet({ item, write, onSaved, onClose, online }: { item: Supply; 
                 ) : (
                     <Pressable onPress={() => setSetup(true)} className="flex-row items-center" style={{ gap: 6 }} accessibilityRole="button">
                         <Ionicons name="pie-chart-outline" size={15} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {canPart ? tx('Used by the {part} · {partsPerUnit} in a {unit} — change', { part, partsPerUnit: partsPerUnit(item), unit: item.unit }) : tx('Use this item in parts (kg, litres, pieces…)')}
                         </Text>
                     </Pressable>
                 )}
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('HISTORY')}</Text>
-                    {!online ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Available when online.')}</Text> : history === null ? <ActivityIndicator color={theme.primary} /> : null}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('HISTORY')}</Text>
+                    {!online ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Available when online.')}</Text> : history === null ? <ActivityIndicator color={theme.primary} /> : null}
                     {(history ?? []).slice(0, 20).map((m) => (
                         <View key={m.id} className="flex-row items-center py-1.5" style={{ gap: 8, borderBottomWidth: 1, borderColor: border }}>
-                            <Text style={{ width: 74, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tr(KIND_LABEL[m.kind])}</Text>
-                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{m.reason || '—'} · {when(m.created)}</Text>
-                            <Text style={{ color: Number(m.quantity) < 0 ? '#f43f5e' : '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{Number(m.quantity) > 0 ? '+' : ''}{num(m.quantity)}</Text>
+                            <Text style={{ width: 74, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(KIND_LABEL[m.kind])}</Text>
+                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{m.reason || '—'} · {when(m.created)}</Text>
+                            <Text style={{ color: Number(m.quantity) < 0 ? C.danger : C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{Number(m.quantity) > 0 ? '+' : ''}{num(m.quantity)}</Text>
                         </View>
                     ))}
                 </View>
@@ -331,7 +332,7 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
     const chip = (label: string, onPress: () => void, icon: any, key: string) => (
         <Pressable key={key} onPress={onPress} className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
             <Ionicons name={icon} size={15} color={theme.textDark} />
-            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{label}</Text>
+            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>{label}</Text>
         </Pressable>
     );
 
@@ -339,9 +340,9 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
         <AdminSheet visible onClose={onClose} title={tx('Receive supplies')} icon="download-outline" width={600} footer={<SheetButton label={tx('Save')} icon="checkmark" loading={busy} loadingLabel={tx('Saving…')} onPress={() => void save()} grow />}>
             <View style={{ gap: 14 }}>
                 {pickedName && (existing || product) ? (
-                    <View className="flex-row items-center rounded-xl px-3 py-2.5" style={{ gap: 8, backgroundColor: 'rgba(16,185,129,0.10)' }}>
-                        <Ionicons name="checkmark-circle" size={17} color="#10b981" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{pickedName}{existing ? tx(' · {quantity} {unit} on hand', { quantity: num(existing.quantity), unit: existing.unit }) : tx(' · from the catalogue')}</Text>
+                    <View className="flex-row items-center rounded-xl px-3 py-2.5" style={{ gap: 8, backgroundColor: C.a(C.strong, 0.1) }}>
+                        <Ionicons name="checkmark-circle" size={17} color={C.strong} />
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{pickedName}{existing ? tx(' · {quantity} {unit} on hand', { quantity: num(existing.quantity), unit: existing.unit }) : tx(' · from the catalogue')}</Text>
                         <Pressable onPress={() => { setExisting(null); setProduct(null); }} hitSlop={8}><Ionicons name="close" size={17} color={theme.textDark} /></Pressable>
                     </View>
                 ) : (
@@ -372,7 +373,7 @@ function ReceiveSheet({ items, write, onSaved, onClose, online }: { items: Suppl
                     <CustomTextField label={tx('Batch')} value={batch} onChangeText={setBatch} placeholder={tx('Optional')} />
                 </FormRow>
                 <DateField label={tx('Expiry date')} value={expiry} onChangeText={setExpiry} placeholder={tx('Optional')} />
-                {msg ? <Text style={{ color: msg.ok ? '#d97706' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
+                {msg ? <Text style={{ color: msg.ok ? C.quiet : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{msg.text}</Text> : null}
             </View>
         </AdminSheet>
     );

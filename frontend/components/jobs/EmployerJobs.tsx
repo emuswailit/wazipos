@@ -6,6 +6,7 @@
 //   Sent → Shortlisted → Interview (date, place) → Offer → Hired   (or Not selected)
 // The advert list is saved on the device (opens offline); changes need a connection.
 
+import { C } from '@/utils/looks';
 import jobsApi, { type AdvertInput, type AdvertStatus, type ApplicationStatus, type EmployerAdvert, type EmploymentType, type JobApplication, type JobLookups, type PayPeriod } from '@/api/jobsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -157,7 +158,7 @@ export default function EmployerJobs() {
                             <Megaphone size={26} color={theme.primary} />
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('Post your first job')}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 360 }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 360 }}>
                             {t('Permanent staff or locum cover — every WaziPOS user can see it, and you can share the link anywhere.')}
                         </Text>
                         <SoftButton label={t('New advert')} icon={Plus} onPress={() => setEditing('new')} />
@@ -226,7 +227,7 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
                 {PIPELINE.map((s) => (
                     <View key={s} style={{ flex: 1, padding: 8, borderRadius: 12, backgroundColor: theme.surfaceAlt, alignItems: 'center' }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{a.pipeline?.[s] ?? 0}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 10.5 }}>{tr(APP_STATUS_META[s].label)}</Text>
+                        <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tr(APP_STATUS_META[s].label)}</Text>
                     </View>
                 ))}
             </View>
@@ -234,13 +235,13 @@ function AdvertCard({ advert: a, onApplicants, onEdit, onShare, onPause, onOpen,
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Eye size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{views} views', { views: a.views })}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{views} views', { views: a.views })}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <Users size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{applications} applied', { applications: a.applications })}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{applications} applied', { applications: a.applications })}</Text>
                 </View>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 'auto' }}>{a.posted === false ? t('Draft since') : t('Posted')} {fmtDate(a.created)}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, marginLeft: 'auto' }}>{a.posted === false ? t('Draft since') : t('Posted')} {fmtDate(a.created)}</Text>
             </View>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -408,9 +409,9 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
                                         set('designation_title', r);
                                     }
                                 }}
-                                style={[{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: f.title === r ? '#2a6ff3' : 'rgba(127,127,127,0.35)' }, pointer]}
+                                style={[{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: f.title === r ? C.strong : 'rgba(127,127,127,0.35)' }, pointer]}
                             >
-                                <Text style={{ color: f.title === r ? '#2a6ff3' : undefined, fontWeight: '600', fontSize: 12.5 }}>{r}</Text>
+                                <Text style={{ color: f.title === r ? C.strong : undefined, fontWeight: '600', fontSize: 13.5 }}>{r}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -423,7 +424,7 @@ function AdvertForm({ visible, advert, lookups, onClose, onSaved }: { visible: b
                 )}
                 {roleOptions.length ? (
                     <Pressable onPress={() => setNewRole((n) => !n)} style={pointer}>
-                        <Text style={{ color: '#2a6ff3', fontWeight: '700', fontSize: 12.5 }}>{newRole ? t('Pick an existing designation instead') : t('+ A new role not in the list')}</Text>
+                        <Text style={{ color: C.strong, fontWeight: '700', fontSize: 13.5 }}>{newRole ? t('Pick an existing designation instead') : t('+ A new role not in the list')}</Text>
                     </Pressable>
                 ) : null}
                 <FormRow>
@@ -525,7 +526,7 @@ function ApplicantsSheet({ advert, onClose, onChanged }: { advert: EmployerAdver
                         const n = s === 'ALL' ? rows?.length ?? 0 : counts[s] ?? 0;
                         return (
                             <Pressable key={s} onPress={() => setFilter(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s === 'ALL' ? t('All') : APP_STATUS_META[s].label} · {n}</Text>
+                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{s === 'ALL' ? t('All') : APP_STATUS_META[s].label} · {n}</Text>
                             </Pressable>
                         );
                     })}
@@ -615,7 +616,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{name}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{years_experience} yrs', { years_experience: app.years_experience })}{app.license_number ? t(' · Lic {license_number}', { license_number: app.license_number }) : ''} · {fmtDate(app.created)}
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{years_experience} yrs', { years_experience: app.years_experience })}{app.license_number ? t(' · Lic {license_number}', { license_number: app.license_number }) : ''} · {fmtDate(app.created)}
                     </Text>
                 </View>
                 {app.unread ? <Badge label={t("{unread} new", { unread: app.unread })} color={theme.primary} /> : null}
@@ -628,11 +629,11 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                         <View style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: theme.border, gap: 8 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Lock size={15} color={theme.textMuted} strokeWidth={2.3} />
-                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                                     {app.has_cv ? t('CV and contacts are locked') : t('Contacts are locked')}
                                 </Text>
                             </View>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {app.can_unlock
                                     ? t('Open {name}\'s {value} for {number} WaziPOS tokens. You pay once for this applicant.', { name, value: app.has_cv ? t('CV, phone and email') : t('phone and email'), number: Number(app.unlock_cost || 0).toLocaleString('en-KE') })
                                     : t('Shortlist {name} first. Opening a shortlisted applicant\'s CV and contacts costs {number} WaziPOS tokens.', { name, number: Number(app.unlock_cost || 0).toLocaleString('en-KE') })}
@@ -658,7 +659,7 @@ function ApplicantRow({ app, open, onToggle, onUpdated }: { app: JobApplication;
                     </View>
                     {app.cover_note ? (
                         <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.surfaceAlt }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{app.cover_note}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 20 }}>{app.cover_note}</Text>
                         </View>
                     ) : null}
 
@@ -711,7 +712,7 @@ function Contact({ icon: Icon, label, onPress }: { icon: any; label: string; onP
     return (
         <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 12, borderRadius: 12, backgroundColor: theme.primarySoft, ...pointer }}>
             <Icon size={14} color={theme.primary} strokeWidth={2.3} />
-            <Text numberOfLines={1} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5, maxWidth: 220 }}>{label}</Text>
+            <Text numberOfLines={1} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5, maxWidth: 220 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -720,8 +721,8 @@ function Detail({ label, value }: { label: string; value: string }) {
     const { theme } = useAuth();
     return (
         <View>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{value}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{value}</Text>
         </View>
     );
 }

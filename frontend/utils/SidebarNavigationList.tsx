@@ -1,5 +1,6 @@
 // components/navigation/SidebarNavigationList.tsx
 
+import { C } from '@/utils/looks';
 import { t } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useHiddenMenus } from "@/utils/menuPrefs";
@@ -238,9 +239,9 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
         }
     };
 
-    const dividerColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const inactiveLabel = isDarkMode ? "#94a3b8" : "#64748b";
-    const inactiveLabelStrong = isDarkMode ? "#cbd5e1" : "#334155";
+    const dividerColor = isDarkMode ? C.nightLine : C.line;
+    const inactiveLabel = isDarkMode ? C.subtle : C.quiet;
+    const inactiveLabelStrong = isDarkMode ? C.nightText : C.quiet;
     const activeBg = isDarkMode ? "rgba(255,255,255,0.08)" : `${theme.primary}12`;
     const headerLabelColor = isDarkMode ? "#ffffff" : theme.textDark;
 
@@ -252,7 +253,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                     className="flex-row justify-between gap-3 items-center pb-3 border-b mb-2 px-1"
                 >
                     <Text
-                        className="tracking-widest text-[10px]"
+                        className="text-[13px]"
                         style={{ flexShrink: 1, fontFamily: theme.font.bold, color: headerLabelColor }}
                     >
                         {t("Navigation Menu")}
@@ -261,11 +262,11 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                         activeOpacity={0.6}
                         onPress={onCloseSidebarTrigger}
                         className="p-1.5 px-2.5 rounded-md"
-                        style={{ backgroundColor: "rgba(244,63,94,0.10)" }}
+                        style={{ backgroundColor: C.field }}
                     >
                         <Text
-                            className="text-red-500 text-[10px] tracking-wider"
-                            style={{ fontFamily: theme.font.bold }}
+                            className="text-[12px]"
+                            style={{ fontFamily: theme.font.bold, color: theme.textDark }}
                         >
                             ✕ {t("Close")}
                         </Text>
@@ -281,7 +282,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                     gap: 8,
                     borderWidth: 1,
                     borderColor: searching ? theme.primary : dividerColor,
-                    backgroundColor: isDarkMode ? "rgba(255,255,255,0.04)" : "#f8fafc",
+                    backgroundColor: isDarkMode ? "rgba(255,255,255,0.04)" : C.mist,
                     borderRadius: 10,
                     paddingHorizontal: 10,
                     marginBottom: 8,
@@ -307,7 +308,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                             flex: 1,
                             minWidth: 0,
                             paddingVertical: 8,
-                            fontSize: 13,
+                            fontSize: 14,
                             fontFamily: theme.font.medium,
                             color: inactiveLabelStrong,
                         },
@@ -328,7 +329,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
                 contentContainerStyle={{ paddingBottom: 16, flexGrow: 1 }}
             >
                 {searching && shownRoutes.length === 0 ? (
-                    <Text style={{ color: inactiveLabel, fontFamily: theme.font.medium, fontSize: 12, paddingHorizontal: 8, paddingVertical: 12 }}>
+                    <Text style={{ color: inactiveLabel, fontFamily: theme.font.medium, fontSize: 13, paddingHorizontal: 8, paddingVertical: 12 }}>
                         {t('Nothing in the menu matches "{q}".', { q: query.trim() })}
                     </Text>
                 ) : null}

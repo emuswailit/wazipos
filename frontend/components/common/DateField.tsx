@@ -1,5 +1,6 @@
 // components/common/DateField.tsx
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -151,9 +152,9 @@ export function DateField({
     /* -------- Theme tokens -------- */
     // Same filled look as CustomTextField.
     const baseBorder = isDarkMode ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-    const inputBg = isDarkMode ? 'rgba(148,163,184,0.08)' : '#f4f7fc';
-    const filledBg = isDarkMode ? '#0b1220' : '#ffffff';
-    const danger = '#ef4444';
+    const inputBg = isDarkMode ? 'rgba(148,163,184,0.08)' : C.mist;
+    const filledBg = isDarkMode ? C.nightPanel : '#ffffff';
+    const danger = C.danger;
 
     const hasValue = !!fieldValue;
     const borderColor = fieldError
@@ -296,7 +297,7 @@ export function DateField({
                     style={{
                         color: danger,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {tr(fieldError)}
@@ -309,7 +310,7 @@ export function DateField({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             opacity: 0.75,
                         }}
                     >
@@ -323,8 +324,9 @@ export function DateField({
      * ====================================================== */
     const outerClasses = bare ? '' : 'mb-3 mx-2';
     const outerStyle = {
-        ...(resolvedWidth ? { width: resolvedWidth } : {}),
-        flexShrink: 0,
+        // Inside another row (bare) it fills the space it is given.
+        ...(bare ? { width: '100%' as const } : resolvedWidth ? { width: resolvedWidth } : {}),
+        flexShrink: bare ? 1 : 0,
     };
 
     /* -------- Display text -------- */
@@ -365,7 +367,7 @@ export function DateField({
                         className="flex-1"
                         pointerEvents="none"
                         style={{
-                            color: hasValue ? theme.text : '#94a3b8',
+                            color: hasValue ? theme.text : C.subtle,
                             fontFamily: hasValue ? theme.font.bold : theme.font.medium,
                             fontSize: inputFontSize,
                             letterSpacing: hasValue ? 0.2 : 0,
@@ -456,7 +458,7 @@ export function DateField({
                 <Text
                     className="flex-1"
                     style={{
-                        color: hasValue ? theme.text : '#94a3b8',
+                        color: hasValue ? theme.text : C.subtle,
                         fontFamily: hasValue
                             ? theme.font.bold
                             : theme.font.medium,
@@ -526,7 +528,7 @@ export function DateField({
                                         style={{
                                             color: theme.textDark,
                                             fontFamily: theme.font.bold,
-                                            fontSize: 12,
+                                            fontSize: 13,
                                         }}
                                     >
                                         {t('Cancel')}
@@ -555,7 +557,7 @@ export function DateField({
                                         style={{
                                             color: theme.primary,
                                             fontFamily: theme.font.bold,
-                                            fontSize: 12,
+                                            fontSize: 13,
                                         }}
                                     >
                                         {t('Done')}
@@ -588,7 +590,7 @@ export function DateField({
                                     style={{
                                         color: theme.primary,
                                         fontFamily: theme.font.bold,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                         letterSpacing: 1.6,
                                         marginTop: 2,
                                         opacity: 0.85,
@@ -614,7 +616,7 @@ export function DateField({
                                     }}
                                     themeVariant={isDarkMode ? 'dark' : 'light'}
                                     accentColor={theme.primary}
-                                    textColor={isDarkMode ? '#f8fafc' : '#0f172a'}
+                                    textColor={isDarkMode ? C.nightText : C.ink}
                                 />
                             </View>
                         </Pressable>

@@ -1,5 +1,6 @@
 // components/retailers/retailerPrescriptions/RetailerPrescriptionsList.tsx
 
+import { C } from '@/utils/looks';
 import { useCachedList } from '@/hooks/useCachedList';
 import { DetailsDock } from '@/components/common/listScreen';
 import retailerPrescriptionsApi from '@/api/retailerPrescriptionsApi';
@@ -105,7 +106,7 @@ export default function RetailerPrescriptionsList() {
                 title: t("Quotation requested"),
                 message: t("{value} · {n} medicine{value2} to price from your stock.", { value: prescription.patient_name || 'A customer', n, value2: n === 1 ? '' : 's' }),
                 icon: 'mail-unread-outline',
-                color: '#6366f1',
+                color: C.strong,
                 onPress: () => setDetailsTarget(prescription),
             });
         }

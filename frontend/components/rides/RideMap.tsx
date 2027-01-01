@@ -1,5 +1,6 @@
 // components/rides/RideMap.tsx: the map of a ride (phones, react-native-maps). Web: RideMap.web.tsx.
 
+import { C } from '@/utils/looks';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Platform, View } from 'react-native';
@@ -36,9 +37,9 @@ export default function RideMap({ pins = [], paths = [], center, onPick, fitKey,
             toolbarEnabled={false}
         >
             {circles.map((c) => (
-                <Circle key={c.id} center={{ latitude: c.latitude, longitude: c.longitude }} radius={c.km * 1000} strokeColor="#2a6ff3" fillColor="rgba(42,111,243,0.08)" />
+                <Circle key={c.id} center={{ latitude: c.latitude, longitude: c.longitude }} radius={c.km * 1000} strokeColor={C.strong} fillColor={C.a(C.strong, 0.08)} />
             ))}
-            {paths.map((p, i) => (p.points.length > 1 ? <Polyline key={i} coordinates={p.points} strokeWidth={4} strokeColor={p.color ?? '#2a6ff3'} lineDashPattern={p.dashed ? [8, 8] : undefined} /> : null))}
+            {paths.map((p, i) => (p.points.length > 1 ? <Polyline key={i} coordinates={p.points} strokeWidth={4} strokeColor={p.color ?? C.strong} lineDashPattern={p.dashed ? [8, 8] : undefined} /> : null))}
             {pins.map((p) => (
                 <Marker key={`${p.id}:${p.kind}`} coordinate={{ latitude: p.latitude, longitude: p.longitude }} title={p.title} onPress={p.onPress} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
                     <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: PIN_COLOR[p.kind], borderWidth: 2, borderColor: '#fff' }}>

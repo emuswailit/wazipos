@@ -4,6 +4,7 @@
 // delivery team (accept or decline), and the teams they are on. The business pays each delivery
 // into their WaziPOS wallet. Backend: logistics/utils/recruit.py (GetMyDeliveryTeams).
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type MyDeliveryTeamsData } from '@/api/deliveriesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -45,7 +46,7 @@ export default function MyDeliveryTeams({ onChanged }: { onChanged: () => void }
         ]);
 
     if (!data || (!data.invitations.length && !data.teams.length)) return null;
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 } as const;
     const blocked = data.missing.length > 0;
 
     return (
@@ -54,10 +55,10 @@ export default function MyDeliveryTeams({ onChanged }: { onChanged: () => void }
                 <View key={i.id} style={{ padding: 14, gap: 8, borderRadius: 16, borderWidth: 1, borderColor: theme.primary + '66', backgroundColor: theme.panel }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('{business} wants you on its delivery team', { business: i.business })}</Text>
                     <Text style={muted}>{[i.town, tx(i.mode_label), tx('Paid into your WaziPOS wallet by the business')].filter(Boolean).join(' · ')}</Text>
-                    {i.message ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{i.message}</Text> : null}
+                    {i.message ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{i.message}</Text> : null}
                     {blocked ? (
                         <>
-                            <Text style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                 {tx('Before you can accept: {steps}', { steps: data.missing.map((m) => tx(m)).join(', ') })}
                             </Text>
                             <View style={{ flexDirection: 'row' }}>
@@ -76,7 +77,7 @@ export default function MyDeliveryTeams({ onChanged }: { onChanged: () => void }
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('You deliver for')}</Text>
                     {data.teams.map((m) => (
                         <View key={m.agent} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{m.business} · {tx(m.mode_label)}</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{m.business} · {tx(m.mode_label)}</Text>
                             <SheetButton label={tx('Leave')} variant="ghost" disabled={!!busy} loading={busy === m.agent} loadingLabel="…" onPress={() => leave(m.agent, m.business)} />
                         </View>
                     ))}

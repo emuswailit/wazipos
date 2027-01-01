@@ -31,6 +31,7 @@ import { t as tt } from '@/utils/i18n';
 import { useIsWide } from '@/components/common/listScreen';
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, useWalletSummary } from './WalletOverview';
 import PayoutReminderCard from './PayoutReminderCard';
+import WalletHero from './WalletHero';
 import MyJambopayAccountsCard from './MyJambopayAccountsCard';
 
 const money = (v: string | number | null | undefined) =>
@@ -48,6 +49,8 @@ export default function MyWallet() {
     const wide = useIsWide();
     const overview = useWalletSummary();
     const [reloadKey, setReloadKey] = useState(0);
+    // The balance's two buttons pick what the card under it does.
+    const [asked, setAsked] = useState<{ mode: Mode; n: number } | null>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -83,8 +86,8 @@ export default function MyWallet() {
             refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={load} />}
         >
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tt('My Wallet')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.black, fontSize: 30, letterSpacing: -0.6 }}>{tt('My Wallet')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15 }}>
                     {tt('Your own WaziPOS wallet, held at JamboPay. Load money by M-Pesa or Airtel Money, and pay it out whenever you like.')}
                 </Text>
             </View>
@@ -102,9 +105,9 @@ export default function MyWallet() {
             ) : null}
             {data && active ? (
                 <>
-                    <BalanceCard data={data} onRefresh={load} refreshing={loading} />
+                    <BalanceCard data={data} onRefresh={load} refreshing={loading} onMove={(mode) => setAsked((a) => ({ mode, n: (a?.n ?? 0) + 1 }))} />
                     {/* Top-up first: a tap on an amount, then the M-Pesa / Airtel PIN on the phone. */}
-                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : startMode === 'ask' ? 'ASK' : 'TOPUP'} />
+                    <MoveMoney data={data} onChanged={load} initialMode={startMode === 'payout' ? 'PAYOUT' : startMode === 'ask' ? 'ASK' : 'TOPUP'} asked={asked} />
                     {reopen ? <ReopenWallet data={data} onDone={setData} /> : null}
                     <PayoutReminderCard scope="PERSONAL" />
                     {overview.summary ? <WaitingStrip summary={overview.summary} /> : null}
@@ -155,8 +158,8 @@ function PayoutAccountsLink({ count }: { count?: number }) {
         >
             <Ionicons name="card-outline" size={20} color={t.theme.primary} />
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{tt('My payout accounts')}</Text>
-                <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 16 }}>{tt('My payout accounts')}</Text>
+                <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 14 }}>
                     {count ? tt('{count} saved. Where your own earnings are paid.', { count }) : tt('Where your own earnings are paid.')}
                 </Text>
             </View>
@@ -175,7 +178,7 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
         <Card title={tt('Reopen your wallet (optional)')} icon="refresh-circle-outline">
             <Banner text={r?.message || tt('You can still pay out. If JamboPay keeps refusing, reopen your wallet to get a new one you fully control.')} tone="info" />
             {r?.old_account ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 18 }}>
                     {tt('If you reopen, money left in {old_account} stays there until WaziPOS support asks JamboPay to move it; new payments go to your new wallet.', { old_account: r.old_account })}
                 </Text>
             ) : null}
@@ -197,7 +200,7 @@ function ReopenWallet({ data, onDone }: { data: MyWalletData; onDone: (d: MyWall
                 {(f) => (
                     <View style={{ gap: 12 }}>
                         {missing.length ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5, lineHeight: 18 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 14.5, lineHeight: 18 }}>
                                 {tt('JamboPay needs these details to open your new wallet:')}
                             </Text>
                         ) : null}
@@ -257,7 +260,7 @@ function Card({ children, title, icon }: { children: React.ReactNode; title?: st
             {title ? (
                 <View className="flex-row items-center" style={{ gap: 8 }}>
                     {icon ? <Ionicons name={icon} size={18} color={t.theme.primary} /> : null}
-                    <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 15 }}>{title}</Text>
+                    <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 18 }}>{title}</Text>
                 </View>
             ) : null}
             {children}
@@ -267,10 +270,10 @@ function Card({ children, title, icon }: { children: React.ReactNode; title?: st
 
 function Banner({ text, tone }: { text: string; tone: 'error' | 'info' | 'success' }) {
     const { theme } = useListTokens();
-    const color = tone === 'error' ? '#f43f5e' : tone === 'success' ? '#10b981' : '#0ea5e9';
+    const color = tone === 'error' ? theme.danger : theme.primary;
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: `${color}18` }}>
-            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 18 }}>{text}</Text>
         </View>
     );
 }
@@ -303,7 +306,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
 
     return (
         <Card title={data.wallet?.status === 'FAILED' ? tt('Finish opening your wallet') : tt('Open your wallet')} icon="wallet-outline">
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15, lineHeight: 19 }}>
                 {tt('Free to open, and optional. JamboPay, a licensed payment provider, holds the money in your name. You don\'t need a business to have one.')}
             </Text>
             {data.wallet?.note ? <Banner text={tt('Last try: {note}', { note: data.wallet.note })} tone="error" /> : null}
@@ -342,7 +345,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                         <View style={{ gap: 12 }}>
                             {phones ? (
                                 <View style={{ gap: 6 }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{tt('WALLET PHONE NUMBER *')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.6 }}>{tt('WALLET PHONE NUMBER *')}</Text>
                                     <PhoneChooser
                                         phones={phones}
                                         onPhonesChanged={setPhones}
@@ -353,7 +356,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
                                 </View>
                             ) : null}
                             {missing.length ? (
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 18 }}>
                                     {tt('Already have a JamboPay account on this number? Leave these blank and we open the wallet on it. Otherwise JamboPay needs them.')}
                                 </Text>
                             ) : null}
@@ -399,7 +402,7 @@ function OpenWallet({ data, onOpened }: { data: MyWalletData; onOpened: (d: MyWa
 
 /* ------------------------------------------------------------------ balance */
 
-function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRefresh: () => void; refreshing: boolean }) {
+function BalanceCard({ data, onRefresh, refreshing, onMove }: { data: MyWalletData; onRefresh: () => void; refreshing: boolean; onMove: (mode: Mode) => void }) {
     const { theme } = useListTokens();
     const alert = useAlert();
     const [busy, setBusy] = useState(false);
@@ -418,26 +421,25 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyWalletData; onRe
     };
 
     return (
-        <View className="rounded-2xl p-5" style={{ backgroundColor: theme.primary, gap: 10 }}>
-            <View className="flex-row items-center justify-between gap-3">
-                <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Available balance')}</Text>
-                <Pressable onPress={onRefresh} hitSlop={8} disabled={refreshing}>
-                    {refreshing ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="refresh" size={18} color="#fff" />}
-                </Pressable>
-            </View>
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{data.balance === null ? tt('Unavailable') : money(data.balance)}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tt('Wallet {account_number}', { account_number: data.wallet?.account_number })}{data.wallet?.phone ? tt(' · on {phone}', { phone: data.wallet.phone }) : ''}</Text>
+        <WalletHero
+            balance={data.balance}
+            account={`${tt('Wallet {account_number}', { account_number: data.wallet?.account_number })}${data.wallet?.phone ? tt(' · on {phone}', { phone: data.wallet.phone }) : ''}`}
+            onRefresh={onRefresh}
+            refreshing={refreshing}
+            main={{ label: tt('Load funds'), icon: 'arrow-down', onPress: () => onMove('TOPUP') }}
+            second={{ label: tt('Pay out'), icon: 'arrow-up', onPress: () => onMove('PAYOUT') }}
+        >
             {data.uses_as_payout_account ? (
-                <View className="flex-row items-center" style={{ gap: 6 }}>
-                    <Ionicons name="checkmark-circle" size={15} color="#fff" />
-                    <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>{tt('Your payout account: what WaziPOS owes you lands here')}</Text>
+                <View className="flex-row items-center" style={{ gap: 8, marginTop: 10 }}>
+                    <Ionicons name="checkmark-circle" size={18} color="#fff" />
+                    <Text style={{ flex: 1, color: '#fff', fontFamily: theme.font.regular, fontSize: 16 }}>{tt('Your payout account: what WaziPOS owes you lands here')}</Text>
                 </View>
             ) : (
-                <Pressable onPress={useAsPayout} disabled={busy} className="self-start rounded-lg px-3 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{busy ? tt('Saving…') : tt('Use as my payout account')}</Text>
+                <Pressable onPress={useAsPayout} disabled={busy} hitSlop={8} className="self-start" style={{ marginTop: 10 }}>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 14.5, textDecorationLine: 'underline' }}>{busy ? tt('Saving…') : tt('Use as my payout account')}</Text>
                 </Pressable>
             )}
-        </View>
+        </WalletHero>
     );
 }
 
@@ -458,9 +460,9 @@ export function QuickAmounts({ value, onPick, amounts = QUICK_TOPUPS }: { value:
                         onPress={() => onPick(String(v))}
                         accessibilityRole="button"
                         accessibilityLabel={tt('Load KES {amount}', { amount: v.toLocaleString() })}
-                        style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: on ? '#10b981' : border, backgroundColor: on ? '#10b9811f' : 'transparent' }}
+                        style={{ paddingHorizontal: 16, paddingVertical: 11, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : border, backgroundColor: on ? theme.primarySoft : 'transparent' }}
                     >
-                        <Text style={{ color: on ? '#059669' : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{`KES ${v.toLocaleString()}`}</Text>
+                        <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 18 }}>{`KES ${v.toLocaleString()}`}</Text>
                     </Pressable>
                 );
             })}
@@ -478,11 +480,14 @@ interface Bank {
 
 type Mode = 'TOPUP' | 'ASK' | 'PAYOUT';
 
-function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletData; onChanged: () => void; initialMode?: Mode }) {
+function MoveMoney({ data, onChanged, initialMode = 'TOPUP', asked }: { data: MyWalletData; onChanged: () => void; initialMode?: Mode; asked?: { mode: Mode; n: number } | null }) {
     const { theme } = useListTokens();
     const { user } = useAuth() as any;
     const alert = useAlert();
     const [mode, setMode] = useState<Mode>(initialMode);
+    useEffect(() => {
+        if (asked) setMode(asked.mode);
+    }, [asked]);
     // "Get paid": who is asked, and what for.
     const [payer, setPayer] = useState('');
     const [reason, setReason] = useState('');
@@ -639,7 +644,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
     if (awaiting) {
         return (
             <Card title={tt('Authorise the payout')} icon="lock-closed-outline">
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tt('{amount} to {value}', { amount: money(awaiting.amount), value: awaiting.destination_name || awaiting.destination_number })}
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15 }}>{tt('{amount} to {value}', { amount: money(awaiting.amount), value: awaiting.destination_name || awaiting.destination_number })}
                     {awaiting.destination_ref ? ` (${awaiting.destination_type === 'PAYBILL' ? 'paybill ' : ''}${awaiting.destination_ref})` : ''}{tt('. Enter the OTP we sent to your phone by SMS to send it.')}
                 </Text>
                 <CustomTextField label="OTP" value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={8} />
@@ -657,9 +662,9 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
         <Card>
             <ChoiceChips<Mode>
                 options={[
-                    { value: 'TOPUP', label: tt('Load funds'), icon: 'arrow-down-circle-outline', color: '#10b981' },
-                    { value: 'ASK', label: tt('Get paid'), icon: 'hand-left-outline', color: '#0ea5e9' },
-                    { value: 'PAYOUT', label: tt('Pay out'), icon: 'arrow-up-circle-outline', color: '#8b5cf6' },
+                    { value: 'TOPUP', label: tt('Load funds'), icon: 'arrow-down-circle-outline' },
+                    { value: 'ASK', label: tt('Get paid'), icon: 'hand-left-outline' },
+                    { value: 'PAYOUT', label: tt('Pay out'), icon: 'arrow-up-circle-outline' },
                 ]}
                 value={mode}
                 onChange={(m) => {
@@ -674,10 +679,10 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                     <CustomTextField label={tt('Pay from (any M-Pesa or Airtel Money number)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" />
                     {user?.phone && phone.replace(/\s+/g, '') !== String(user.phone) ? (
                         <Pressable onPress={() => setPhone(String(user.phone))} className="self-start" hitSlop={6}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tt('Use my number ({phone})', { phone: user.phone })}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{tt('Use my number ({phone})', { phone: user.phone })}</Text>
                         </Pressable>
                     ) : null}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5 }}>
                         {tt('A prompt pops up on that phone: enter the M-Pesa or Airtel Money PIN and the money lands in your wallet in seconds. Anyone can load it for you.')}
                     </Text>
                 </>
@@ -685,7 +690,7 @@ function MoveMoney({ data, onChanged, initialMode = 'TOPUP' }: { data: MyWalletD
                 <>
                     <CustomTextField label={tt('Who is paying? (M-Pesa or Airtel Money number)')} value={payer} onChangeText={setPayer} keyboardType="phone-pad" placeholder="0712345678" />
                     <CustomTextField label={tt('What for? (optional)')} value={reason} onChangeText={setReason} maxLength={80} placeholder={tt('e.g. Two crates of eggs')} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5, lineHeight: 16 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 16 }}>
                         {data.wallet?.account_number
                             ? tt('They get a prompt on their phone, and the money lands in your wallet. People with a WaziPOS wallet can also send to your account number: {number}.', { number: data.wallet.account_number })
                             : tt('They get a prompt on their phone, and the money lands in your wallet.')}

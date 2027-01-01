@@ -1,5 +1,6 @@
 // components/wholesalers/inventory/WholesalerReceiptEditModal.tsx
 
+import { C } from '@/utils/looks';
 import { partLabel, partsPerUnit, sellsInParts } from '@/utils/parts';
 import {
     BarcodeScannerInput,
@@ -451,9 +452,9 @@ export function WholesalerReceiptEditModal({
     const bodyPadY = isXs ? 16 : 20;
     const fieldGap = isXs ? 16 : 12;
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const dividerColor = isDarkMode ? '#334155' : '#f1f5f9';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const dividerColor = isDarkMode ? C.nightLine : C.mist;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const mode: 'create' | 'edit' = receipt ? 'edit' : 'create';
 
@@ -812,8 +813,8 @@ export function WholesalerReceiptEditModal({
                                             height: isXs ? 36 : 32,
                                             backgroundColor:
                                                 isDarkMode
-                                                    ? '#334155'
-                                                    : '#f1f5f9',
+                                                    ? C.nightLine
+                                                    : C.mist,
                                             opacity: saving
                                                 ? 0.4
                                                 : 1,
@@ -1010,7 +1011,7 @@ export function WholesalerReceiptEditModal({
                                                     color: theme.textDark,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 10,
+                                                    fontSize: 12,
                                                 }}
                                             >
                                                 {t('Margin')}
@@ -1020,7 +1021,7 @@ export function WholesalerReceiptEditModal({
                                                     color: theme.text,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 13,
+                                                    fontSize: 14,
                                                 }}
                                             >
                                                 {(
@@ -1062,15 +1063,15 @@ export function WholesalerReceiptEditModal({
                                         className="mx-4 mb-2 rounded-xl p-3"
                                         style={{
                                             backgroundColor:
-                                                'rgba(239,68,68,0.12)',
+                                                C.a(C.danger, 0.12),
                                             borderWidth: 1,
                                             borderColor:
-                                                'rgba(239,68,68,0.35)',
+                                                C.a(C.danger, 0.35),
                                         }}
                                     >
                                         <Text
                                             style={{
-                                                color: '#ef4444',
+                                                color: C.danger,
                                                 fontFamily:
                                                     theme.font.medium,
                                                 fontSize:
@@ -1116,7 +1117,7 @@ export function WholesalerReceiptEditModal({
                                                 color: theme.textDark,
                                                 fontFamily:
                                                     theme.font.bold,
-                                                fontSize: 13,
+                                                fontSize: 14,
                                             }}
                                         >
                                             {t('Cancel')}
@@ -1154,7 +1155,7 @@ export function WholesalerReceiptEditModal({
                                             style={{
                                                 fontFamily:
                                                     theme.font.bold,
-                                                fontSize: 13,
+                                                fontSize: 14,
                                             }}
                                         >
                                             {mode === 'create'

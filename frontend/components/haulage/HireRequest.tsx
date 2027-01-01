@@ -1,6 +1,7 @@
 // components/haulage/HireRequest.tsx: the customer's own request, from the first quote to the receipt.
 // The server decides everything; this page asks again every few seconds while it is open.
 
+import { C } from '@/utils/looks';
 import { addLoadPhoto, hire, type CustomerJob, type HaulMethod, type HaulQuote, type HireHome } from '@/api/haulageApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { pickImage } from '@/components/common/imagePicker';
@@ -184,7 +185,7 @@ function QuoteCard({ q, first, best, onPick }: { q: HaulQuote; first: boolean; b
                 <VehiclePicture v={q.vehicle} size={66} />
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 21, letterSpacing: -0.4 }}>{money(q.total)}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{[typeName(q.vehicle.vehicle_type), tonnes(q.vehicle.tonnage)].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{[typeName(q.vehicle.vehicle_type), tonnes(q.vehicle.tonnage)].filter(Boolean).join(' · ')}</Text>
                     <Muted>{[q.owner.name, q.owner.rating ? `★ ${q.owner.rating} (${q.owner.ratings})` : t('New on WaziPOS'), q.owner.jobs ? t('Jobs: {n}', { n: q.owner.jobs }) : ''].filter(Boolean).join(' · ')}</Muted>
                 </View>
             </View>
@@ -196,7 +197,7 @@ function QuoteCard({ q, first, best, onPick }: { q: HaulQuote; first: boolean; b
                 {q.has_permit ? <Pill label={t('Says they have a NEMA permit')} tone="info" /> : null}
             </View>
             {q.material ? <Muted>{t('Material {a}, transport {b}', { a: money(q.material), b: money(q.transport) })}</Muted> : null}
-            {q.includes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{q.includes}</Text> : null}
+            {q.includes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{q.includes}</Text> : null}
             <SheetButton label={t('Pick {name}', { name: q.owner.name })} icon="checkmark" variant={first ? 'primary' : 'secondary'} onPress={onPick} />
         </Card>
     );
@@ -276,7 +277,7 @@ function OwnerCard({ r, live, onReport }: { r: CustomerJob; live: boolean; onRep
             {live && (r.seen_seconds ?? 0) > 120 ? <Muted>{t("The vehicle's position is {m} min old.", { m: Math.round((r.seen_seconds ?? 0) / 60) })}</Muted> : null}
             <View style={{ flexDirection: 'row', gap: 6 }}>
                 {o.phone ? <RoundAction icon="call" label={t('Call')} onPress={() => callNumber(o.phone)} /> : null}
-                <RoundAction icon="flag" label={t('Report a problem')} color="#dc2626" onPress={onReport} />
+                <RoundAction icon="flag" label={t('Report a problem')} color={C.danger} onPress={onReport} />
             </View>
         </Card>
     );

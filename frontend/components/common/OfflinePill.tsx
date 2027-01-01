@@ -3,6 +3,7 @@
 // One small floating pill while the device is offline ("work is saved on this
 // device"), and a short "Back online" toast when the connection returns.
 
+import { C } from '@/utils/looks';
 import { toast } from '@/components/common/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
@@ -37,14 +38,14 @@ export default function OfflinePill() {
                     transform: [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
                     flexDirection: 'row', alignItems: 'center', gap: 8,
                     paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999,
-                    backgroundColor: theme.navy ?? '#0b1733',
-                    shadowColor: '#0b1733', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8,
+                    backgroundColor: theme.navy ?? C.ink,
+                    shadowColor: C.ink, shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8,
                 }}
             >
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.warning }} />
                 <WifiOff size={14} color="#fff" strokeWidth={2.4} />
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{t('Offline')}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 12 }}>{t('· work is saved on this device')}</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Offline')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 13 }}>{t('· work is saved on this device')}</Text>
             </Animated.View>
         </View>
     );

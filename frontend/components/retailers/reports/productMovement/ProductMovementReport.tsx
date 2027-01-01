@@ -4,6 +4,7 @@
 // batch, per day and every movement (cards on phones, table on wide screens).
 // Opens with ?product=<id>&title=<name> too. Kept on the device.
 
+import { C } from '@/utils/looks';
 import type { ProductMovementType } from '@/api/retailersApi';
 import retailersApi from '@/api/retailersApi';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
@@ -81,16 +82,16 @@ export interface ProductMovementReportData {
 /* ------------------------------------------------------------- list */
 
 const TYPES: Record<ProductMovementType, { label: string; color: string; icon: any }> = {
-    RECEIPT: { label: 'Received', color: '#10b981', icon: 'download-outline' },
-    SALE: { label: 'Sale', color: '#0ea5e9', icon: 'cart-outline' },
-    ADJUSTMENT: { label: 'Adjustment', color: '#64748b', icon: 'options-outline' },
-    CORRECTION: { label: 'Correction', color: '#94a3b8', icon: 'construct-outline' },
-    EXPIRY_WRITE_OFF: { label: 'Expired', color: '#dc2626', icon: 'hourglass-outline' },
-    DAMAGE_WRITE_OFF: { label: 'Damaged', color: '#ea580c', icon: 'warning-outline' },
-    WHOLESALER_RETURN: { label: 'To wholesaler', color: '#f59e0b', icon: 'return-up-forward-outline' },
-    CUSTOMER_RETURN: { label: 'From customer', color: '#8b5cf6', icon: 'return-down-back-outline' },
+    RECEIPT: { label: 'Received', get color() { return C.strong; }, icon: 'download-outline' },
+    SALE: { label: 'Sale', get color() { return C.strong; }, icon: 'cart-outline' },
+    ADJUSTMENT: { label: 'Adjustment', get color() { return C.quiet; }, icon: 'options-outline' },
+    CORRECTION: { label: 'Correction', get color() { return C.subtle; }, icon: 'construct-outline' },
+    EXPIRY_WRITE_OFF: { label: 'Expired', get color() { return C.danger; }, icon: 'hourglass-outline' },
+    DAMAGE_WRITE_OFF: { label: 'Damaged', get color() { return C.quiet; }, icon: 'warning-outline' },
+    WHOLESALER_RETURN: { label: 'To wholesaler', get color() { return C.quiet; }, icon: 'return-up-forward-outline' },
+    CUSTOMER_RETURN: { label: 'From customer', get color() { return C.strong; }, icon: 'return-down-back-outline' },
 };
-const typeOf = (t: ProductMovementType) => TYPES[t] ?? { label: t, color: '#64748b', icon: 'swap-vertical-outline' };
+const typeOf = (t: ProductMovementType) => TYPES[t] ?? { label: t, color: C.quiet, icon: 'swap-vertical-outline' };
 const signed = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
 
 const config: AdminListConfig<MovementRow> = {
@@ -106,7 +107,7 @@ const config: AdminListConfig<MovementRow> = {
     badgesOf: (m) => [{ label: m.direction === 'IN' ? tx('In') : tx('Out'), tone: m.direction === 'IN' ? 'success' : 'danger', icon: m.direction === 'IN' ? 'arrow-down' : 'arrow-up' }],
     metaOf: (m) => tx("{value} · balance {value2}", { value: formatDateTime(m.datetime || m.date), value2: num(m.balance_after) }),
     metaIcon: 'time-outline',
-    metricOf: (m) => ({ value: signed(m.signed_quantity), label: 'units', color: m.signed_quantity >= 0 ? '#10b981' : '#f43f5e' }),
+    metricOf: (m) => ({ value: signed(m.signed_quantity), label: 'units', color: m.signed_quantity >= 0 ? C.strong : C.danger }),
     primaryColumn: { label: 'Movement', flex: 1.2 },
     columns: [
         { key: 'when', label: 'When', flex: 1.2, render: (m) => formatDateTime(m.datetime || m.date) },
@@ -201,8 +202,8 @@ export default function ProductMovementReport() {
                 emptyComponent={product ? undefined : <EmptyState icon="search-outline" title={tx('Pick a product')} message={tx('Choose a product above to see every unit in and out.')} />}
                 stats={[
                     { label: tx('Opening'), value: num(k?.opening_balance) },
-                    { label: tx('In'), value: `+${num(k?.total_in)}`, color: '#10b981' },
-                    { label: tx('Out'), value: `−${num(k?.total_out)}`, color: '#f43f5e' },
+                    { label: tx('In'), value: `+${num(k?.total_in)}`, color: C.strong },
+                    { label: tx('Out'), value: `−${num(k?.total_out)}`, color: C.danger },
                     { label: tx('Closing'), value: num(k?.closing_balance) },
                 ]}
                 filters={
@@ -238,17 +239,17 @@ export default function ProductMovementReport() {
                                         value: `${num(b.current)} left`,
                                         sub: tx('Received {received} · sold {sold}{value}{value2}', { received: num(b.received), sold: num(b.sold), value: b.expiry_date ? ` · expires ${formatDate(b.expiry_date)}` : '', value2: b.is_active ? '' : tx(' · closed') }),
                                         share: b.received ? b.current / b.received : 0,
-                                        color: b.is_active ? undefined : '#94a3b8',
+                                        color: b.is_active ? undefined : C.subtle,
                                     }))}
                                 />
                                 <BreakdownCard
                                     title={tx('By day')}
                                     icon="calendar-outline"
-                                    accent="#0ea5e9"
+                                    accent={C.strong}
                                     rows={shareRows(
                                         rep.daily_summary.filter((d) => d.in || d.out).slice(-10).reverse(),
                                         (d) => d.in + d.out,
-                                        (d) => ({ label: formatDate(d.date), value: signed(d.net), sub: tx('+{in} in · −{out} out · balance {balance}', { in: num(d.in), out: num(d.out), balance: num(d.balance) }), color: d.net < 0 ? '#f43f5e' : '#10b981' }),
+                                        (d) => ({ label: formatDate(d.date), value: signed(d.net), sub: tx('+{in} in · −{out} out · balance {balance}', { in: num(d.in), out: num(d.out), balance: num(d.balance) }), color: d.net < 0 ? C.danger : C.strong }),
                                     )}
                                     empty={tx("No movement in this period.")}
                                 />

@@ -11,6 +11,7 @@
 //                 account, which pays the agent network's commissions and bonuses.
 // Read-only. Backend: payments/utils/till_payouts_admin.pay_ins (superuser only).
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type PayIn, type PayInShare, type PayIns } from '@/api/jambopayAccountsApi';
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,11 +20,11 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { t, tr } from '@/utils/i18n';
 
-const RED = '#f43f5e';
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
-const BLUE = '#3b82f6';
-const VIOLET = '#8b5cf6';
+
+
+
+
+
 
 const ROUTES: { key: string; label: string }[] = [
     { key: 'ALL', label: 'All' },
@@ -34,8 +35,8 @@ const ROUTES: { key: string; label: string }[] = [
     { key: 'WAZIPOS', label: 'WaziPOS (tokens)' },
     { key: 'DEMO', label: 'Demo businesses' },
 ];
-const ROUTE_COLOR: Record<string, string> = { DIRECT: GREEN, ESCROW: VIOLET, FALLBACK: AMBER, USER_WALLET: BLUE, WAZIPOS: '#0ea5e9', DEMO: '#94a3b8' };
-const SHARE_COLOR: Record<string, string> = { HELD: AMBER, RELEASED: GREEN, REFUNDED: RED };
+const ROUTE_COLOR: Record<string, string> = { get DIRECT() { return C.strong; }, get ESCROW() { return C.strong; }, get FALLBACK() { return C.quiet; }, get USER_WALLET() { return C.strong; }, get WAZIPOS() { return C.strong; }, get DEMO() { return C.subtle; } };
+const SHARE_COLOR: Record<string, string> = { get HELD() { return C.quiet; }, get RELEASED() { return C.strong; }, get REFUNDED() { return C.danger; } };
 const DESTINATION: Record<string, string> = { ENTITY_WALLET: 'business wallet', USER_WALLET: "person's wallet", PAYOUT_ACCOUNT: 'payout account' };
 
 const money = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -82,10 +83,10 @@ export default function PayInsPanel() {
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 <Pressable onPress={() => void load()} disabled={loading} className="flex-row items-center gap-1 px-3 h-8 rounded-lg" style={{ backgroundColor: chipBg }}>
                     <Ionicons name="refresh" size={14} color={theme.text} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Refresh')}</Text>
                 </Pressable>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {t('Buyers pay straight into the business\'s own wallet, delivery included, and the business pays its riders. Escrow has ended: escrow rows are older payments.')}
             </Text>
 
@@ -100,7 +101,7 @@ export default function PayInsPanel() {
                 <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg }}>
                     {ROUTES.map((r) => (
                         <Pressable key={r.key} onPress={() => setRoute(r.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: route === r.key ? theme.panel : 'transparent' }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(r.label)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(r.label)}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -115,15 +116,15 @@ export default function PayInsPanel() {
                 />
             </View>
 
-            {error ? <Text style={{ color: RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{error}</Text> : null}
             {data && data.rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, paddingVertical: 8 }}>{t('No pay-ins here.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, paddingVertical: 8 }}>{t('No pay-ins here.')}</Text>
             ) : null}
             {(data?.rows ?? []).map((r) => (
                 <PayInRow key={r.id} row={r} />
             ))}
             {data && data.rows.length >= 100 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Showing the latest 100. Search to find older ones.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Showing the latest 100. Search to find older ones.')}</Text>
             ) : null}
         </View>
     );
@@ -136,14 +137,14 @@ function PayInRow({ row }: { row: PayIn }) {
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 4 }}>
             <View className="flex-row items-center gap-2">
                 <View className="flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                        {row.to ?? t('Unknown')} <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11.5 }}>· {row.route_label}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
+                        {row.to ?? t('Unknown')} <Text style={{ color, fontFamily: theme.font.bold, fontSize: 13 }}>· {row.route_label}</Text>
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2} selectable>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2} selectable>
                         {t('From')} {row.payer || t('unknown')}
                         {row.origin_account ? t(' (wallet {origin_account})', { origin_account: row.origin_account }) : ''} {t('→ account {account_to} · {channel}', { account_to: row.account_to, channel: row.channel })}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1} selectable>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1} selectable>
                         {t('Ref {reference}{value} · {created}', { reference: row.reference, value: row.order_kind ? ` · ${row.order_kind}` : '', created: formatDateTime(row.created) })}
                     </Text>
                 </View>
@@ -157,7 +158,7 @@ function PayInRow({ row }: { row: PayIn }) {
                         ))}
                     </View>
                 ) : (
-                    <Text style={{ color: AMBER, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Not held yet: shares are recorded once the payment succeeds.')}</Text>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Not held yet: shares are recorded once the payment succeeds.')}</Text>
                 )
             ) : null}
         </View>
@@ -171,18 +172,18 @@ function ShareRow({ share }: { share: PayInShare }) {
     return (
         <View className="flex-row items-center gap-2 rounded-lg px-2.5 py-1.5" style={{ borderWidth: 1, borderColor: border }}>
             <View className="flex-1 min-w-0">
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }} numberOfLines={1}>
-                    {share.payee ?? t('Unknown')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>· {share.payee_kind_label}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
+                    {share.payee ?? t('Unknown')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>· {share.payee_kind_label}</Text>
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1} selectable>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1} selectable>
                     {t('To {where}', { where })}
                     {Number(share.retained_amount) > 0 ? t(' · WaziPOS kept {retained_amount}', { retained_amount: money(share.retained_amount) }) : ''}
                     {share.released_at ? ` · ${formatDateTime(share.released_at)}` : ''}
                 </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{money(share.status === 'RELEASED' ? share.released_amount : share.amount)}</Text>
-                <Text style={{ color, fontFamily: theme.font.bold, fontSize: 10.5 }}>{share.status_label}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{money(share.status === 'RELEASED' ? share.released_amount : share.amount)}</Text>
+                <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{share.status_label}</Text>
             </View>
         </View>
     );
@@ -191,8 +192,8 @@ function ShareRow({ share }: { share: PayInShare }) {
 function Figure({ label, value, tone, theme, border }: { label: string; value: string; tone?: string; theme: any; border: string }) {
     return (
         <View className="rounded-xl px-3 py-2" style={{ borderWidth: 1, borderColor: border, minWidth: 140, flexGrow: 1 }}>
-            <Text style={{ color: tone ?? theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{label}</Text>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ color: tone ?? theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }

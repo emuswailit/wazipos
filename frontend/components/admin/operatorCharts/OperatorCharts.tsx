@@ -10,6 +10,7 @@
 //   - Transport operators: fare charts per route (from → to, fare, peak fare, charges)
 // Backend: logistics/admin_charts.py. Operators edit their own charts; nothing here edits.
 
+import { C } from '@/utils/looks';
 import operatorChartsApi, {
     errorOf,
     isOk,
@@ -33,14 +34,14 @@ const KINDS: { key: OperatorKind; label: string }[] = [
 ];
 
 const RIDER_META: Record<RiderStatus, { color: string }> = {
-    ON_DELIVERY: { color: '#8b5cf6' },
-    ON_DUTY: { color: '#10b981' },
-    ON_DUTY_UNAVAILABLE: { color: '#f59e0b' },
-    OFF_DUTY: { color: '#64748b' },
-    INACTIVE: { color: '#f43f5e' },
+    ON_DELIVERY: { get color() { return C.strong; } },
+    ON_DUTY: { get color() { return C.strong; } },
+    ON_DUTY_UNAVAILABLE: { get color() { return C.quiet; } },
+    OFF_DUTY: { get color() { return C.quiet; } },
+    INACTIVE: { get color() { return C.danger; } },
 };
 
-const PLATFORM_COLOR: Record<string, string> = { WHITELISTED: '#10b981', PENDING: '#f59e0b', SUSPENDED: '#f43f5e' };
+const PLATFORM_COLOR: Record<string, string> = { get WHITELISTED() { return C.strong; }, get PENDING() { return C.quiet; }, get SUSPENDED() { return C.danger; } };
 
 const ksh = (v: string | number | null | undefined) =>
     v === null || v === undefined || v === '' ? '—' : `KSh ${Number(v).toLocaleString('en-KE', { maximumFractionDigits: 2 })}`;
@@ -95,7 +96,7 @@ export default function OperatorCharts() {
     const list = (
         <View style={{ gap: 8 }}>
             <SearchField value={q} onChangeText={setQ} placeholder={tx('Search operators')} variant={wide ? 'web' : 'mobile'} />
-            {err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text> : null}
+            {err ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{err}</Text> : null}
             {!ops && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 20 }} /> : null}
             {ops && !shown.length ? (
                 <EmptyState icon="document-text-outline" title={tx('No operators')} message={q ? tx('Nothing matches your search.') : tx('No operator has published a chart yet.')} />
@@ -110,10 +111,10 @@ export default function OperatorCharts() {
                     <View className="flex-row items-center" style={{ gap: 8 }}>
                         <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{o.title}</Text>
                         {o.platform_status ? (
-                            <Text style={{ color: PLATFORM_COLOR[o.platform_status] ?? theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{o.platform_status_label}</Text>
+                            <Text style={{ color: PLATFORM_COLOR[o.platform_status] ?? theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{o.platform_status_label}</Text>
                         ) : null}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {kind === 'courier'
                             ? tx('{cards} chart{value} · {active_cards} active', { cards: o.cards, value: o.cards === 1 ? '' : 's', active_cards: o.active_cards })
                             : kind === 'transport'
@@ -135,7 +136,7 @@ export default function OperatorCharts() {
                     </Pressable>
                 ) : null}
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{picked.title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{tx('READ ONLY')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('READ ONLY')}</Text>
             </View>
             {kind === 'courier' ? <CourierDetail entity={picked.id} /> : kind === 'intracity' ? <IntracityView entity={picked.id} /> : <FareDetail entity={picked.id} />}
         </View>
@@ -151,7 +152,7 @@ export default function OperatorCharts() {
         >
             <View style={{ gap: 4 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Operator charts')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('What couriers and transport operators charge, and intracity riders’ status. Read only: operators edit their own charts.')}
                 </Text>
             </View>
@@ -200,7 +201,7 @@ function Card({ title, sub, children }: { title: string; sub?: string; children:
         <View className="rounded-2xl p-4" style={[{ backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder, gap: 10 }, t.cardShadow]}>
             <View style={{ gap: 2 }}>
                 <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 15 }}>{title}</Text>
-                {sub ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12 }}>{sub}</Text> : null}
+                {sub ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 13 }}>{sub}</Text> : null}
             </View>
             {children}
         </View>
@@ -226,7 +227,7 @@ function Row({ cells, head }: { cells: (string | React.ReactNode)[]; head?: bool
 
 function Loading({ err }: { err: string | null }) {
     const { theme } = useListTokens();
-    return err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text> : <ActivityIndicator color={theme.primary} />;
+    return err ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{err}</Text> : <ActivityIndicator color={theme.primary} />;
 }
 
 /* ---------------------------------------------------------------- long-distance couriers */
@@ -259,7 +260,7 @@ function CourierDetail({ entity }: { entity: string }) {
                     ))}
                     {c.office_charges.length ? (
                         <>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, marginTop: 6 }}>{tx('OFFICE CHARGES')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, marginTop: 6 }}>{tx('OFFICE CHARGES')}</Text>
                             <Row head cells={['Office', tx("Dispatch fee"), tx("Pickup fee")]} />
                             {c.office_charges.map((x: any) => (
                                 <Row key={x.id} cells={[x.office_title, ksh(x.dispatch_fee), ksh(x.pickup_fee)]} />
@@ -313,7 +314,7 @@ function IntracityView({ entity }: { entity: string }) {
                         ))}
                     </>
                 ) : (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No rates set yet.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('No rates set yet.')}</Text>
                 )}
             </Card>
 
@@ -328,9 +329,9 @@ function IntracityView({ entity }: { entity: string }) {
                                 key={k}
                                 onPress={() => setFilter(k)}
                                 className="rounded-full px-3 py-1"
-                                style={{ borderWidth: 1, borderColor: on ? theme.primary : '#cbd5e1', backgroundColor: on ? `${theme.primary}15` : 'transparent' }}
+                                style={{ borderWidth: 1, borderColor: on ? theme.primary : C.line, backgroundColor: on ? `${theme.primary}15` : 'transparent' }}
                             >
-                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5 }}>
+                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>
                                     {labelOf(k)} · {n}
                                 </Text>
                             </Pressable>
@@ -345,10 +346,10 @@ function IntracityView({ entity }: { entity: string }) {
                                 key={r.id}
                                 cells={[
                                     <View key="n">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{r.name}</Text>
-                                        {r.phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{r.phone}</Text> : null}
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{r.name}</Text>
+                                        {r.phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{r.phone}</Text> : null}
                                     </View>,
-                                    <Text key="s" style={{ color: RIDER_META[r.status]?.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
+                                    <Text key="s" style={{ color: RIDER_META[r.status]?.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                                         {r.status_label}
                                     </Text>,
                                     `${r.mode_label}${r.vehicle_registration ? ` · ${r.vehicle_registration}` : ''}`,
@@ -359,7 +360,7 @@ function IntracityView({ entity }: { entity: string }) {
                         ))}
                     </>
                 ) : (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No riders')}{filter !== 'ALL' ? tx(' with this status') : ''}.</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('No riders')}{filter !== 'ALL' ? tx(' with this status') : ''}.</Text>
                 )}
             </Card>
         </View>
@@ -392,7 +393,7 @@ function FareDetail({ entity }: { entity: string }) {
                                 ]}
                             />
                         ))}
-                        {!r.fares.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No fares on this route.')}</Text> : null}
+                        {!r.fares.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('No fares on this route.')}</Text> : null}
                     </Card>
                 );
             })}

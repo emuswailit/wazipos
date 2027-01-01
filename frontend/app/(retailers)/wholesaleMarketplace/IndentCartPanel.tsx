@@ -11,6 +11,7 @@
 //   - Per-item rows with thumbnail, qty × unit price, line total
 //   - Footer with subtotal and a close-indent CTA
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import type {
     LastSyncResult,
@@ -170,13 +171,13 @@ const SyncBadge: React.FC<{
     if (state === 'synced') {
         return (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <CheckCircle2 size={12} color="#16a34a" />
+                <CheckCircle2 size={12} color={C.strong} />
                 <Text
                     style={{
                         marginLeft: 3,
                         fontFamily: theme.font.medium,
-                        fontSize: 10,
-                        color: '#16a34a',
+                        fontSize: 12,
+                        color: C.strong,
                     }}
                 >
                     {t('Synced')}
@@ -188,13 +189,13 @@ const SyncBadge: React.FC<{
     if (state === 'draft') {
         return (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <CloudUpload size={12} color="#f59e0b" />
+                <CloudUpload size={12} color={C.quiet} />
                 <Text
                     style={{
                         marginLeft: 3,
                         fontFamily: theme.font.medium,
-                        fontSize: 10,
-                        color: '#f59e0b',
+                        fontSize: 12,
+                        color: C.quiet,
                     }}
                 >
                     {t('Pending')}
@@ -206,13 +207,13 @@ const SyncBadge: React.FC<{
     if (state === 'failed') {
         return (
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <AlertTriangle size={12} color="#dc2626" />
+                <AlertTriangle size={12} color={C.danger} />
                 <Text
                     style={{
                         marginLeft: 3,
                         fontFamily: theme.font.medium,
-                        fontSize: 10,
-                        color: '#dc2626',
+                        fontSize: 12,
+                        color: C.danger,
                     }}
                 >
                     {t('Retry')}
@@ -274,8 +275,8 @@ export default function IndentCartPanel({
 }: IndentCartPanelProps) {
     const { theme, isDarkMode } = useAuth();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subtleBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
 
     const items = indent?.retailer_indent_items ?? [];
 
@@ -341,7 +342,7 @@ export default function IndentCartPanel({
                             height: 32,
                             borderRadius: 16,
                             backgroundColor: syncing
-                                ? '#f59e0b'
+                                ? C.quietFill
                                 : theme.primary,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -365,7 +366,7 @@ export default function IndentCartPanel({
                         >
                             <ActivityIndicator
                                 size="small"
-                                color="#f59e0b"
+                                color={C.quiet}
                             />
                         </View>
                     )}
@@ -397,15 +398,15 @@ export default function IndentCartPanel({
                                     paddingVertical: 1,
                                     borderRadius: 4,
                                     backgroundColor:
-                                        'rgba(245,158,11,0.15)',
+                                        C.a(C.quiet, 0.15),
                                 }}
                             >
                                 <Text
                                     style={{
                                         fontFamily: theme.font.bold,
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                         letterSpacing: 0.4,
-                                        color: '#f59e0b',
+                                        color: C.quiet,
                                         textTransform: 'uppercase',
                                     }}
                                 >
@@ -421,15 +422,15 @@ export default function IndentCartPanel({
                                     paddingVertical: 1,
                                     borderRadius: 4,
                                     backgroundColor:
-                                        'rgba(245,158,11,0.15)',
+                                        C.a(C.quiet, 0.15),
                                 }}
                             >
                                 <Text
                                     style={{
                                         fontFamily: theme.font.bold,
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                         letterSpacing: 0.4,
-                                        color: '#f59e0b',
+                                        color: C.quiet,
                                         textTransform: 'uppercase',
                                     }}
                                 >
@@ -442,7 +443,7 @@ export default function IndentCartPanel({
                         numberOfLines={1}
                         style={{
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: theme.textDark,
                             marginTop: 1,
                         }}
@@ -478,7 +479,7 @@ export default function IndentCartPanel({
                     style={{
                         borderBottomWidth: 1,
                         borderBottomColor: borderColor,
-                        backgroundColor: 'rgba(245,158,11,0.12)',
+                        backgroundColor: C.a(C.quiet, 0.12),
                     }}
                 >
                     <TouchableOpacity
@@ -495,7 +496,7 @@ export default function IndentCartPanel({
                     >
                         <ActivityIndicator
                             size="small"
-                            color="#f59e0b"
+                            color={C.quiet}
                             animating={syncing}
                             style={{
                                 opacity: syncing ? 1 : 0,
@@ -508,8 +509,8 @@ export default function IndentCartPanel({
                                 marginLeft: 8,
                                 flex: 1,
                                 fontFamily: theme.font.medium,
-                                fontSize: 11,
-                                color: '#f59e0b',
+                                fontSize: 12.5,
+                                color: C.quiet,
                             }}
                         >
                             {syncing
@@ -524,8 +525,8 @@ export default function IndentCartPanel({
                             <Text
                                 style={{
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
-                                    color: '#f59e0b',
+                                    fontSize: 12.5,
+                                    color: C.quiet,
                                 }}
                             >
                                 {t('Sync →')}
@@ -538,14 +539,14 @@ export default function IndentCartPanel({
                             style={{
                                 height: 3,
                                 backgroundColor:
-                                    'rgba(245,158,11,0.15)',
+                                    C.a(C.quiet, 0.15),
                             }}
                         >
                             <View
                                 style={{
                                     height: '100%',
                                     width: `${progressPct}%`,
-                                    backgroundColor: '#f59e0b',
+                                    backgroundColor: C.quietFill,
                                 }}
                             />
                         </View>
@@ -559,7 +560,7 @@ export default function IndentCartPanel({
                     style={{
                         borderBottomWidth: 1,
                         borderBottomColor: borderColor,
-                        backgroundColor: 'rgba(220,38,38,0.08)',
+                        backgroundColor: C.a(C.danger, 0.08),
                         paddingHorizontal: 14,
                         paddingVertical: 10,
                     }}
@@ -573,7 +574,7 @@ export default function IndentCartPanel({
                     >
                         <AlertTriangle
                             size={13}
-                            color="#dc2626"
+                            color={C.danger}
                             style={{ marginTop: 1 }}
                         />
                         <Text
@@ -581,8 +582,8 @@ export default function IndentCartPanel({
                                 marginLeft: 6,
                                 flex: 1,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
-                                color: '#b91c1c',
+                                fontSize: 12.5,
+                                color: C.danger,
                             }}
                         >{t('{count} change{value} could not be synced', { count: lastSyncResult!.failures.length, value: lastSyncResult!.failures.length ===
                                 1
@@ -595,7 +596,7 @@ export default function IndentCartPanel({
                                 hitSlop={8}
                                 style={webPointer}
                             >
-                                <X size={13} color="#b91c1c" />
+                                <X size={13} color={C.danger} />
                             </TouchableOpacity>
                         )}
                     </View>
@@ -611,8 +612,8 @@ export default function IndentCartPanel({
                                     style={{
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 11,
-                                        color: '#b91c1c',
+                                        fontSize: 12.5,
+                                        color: C.danger,
                                     }}
                                 >
                                     • {failureTitle(f)}
@@ -627,9 +628,9 @@ export default function IndentCartPanel({
                                                 fontFamily:
                                                     theme.font
                                                         .regular,
-                                                fontSize: 10,
+                                                fontSize: 12,
                                                 color:
-                                                    'rgba(185,28,28,0.85)',
+                                                    C.a(C.danger, 0.85),
                                             }}
                                         >
                                             {err}
@@ -643,8 +644,8 @@ export default function IndentCartPanel({
                             style={{
                                 marginTop: 4,
                                 fontFamily: theme.font.regular,
-                                fontSize: 10,
-                                color: 'rgba(185,28,28,0.75)',
+                                fontSize: 12,
+                                color: C.a(C.danger, 0.75),
                             }}
                         >
                             {t('+{value} more…', { value: lastSyncResult!.failures.length - 3 })}
@@ -655,8 +656,8 @@ export default function IndentCartPanel({
                         style={{
                             marginTop: 6,
                             fontFamily: theme.font.regular,
-                            fontSize: 10,
-                            color: 'rgba(185,28,28,0.7)',
+                            fontSize: 12,
+                            color: C.a(C.danger, 0.7),
                         }}
                     >
                         {t('Last attempt at {finishedAt}', { finishedAt: formatSyncTime(
@@ -719,8 +720,8 @@ export default function IndentCartPanel({
                                     paddingVertical: 10,
                                     borderBottomWidth: 1,
                                     borderBottomColor: isDarkMode
-                                        ? '#1e293b'
-                                        : '#f1f5f9',
+                                        ? C.nightLine
+                                        : C.mist,
                                 }}
                             >
                                 <View
@@ -750,7 +751,7 @@ export default function IndentCartPanel({
                                         style={{
                                             fontFamily:
                                                 theme.font.medium,
-                                            fontSize: 12,
+                                            fontSize: 13,
                                             color: theme.text,
                                             lineHeight: 16,
                                         }}
@@ -768,7 +769,7 @@ export default function IndentCartPanel({
                                             style={{
                                                 fontFamily:
                                                     theme.font.regular,
-                                                fontSize: 11,
+                                                fontSize: 12.5,
                                                 color: theme.textDark,
                                             }}
                                         >{t('{required_quantity} × KES {unitPrice}', { required_quantity: it.required_quantity, unitPrice: formatMoney(unitPrice) })}
@@ -792,7 +793,7 @@ export default function IndentCartPanel({
                                         style={{
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 12,
+                                            fontSize: 13,
                                             color: theme.text,
                                         }}
                                     >
@@ -813,13 +814,13 @@ export default function IndentCartPanel({
                                         alignItems: 'center',
                                         justifyContent: 'center',
                                         backgroundColor:
-                                            'rgba(220,38,38,0.1)',
+                                            C.a(C.danger, 0.1),
                                         opacity:
                                             busy || syncing ? 0.5 : 1,
                                         ...webPointer,
                                     }}
                                 >
-                                    <Trash2 size={13} color="#dc2626" />
+                                    <Trash2 size={13} color={C.danger} />
                                 </TouchableOpacity>
                             </View>
                         );
@@ -840,8 +841,8 @@ export default function IndentCartPanel({
                 {successText ? (
                     <View
                         style={{
-                            backgroundColor: 'rgba(16,185,129,0.1)',
-                            borderColor: 'rgba(16,185,129,0.35)',
+                            backgroundColor: C.a(C.strong, 0.1),
+                            borderColor: C.a(C.strong, 0.35),
                             borderWidth: 1,
                             borderRadius: 8,
                             paddingHorizontal: 10,
@@ -849,7 +850,7 @@ export default function IndentCartPanel({
                             marginBottom: 10,
                         }}
                     >
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: '#059669' }}>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: C.strong }}>
                             {successText}
                         </Text>
                     </View>
@@ -858,8 +859,8 @@ export default function IndentCartPanel({
                     <View
                         style={{
                             backgroundColor:
-                                'rgba(220,38,38,0.1)',
-                            borderColor: 'rgba(220,38,38,0.35)',
+                                C.a(C.danger, 0.1),
+                            borderColor: C.a(C.danger, 0.35),
                             borderWidth: 1,
                             borderRadius: 8,
                             paddingHorizontal: 10,
@@ -870,8 +871,8 @@ export default function IndentCartPanel({
                         <Text
                             style={{
                                 fontFamily: theme.font.medium,
-                                fontSize: 11,
-                                color: '#dc2626',
+                                fontSize: 12.5,
+                                color: C.danger,
                             }}
                         >
                             {errorText}
@@ -889,7 +890,7 @@ export default function IndentCartPanel({
                     <Text
                         style={{ flexShrink: 1,
                             fontFamily: theme.font.bold,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             letterSpacing: 0.6,
                             textTransform: 'uppercase',
                             color: theme.textDark,

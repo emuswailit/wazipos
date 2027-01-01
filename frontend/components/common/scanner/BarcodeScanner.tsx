@@ -15,6 +15,7 @@
 // • Beep + green flash on success, red flash + reason on reject, a 1.5 s de-bounce of
 //   the same code, and a running list of what was scanned in continuous mode.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useAudioPlayer } from 'expo-audio';
 import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
@@ -233,13 +234,13 @@ export function BarcodeScanner({
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
                                     {title ?? (mode === 'single' ? tx('Scan a barcode') : tx('Scan products'))}
                                 </Text>
-                                <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                                <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                                     {subtitle ?? (mode === 'single' ? tx('Hold the code inside the frame') : tx('Keep scanning — each code adds an item'))}
                                 </Text>
                             </View>
                             {!isWeb ? (
                                 <RoundButton onPress={() => setTorch((t) => !t)} label={torch ? tx('Turn torch off') : tx('Turn torch on')} active={torch} activeColor={theme.warning}>
-                                    {torch ? <Zap size={19} color="#0b1733" strokeWidth={2.4} /> : <ZapOff size={19} color="#fff" strokeWidth={2.2} />}
+                                    {torch ? <Zap size={19} color={C.ink} strokeWidth={2.4} /> : <ZapOff size={19} color="#fff" strokeWidth={2.2} />}
                                 </RoundButton>
                             ) : (
                                 <View style={{ width: 42 }} />
@@ -252,11 +253,11 @@ export function BarcodeScanner({
                                 style={{
                                     flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: 360,
                                     paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999,
-                                    backgroundColor: flash ? (flash.kind === 'ok' ? 'rgba(16,185,129,0.92)' : 'rgba(239,68,68,0.92)') : 'rgba(255,255,255,0.14)',
+                                    backgroundColor: flash ? (flash.kind === 'ok' ? C.a(C.strong, 0.92) : C.a(C.danger, 0.92)) : 'rgba(255,255,255,0.14)',
                                 }}
                             >
                                 {flash ? (flash.kind === 'ok' ? <Check size={15} color="#fff" strokeWidth={3} /> : <XCircle size={15} color="#fff" strokeWidth={2.4} />) : <ScanLine size={15} color="#fff" strokeWidth={2.2} />}
-                                <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={2}>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={2}>
                                     {flash ? flash.text : tx('Point the camera at a barcode')}
                                 </Text>
                             </View>
@@ -293,10 +294,10 @@ export function BarcodeScanner({
                             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                                 {recent.map((r) => (
                                     <View key={r.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: theme.primarySoft }}>
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5, maxWidth: 160 }} numberOfLines={1}>{r.label ?? r.code}</Text>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5, maxWidth: 160 }} numberOfLines={1}>{r.label ?? r.code}</Text>
                                         {r.count > 1 ? (
                                             <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}>
-                                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11 }}>×{r.count}</Text>
+                                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>×{r.count}</Text>
                                             </View>
                                         ) : null}
                                     </View>
@@ -310,7 +311,7 @@ export function BarcodeScanner({
                                 accessibilityRole="button"
                                 style={{
                                     height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8,
-                                    backgroundColor: theme.navy ?? '#0b1733', ...pointer,
+                                    backgroundColor: theme.navy ?? C.ink, ...pointer,
                                 }}
                             >
                                 <Check size={18} color="#fff" strokeWidth={2.6} />
@@ -450,7 +451,7 @@ function CameraBlocked({ theme, title, message, actionLabel, onAction }: { theme
                 <Camera size={28} color="#fff" strokeWidth={2} />
             </View>
             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{title}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 19, textAlign: 'center', marginTop: 6, maxWidth: 300 }}>{message}</Text>
+            <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 19, textAlign: 'center', marginTop: 6, maxWidth: 300 }}>{message}</Text>
             {actionLabel && onAction ? (
                 <Pressable onPress={onAction} accessibilityRole="button" style={{ marginTop: 18, height: 46, paddingHorizontal: 22, borderRadius: 14, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center', ...pointer }}>
                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{actionLabel}</Text>

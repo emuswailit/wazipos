@@ -12,6 +12,7 @@
 // WaziPOS admin onboards and whitelists the company; sellers then find our
 // on-duty people near them at dispatch. Backend: logistics/utils/courier_console.py.
 
+import { C } from '@/utils/looks';
 import courierApi, { type CourierDashboard as Dashboard, type Parcel, type ParcelStage, type Rider } from '@/api/courierApi';
 import deliveriesApi, { apiError, isOk, type DeliveryAgent } from '@/api/deliveriesApi';
 import { SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
@@ -36,10 +37,10 @@ const STAGES: { key: ParcelStage; label: string; hint: string }[] = [
 ];
 
 const RIDER_STATE: Record<Rider['state'], { label: string; color: string }> = {
-    ON_DUTY: { label: 'Checked in', color: '#10b981' },
-    BUSY: { label: 'On a delivery', color: '#3b82f6' },
-    OFF_DUTY: { label: 'Checked out', color: '#94a3b8' },
-    INACTIVE: { label: 'Inactive', color: '#64748b' },
+    ON_DUTY: { label: 'Checked in', get color() { return C.strong; } },
+    BUSY: { label: 'On a delivery', get color() { return C.strong; } },
+    OFF_DUTY: { label: 'Checked out', get color() { return C.subtle; } },
+    INACTIVE: { label: 'Inactive', get color() { return C.quiet; } },
 };
 
 export default function CourierDashboard() {
@@ -79,13 +80,13 @@ export default function CourierDashboard() {
             <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
                 <View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{data?.provider.title ?? tx('Courier dashboard')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {courier ? tx('Long-haul courier') : data ? tx('Delivery company') : tx('Loading…')}
                     </Text>
                 </View>
                 <SegmentedControl<Tab> options={tabs} value={tab} onChange={setTab} variant={width < 600 ? 'mobile' : 'web'} />
             </View>
-            {error && !data ? <Text style={{ margin: 16, color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error && !data ? <Text style={{ margin: 16, color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {tab === 'OVERVIEW' ? (
                 <Overview data={data} refreshing={refreshing} onRefresh={load} goTo={setTab} />
             ) : tab === 'PARCELS' ? (
@@ -113,10 +114,10 @@ function Tile({ label, value, note, icon, color, onPress }: { label: string; val
         >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={icon} size={16} color={color} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.3 }}>{label.toUpperCase()}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.3 }}>{label.toUpperCase()}</Text>
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{value}</Text>
-            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{note}</Text> : null}
+            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{note}</Text> : null}
         </Pressable>
     );
 }
@@ -140,23 +141,23 @@ function Overview({ data, refreshing, onRefresh, goTo }: { data: Dashboard | nul
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />}
         >
             {warnings.map((w, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#f59e0b66', backgroundColor: '#f59e0b14' }}>
-                    <Ionicons name="alert-circle-outline" size={18} color="#f59e0b" />
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{w.text}</Text>
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.a(C.quiet, 0.4), backgroundColor: C.a(C.quiet, 0.08) }}>
+                    <Ionicons name="alert-circle-outline" size={18} color={C.quiet} />
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{w.text}</Text>
                     {w.action ? <SheetButton label={w.action.label} variant="ghost" onPress={() => router.push(w.action!.route as any)} /> : null}
                 </View>
             ))}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <Tile label={tx('On duty')} value={`${riders.on_duty}/${riders.total}`} note={tx('{busy} on a delivery · {live} sharing location', { busy: riders.busy, live: riders.live })} icon="bicycle-outline" color="#10b981" onPress={() => goTo('RIDERS')} />
-                <Tile label={tx('Fleet')} value={`${fleet.available}/${fleet.total}`} note={tx('available · {on_trip} out · {maintenance} in maintenance · {open_trips} open trips', { on_trip: fleet.on_trip, maintenance: fleet.maintenance, open_trips: fleet.open_trips })} icon="car-outline" color="#3b82f6" onPress={() => goTo('FLEET')} />
-                <Tile label={tx('Deliveries')} value={String(data.jobs.open)} note={tx('open now · {done_30_days} done in 30 days', { done_30_days: data.jobs.done_30_days })} icon="navigate-outline" color="#8b5cf6" />
+                <Tile label={tx('On duty')} value={`${riders.on_duty}/${riders.total}`} note={tx('{busy} on a delivery · {live} sharing location', { busy: riders.busy, live: riders.live })} icon="bicycle-outline" color={C.strong} onPress={() => goTo('RIDERS')} />
+                <Tile label={tx('Fleet')} value={`${fleet.available}/${fleet.total}`} note={tx('available · {on_trip} out · {maintenance} in maintenance · {open_trips} open trips', { on_trip: fleet.on_trip, maintenance: fleet.maintenance, open_trips: fleet.open_trips })} icon="car-outline" color={C.strong} onPress={() => goTo('FLEET')} />
+                <Tile label={tx('Deliveries')} value={String(data.jobs.open)} note={tx('open now · {done_30_days} done in 30 days', { done_30_days: data.jobs.done_30_days })} icon="navigate-outline" color={C.strong} />
                 {parcels
                     ? STAGES.map((s) => (
-                          <Tile key={s.key} label={tr(s.label)} value={String(parcels[s.key])} note={s.key === 'DONE' ? tx('last 30 days') : 'parcels'} icon="cube-outline" color="#f97316" onPress={() => goTo('PARCELS')} />
+                          <Tile key={s.key} label={tr(s.label)} value={String(parcels[s.key])} note={s.key === 'DONE' ? tx('last 30 days') : 'parcels'} icon="cube-outline" color={C.quiet} onPress={() => goTo('PARCELS')} />
                       ))
                     : null}
-                <Tile label={tx('Earned')} value={formatKES(money.earned_30_days)} note={tx('last 30 days')} icon="cash-outline" color="#10b981" />
-                <Tile label={tx('Owed to you')} value={formatKES(money.owed)} note={tx('paid {paid_30_days} in 30 days', { paid_30_days: formatKES(money.paid_30_days) })} icon="wallet-outline" color="#f59e0b" onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
+                <Tile label={tx('Earned')} value={formatKES(money.earned_30_days)} note={tx('last 30 days')} icon="cash-outline" color={C.strong} />
+                <Tile label={tx('Owed to you')} value={formatKES(money.owed)} note={tx('paid {paid_30_days} in 30 days', { paid_30_days: formatKES(money.paid_30_days) })} icon="wallet-outline" color={C.quiet} onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 4, borderTopWidth: 1, borderTopColor: border }}>
                 <SheetButton label={tx('Offices & rates')} icon="location-outline" variant="secondary" onPress={() => router.push('/deliverySettings?tab=deliverySettings' as any)} />
@@ -217,7 +218,7 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <SegmentedControl<ParcelStage> options={STAGES.map((s) => ({ key: s.key, label: s.label }))} value={stage} onChange={setStage} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.hint}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{current.hint}</Text>
             {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
             {rows && rows.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No parcels here.')}</Text> : null}
             {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Reference or sender')} /> : null}
@@ -226,12 +227,12 @@ function Parcels({ onChanged }: { onChanged: () => void }) {
                 <View key={p.leg} style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Ionicons name="cube-outline" size={18} color={theme.primary} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                             #{p.reference} · {p.from_office ?? '—'} → {p.to_office ?? '—'}
                         </Text>
                         {p.pays_us ? <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{formatKES(p.pays_us)}</Text> : null}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {[
                             p.seller ? `from ${p.seller}` : '',
                             p.buyer ? `for ${p.buyer}` : '',
@@ -342,7 +343,7 @@ function Riders({ onChanged }: { onChanged: () => void }) {
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
             >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('On-duty people are offered to sellers within your service radius. Riders can also switch themselves in My deliveries, which shares their location.')}
                     </Text>
                     <SheetButton label={tx('Add')} icon="add" onPress={() => open(null)} />
@@ -357,8 +358,8 @@ function Riders({ onChanged }: { onChanged: () => void }) {
                         <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, opacity: r.is_active ? 1 : 0.6 }}>
                             <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: st.color }} />
                             <Pressable style={{ flex: 1 }} onPress={() => open(r)}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{r.name}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{r.name}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[
                                         st.label,
                                         r.mode_label,
@@ -372,7 +373,7 @@ function Riders({ onChanged }: { onChanged: () => void }) {
                                         .join(' · ')}
                                 </Text>
                             </Pressable>
-                            {r.is_active ? <Switch value={r.is_available} onValueChange={(v) => void toggle(r, v)} trackColor={{ true: '#10b981', false: undefined }} /> : null}
+                            {r.is_active ? <Switch value={r.is_available} onValueChange={(v) => void toggle(r, v)} trackColor={{ true: C.strong, false: undefined }} /> : null}
                         </View>
                     );
                 })}

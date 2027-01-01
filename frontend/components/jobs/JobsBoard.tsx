@@ -221,7 +221,7 @@ export default function JobsBoard() {
                         const on = tab === k;
                         return (
                             <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...pointer }}>
-                                <Text numberOfLines={1} style={{ color: on ? theme.primary : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                                <Text numberOfLines={1} style={{ color: on ? theme.primary : theme.textMuted, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
                             </Pressable>
                         );
                     })}
@@ -236,7 +236,7 @@ export default function JobsBoard() {
                                 const color = t ? TYPE_META[t].color : theme.primary;
                                 return (
                                     <Pressable key={t || 'all'} onPress={() => setType(t)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: on ? color : theme.border, backgroundColor: on ? `${color}14` : theme.panel, justifyContent: 'center', ...pointer }}>
-                                        <Text style={{ color: on ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t ? TYPE_META[t].label : tx('All jobs')}</Text>
+                                        <Text style={{ color: on ? color : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t ? TYPE_META[t].label : tx('All jobs')}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -271,7 +271,7 @@ export default function JobsBoard() {
                         {apps.items.map((a) => (
                             <ApplicationRow key={a.id} app={a} onOpen={() => setOpen({ id: a.advert.id })} onWithdraw={() => withdraw(a)} />
                         ))}
-                        {apps.source === 'cache' ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>{tx('Saved on this device · {value}', { value: apps.lastSynced ?? '' })}</Text> : null}
+                        {apps.source === 'cache' ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{tx('Saved on this device · {value}', { value: apps.lastSynced ?? '' })}</Text> : null}
                     </View>
                 )}
             </ScrollView>
@@ -309,25 +309,25 @@ function ApplicationRow({ app, onOpen, onWithdraw }: { app: JobApplication; onOp
             <Pressable onPress={onOpen} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, ...pointer }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{app.advert.title}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{entity} · applied {created}', { entity: app.advert.entity, created: fmtDate(app.created) })}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{entity} · applied {created}', { entity: app.advert.entity, created: fmtDate(app.created) })}</Text>
                 </View>
                 <StatusPill tone={meta.tone === 'muted' ? 'info' : meta.tone} label={meta.label} />
                 <ChevronRight size={16} color={theme.textMuted} />
             </Pressable>
             {app.status === 'INTERVIEW' && app.interview_at ? (
                 <View style={{ padding: 10, borderRadius: 12, backgroundColor: `${color}14` }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Interview · {dateTime}{value}', { dateTime: fmtDateTime(app.interview_at), value: app.interview_location ? ` · ${app.interview_location}` : '' })}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Interview · {dateTime}{value}', { dateTime: fmtDateTime(app.interview_at), value: app.interview_location ? ` · ${app.interview_location}` : '' })}</Text>
                 </View>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
                 <Pressable onPress={() => setTalk((v) => !v)} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, ...pointer }}>
                     <MessageCircle size={15} color={theme.primary} strokeWidth={2.3} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{talk ? tx('Hide messages') : tx('Messages')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{talk ? tx('Hide messages') : tx('Messages')}</Text>
                     {unread ? <Badge label={tx("{unread} new", { unread })} color={theme.primary} /> : null}
                 </Pressable>
                 {active ? (
                     <Pressable onPress={onWithdraw} hitSlop={6} style={pointer}>
-                        <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Withdraw')}</Text>
+                        <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Withdraw')}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -344,7 +344,7 @@ function Empty({ icon: Icon, title, message }: { icon: any; title: string; messa
                 <Icon size={26} color={theme.primary} strokeWidth={2} />
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{title}</Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 340 }}>{message}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 340 }}>{message}</Text>
         </View>
     );
 }

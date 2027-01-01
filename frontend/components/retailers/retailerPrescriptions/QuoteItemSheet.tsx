@@ -5,6 +5,7 @@
 // quantity. Items that don't allow partial purchase are quoted for the full
 // prescribed quantity. Lines go on the pharmacy's own quotation order.
 
+import { C } from '@/utils/looks';
 import { pharmacyRxClient } from '@/api/retailerPrescriptionsApi';
 import { AdminFormSheet, FormSection, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -110,12 +111,12 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
         >
             <View style={{ borderRadius: 16, padding: 12, gap: 2, backgroundColor: chipBg }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{item ? itemTitle(item) : ''}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {required ? tx('Prescribed: {required}', { required }) : tx('Prescribed quantity not set')} ·{' '}
                     {partial ? tx('partial purchase allowed') : tx('must be bought in full')}
                 </Text>
                 {line ? (
-                    <Text style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 12.5, marginTop: 4 }}>
+                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 4 }}>
                         {tx('Currently quoted: {quantity} × {unit_price} = {total}', { quantity: line.quantity, unit_price: kes(line.unit_price), total: kes(line.total) })}
                     </Text>
                 ) : null}
@@ -135,7 +136,7 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
 
             <FormSection title={tx('Quantity')}>
                 {fixedQty ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {tx('This medicine can\'t be bought partially, so you quote the full {required}.', { required })}
                     </Text>
                 ) : (
@@ -150,7 +151,7 @@ export function QuoteItemSheet({ visible, item, line, onClose, onSaved }: Props)
                     />
                 )}
                 {batch && qty > 0 ? (
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {tx('Quote total: {kes}', { kes: kes(qty * unitPriceOf(batch)) })}
                     </Text>
                 ) : null}

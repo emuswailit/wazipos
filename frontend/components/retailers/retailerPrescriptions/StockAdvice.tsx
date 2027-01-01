@@ -9,6 +9,7 @@
 //                                    on your open order (indent) to that wholesaler.
 // Compact by default (one line); tap to open the options — made for phones first.
 
+import { C } from '@/utils/looks';
 import { pharmacyRxClient } from '@/api/retailerPrescriptionsApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -62,15 +63,15 @@ export interface PrescriptionAdvice {
 }
 
 const kes = (v: string | number | null | undefined) => `KES ${Number(v ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-const GREEN = '#059669';
-const AMBER = '#b45309';
-const RED = '#e11d48';
+
+
+
 const STATUS: Record<Advice['status'], { label: string; color: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
-    IN_STOCK: { label: 'In stock', color: GREEN, icon: 'checkmark-circle' },
-    PARTLY: { label: 'Not enough', color: AMBER, icon: 'alert-circle' },
-    ALTERNATIVE: { label: 'Not in stock · alternatives', color: AMBER, icon: 'swap-horizontal' },
-    OUT: { label: 'Not in stock', color: RED, icon: 'close-circle' },
-    UNMATCHED: { label: 'Choose the medicine first', color: AMBER, icon: 'help-circle' },
+    IN_STOCK: { label: 'In stock', get color() { return C.strong; }, icon: 'checkmark-circle' },
+    PARTLY: { label: 'Not enough', get color() { return C.quiet; }, icon: 'alert-circle' },
+    ALTERNATIVE: { label: 'Not in stock · alternatives', get color() { return C.quiet; }, icon: 'swap-horizontal' },
+    OUT: { label: 'Not in stock', get color() { return C.danger; }, icon: 'close-circle' },
+    UNMATCHED: { label: 'Choose the medicine first', get color() { return C.quiet; }, icon: 'help-circle' },
 };
 
 async function fetchAdvice(payload: Record<string, any>) {
@@ -152,7 +153,7 @@ export function StockAdviceCard({
         return loading ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('Checking your stock…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Checking your stock…')}</Text>
             </View>
         ) : null;
     }
@@ -169,29 +170,29 @@ export function StockAdviceCard({
         <View style={{ gap: 8 }}>
             <Pressable onPress={() => hasMore && setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={st.icon} size={15} color={st.color} />
-                <Text style={{ flex: 1, color: st.color, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{headline}</Text>
+                <Text style={{ flex: 1, color: st.color, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{headline}</Text>
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 {hasMore ? (
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
                         {open ? t('Hide') : `${advice.alternatives.length ? 'Options' : 'Wholesalers'} (${advice.alternatives.length + advice.wholesalers.length})`}
                     </Text>
                 ) : null}
             </Pressable>
             {open && advice.alternatives.length ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('In your stock — your judgement')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('In your stock — your judgement')}</Text>
                     {advice.alternatives.map((a) => (
                         <View key={a.product ?? a.batch ?? a.why} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={2}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={2}>
                                     {a.product_title}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('{why} · {in_stock} units · {unit_price} each', { why: a.why, in_stock: a.in_stock, unit_price: kes(a.unit_price) })}
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{why} · {in_stock} units · {unit_price} each', { why: a.why, in_stock: a.in_stock, unit_price: kes(a.unit_price) })}
                                 </Text>
                             </View>
                             {onPickAlternative ? (
                                 <Pressable onPress={() => onPickAlternative(a)} hitSlop={6}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Use')}</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Use')}</Text>
                                 </Pressable>
                             ) : null}
                         </View>
@@ -200,14 +201,14 @@ export function StockAdviceCard({
             ) : null}
             {open && advice.wholesalers.length ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('Wholesalers with stock')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('Wholesalers with stock')}</Text>
                     {advice.wholesalers.map((w) => (
                         <OfferRow key={w.wholesaler_receipt} offer={w} prescriptionItem={prescriptionItem ?? null} onOrdered={onOrdered} />
                     ))}
                 </View>
             ) : null}
             {open && !advice.alternatives.length && !advice.wholesalers.length && advice.status !== 'IN_STOCK' ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('No wholesaler on WaziPOS has it in stock right now.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No wholesaler on WaziPOS has it in stock right now.')}</Text>
             ) : null}
         </View>
     );
@@ -244,36 +245,36 @@ function OfferRow({ offer, prescriptionItem, onOrdered }: { offer: WholesaleOffe
         <View style={{ gap: 6, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={1}>
                         {offer.wholesaler_title}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>{t('{product_title} · {unit_price} each · {available} available', { product_title: offer.product_title, unit_price: kes(offer.unit_price), available: offer.available })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>{t('{product_title} · {unit_price} each · {available} available', { product_title: offer.product_title, unit_price: kes(offer.unit_price), available: offer.available })}
                         {offer.expiry_date ? t(' · exp {expiry_date}', { expiry_date: offer.expiry_date }) : ''}
                     </Text>
                 </View>
             </View>
             {done ? (
-                <Text style={{ color: GREEN, fontFamily: theme.font.semibold, fontSize: 12 }}>✓ {done}</Text>
+                <Text style={{ color: C.strong, fontFamily: theme.font.semibold, fontSize: 13 }}>✓ {done}</Text>
             ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <TextInput
                         value={qty}
                         onChangeText={(v) => setQty(v.replace(/[^0-9]/g, ''))}
                         keyboardType="number-pad"
-                        style={{ width: 72, height: 36, borderRadius: 10, paddingHorizontal: 10, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}
+                        style={{ width: 72, height: 36, borderRadius: 10, paddingHorizontal: 10, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}
                     />
-                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>= {kes(Number(offer.unit_price) * (Number(qty) || 0))}</Text>
+                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>= {kes(Number(offer.unit_price) * (Number(qty) || 0))}</Text>
                     <Pressable
                         onPress={() => void order()}
                         disabled={busy || !(Number(qty) > 0)}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 36, borderRadius: 10, backgroundColor: theme.primary, opacity: busy || !(Number(qty) > 0) ? 0.5 : 1 }}
                     >
                         {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="cart-outline" size={15} color="#fff" />}
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Add to order')}</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Add to order')}</Text>
                     </Pressable>
                 </View>
             )}
-            {error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

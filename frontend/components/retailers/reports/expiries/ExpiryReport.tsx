@@ -3,6 +3,7 @@
 // Stock nearing (or past) expiry: value at risk, an age breakdown, suppliers,
 // and every batch (cards on phones, table on wide screens). Kept on the device.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, formatDate, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import { usePaged } from '@/hooks/useCachedList';
@@ -70,7 +71,7 @@ export interface ExpiryReportData {
 
 /* ------------------------------------------------------------- list */
 
-const BUCKET_COLOR: Record<ExpiryBucket, string> = { EXPIRED: '#dc2626', '0_7': '#f43f5e', '8_30': '#f59e0b', '31_60': '#eab308', '61_90': '#3b82f6', '91_PLUS': '#64748b' };
+const BUCKET_COLOR: Record<ExpiryBucket, string> = { get EXPIRED() { return C.danger; }, get '0_7'() { return C.danger; }, get '8_30'() { return C.quiet; }, get '31_60'() { return C.quiet; }, get '61_90'() { return C.strong; }, get '91_PLUS'() { return C.quiet; } };
 
 function whenBadge(e: ExpiryReceiptRow): AdminBadge {
     const d = e.days_until_expiry;
@@ -143,9 +144,9 @@ export default function ExpiryReport() {
                 {...paged}
                 onPressItem={setViewing}
                 stats={[
-                    { label: t('Cost at risk'), value: money(k?.cost_value_at_risk), color: '#f59e0b' },
+                    { label: t('Cost at risk'), value: money(k?.cost_value_at_risk), color: C.quiet },
                     { label: t('Retail at risk'), value: money(k?.retail_value_at_risk) },
-                    { label: t('Expired'), value: money(k?.expired_cost_value), color: '#dc2626' },
+                    { label: t('Expired'), value: money(k?.expired_cost_value), color: C.danger },
                     { label: t('Batches'), value: num(k?.total_batches) },
                 ]}
                 filters={{
@@ -164,7 +165,7 @@ export default function ExpiryReport() {
                                 <BreakdownCard
                                     title={t('By time left')}
                                     icon="hourglass-outline"
-                                    accent="#f59e0b"
+                                    accent={C.quiet}
                                     rows={shareRows(rep.buckets, (b) => Number(b.cost_value), (b) => ({ label: b.label, value: money(b.cost_value), sub: t('{batches} batches · {units} units', { batches: b.batches, units: num(b.units) }), color: BUCKET_COLOR[b.key] }))}
                                 />
                                 <BreakdownCard

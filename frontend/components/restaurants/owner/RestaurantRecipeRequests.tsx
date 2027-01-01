@@ -4,6 +4,7 @@
 // ingredients + instructions and sends a price and time (or declines). When
 // the customer accepts, it lands on the Orders & bookings board.
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, RECIPE_STATUS_META, SERVICE_META, type CustomRecipe } from '@/api/diningApi';
 import { AdminListView, AdminSheet, FormRow, SheetButton, useListTokens, type AdminListConfig } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -100,7 +101,7 @@ export default function RestaurantRecipeRequests() {
                 allItems={filtered}
                 onPressItem={setSelected}
                 stats={[
-                    { label: tx('To price'), value: String(open.filter((r) => r.status === 'REQUESTED').length), color: '#3b82f6' },
+                    { label: tx('To price'), value: String(open.filter((r) => r.status === 'REQUESTED').length), color: C.strong },
                     { label: tx('Waiting for customer'), value: String(open.filter((r) => r.status === 'QUOTED').length) },
                 ]}
                 filters={{
@@ -159,19 +160,19 @@ function QuoteSheet({ recipe: r, onClose, onDone }: { recipe: CustomRecipe; onCl
         <AdminSheet visible onClose={onClose} title={`${r.title} × ${r.servings}`} subtitle={`${r.customer_name ?? 'Customer'} · ${SERVICE_META[r.service_type]?.label}`} icon="color-wand-outline" width={600}>
             <View style={{ gap: 14 }}>
                 {r.service_type === 'DINE_IN' ? (
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Table for {party_size} · {when}', { party_size: r.party_size, when: when(r.reservation_at) })}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Table for {party_size} · {when}', { party_size: r.party_size, when: when(r.reservation_at) })}</Text>
                 ) : null}
                 <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 6 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('INGREDIENTS')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('INGREDIENTS')}</Text>
                     {r.ingredients.map((i, k) => (
-                        <Text key={k} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
+                        <Text key={k} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>
                             {tx('• {name} — {portions} portion{value} per serving', { name: i.name, portions: i.portions, value: i.portions === 1 ? '' : 's' })}{i.from_list ? '' : tx('  (customer added)')}
                         </Text>
                     ))}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, marginTop: 6 }}>{tx('INSTRUCTIONS')}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{r.instructions}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, marginTop: 6 }}>{tx('INSTRUCTIONS')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 19 }}>{r.instructions}</Text>
                 </View>
-                {r.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Phone {customer_phone} · estimate from your ingredient prices {estimate}', { customer_phone: r.customer_phone, estimate: kes(r.estimate) })}</Text> : null}
+                {r.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Phone {customer_phone} · estimate from your ingredient prices {estimate}', { customer_phone: r.customer_phone, estimate: kes(r.estimate) })}</Text> : null}
                 {editable ? (
                     <View style={{ gap: 10 }}>
                         <FormRow>
@@ -179,14 +180,14 @@ function QuoteSheet({ recipe: r, onClose, onDone }: { recipe: CustomRecipe; onCl
                             <CustomTextField label={tx('Ready in (minutes)')} value={minutes} onChangeText={(t) => setMinutes(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder={tx('Optional')} />
                         </FormRow>
                         <CustomTextField label={tx('Note to the customer')} value={note} onChangeText={setNote} placeholder={tx('e.g. We\'ll use kienyeji chicken; or why you can\'t make it')} multiline />
-                        {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                        {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             <SheetButton label={r.status === 'QUOTED' ? tx('Update price') : tx('Send price')} icon="pricetag-outline" loading={busy === 'quote'} loadingLabel={tx('Sending…')} disabled={!(Number(price) > 0)} onPress={() => void run('quote')} />
                             <SheetButton label={tx('Can\'t make it')} icon="close-circle-outline" variant="danger" loading={busy === 'decline'} loadingLabel={tx('Declining…')} onPress={() => void run('decline')} />
                         </View>
                     </View>
                 ) : (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {tr(RECIPE_STATUS_META[r.status].label)}
                         {r.quoted_price ? ` · ${kes(r.quoted_price)}` : ''}
                         {r.status === 'ACCEPTED' ? tx(' — it is on your Orders & bookings board.') : ''}

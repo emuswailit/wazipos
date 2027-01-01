@@ -7,6 +7,7 @@
 //   Prescriptions   write one, see past ones
 //   Admission       the open admission (open in Wards) or admit the patient
 
+import { C } from '@/utils/looks';
 import hospitalApi, { errorOf, isOk, ORDER_META, rows, type Admission, type Consultation, type DepartmentalVisit, type OrderKind, type Patient, type Prescription, type ServiceOrder, type Vitals } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -134,7 +135,7 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
                     {vitals && !vitals.length ? <Empty icon="pulse-outline" title={tx('No vitals yet')} /> : null}
                     {vitals?.map((v) => (
                         <Card key={v.id}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{dateTime(v.created)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{dateTime(v.created)}</Text>
                             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                                 <Vital label={tx('Temp')} value={`${Number(v.temparature)}°C`} warn={Number(v.temparature) >= 37.5} />
                                 {v.systolic ? <Vital label="BP" value={`${v.systolic}/${v.diastolic ?? '—'}`} warn={v.systolic >= 140 || (v.diastolic ?? 0) >= 90} /> : null}
@@ -160,7 +161,7 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{c.current_diagnosis}</Text>
                                 <Pill label={c.department_name} tone="info" />
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {c.doctor_name} · {dateTime(c.created)}
                             </Text>
                             <KV label={tx('Complaint')} value={`${c.current_complaint} (${c.complaint_duration_length} ${String(c.complaint_duration_unit).toLowerCase()})`} />
@@ -265,9 +266,9 @@ export default function PatientFile({ patient, onBack, onOpenAdmission }: { pati
 function Vital({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
     const t = useListTokens();
     return (
-        <View className="rounded-xl px-3 py-2" style={{ backgroundColor: warn ? '#f43f5e14' : t.chipBg, minWidth: 74 }}>
-            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 10.5 }}>{label}</Text>
-            <Text style={{ color: warn ? '#f43f5e' : t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{value}</Text>
+        <View className="rounded-xl px-3 py-2" style={{ backgroundColor: warn ? C.a(C.danger, 0.08) : t.chipBg, minWidth: 74 }}>
+            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: warn ? C.danger : t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }

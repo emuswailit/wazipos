@@ -7,6 +7,7 @@
 // lacks instead of the prescription going to other pharmacies.
 // Backend action: GetPrescriptionWholesaleSources.
 
+import { C } from '@/utils/looks';
 import { pharmacyRxClient } from '@/api/retailerPrescriptionsApi';
 import { useListTokens, webPointer } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -41,7 +42,7 @@ interface Props {
     refreshKey: string;
 }
 
-const AMBER = { fg: '#b45309', bg: 'rgba(245,158,11,0.10)', border: 'rgba(245,158,11,0.35)' };
+const AMBER = { get fg() { return C.quiet; }, get bg() { return C.a(C.quiet, 0.1); }, get border() { return C.a(C.quiet, 0.35); } };
 
 export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
     const { theme, divider } = useListTokens();
@@ -80,10 +81,10 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
 
             {items.map((it) => (
                 <View key={it.prescription_item} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={2}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                         {it.item_title}
                     </Text>
-                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {it.required_unit_quantity ? t('Prescribed {required_unit_quantity}', { required_unit_quantity: it.required_unit_quantity }) : t('No quantity set')} {t('· you have {in_stock_quantity}', { in_stock_quantity: it.in_stock_quantity })}
                     </Text>
                     {it.sources.length ? (
@@ -91,21 +92,21 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
                             <View key={o.wholesaler} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <Ionicons name="business-outline" size={14} color={theme.text} />
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={1}>
                                         {o.wholesaler_title}
                                     </Text>
-                                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>{t('{product_title} · {available_quantity} in stock', { product_title: o.product_title, available_quantity: o.available_quantity.toLocaleString() })}
+                                    <Text style={{ color: theme.textMuted ?? theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{t('{product_title} · {available_quantity} in stock', { product_title: o.product_title, available_quantity: o.available_quantity.toLocaleString() })}
                                         {o.expiry_date ? t(' · exp {expiry_date}', { expiry_date: o.expiry_date }) : ''}
                                     </Text>
                                 </View>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                     {kes(o.unit_price)}
-                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 11 }}>/{o.unit || t('unit')}</Text>
+                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5 }}>/{o.unit || t('unit')}</Text>
                                 </Text>
                             </View>
                         ))
                     ) : (
-                        <Text style={{ color: AMBER.fg, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: AMBER.fg, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('No pharmaceutical wholesaler has it in stock right now.')}
                         </Text>
                     )}
@@ -118,7 +119,7 @@ export function WholesaleSourcesPanel({ prescriptionId, refreshKey }: Props) {
                 style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: AMBER.fg, ...webPointer }}
             >
                 <Ionicons name="cart-outline" size={16} color={AMBER.fg} />
-                <Text style={{ color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Open wholesale marketplace')}</Text>
+                <Text style={{ color: AMBER.fg, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Open wholesale marketplace')}</Text>
             </Pressable>
         </View>
     );

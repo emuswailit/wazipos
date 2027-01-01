@@ -15,6 +15,7 @@
 //     Orders        lab / radiology / physiotherapy for the admission
 //     Discharge     discharge summary
 
+import { C } from '@/utils/looks';
 import hospitalApi, { errorOf, isOk, rows, type Admission, type OrderKind, type ServiceOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
@@ -74,16 +75,16 @@ export function Wards({ onOpen }: { onOpen: (a: Admission) => void }) {
                 <Card key={a.id} onPress={() => onOpen(a)}>
                     <View className="flex-row items-center" style={{ gap: 10 }}>
                         <View className="w-11 h-11 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{a.bed_number || '—'}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{a.bed_number || '—'}</Text>
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{a.dependant_name}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{destination_department_title} · since {day}', { destination_department_title: a.destination_department_title, day: day(a.admission_date) })}
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{destination_department_title} · since {day}', { destination_department_title: a.destination_department_title, day: day(a.admission_date) })}
                             </Text>
                         </View>
                         <GenderAge gender={a.dependant_gender} age={a.dependant_age} />
                     </View>
-                    {a.diagnosis ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{a.diagnosis}</Text> : null}
+                    {a.diagnosis ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{a.diagnosis}</Text> : null}
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                         {a.admission_type !== 'OTHER' ? <Pill label={a.admission_type.charAt(0) + a.admission_type.slice(1).toLowerCase()} tone={a.admission_type === 'MATERNITY' ? 'brand' : 'danger'} /> : null}
                         {a.inpatient_number ? <Pill label={`IP ${a.inpatient_number}`} /> : null}
@@ -118,7 +119,7 @@ export function AdmissionFile({ admission: initial, onBack }: { admission: Admis
     const discharged = !!a.discharge_date;
     return (
         <Screen onBack={onBack} title={a.dependant_name} subtitle={`${a.destination_department_title}${a.bed_number ? ` · bed ${a.bed_number}` : ''}`} maxWidth={860} onRefresh={reload}>
-            <Hero eyebrow={discharged ? tx('Discharged {day}', { day: day(a.discharge_date) }) : tx('Admitted {day}', { day: day(a.admission_date) })} title={a.dependant_name} subtitle={a.diagnosis || tx('No diagnosis recorded')} colors={discharged ? ['#475569', '#64748b'] : undefined}>
+            <Hero eyebrow={discharged ? tx('Discharged {day}', { day: day(a.discharge_date) }) : tx('Admitted {day}', { day: day(a.admission_date) })} title={a.dependant_name} subtitle={a.diagnosis || tx('No diagnosis recorded')} colors={discharged ? [C.quiet, C.quiet] : undefined}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <HeroAction label={tx('Update')} icon="create-outline" onPress={() => setEditing('update')} />
                     {!discharged ? <HeroAction label={tx('Discharge')} icon="exit-outline" onPress={() => setTab('DISCHARGE')} /> : null}
@@ -220,21 +221,21 @@ function BpChart({ admission }: { admission: Admission }) {
                             const high = s >= 140 || d >= 90;
                             return (
                                 <View key={x.id} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
-                                    <View style={{ width: '70%', height: `${(s / max) * 100}%`, borderRadius: 6, backgroundColor: high ? '#f43f5e55' : `${t.theme.primary}40`, justifyContent: 'flex-end' }}>
-                                        <View style={{ height: `${s ? (d / s) * 100 : 0}%`, borderRadius: 6, backgroundColor: high ? '#f43f5e' : t.theme.primary }} />
+                                    <View style={{ width: '70%', height: `${(s / max) * 100}%`, borderRadius: 6, backgroundColor: high ? C.a(C.danger, 0.33) : `${t.theme.primary}40`, justifyContent: 'flex-end' }}>
+                                        <View style={{ height: `${s ? (d / s) * 100 : 0}%`, borderRadius: 6, backgroundColor: high ? C.dangerFill : t.theme.primary }} />
                                     </View>
                                 </View>
                             );
                         })}
                     </View>
-                    <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 11 }}>{tx('Last {count} readings · light bar systolic, dark bar diastolic', { count: recent.length })}</Text>
+                    <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12.5 }}>{tx('Last {count} readings · light bar systolic, dark bar diastolic', { count: recent.length })}</Text>
                 </Card>
             ) : null}
             {list?.length ? (
                 <Card padded={false}>
                     {list.map((x, i) => {
                         const high = Number(x.systolic_pressure) >= 140 || Number(x.diastolic_pressure) >= 90;
-                        return <Row key={x.id} first={i === 0} icon="heart-outline" color={high ? '#f43f5e' : t.theme.primary} title={tx("{systolic_pressure}/{diastolic_pressure} mmHg", { systolic_pressure: x.systolic_pressure, diastolic_pressure: x.diastolic_pressure })} subtitle={dateTime(x.created)} right={high ? <Pill label={tx('High')} tone="danger" /> : undefined} />;
+                        return <Row key={x.id} first={i === 0} icon="heart-outline" color={high ? C.danger : t.theme.primary} title={tx("{systolic_pressure}/{diastolic_pressure} mmHg", { systolic_pressure: x.systolic_pressure, diastolic_pressure: x.diastolic_pressure })} subtitle={dateTime(x.created)} right={high ? <Pill label={tx('High')} tone="danger" /> : undefined} />;
                     })}
                 </Card>
             ) : null}
@@ -271,8 +272,8 @@ function EntryLog({ admission, title, listAction, createAction }: { admission: A
             {list && !list.length ? <Empty icon="document-text-outline" title={tx('No entries yet')} /> : null}
             {list?.map((e) => (
                 <Card key={e.id}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{dateTime(e.created)}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20 }}>{e.entry}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{dateTime(e.created)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 20 }}>{e.entry}</Text>
                 </Card>
             ))}
             <FormSheet visible={adding} onClose={() => setAdding(false)} title={title} fields={[{ key: 'entry', label: tx('Entry'), type: 'multiline', required: true }]} onSubmit={(v) => submitWith(hospitalApi.ward(createAction, { ...v, admission: admission.id }), 'Not saved.', () => { setAdding(false); void load(); })} />
@@ -304,7 +305,7 @@ function TreatmentSheet({ admission, lookups }: { admission: Admission; lookups:
                             key={e.id}
                             first={i === 0}
                             icon="medical-outline"
-                            color="#f97316"
+                            color={C.quiet}
                             title={titleOf(lookups.preparations, e.preparation) || tx('Drug')}
                             subtitle={[titleOf(lookups.frequencies, e.frequency), titleOf(lookups.routes, e.route), e.duration ? `${e.duration}` : null, e.entry_time, dateTime(e.created)].filter(Boolean).join(' · ')}
                             right={String(e.is_dda) === 'true' ? <Pill label="DDA" tone="danger" /> : undefined}
@@ -359,18 +360,18 @@ function Medication({ admission, lookups }: { admission: Admission; lookups: Loo
                 return (
                     <Card key={it.id}>
                         <View className="flex-row items-center" style={{ gap: 10 }}>
-                            <Ionicons name="medkit-outline" size={18} color="#f97316" />
+                            <Ionicons name="medkit-outline" size={18} color={C.quiet} />
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{it.title || it.product_title}</Text>
                             <Pill label={tx("{done}/{length} given", { done, length: doses.length })} tone={doses.length && done === doses.length ? 'success' : 'warning'} />
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}</Text>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {doses.slice(0, 24).map((d, i) => {
                                 const given = String(d.is_administered) === 'true' || d.is_administered === true;
                                 return (
-                                    <Pressable key={d.id ?? i} onPress={() => give(d, !given)} className="rounded-xl px-2.5 py-1.5" style={{ backgroundColor: given ? '#10b98118' : '#f59e0b14', minWidth: 70 }}>
-                                        <Text style={{ color: given ? '#10b981' : '#b45309', fontFamily: theme.font.bold, fontSize: 11 }}>{given ? tx('✓ Given') : tx('Due')}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 10.5 }}>{d.scheduled_time ? dateTime(d.scheduled_time) : d.due_time ? dateTime(d.due_time) : tx('Dose {value}', { value: i + 1 })}</Text>
+                                    <Pressable key={d.id ?? i} onPress={() => give(d, !given)} className="rounded-xl px-2.5 py-1.5" style={{ backgroundColor: given ? C.a(C.strong, 0.09) : C.a(C.quiet, 0.08), minWidth: 70 }}>
+                                        <Text style={{ color: given ? C.strong : C.quiet, fontFamily: theme.font.bold, fontSize: 12.5 }}>{given ? tx('✓ Given') : tx('Due')}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.scheduled_time ? dateTime(d.scheduled_time) : d.due_time ? dateTime(d.due_time) : tx('Dose {value}', { value: i + 1 })}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -415,7 +416,7 @@ function CarePlans({ admission }: { admission: Admission }) {
                     <KV label={tx('Goal')} value={p.goals_and_expected_outcome} />
                     <KV label={tx('Intervention')} value={p.nursing_intervention} />
                     <KV label={tx('Evaluation')} value={p.evaluation} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{dateTime(p.created)}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{dateTime(p.created)}</Text>
                 </Card>
             ))}
             <FormSheet
@@ -454,7 +455,7 @@ function RecordCard({ title, icon, record, fields, onOpen }: { title: string; ic
             {shown.map((f) => (
                 <KV key={f.key} label={f.label} value={String(record[f.key])} />
             ))}
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{record ? tx('View / edit') : tx('Fill in')}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{record ? tx('View / edit') : tx('Fill in')}</Text>
         </Card>
     );
 }
@@ -720,7 +721,7 @@ function Discharge({ admission, onChanged }: { admission: Admission; onChanged: 
                     <Banner text={tx('Write the discharge summary first, then discharge.')} tone="info" />
                 )
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Discharged {dateTime}.', { dateTime: dateTime(admission.discharge_time || admission.discharge_date) })}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Discharged {dateTime}.', { dateTime: dateTime(admission.discharge_time || admission.discharge_date) })}</Text>
             )}
             <FormSheet
                 visible={open}

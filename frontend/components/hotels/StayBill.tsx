@@ -5,6 +5,7 @@
 // remove one (with a reason) while the guest is in house; the guest pays the
 // whole bill once, before check-out.
 
+import { C } from '@/utils/looks';
 import { BillTaxNote } from '@/components/taxes/SaleTax';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { type HotelService, type RoomBooking, type StayBillLine } from '@/api/hotelApi';
@@ -54,7 +55,7 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
     if (!bill) return null;
     const row = (label: string, value: string, bold = false) => (
         <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.semibold, fontSize: bold ? 14.5 : 13 }}>{value}</Text>
         </View>
     );
@@ -65,14 +66,14 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
             {bill.lines.map((l) => (
                 <View key={`${l.kind}${l.id}`} className="flex-row items-center" style={{ gap: 8, opacity: l.is_void ? 0.45 : 1 }}>
                     <Ionicons name={tr(ICON[l.kind])} size={15} color={theme.textDark} />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, textDecorationLine: l.is_void ? 'line-through' : 'none' }} numberOfLines={2}>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, textDecorationLine: l.is_void ? 'line-through' : 'none' }} numberOfLines={2}>
                         {l.title}
                         {l.kind === 'SERVICE' && Number(l.quantity) !== 1 ? ` × ${Number(l.quantity)}` : ''}
                     </Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{kes(l.amount)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{kes(l.amount)}</Text>
                     {staff && inHouse && l.kind === 'SERVICE' && !l.is_void ? (
                         <Pressable onPress={() => setVoiding(l)} hitSlop={8} accessibilityLabel={t('Remove {title}', { title: l.title })}>
-                            <Ionicons name="close-circle-outline" size={18} color="#f43f5e" />
+                            <Ionicons name="close-circle-outline" size={18} color={C.danger} />
                         </Pressable>
                     ) : null}
                 </View>
@@ -113,7 +114,7 @@ export default function StayBill({ booking, staff, onChanged }: { booking: RoomB
                     <SheetButton label={t('Add a service (laundry, transfer…)')} icon="add-circle-outline" variant="secondary" onPress={() => setAdding(true)} />
                 )
             ) : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
         </View>
     );
 }
@@ -161,14 +162,14 @@ function AddCharge({ booking, onDone, onCancel }: { booking: RoomBooking; onDone
                         onPress={() => setPick(pick?.id === s.id ? null : s)}
                         style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: pick?.id === s.id ? theme.primary : border, backgroundColor: pick?.id === s.id ? `${theme.primary}14` : 'transparent' }}
                     >
-                        <Text style={{ color: pick?.id === s.id ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                        <Text style={{ color: pick?.id === s.id ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                             {s.title} · {kes(s.price)}
                             {s.unit_label && s.unit_label !== 'each' ? ` ${s.unit_label}` : ''}
                         </Text>
                     </Pressable>
                 ))}
             </View>
-            {services && !services.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No services listed yet (Hotel → Services). Type one below.')}</Text> : null}
+            {services && !services.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('No services listed yet (Hotel → Services). Type one below.')}</Text> : null}
             {!pick ? (
                 <View className="flex-row" style={{ gap: 8 }}>
                     <View style={{ flex: 2 }}>
@@ -180,7 +181,7 @@ function AddCharge({ booking, onDone, onCancel }: { booking: RoomBooking; onDone
                 </View>
             ) : null}
             <CustomTextField label={pick ? t('How many ({unit_label})', { unit_label: pick.unit_label }) : t('How many')} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             <View className="flex-row" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
                     <SheetButton label={amount > 0 ? t('Add {amount}', { amount: kes(amount) }) : t('Add')} icon="checkmark" disabled={!(amount > 0) || (!pick && title.trim().length < 2)} loading={busy} onPress={() => void save()} />

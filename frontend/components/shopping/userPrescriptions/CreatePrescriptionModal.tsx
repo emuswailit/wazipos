@@ -5,6 +5,7 @@
 // optionally choose a pharmacy, and say who it is for. The AI drafts it in the background and a
 // pharmacist checks and approves it before any quotation (backend retailers/utils/rx_ai.py).
 
+import { C } from '@/utils/looks';
 import retailerPrescriptionsApi, {
     CreateRetailPrescriptionPayload,
     PrescriptionGender,
@@ -239,7 +240,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
 
                                         {/* Prescription pages: the shared document camera */}
                                         <View className="mb-4">
-                                            <Text className="uppercase tracking-widest mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
+                                            <Text className="uppercase tracking-widest mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>
                                                 {t('Prescription *')}{formik.values.images.length ? t(' · {count} page{value}', { count: formik.values.images.length, value: formik.values.images.length === 1 ? '' : 's' }) : ''}
                                             </Text>
                                             {formik.values.images.length ? (
@@ -266,11 +267,11 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                                 >
                                                     <Ionicons name="scan-outline" size={34} color={theme.primary} />
                                                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Tap to scan')}</Text>
-                                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('Camera, gallery or files · up to 5 pages')}</Text>
+                                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Camera, gallery or files · up to 5 pages')}</Text>
                                                 </Pressable>
                                             )}
                                             {formik.touched.images && formik.errors.images ? (
-                                                <Text className="mt-1.5" style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 11 }}>
+                                                <Text className="mt-1.5" style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                                     {String(formik.errors.images)}
                                                 </Text>
                                             ) : null}
@@ -366,10 +367,10 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                     ) : (
                                         <View
                                             className="flex-row items-center gap-2 mx-4 mt-3 p-3 rounded-xl"
-                                            style={{ backgroundColor: coords ? 'rgba(16,185,129,0.10)' : 'rgba(244,63,94,0.08)' }}
+                                            style={{ backgroundColor: coords ? C.a(C.strong, 0.1) : C.a(C.danger, 0.08) }}
                                         >
-                                            <Ionicons name={coords ? 'location' : 'location-outline'} size={16} color={coords ? '#059669' : theme.danger} />
-                                            <Text className="flex-1" style={{ color: coords ? '#059669' : theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                            <Ionicons name={coords ? 'location' : 'location-outline'} size={16} color={coords ? C.strong : theme.danger} />
+                                            <Text className="flex-1" style={{ color: coords ? C.strong : theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                 {coords ? t('Your location is attached so the pharmacy can price delivery.') : t('Getting your location…')}
                                             </Text>
                                         </View>
@@ -378,7 +379,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                     {/* Footer */}
                                     <View className="flex-row justify-end gap-2 p-4 border-t" style={{ borderTopColor: theme.border }}>
                                         <Pressable onPress={onClose} disabled={formik.isSubmitting} className="px-4 py-2.5 rounded-xl border" style={{ borderColor: theme.border, opacity: formik.isSubmitting ? 0.4 : 1 }}>
-                                            <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Cancel')}</Text>
+                                            <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Cancel')}</Text>
                                         </Pressable>
 
                                         <Pressable
@@ -396,7 +397,7 @@ export function CreatePrescriptionModal({ visible, onClose, onSuccess }: Props) 
                                             ) : (
                                                 <Ionicons name="sparkles" size={16} color={theme.textInverse} />
                                             )}
-                                            <Text className="uppercase tracking-wide" style={{ color: theme.textInverse, fontFamily: theme.font.bold, fontSize: 12 }}>
+                                            <Text className="uppercase tracking-wide" style={{ color: theme.textInverse, fontFamily: theme.font.bold, fontSize: 13 }}>
                                                 {formik.isSubmitting ? t('Extracting…') : t('Create & Extract')}
                                             </Text>
                                         </Pressable>

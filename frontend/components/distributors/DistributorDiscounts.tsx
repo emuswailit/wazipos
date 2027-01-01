@@ -6,6 +6,7 @@
 // Running discounts are applied by the server when wholesalers order.
 // Backend: distributors/staff GetDiscounts / SavePriceDiscount / SaveQuantityDiscount.
 
+import { C } from '@/utils/looks';
 import { distributorStaffApi, type Discount, type DistributorLot } from '@/api/distributorsApi';
 import { AdminFormSheet, AdminListView, formatDate, FormRow, FormSection, SegmentedControl, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -101,7 +102,7 @@ export default function DistributorDiscounts() {
                 onEditItem={(d) => setEditing(d)}
                 stats={[
                     { label: t('Discounts'), value: rows.length.toLocaleString() },
-                    { label: t('Running'), value: rows.filter((d) => d.running).length.toLocaleString(), color: '#10b981' },
+                    { label: t('Running'), value: rows.filter((d) => d.running).length.toLocaleString(), color: C.strong },
                 ]}
                 page={1}
                 pageSize={100 as any}

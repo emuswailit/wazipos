@@ -1,6 +1,7 @@
 // components/salons/shared.tsx — pieces shared by the barbershop / salon screens:
 // a chip, the one bill (services + products), and the mobile money payment box.
 
+import { C } from '@/utils/looks';
 import { BillTaxNote } from '@/components/taxes/SaleTax';
 import salonsApi, { errorText, isOk, kes, type SalonInvoice } from '@/api/salonsApi';
 import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
@@ -20,18 +21,18 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 999, borderWidth: 1, borderColor: active ? theme.primary : border, backgroundColor: active ? `${theme.primary}14` : theme.panel }}
         >
             {icon ? <Ionicons name={icon} size={15} color={active ? theme.primary : theme.textDark} /> : null}
-            <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }
 
 export function Notice({ text, tone = 'danger' }: { text: string; tone?: 'danger' | 'success' | 'info' }) {
     const { theme } = useListTokens();
-    const c = tone === 'danger' ? '#f43f5e' : tone === 'success' ? '#10b981' : theme.primary;
+    const c = tone === 'danger' ? C.danger : tone === 'success' ? C.strong : theme.primary;
     return (
         <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: `${c}1a` }}>
             <Ionicons name={tone === 'danger' ? 'alert-circle' : tone === 'success' ? 'checkmark-circle' : 'information-circle'} size={15} color={c} />
-            <Text className="flex-1" style={{ color: c, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text>
+            <Text className="flex-1" style={{ color: c, fontFamily: theme.font.medium, fontSize: 13.5 }}>{text}</Text>
         </View>
     );
 }
@@ -40,7 +41,7 @@ export function Row({ label, value, bold }: { label: string; value: string; bold
     const { theme } = useListTokens();
     return (
         <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
             <Text className="flex-1 text-right" style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.semibold, fontSize: bold ? 14.5 : 13 }}>{value}</Text>
         </View>
     );
@@ -54,25 +55,25 @@ export function InvoiceView({ invoice, onVoid, busyLine }: { invoice: SalonInvoi
         <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
             <View className="flex-row items-center justify-between gap-3">
                 <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Bill {reference}', { reference: invoice.reference })}</Text>
-                <Text style={{ color: invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                <Text style={{ color: invoice.is_paid ? C.strong : C.quiet, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                     {invoice.status === 'CANCELLED' ? t('Cancelled') : invoice.is_paid ? t('Paid') : t('Due {amount_due}', { amount_due: kes(invoice.amount_due) })}
                 </Text>
             </View>
-            {live.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing on the bill yet.')}</Text> : null}
+            {live.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Nothing on the bill yet.')}</Text> : null}
             {live.map((l) => (
                 <View key={l.id} className="flex-row items-center" style={{ gap: 8 }}>
                     <Ionicons name={l.kind === 'SERVICE' ? 'cut-outline' : 'cube-outline'} size={15} color={theme.textDark} />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>
                         {l.title}
                         {l.kind === 'PRODUCT' ? ` × ${Number(l.quantity)}` : ''}
                     </Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{kes(l.amount)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{kes(l.amount)}</Text>
                     {onVoid && invoice.status !== 'CANCELLED' ? (
                         busyLine === l.id ? (
                             <ActivityIndicator size="small" color={theme.textDark} />
                         ) : (
                             <Pressable onPress={() => onVoid(l.id)} hitSlop={8} accessibilityLabel={t('Remove {title}', { title: l.title })}>
-                                <Ionicons name="close-circle-outline" size={18} color="#f43f5e" />
+                                <Ionicons name="close-circle-outline" size={18} color={C.danger} />
                             </Pressable>
                         )
                     ) : null}
@@ -153,7 +154,7 @@ export function InvoicePayment({ invoice, defaultPhone, onPaid, label }: { invoi
             <View className="items-center rounded-2xl p-4" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
                 <ActivityIndicator color={theme.primary} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Check the phone')}</Text>
-                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('Enter the mobile money PIN to pay {amount_due}. This updates by itself.', { amount_due: kes(invoice.amount_due) })}
                 </Text>
             </View>

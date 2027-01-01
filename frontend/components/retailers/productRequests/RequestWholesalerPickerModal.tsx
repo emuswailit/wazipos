@@ -4,6 +4,7 @@
 // has no offers): pick wholesalers, quantity, urgency and a note. The result
 // goes into the request basket (draft), not straight to the server.
 
+import { C } from '@/utils/looks';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { EntitiesMultiselectPicker } from '@/components/common/EntitiesMultiselectPicker';
 import { AdminFormSheet, ChoiceChips, FormSection, useListTokens, webNoOutline, webPointer, type ChoiceOption } from '@/components/common/listScreen';
@@ -40,8 +41,8 @@ interface Props {
 
 const URGENCY_CHOICES: ChoiceOption<Urgency>[] = [
     { value: 'low', label: 'Low' },
-    { value: 'medium', label: 'Medium', color: '#f59e0b' },
-    { value: 'high', label: 'High', icon: 'flame-outline', color: '#f43f5e' },
+    { value: 'medium', label: 'Medium', get color() { return C.quiet; } },
+    { value: 'high', label: 'High', icon: 'flame-outline', get color() { return C.danger; } },
 ];
 
 export function RequestWholesalerPickerModal({

@@ -8,6 +8,7 @@
 // Adding an offer to (or removing it from) the open indent is handled inside
 // OutOfStockOffersModal via useIndentBridge (offline-first); this shell only opens it.
 
+import { C } from '@/utils/looks';
 import { DetailsDock } from '@/components/common/listScreen';
 import { useRetailerOutOfStocksSync } from '@/context/RetailerOutOfStocksSyncContext';
 import { RetailerOutOfStockNormalized } from '@/databases/types';
@@ -33,7 +34,7 @@ import {
     type StockOutFilter,
 } from './RetailerOutOfStocksWebView';
 import { AdminListView, type AdminListConfig } from '@/components/common/listScreen';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 const STATE_BADGE = {
@@ -220,8 +221,8 @@ export default function RetailerOutOfStocksList({ onOfferFeedback, onItemPress, 
                         ...(offersOf(i) && !i.is_ordered ? [{ icon: 'pricetags-outline' as const, label: tx('View offers'), onPress: () => openOffers(i), tone: 'primary' as const }] : []),
                     ]}
                     stats={[
-                        { label: tx('Waiting'), value: String(counts.pending), color: counts.pending ? '#f59e0b' : undefined },
-                        { label: tx('With offers'), value: String(counts.withOffers), color: counts.withOffers ? '#10b981' : undefined },
+                        { label: tx('Waiting'), value: String(counts.pending), color: counts.pending ? C.quiet : undefined },
+                        { label: tx('With offers'), value: String(counts.withOffers), color: counts.withOffers ? C.strong : undefined },
                         { label: tx('Ordered'), value: String(counts.ordered) },
                     ]}
                     filters={{

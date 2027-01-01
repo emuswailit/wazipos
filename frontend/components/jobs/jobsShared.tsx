@@ -4,6 +4,7 @@
 // (kept on this device, so they open offline), sharing a job link, and the
 // "came from a shared link → sign up → land on that job" hand-off.
 
+import { C } from '@/utils/looks';
 import type { ApplicationStatus, EmploymentType, JobCard } from '@/api/jobsApi';
 import { toast } from '@/components/common/Toast';
 import { softShadow } from '@/components/ui/pos';
@@ -19,11 +20,11 @@ export const isWeb = Platform.OS === 'web';
 export const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
 
 export const TYPE_META: Record<EmploymentType, { label: string; color: string }> = {
-    PERMANENT: { label: 'Permanent', color: '#2a6ff3' },
-    LOCUM: { label: 'Locum', color: '#f97316' },
-    CONTRACT: { label: 'Contract', color: '#8b5cf6' },
-    INTERNSHIP: { label: 'Internship', color: '#14b8a6' },
-    TEMPORARY: { label: 'Temporary', color: '#64748b' },
+    PERMANENT: { label: 'Permanent', get color() { return C.strong; } },
+    LOCUM: { label: 'Locum', get color() { return C.quiet; } },
+    CONTRACT: { label: 'Contract', get color() { return C.strong; } },
+    INTERNSHIP: { label: 'Internship', get color() { return C.strong; } },
+    TEMPORARY: { label: 'Temporary', get color() { return C.quiet; } },
 };
 
 export const APP_STATUS_META: Record<ApplicationStatus, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' | 'muted' }> = {
@@ -70,7 +71,7 @@ export function Badge({ label, color }: { label: string; color: string }) {
     const { theme } = useAuth();
     return (
         <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 999, backgroundColor: `${color}1a`, justifyContent: 'center' }}>
-            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11 }}>{label}</Text>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
         </View>
     );
 }
@@ -90,7 +91,7 @@ function Meta({ icon: Icon, text, color }: { icon: any; text: string; color?: st
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
             <Icon size={13} color={color ?? theme.textMuted} strokeWidth={2.2} />
-            <Text numberOfLines={1} style={{ color: color ?? theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, flexShrink: 1 }}>{text}</Text>
+            <Text numberOfLines={1} style={{ color: color ?? theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, flexShrink: 1 }}>{text}</Text>
         </View>
     );
 }
@@ -111,7 +112,7 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
                 <EntityAvatar title={job.entity.title} logo={job.entity.logo} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, letterSpacing: -0.2 }}>{job.title}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{job.entity.title}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, marginTop: 2 }}>{job.entity.title}</Text>
                 </View>
                 {onToggleSave ? (
                     <Pressable onPress={onToggleSave} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? t('Remove from saved') : t('Save job')} style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: saved ? theme.primarySoft : theme.surfaceAlt, ...pointer }}>
@@ -136,16 +137,16 @@ export function JobCardView({ job, onPress, saved, onToggleSave }: { job: JobCar
             </View>
 
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTopWidth: 1, borderColor: theme.border }}>
-                <Text style={{ flexShrink: 1, color: urgent ? theme.warning : theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12 }}>{closing}</Text>
+                <Text style={{ flexShrink: 1, color: urgent ? theme.warning : theme.textMuted, fontFamily: theme.font.semibold, fontSize: 13 }}>{closing}</Text>
                 {job.applied ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <CheckCircle2 size={14} color={theme.success} strokeWidth={2.4} />
-                        <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Applied')}</Text>
+                        <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Applied')}</Text>
                     </View>
                 ) : job.min_experience_years ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                         <ShieldCheck size={14} color={theme.textMuted} strokeWidth={2.2} />
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{min_experience_years}+ yrs', { min_experience_years: job.min_experience_years })}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{min_experience_years}+ yrs', { min_experience_years: job.min_experience_years })}</Text>
                     </View>
                 ) : null}
             </View>

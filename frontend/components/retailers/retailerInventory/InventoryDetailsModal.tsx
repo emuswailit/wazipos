@@ -3,6 +3,7 @@
 // Inventory item (retailer receipt) details on the shared details sheet:
 // stock, expiry, batch, supplier and pricing, with Edit.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, formatDate, textOr, useListTokens } from '@/components/common/listScreen';
 import { resolveImageUrl } from '@/lib/images';
 import React from 'react';
@@ -50,7 +51,7 @@ export function InventoryDetailsModal({ item, onClose, onEdit }: InventoryDetail
                 ...(qty <= 0 ? [{ label: t('Out of stock'), tone: 'danger' as const }] : []),
             ]}
             stats={[
-                { label: t('In stock'), value: qty.toLocaleString(), color: qty <= 0 ? '#f43f5e' : undefined },
+                { label: t('In stock'), value: qty.toLocaleString(), color: qty <= 0 ? C.danger : undefined },
                 { label: t('Received'), value: received.toLocaleString() },
                 { label: t('Stock value'), value: `KES ${formatKES(stockValue)}` },
             ]}
@@ -99,15 +100,15 @@ function PriceBlock({ buying, selling, final, stockValue }: { buying: string; se
     const { theme, chipBg, divider } = useListTokens();
     const Row = ({ label, value, color, strike }: { label: string; value: string; color?: string; strike?: boolean }) => (
         <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13, textDecorationLine: strike ? 'line-through' : 'none' }}>{value}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14, textDecorationLine: strike ? 'line-through' : 'none' }}>{value}</Text>
         </View>
     );
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
             <Row label={t('Buying price (per unit)')} value={buying} />
             <Row label={t('Selling price (per unit)')} value={selling} strike={!!final} color={final ? theme.textDark : undefined} />
-            {final ? <Row label={t('Discounted price')} value={final} color="#10b981" /> : null}
+            {final ? <Row label={t('Discounted price')} value={final} color={C.strong} /> : null}
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
                 <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Stock value')}</Text>
                 <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{stockValue}</Text>

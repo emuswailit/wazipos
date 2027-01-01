@@ -12,6 +12,7 @@
 // (@/databases/types) so the dropdown renders identically
 // regardless of source.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
 import { useCustomerOrdersSync } from '@/context/CustomerOrdersSyncContext';
@@ -293,15 +294,15 @@ function Inner({
 
     /* -------- Theme -------- */
     const borderColor = fieldError
-        ? '#ef4444'
+        ? C.danger
         : isDarkMode
-            ? '#334155'
-            : '#e2e8f0';
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const dropdownBg = isDarkMode ? '#0f172a' : '#ffffff';
-    const dropdownBorder = isDarkMode ? '#334155' : '#cbd5e1';
-    const placeholderColor = '#94a3b8';
-    const danger = '#ef4444';
+            ? C.nightLine
+            : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
+    const dropdownBg = isDarkMode ? C.nightPanel : '#ffffff';
+    const dropdownBorder = isDarkMode ? C.nightLine : C.line;
+    const placeholderColor = C.subtle;
+    const danger = C.danger;
 
     /* -------- State -------- */
     const [query, setQuery] = useState('');
@@ -616,7 +617,7 @@ function Inner({
                             className="uppercase tracking-widest text-white"
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                             }}
                         >
                             {t('Clear')}
@@ -657,7 +658,7 @@ function Inner({
                                                 ? '#ffffff'
                                                 : theme.text,
                                             fontFamily: theme.font.bold,
-                                            fontSize: 13,
+                                            fontSize: 14,
                                         }}
                                     >
                                         {item.label}
@@ -669,7 +670,7 @@ function Inner({
                                                 ? 'rgba(255,255,255,0.85)'
                                                 : theme.textDark,
                                             fontFamily: theme.font.medium,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             marginTop: 1,
                                         }}
                                     >
@@ -704,7 +705,7 @@ function Inner({
                                             className="uppercase tracking-widest text-white"
                                             style={{
                                                 fontFamily: theme.font.bold,
-                                                fontSize: 10,
+                                                fontSize: 12,
                                             }}
                                         >
                                             {t('Clear search')}
@@ -858,7 +859,7 @@ function Inner({
                             <Text
                                 style={{
                                     color: theme.textDark,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                 }}
                             >
                                 ✕
@@ -868,7 +869,7 @@ function Inner({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             ▾

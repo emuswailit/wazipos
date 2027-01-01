@@ -3,6 +3,7 @@
 // A client's barbershop / salon visits: what's coming and what's past. Move a
 // visit to another free time, cancel it (unpaid), or pay the bill by mobile money.
 
+import { C } from '@/utils/looks';
 import salonsApi, { APPOINTMENT_META, dayLabel, errorText, isOk, kes, minutesLabel, timeLabel, type Appointment, type SalonPage } from '@/api/salonsApi';
 import { AdminBadgePill, AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -58,16 +59,16 @@ export default function MyAppointments() {
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{a.salon_title}</Text>
                 <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status_label, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
             </View>
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                 {dayLabel(a.starts_at)} · {timeLabel(a.starts_at)}–{timeLabel(a.ends_at)}
             </Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                 {a.services.map((s) => s.title).join(', ')}
                 {a.stylist ? ` · ${a.stylist.name}` : ''}
                 {a.vehicle_reg ? ` · ${a.vehicle_reg}` : ''}
             </Text>
             {a.invoice && a.status !== 'CANCELLED' ? (
-                <Text style={{ color: a.invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                <Text style={{ color: a.invoice.is_paid ? C.strong : C.quiet, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                     {a.invoice.is_paid ? t('Paid {total}', { total: kes(a.invoice.total) }) : t('{amount_due} to pay', { amount_due: kes(a.invoice.amount_due) })}
                 </Text>
             ) : null}
@@ -89,9 +90,9 @@ export default function MyAppointments() {
                 {!loading && !rows.length && !error ? <Notice text={t('No bookings yet. Book a barber, salon, garage or car wash near you.')} tone="info" /> : null}
                 {rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Place, service or day')} /> : null}
                 {rows.length && q.trim() && !matching.length ? <Notice text={t('No bookings match “{q}”.', { q: q.trim() })} tone="info" /> : null}
-                {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6 }}>{t('COMING UP')}</Text> : null}
+                {upcoming.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.6 }}>{t('COMING UP')}</Text> : null}
                 {upcoming.map(card)}
-                {past.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, marginTop: 6 }}>{t('PAST')}</Text> : null}
+                {past.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.6, marginTop: 6 }}>{t('PAST')}</Text> : null}
                 {past.map(card)}
             </ScrollView>
             {open ? <VisitSheet appointment={open} onClose={() => setOpenId(null)} onChanged={replace} /> : null}
@@ -140,7 +141,7 @@ function VisitSheet({ appointment: a, onClose, onChanged }: { appointment: Appoi
                     <AdminBadgePill badge={{ label: minutesLabel(a.duration_minutes), tone: 'neutral', icon: 'time-outline' }} />
                 </View>
                 {a.invoice ? <InvoiceView invoice={a.invoice} /> : null}
-                {a.salon_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Questions? Call {salon_phone}', { salon_phone: a.salon_phone })}</Text> : null}
+                {a.salon_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Questions? Call {salon_phone}', { salon_phone: a.salon_phone })}</Text> : null}
 
                 {moving ? (
                     page ? (

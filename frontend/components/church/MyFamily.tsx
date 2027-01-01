@@ -62,11 +62,11 @@ export default function MyFamily() {
                 <>
                     <Card>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{fam.name}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {[fam.area, fam.cell_group?.name ? `Cell: ${fam.cell_group.name}` : null, fam.joined_on ? `Since ${fmtDate(fam.joined_on)}` : null].filter(Boolean).join(' · ')}
                         </Text>
                         {fam.parent_family ? (
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t('Branched from {name} ({number})', { name: fam.parent_family.name, number: fam.parent_family.number })}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{t('Branched from {name} ({number})', { name: fam.parent_family.name, number: fam.parent_family.number })}</Text>
                         ) : null}
                     </Card>
                     {(fam.members ?? []).map((m) => (
@@ -79,7 +79,7 @@ export default function MyFamily() {
                                 <Chip label={m.role_label} color={theme.primary} />
                                 {m.status !== 'ACTIVE' ? <Chip label={m.status_label} color={m.status === 'DECEASED' ? theme.textMuted : theme.warning} /> : null}
                             </View>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {[
                                     m.age != null ? `${m.age} yrs` : null,
                                     m.baptised_on ? `Baptised ${fmtDate(m.baptised_on)}` : null,
@@ -101,7 +101,7 @@ export default function MyFamily() {
                     ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, justifyContent: 'center', marginTop: 6 }}>
                         <Church size={14} color={theme.textMuted} />
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5, textAlign: 'center' }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center' }}>
                             {t('A newborn, a wedding or a mistake? Tell your church secretary to update the register.')}
                         </Text>
                     </View>

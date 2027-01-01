@@ -6,6 +6,7 @@
 //   - PaymentsFilterSheet: bottom sheet holding what used to be the header — title and
 //     live status, filtered totals, status + payment-method filters, refresh.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -41,9 +42,9 @@ const STATUS_ICONS: Record<StatusFilter, keyof typeof Ionicons.glyphMap> = {
 
 const STATUS_COLORS: Record<StatusFilter, string | null> = {
     ALL: null, // theme primary
-    SUCCESS: '#10b981',
-    PENDING: '#f59e0b',
-    FAILED: '#f43f5e',
+    get SUCCESS() { return C.strong; },
+    get PENDING() { return C.quiet; },
+    get FAILED() { return C.danger; },
 };
 
 export type ActiveLabel = { key: string; label: string; clear: () => void };
@@ -81,7 +82,7 @@ export function PaymentsCompactBar({
     activeLabels: ActiveLabel[];
 }) {
     const { theme, isDarkMode } = useAuth();
-    const searchBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const searchBg = isDarkMode ? C.nightPanel : C.mist;
     const filtered = filterCount > 0;
 
     return (
@@ -114,7 +115,7 @@ export function PaymentsCompactBar({
                                 borderColor: theme.background,
                             }}
                         >
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 9 }}>{filterCount}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{filterCount}</Text>
                         </View>
                     ) : null}
                 </Pressable>
@@ -122,8 +123,8 @@ export function PaymentsCompactBar({
 
             {/* One line of context: live · count · total · active filters (tap ✕ to clear) */}
             <View className="flex-row items-center mt-2.5 px-1 gap-1.5">
-                <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isConnected ? '#10b981' : isOnline ? '#f59e0b' : '#94a3b8' }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, flexShrink: 1 }} numberOfLines={1}>
+                <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isConnected ? C.primary : isOnline ? C.quietFill : C.subtle }} />
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>
                     {summary}
                 </Text>
                 <View className="flex-1" />
@@ -137,7 +138,7 @@ export function PaymentsCompactBar({
                         className="flex-row items-center gap-1 px-2 py-0.5 rounded-full"
                         style={{ backgroundColor: `${theme.primary}18` }}
                     >
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11 }} numberOfLines={1}>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
                             {a.label}
                         </Text>
                         <Ionicons name="close" size={12} color={theme.primary} />
@@ -188,7 +189,7 @@ export function PaymentsFilterSheet({
     const { theme, isDarkMode } = useAuth();
     const insets = useSafeAreaInsets();
     const divider = isDarkMode ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)';
-    const tileBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const tileBg = isDarkMode ? C.nightPanel : C.mist;
     const anyFilter = statusFilter !== 'ALL' || methodFilter !== 'ALL';
 
     return (
@@ -213,7 +214,7 @@ export function PaymentsFilterSheet({
                     }}
                 >
                     <View className="items-center pt-2.5 pb-1">
-                        <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }} />
+                        <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: isDarkMode ? C.nightLine : C.line }} />
                     </View>
 
                     {/* Title + live status (was the screen header) */}
@@ -221,15 +222,15 @@ export function PaymentsFilterSheet({
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{t('Payments')}</Text>
                             <View className="flex-row items-center gap-1.5 mt-0.5">
-                                <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isConnected ? '#10b981' : '#f59e0b' }} />
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: isConnected ? C.primary : C.quietFill }} />
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {isConnected ? t('Live') : isOnline ? t('Connecting…') : t('Offline')}{t('{value} · latest 50', { value: lastSynced ? ` · ${lastSynced}` : '' })}
                                 </Text>
                             </View>
                         </View>
                         {anyFilter ? (
                             <Pressable onPress={onReset} hitSlop={8} style={{ marginRight: 16 }}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Reset')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Reset')}</Text>
                             </Pressable>
                         ) : null}
                         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')}>
@@ -247,9 +248,9 @@ export function PaymentsFilterSheet({
                                 color={theme.text}
                                 bg={tileBg}
                             />
-                            <Tile label={t('Received')} value={`KES ${formatKES(visibleStats.received)}`} sub={t("{SUCCESS} successful", { SUCCESS: visibleStats.counts.SUCCESS })} color="#10b981" bg={tileBg} />
-                            <Tile label={t('Pending')} value={`KES ${formatKES(visibleStats.pendingValue)}`} sub={t("{PENDING} pending", { PENDING: visibleStats.counts.PENDING })} color="#b45309" bg={tileBg} />
-                            <Tile label={t('Failed')} value={`KES ${formatKES(visibleStats.failedValue)}`} sub={t("{FAILED} failed", { FAILED: visibleStats.counts.FAILED })} color="#e11d48" bg={tileBg} />
+                            <Tile label={t('Received')} value={`KES ${formatKES(visibleStats.received)}`} sub={t("{SUCCESS} successful", { SUCCESS: visibleStats.counts.SUCCESS })} color={C.strong} bg={tileBg} />
+                            <Tile label={t('Pending')} value={`KES ${formatKES(visibleStats.pendingValue)}`} sub={t("{PENDING} pending", { PENDING: visibleStats.counts.PENDING })} color={C.quiet} bg={tileBg} />
+                            <Tile label={t('Failed')} value={`KES ${formatKES(visibleStats.failedValue)}`} sub={t("{FAILED} failed", { FAILED: visibleStats.counts.FAILED })} color={C.danger} bg={tileBg} />
                         </View>
 
                         <SheetHeading text={t('Status')} />
@@ -283,7 +284,7 @@ export function PaymentsFilterSheet({
 
                         {/* Refresh */}
                         <View className="flex-row items-center mx-2 mt-3 pt-4" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You can also pull down on the list.')}</Text>
+                            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('You can also pull down on the list.')}</Text>
                             <Pressable
                                 onPress={onRefresh}
                                 disabled={!isOnline}
@@ -293,7 +294,7 @@ export function PaymentsFilterSheet({
                                 style={{ backgroundColor: `${theme.primary}14`, opacity: isOnline ? 1 : 0.5 }}
                             >
                                 <Ionicons name="refresh" size={15} color={theme.primary} />
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Refresh')}</Text>
                             </Pressable>
                         </View>
                     </ScrollView>
@@ -319,7 +320,7 @@ export function PaymentsFilterSheet({
 function SheetHeading({ text }: { text: string }) {
     const { theme } = useAuth();
     return (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 8, marginBottom: 6 }}>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 8, marginBottom: 6 }}>
             {text}
         </Text>
     );
@@ -349,13 +350,13 @@ function OptionRow({
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
             className="flex-row items-center px-3 py-2.5 rounded-2xl mb-1"
-            style={({ pressed }) => ({ backgroundColor: active ? `${color}14` : pressed ? divider : 'transparent' })}
+            style={{ backgroundColor: active ? `${color}14` : 'transparent' }}
         >
             <View className="w-8 h-8 rounded-xl items-center justify-center mr-3" style={{ backgroundColor: `${color}18` }}>
                 <Ionicons name={icon} size={16} color={color} />
             </View>
             <Text style={{ flex: 1, color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginRight: 10 }}>{count.toLocaleString()}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginRight: 10 }}>{count.toLocaleString()}</Text>
             <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? color : theme.textDark} />
         </Pressable>
     );
@@ -365,13 +366,13 @@ function Tile({ label, value, sub, color, bg }: { label: string; value: string; 
     const { theme } = useAuth();
     return (
         <View className="rounded-2xl px-3.5 py-3" style={{ backgroundColor: bg, flexGrow: 1, flexBasis: '45%' }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                 {label}
             </Text>
             <Text style={{ color, fontFamily: theme.font.bold, fontSize: 16, marginTop: 2 }} numberOfLines={1}>
                 {value}
             </Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 1 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }} numberOfLines={1}>
                 {sub}
             </Text>
         </View>

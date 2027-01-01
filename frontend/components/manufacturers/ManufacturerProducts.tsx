@@ -8,6 +8,7 @@
 // product has reached: how many distributors, wholesalers and retailers stock it now.
 // Backend: manufacturers/staff GetMyProducts / SaveProduct.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { manufacturerStaffApi, type ManufacturerProduct, type ProductScope } from '@/api/manufacturersApi';
 import { AdminFormSheet, AdminListView, ConfigDetailsSheet, DetailsDock, FormRow, FormSection, textOr, type AdminListConfig } from '@/components/admin/kit';
@@ -131,9 +132,9 @@ export default function ManufacturerProducts() {
                     onEditItem={(p) => setEditing(p)}
                     stats={[
                         { label: t('Products'), value: rows.length.toLocaleString() },
-                        { label: t('Weight missing'), value: rows.filter((p) => !p.weight_captured).length.toLocaleString(), color: '#f59e0b' },
+                        { label: t('Weight missing'), value: rows.filter((p) => !p.weight_captured).length.toLocaleString(), color: C.quiet },
                         { label: t('Distributors stocking'), value: Math.max(0, ...rows.map((p) => p.reach.distributors)).toLocaleString() },
-                        { label: t('Retailers stocking'), value: Math.max(0, ...rows.map((p) => p.reach.retailers)).toLocaleString(), color: '#10b981' },
+                        { label: t('Retailers stocking'), value: Math.max(0, ...rows.map((p) => p.reach.retailers)).toLocaleString(), color: C.strong },
                     ]}
                     filters={{
                         options: [

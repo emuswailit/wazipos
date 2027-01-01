@@ -1,5 +1,6 @@
 // components/rides/rideMapShared.ts: shared by RideMap (phones) and RideMap.web.
 
+import { C } from '@/utils/looks';
 import type { LatLng } from '@/api/ridesApi';
 
 export type PinKind = 'pickup' | 'destination' | 'boda' | 'busy' | 'person' | 'waiting' | 'alert';
@@ -28,13 +29,13 @@ export interface RideMapProps {
 }
 
 export const PIN_COLOR: Record<PinKind, string> = {
-    pickup: '#10b981',
-    destination: '#f43f5e',
-    boda: '#2a6ff3',
-    busy: '#f59e0b',
-    person: '#8b5cf6',
-    waiting: '#10b981',
-    alert: '#dc2626',
+    get pickup() { return C.strong; },
+    get destination() { return C.danger; },
+    get boda() { return C.strong; },
+    get busy() { return C.quiet; },
+    get person() { return C.strong; },
+    get waiting() { return C.strong; },
+    get alert() { return C.danger; },
 };
 export const NAIROBI: LatLng = { latitude: -1.286389, longitude: 36.817223 };
 

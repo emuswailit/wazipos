@@ -6,6 +6,7 @@
 //   NewOrderSheet   order tests for a patient (from the patient file or a ward)
 //   ServicesCatalogue  the hospital's own price list per department (from the master list)
 
+import { C } from '@/utils/looks';
 import hospitalApi, { errorOf, isOk, ORDER_META, rows, type EntityService, type OrderKind, type ServiceOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -103,7 +104,7 @@ export function OrderRow({ order: o, kind, first, onPress, showPatient = true }:
             right={
                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
                     <Pill label={st.label} tone={st.tone} />
-                    {o.order_total_price ? <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{money(o.order_total_price)}</Text> : null}
+                    {o.order_total_price ? <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{money(o.order_total_price)}</Text> : null}
                 </View>
             }
         />
@@ -167,10 +168,10 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
                                 subtitle={l.report ? t('Result: {report}', { report: l.report }) : undefined}
                                 right={
                                     <View className="flex-row items-center" style={{ gap: 10 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{money(lineCharge(l))}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{money(lineCharge(l))}</Text>
                                         {!order.is_closed ? (
                                             <Pressable onPress={() => run('remove', api.removeLine(l.id), '')} hitSlop={8}>
-                                                <Ionicons name="close-circle" size={18} color="#f43f5e" />
+                                                <Ionicons name="close-circle" size={18} color={C.danger} />
                                             </Pressable>
                                         ) : null}
                                     </View>
@@ -192,7 +193,7 @@ export function OrderDetail({ kind, order, onClose, onChanged }: { kind: OrderKi
                                 .map((s) => (
                                     <Pressable key={s.id} onPress={() => run(`add-${s.id}`, api.addLine(order.id, s.id), '')} className="flex-row items-center rounded-full px-3 py-1.5" style={{ gap: 6, backgroundColor: `${ORDER_META[kind].color}14` }}>
                                         <Ionicons name="add" size={14} color={ORDER_META[kind].color} />
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
                                             {serviceTitle(s)} · {money(s.charge)}
                                         </Text>
                                     </Pressable>
@@ -334,7 +335,7 @@ export function ServicesCatalogue({ kind, lookups }: { kind: OrderKind; lookups:
             {filtered.length ? (
                 <Card padded={false}>
                     {filtered.map((s, i) => (
-                        <Row key={s.id} first={i === 0} icon={ORDER_META[kind].icon as IconName} color={ORDER_META[kind].color} title={serviceTitle(s)} subtitle={s.department_title ?? undefined} onPress={() => { setEditing(s); setCharge(String(Number(s.charge))); }} right={<Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(s.charge)}</Text>} />
+                        <Row key={s.id} first={i === 0} icon={ORDER_META[kind].icon as IconName} color={ORDER_META[kind].color} title={serviceTitle(s)} subtitle={s.department_title ?? undefined} onPress={() => { setEditing(s); setCharge(String(Number(s.charge))); }} right={<Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(s.charge)}</Text>} />
                     ))}
                 </Card>
             ) : null}
@@ -345,7 +346,7 @@ export function ServicesCatalogue({ kind, lookups }: { kind: OrderKind; lookups:
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {found.map((f) => (
                                 <Pressable key={f.id} onPress={() => setPick(f)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: pick?.id === f.id ? theme.primary : `${theme.primary}12` }}>
-                                    <Text style={{ color: pick?.id === f.id ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{f.title}</Text>
+                                    <Text style={{ color: pick?.id === f.id ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{f.title}</Text>
                                 </Pressable>
                             ))}
                         </View>

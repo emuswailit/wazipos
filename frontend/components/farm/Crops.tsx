@@ -1,6 +1,7 @@
 // components/farm/Crops.tsx — plantings with their crop calendar (tasks), sprays that set the
 // safe-harvest date, harvests into the produce store, and each planting's money.
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, type Input, type Planting, type Plot } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -33,9 +34,9 @@ export default function Crops() {
                     <View key={x.id} style={{ flexGrow: 1, flexBasis: 300 }}>
                         <Card title={`${x.crop} ${x.variety}`.trim()} sub={`${x.plot.title}${x.area_acres ? ` · ${x.area_acres} acres` : ''}${x.planted_on ? ` · planted ${x.planted_on}` : ''}`} right={<SheetButton label={t('Open')} variant="secondary" onPress={() => setOpen(x.id)} />}>
                             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                                <Pill label={x.status_label} color="#10b981" />
-                                {x.days_since_planting != null ? <Pill label={t('Day {days_since_planting}', { days_since_planting: x.days_since_planting })} color="#0ea5e9" /> : null}
-                                {x.safe_harvest_from ? <Pill label={t('Safe to harvest from {safe_harvest_from}', { safe_harvest_from: x.safe_harvest_from })} color="#ef4444" /> : null}
+                                <Pill label={x.status_label} color={C.strong} />
+                                {x.days_since_planting != null ? <Pill label={t('Day {days_since_planting}', { days_since_planting: x.days_since_planting })} color={C.strong} /> : null}
+                                {x.safe_harvest_from ? <Pill label={t('Safe to harvest from {safe_harvest_from}', { safe_harvest_from: x.safe_harvest_from })} color={C.danger} /> : null}
                             </View>
                         </Card>
                     </View>
@@ -65,10 +66,10 @@ function PlantingView({ id, onBack }: { id: string; onBack: () => void }) {
                     {x.yield_per_acre ? <StatChip label={t('Per acre')} value={x.yield_per_acre} /> : null}
                     {x.money ? <StatChip label={t('Inputs')} value={ksh(x.money.inputs)} /> : null}
                     {x.money ? <StatChip label={t('Labour')} value={ksh(x.money.labour)} /> : null}
-                    {x.money ? <StatChip label={t('Harvest value')} value={ksh(x.money.harvest_value)} color="#10b981" /> : null}
-                    {x.money ? <StatChip label={t('Margin')} value={ksh(x.money.margin)} color={Number(x.money.margin) >= 0 ? '#10b981' : '#ef4444'} /> : null}
+                    {x.money ? <StatChip label={t('Harvest value')} value={ksh(x.money.harvest_value)} color={C.strong} /> : null}
+                    {x.money ? <StatChip label={t('Margin')} value={ksh(x.money.margin)} color={Number(x.money.margin) >= 0 ? C.strong : C.danger} /> : null}
                 </View>
-                {x.safe_harvest_from ? <Pill label={t('Don’t harvest before {safe_harvest_from} (last spray)', { safe_harvest_from: x.safe_harvest_from })} color="#ef4444" /> : null}
+                {x.safe_harvest_from ? <Pill label={t('Don’t harvest before {safe_harvest_from} (last spray)', { safe_harvest_from: x.safe_harvest_from })} color={C.danger} /> : null}
             </Card>
             <Card title={t('Crop calendar')} sub={t('Planting, top-dressing, sprays, weeding, harvest.')}>
                 <TaskList tasks={x.tasks ?? []} onChanged={reload} />

@@ -1,5 +1,6 @@
 // end/components/retailers/retailerInventory/RetailerInventoryAddModal.tsx
 
+import { C } from '@/utils/looks';
 import ReceiveAsPicker, { receiveInStock } from '@/components/common/units/ReceiveAsPicker';
 import retailersApi from '@/api/retailersApi';
 import { DateField } from '@/components/common/DateField';
@@ -157,10 +158,10 @@ function UniversalInput({
     };
 
     const borderColor = errMsg
-        ? '#ef4444'
+        ? C.danger
         : isDarkMode
-            ? '#334155'
-            : '#e2e8f0';
+            ? C.nightLine
+            : C.line;
 
     return (
         <View className="w-full">
@@ -171,7 +172,7 @@ function UniversalInput({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.bold,
-                            fontSize: 10,
+                            fontSize: 12,
                         }}
                     >
                         {label}
@@ -179,9 +180,9 @@ function UniversalInput({
                     {required ? (
                         <Text
                             style={{
-                                color: '#ef4444',
+                                color: C.danger,
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 marginLeft: 4,
                             }}
                         >
@@ -196,8 +197,8 @@ function UniversalInput({
                 style={{
                     borderColor,
                     backgroundColor: isDarkMode
-                        ? '#0f172a'
-                        : '#f1f5f9',
+                        ? C.nightPanel
+                        : C.mist,
                     opacity: editable ? 1 : 0.55,
                 }}
             >
@@ -207,7 +208,7 @@ function UniversalInput({
                     onFocus={handleFocus}
                     onBlur={handleBlur}
                     placeholder={placeholder}
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={C.subtle}
                     autoCorrect={false}
                     autoCapitalize={autoCapitalize}
                     editable={editable}
@@ -236,9 +237,9 @@ function UniversalInput({
                 <Text
                     className="mt-1"
                     style={{
-                        color: '#ef4444',
+                        color: C.danger,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {errMsg}
@@ -305,18 +306,18 @@ function notify(title: string, message: string) {
 }
 
 const FALLBACK_THEME = {
-    primary: '#0056b3',
-    text: '#0f172a',
-    textDark: '#334155',
+    get primary() { return C.strong; },
+    get text() { return C.ink; },
+    get textDark() { return C.quiet; },
     panel: '#ffffff',
-    border: '#e2e8f0',
+    get border() { return C.line; },
     font: {
-        light: 'Inter-Light',
-        regular: 'Inter-Regular',
-        medium: 'Inter-Medium',
-        semibold: 'Inter-SemiBold',
-        bold: 'Inter-Bold',
-        italic: 'Inter-Italic',
+        light: 'Rubik-Light',
+        regular: 'Rubik-Regular',
+        medium: 'Rubik-Medium',
+        semibold: 'Rubik-SemiBold',
+        bold: 'Rubik-Bold',
+        italic: 'Rubik-Italic',
         mono: 'JetBrainsMono',
     },
     fontSize: {
@@ -931,17 +932,17 @@ function ModalBody({
                             className="rounded-xl px-3 py-2"
                             style={{
                                 backgroundColor:
-                                    'rgba(239,68,68,0.10)',
+                                    C.a(C.danger, 0.1),
                                 borderWidth: 1,
                                 borderColor:
-                                    'rgba(239,68,68,0.35)',
+                                    C.a(C.danger, 0.35),
                             }}
                         >
                             <Text
                                 style={{
-                                    color: '#ef4444',
+                                    color: C.danger,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     marginBottom: 4,
                                 }}
                             >
@@ -951,10 +952,10 @@ function ModalBody({
                                 <Text
                                     key={k}
                                     style={{
-                                        color: '#ef4444',
+                                        color: C.danger,
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                     }}
                                 >
                                     • {k}: {String(v)}
@@ -976,7 +977,7 @@ function ModalBody({
                                 style={{
                                     color: theme.primary,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                 }}
                             >
                                 {bannerText}

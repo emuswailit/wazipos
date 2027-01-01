@@ -6,6 +6,7 @@
 // collect with your pickup code, then receive into your stock.
 // Backend: manufacturers/buy DiscoverManufacturers / GetCatalogue / PlaceOrder.
 
+import { C } from '@/utils/looks';
 import { CheckoutBar, InlineNotice, QtyStepper, softShadow } from '@/components/ui/pos';
 import { distributorBuyApi, type ManufacturerLot, type ManufacturerSummary, type DistributorOrder } from '@/api/manufacturersApi';
 import { AdminSheet, ChoiceChips, formatDate, SearchField, SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
@@ -62,7 +63,7 @@ export default function ManufacturerMarketplace() {
             >
                 <View style={{ gap: 2 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Buy from manufacturers')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Order stock remotely, pay by mobile money, collect with your pickup code.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Order stock remotely, pay by mobile money, collect with your pickup code.')}</Text>
                 </View>
                 <SegmentedControl<Mode> value={mode} onChange={setMode} options={[{ key: 'ALL', label: tx('All manufacturers') }, { key: 'ADJACENT', label: tx('Near me (50 km)') }]} />
                 <SearchField variant="mobile" value={search} onChangeText={setSearch} placeholder={tx('Manufacturer or town')} />
@@ -79,13 +80,13 @@ export default function ManufacturerMarketplace() {
                                 </View>
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{d.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                         {[d.road, d.town].filter(Boolean).join(', ') || tx('Location not set')}{d.distance_km != null ? tx(' · {distance_km} km', { distance_km: d.distance_km.toFixed(1) }) : ''}
                                     </Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{products_in_stock} product(s) in stock', { products_in_stock: d.products_in_stock })}{d.matches.length ? tx(' · has {matches}', { matches: d.matches.slice(0, 3).join(', ') }) : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{products_in_stock} product(s) in stock', { products_in_stock: d.products_in_stock })}{d.matches.length ? tx(' · has {matches}', { matches: d.matches.slice(0, 3).join(', ') }) : ''}
                             </Text>
                         </Pressable>
                     ))}
@@ -208,10 +209,10 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                             </View>
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{l.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                                     {formatKES(l.final_unit_price)} / {l.unit_of_issue.toLowerCase()}{offer ? tx(' (was {unit_price})', { unit_price: formatKES(l.unit_price) }) : ''}{tx('· {current_quantity} left', { current_quantity: l.current_quantity })}{l.expiry_date ? tx(' · exp {expiry_date}', { expiry_date: formatDate(l.expiry_date) }) : ''}
                                 </Text>
-                                {l.quantity_discount ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Buy {limit_quantity}, get {awarded_quantity} free', { limit_quantity: l.quantity_discount.limit_quantity, awarded_quantity: l.quantity_discount.awarded_quantity })}</Text> : null}
+                                {l.quantity_discount ? <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Buy {limit_quantity}, get {awarded_quantity} free', { limit_quantity: l.quantity_discount.limit_quantity, awarded_quantity: l.quantity_discount.awarded_quantity })}</Text> : null}
                             </View>
                             {qty ? (
                                 <QtyStepper value={String(qty)} onChangeText={(t) => setQty(l, Number(t.replace(/[^0-9]/g, '') || 0))} onStep={(d) => setQty(l, qty + d)} />
@@ -249,13 +250,13 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                         {lines.map((l) => (
                             <View key={l.lot.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                 <View style={{ minWidth: 30, height: 26, paddingHorizontal: 6, borderRadius: 8, backgroundColor: theme.panel, alignItems: 'center', justifyContent: 'center' }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{l.quantity}×</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{l.quantity}×</Text>
                                 </View>
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{l.lot.title}</Text>
-                                    {free(l) ? <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('+{free} free', { free: free(l) })}</Text> : null}
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={1}>{l.lot.title}</Text>
+                                    {free(l) ? <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('+{free} free', { free: free(l) })}</Text> : null}
                                 </View>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{formatKES(Number(l.lot.final_unit_price) * l.quantity)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{formatKES(Number(l.lot.final_unit_price) * l.quantity)}</Text>
                             </View>
                         ))}
                     </View>
@@ -277,13 +278,13 @@ function Catalogue({ manufacturer, onBack, onPlaced }: { manufacturer: Manufactu
                                 onPickOffice={(o, office) => void loadOptions(office, o.courier)}
                             />
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('This manufacturer has no delivery for your location; choose pickup.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('This manufacturer has no delivery for your location; choose pickup.')}</Text>
                         )
                     ) : null}
                     <TextInput value={notes} onChangeText={setNotes} placeholder={tx('Note to the manufacturer (optional)')} placeholderTextColor={theme.textDark}
                         style={{ height: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null) }} />
                     <View style={{ padding: 12, borderRadius: 14, backgroundColor: theme.primarySoft }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {method === 'COURIER'
                                 ? tx('Prices and delivery are confirmed by the system when you place the order. You pay both by mobile money; once ready, the manufacturer sends it with one of their delivery persons or a rider (or to the courier office), and you give your delivery code on arrival.')
                                 : tx('Prices are confirmed by the manufacturer\'s system when you place the order. Next you pay by mobile money; once paid they prepare it and you collect with your pickup code.')}

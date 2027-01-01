@@ -4,6 +4,7 @@
 // shows in the wholesaler's list: cards on phones, a table on wide screens
 // (shared AdminListView).
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, CellText, formatDate, textOr, type AdminBadge, type AdminListConfig, type BadgeTone } from '@/components/common/listScreen';
 import type { RetailerOrder } from '@/databases/types';
 import React from 'react';
@@ -71,7 +72,7 @@ export const retailerOrdersConfig: AdminListConfig<RetailerOrder> = {
     badgesOf: (o) => [statusBadge(o), paymentBadge(o), deliveryBadge(o)],
     metaOf: (o) => (o.created ? formatDate(o.created) : null),
     metaIcon: 'calendar-outline',
-    metricOf: (o) => ({ value: kes(totalOf(o)), label: isPaid(o) ? t('Paid') : t('Due {balanceOf}', { balanceOf: kes(balanceOf(o)) }), color: isPaid(o) ? '#10b981' : undefined }),
+    metricOf: (o) => ({ value: kes(totalOf(o)), label: isPaid(o) ? t('Paid') : t('Due {balanceOf}', { balanceOf: kes(balanceOf(o)) }), color: isPaid(o) ? C.strong : undefined }),
     primaryColumn: { label: 'Retailer', flex: 2.4 },
     columns: [
         { key: 'ref', label: 'Reference', flex: 1.6, render: (o) => <CellText strong>{orderRef(o)}</CellText> },
@@ -86,7 +87,7 @@ export const retailerOrdersConfig: AdminListConfig<RetailerOrder> = {
             align: 'right',
             render: (o) => {
                 const b = balanceOf(o);
-                return <Text style={{ color: b > 0 ? '#f43f5e' : '#10b981', fontWeight: '700', fontSize: 13, textAlign: 'right' }}>{kes(b)}</Text>;
+                return <Text style={{ color: b > 0 ? C.danger : C.strong, fontWeight: '700', fontSize: 14, textAlign: 'right' }}>{kes(b)}</Text>;
             },
         },
         { key: 'total', label: 'Total', flex: 1.1, align: 'right', render: (o) => <CellText strong align="right">{kes(totalOf(o))}</CellText> },

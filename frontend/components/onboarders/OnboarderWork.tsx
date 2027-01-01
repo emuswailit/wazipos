@@ -8,6 +8,7 @@
 // business to correct a line.
 // Backend: authentication/onboarders.py (re-checks the dates on every request).
 
+import { C } from '@/utils/looks';
 import onboardersApi, { type OnboarderAssignment, type OnboarderReceipt, type ReceiptKind, type SupplyCategory } from '@/api/onboardersApi';
 import { SwitchField } from '@/components/common/SwitchField';
 import { AdminFormSheet, ChoiceChips, formatDate, FormRow, FormSection, SheetButton, useListTokens } from '@/components/admin/kit';
@@ -50,11 +51,11 @@ const KIND_LABEL: Record<ReceiptKind, string> = {
 };
 
 function windowLabel(a: OnboarderAssignment): { text: string; color: string } {
-    if (a.stock_take_status === 'DONE') return { text: t('Stock take done'), color: '#64748b' };
-    if (a.access_open) return { text: t('Open today'), color: '#10b981' };
+    if (a.stock_take_status === 'DONE') return { text: t('Stock take done'), color: C.quiet };
+    if (a.access_open) return { text: t('Open today'), color: C.strong };
     const today = new Date().toISOString().slice(0, 10);
-    if (a.access_from && today < a.access_from) return { text: t('Opens {access_from}', { access_from: formatDate(a.access_from) }), color: '#f59e0b' };
-    return { text: t('Access ended'), color: '#f43f5e' };
+    if (a.access_from && today < a.access_from) return { text: t('Opens {access_from}', { access_from: formatDate(a.access_from) }), color: C.quiet };
+    return { text: t('Access ended'), color: C.danger };
 }
 
 export default function OnboarderWork() {
@@ -97,13 +98,13 @@ export default function OnboarderWork() {
         >
             <View style={{ gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Onboarding')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {t('Add the opening stock of the businesses your agent sends you to, on the days they set.')}
                 </Text>
             </View>
 
             {assignments === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {assignments && assignments.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 24 }}>
                     {t('Your agent hasn\'t attached you to a business yet.')}
@@ -124,14 +125,14 @@ export default function OnboarderWork() {
                                 <Ionicons name={a.receipt_kind === 'WHOLESALER' ? 'business-outline' : a.receipt_kind === 'RESTAURANT' ? (a.entity_type === 'Hotel' ? 'bed-outline' : 'restaurant-outline') : 'storefront-outline'} size={18} color={theme.primary} />
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{a.entity_title}</Text>
                                 <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: `${w.color}1a` }}>
-                                    <Text style={{ color: w.color, fontFamily: theme.font.bold, fontSize: 11 }}>{w.text}</Text>
+                                    <Text style={{ color: w.color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{w.text}</Text>
                                 </View>
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {a.access_from ? `${formatDate(a.access_from)} – ${formatDate(a.access_to)}` : t('No dates set')}
                                 {a.town ? ` · ${a.town}` : ''}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                 {t('Agent: {value}{value2}', { value: a.agent_name || '—', value2: a.agent_phone ? ` · ${a.agent_phone}` : '' })}
                             </Text>
                         </Pressable>
@@ -142,7 +143,7 @@ export default function OnboarderWork() {
             {current ? <AssignmentStock key={current.entity} assignment={current} onAccessLost={load} /> : null}
             {!current && assignments?.length ? (
                 <View style={{ padding: 14, borderRadius: 14, backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Pick a business to see or add its stock.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Pick a business to see or add its stock.')}</Text>
                 </View>
             ) : null}
         </ScrollView>
@@ -180,7 +181,7 @@ function AssignmentStock({ assignment: a, onAccessLost }: { assignment: Onboarde
             <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{a.entity_title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {a.receipt_kind ? KIND_LABEL[a.receipt_kind] : t('Stock')} {t('· you can add lines, not change them')}
                     </Text>
                 </View>
@@ -188,22 +189,22 @@ function AssignmentStock({ assignment: a, onAccessLost }: { assignment: Onboarde
             </View>
 
             {!a.access_open ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {a.stock_take_status === 'DONE'
                         ? t('The stock take is done. Your access to this business has ended.')
                         : t('You can add stock only from {access_from} to {access_to}. Ask your agent if you need more days.', { access_from: formatDate(a.access_from), access_to: formatDate(a.access_to) })}
                 </Text>
             ) : null}
-            {msg ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{msg}</Text> : null}
+            {msg ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{msg}</Text> : null}
             {a.access_open && receipts === null ? <ActivityIndicator color={theme.primary} /> : null}
             {a.access_open && receipts && receipts.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Nothing entered yet. Tap Add stock for each product you count.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Nothing entered yet. Tap Add stock for each product you count.')}</Text>
             ) : null}
             {(receipts ?? []).map((r) => (
                 <View key={r.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: border }}>
                     <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{r.product_title}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{r.product_title}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                             {[
                                 r.category ? CATEGORY_LABEL[r.category] ?? r.category : null,
                                 r.batch ? `Batch ${r.batch}` : null,
@@ -583,7 +584,7 @@ function RestaurantStockSheet({
                                     onChange={(x) => f.setFieldValue('category', x)}
                                 />
                             ) : (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('Adds a new drink to the bar with its prices and the bottles on the shelf.')}
                                 </Text>
                             )}

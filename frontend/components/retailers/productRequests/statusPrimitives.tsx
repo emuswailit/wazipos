@@ -26,6 +26,7 @@
  * statuses.
  * ======================================================= */
 
+import { C } from '@/utils/looks';
 import { t } from '@/utils/i18n';
 interface RequestStatusOption {
     value: string;
@@ -39,58 +40,58 @@ export const STATUS_OPTIONS: RequestStatusOption[] = [
     {
         value: 'ALL',
         label: 'All',
-        bg: 'rgba(99,102,241,0.15)',
-        fg: '#6366f1',
-        dot: '#6366f1',
+        get bg() { return C.a(C.strong, 0.15); },
+        get fg() { return C.strong; },
+        get dot() { return C.strong; },
     },
     {
         value: 'DRAFT',
         label: 'Draft',
         bg: 'rgba(148,163,184,0.15)',
-        fg: '#94a3b8',
-        dot: '#94a3b8',
+        get fg() { return C.subtle; },
+        get dot() { return C.subtle; },
     },
     {
         value: 'PUBLISHED',
         label: 'Published',
-        bg: 'rgba(16,185,129,0.15)',
-        fg: '#10b981',
-        dot: '#10b981',
+        get bg() { return C.a(C.strong, 0.15); },
+        get fg() { return C.strong; },
+        get dot() { return C.strong; },
     },
     {
         value: 'ACKNOWLEDGED',
         label: 'With offers',
-        bg: 'rgba(99,102,241,0.15)',
-        fg: '#6366f1',
-        dot: '#6366f1',
+        get bg() { return C.a(C.strong, 0.15); },
+        get fg() { return C.strong; },
+        get dot() { return C.strong; },
     },
     {
         value: 'PARTIALLY_FULFILLED',
         label: 'Partial',
-        bg: 'rgba(251,191,36,0.15)',
-        fg: '#f59e0b',
-        dot: '#f59e0b',
+        get bg() { return C.a(C.quiet, 0.15); },
+        get fg() { return C.quiet; },
+        get dot() { return C.quiet; },
     },
     {
         value: 'FULFILLED',
         label: 'Fulfilled',
-        bg: 'rgba(59,130,246,0.15)',
-        fg: '#3b82f6',
-        dot: '#3b82f6',
+        get bg() { return C.a(C.strong, 0.15); },
+        get fg() { return C.strong; },
+        get dot() { return C.strong; },
     },
     {
         value: 'CANCELLED',
         label: 'Cancelled',
-        bg: 'rgba(239,68,68,0.15)',
-        fg: '#ef4444',
-        dot: '#ef4444',
+        get bg() { return C.a(C.danger, 0.15); },
+        get fg() { return C.danger; },
+        get dot() { return C.danger; },
     },
     {
         value: 'EXPIRED',
         label: 'Expired',
         bg: 'rgba(148,163,184,0.15)',
-        fg: '#94a3b8',
-        dot: '#94a3b8',
+        get fg() { return C.subtle; },
+        get dot() { return C.subtle; },
     },
 ];
 

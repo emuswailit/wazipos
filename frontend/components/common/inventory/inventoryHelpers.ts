@@ -4,6 +4,7 @@
 // stock health (expired / low / expiring), filters, formatting and the
 // list-row config pieces (badges, stock cell).
 
+import { C } from '@/utils/looks';
 import { resolveImageUrl } from '@/lib/images';
 import type { AdminBadge } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -182,10 +183,10 @@ export function itemImageUrl(item: any): string | null {
 
 /** Red for expired / out of stock, amber for low, orange for expiring, green otherwise. */
 export function healthColor(item: any): string {
-    if (isExpired(item) || isOutOfStock(item)) return '#f43f5e';
-    if (isLowStock(item)) return '#f59e0b';
-    if (isExpiringSoon(item)) return '#f97316';
-    return '#10b981';
+    if (isExpired(item) || isOutOfStock(item)) return C.danger;
+    if (isLowStock(item)) return C.quiet;
+    if (isExpiringSoon(item)) return C.quiet;
+    return C.strong;
 }
 
 /* ---------------------------------------------------------------- badges */

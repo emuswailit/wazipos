@@ -16,6 +16,7 @@
 // A business with no active delivery persons takes pickup orders only (core/shop_status.py).
 // Backend: logistics/utils/delivery_team.py (GetDeliveryBoard).
 
+import { C } from '@/utils/looks';
 import deliveriesApi, {
     apiError,
     isOk,
@@ -53,10 +54,10 @@ const STAGES: { key: DeliveryJobStage; label: string; hint: string }[] = [
 ];
 
 const MEMBER_STATE: Record<DeliveryTeamMember['state'], { label: string; color: string }> = {
-    ON_DUTY: { label: 'Checked in', color: '#10b981' },
-    BUSY: { label: 'On a delivery', color: '#3b82f6' },
-    OFF_DUTY: { label: 'Checked out', color: '#94a3b8' },
-    INACTIVE: { label: 'Inactive', color: '#64748b' },
+    ON_DUTY: { label: 'Checked in', get color() { return C.strong; } },
+    BUSY: { label: 'On a delivery', get color() { return C.strong; } },
+    OFF_DUTY: { label: 'Checked out', get color() { return C.subtle; } },
+    INACTIVE: { label: 'Inactive', get color() { return C.quiet; } },
 };
 
 export default function DeliveryTeam() {
@@ -98,7 +99,7 @@ export default function DeliveryTeam() {
             <View style={{ paddingHorizontal: 16, paddingTop: 16, gap: 10, maxWidth: 1080, width: '100%', alignSelf: 'center' }}>
                 <View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Delivery team')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {tx('Assign delivery jobs from your orders to your delivery persons.')}
                     </Text>
                 </View>
@@ -124,13 +125,13 @@ export default function DeliveryTeam() {
                                 style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: 14, borderWidth: 1, borderColor: who === key ? theme.primary : theme.textDark + '40', backgroundColor: who === key ? theme.primary + '14' : theme.panel }}
                             >
                                 <Ionicons name={icon} size={18} color={who === key ? theme.primary : theme.textDark} />
-                                <Text style={{ color: who === key ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                                <Text style={{ color: who === key ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
                             </Pressable>
                         ))}
                     </View>
                 ) : null}
             </View>
-            {error && !board ? <Text style={{ margin: 16, color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error && !board ? <Text style={{ margin: 16, color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {!board ? (
                 error ? null : <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />
             ) : tab === 'JOBS' ? (
@@ -153,9 +154,9 @@ export default function DeliveryTeam() {
 function Notice({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
     const { theme } = useListTokens();
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#f59e0b66', backgroundColor: '#f59e0b14' }}>
-            <Ionicons name="alert-circle-outline" size={18} color="#f59e0b" />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.a(C.quiet, 0.4), backgroundColor: C.a(C.quiet, 0.08) }}>
+            <Ionicons name="alert-circle-outline" size={18} color={C.quiet} />
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{text}</Text>
             {action ? <SheetButton label={action.label} variant="ghost" onPress={action.onPress} /> : null}
         </View>
     );
@@ -202,17 +203,17 @@ function Jobs({ board, refreshing, onRefresh, goToTeam }: { board: DeliveryBoard
                             onPress={() => setStage(s.key)}
                             style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? theme.primary + '18' : 'transparent' }}
                         >
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                 {tx(s.label)} · {board.counts[s.key] ?? 0}
                             </Text>
                         </Pressable>
                     );
                 })}
             </View>
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx(hint)}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx(hint)}</Text> : null}
             <SearchField value={q} onChangeText={setQ} placeholder={tx('Search order, buyer, person…')} />
             {shown.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 16, textAlign: 'center' }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, paddingVertical: 16, textAlign: 'center' }}>
                     {tx('Nothing here right now.')}
                 </Text>
             ) : (
@@ -234,7 +235,7 @@ function JobCard({ job, onChanged, hiringOpen }: { job: DeliveryJob; onChanged: 
         text ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={icon} size={14} color={theme.textDark} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{text}</Text>
             </View>
         ) : null;
 
@@ -245,7 +246,7 @@ function JobCard({ job, onChanged, hiringOpen }: { job: DeliveryJob; onChanged: 
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {tx(job.kind_label)} {job.reference}
                 </Text>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{formatKES(job.leg_pay)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(job.leg_pay)}</Text>
             </View>
             {line('person-outline', [job.buyer, job.recipient_name && job.recipient_name !== job.buyer ? job.recipient_name : null, job.recipient_phone].filter(Boolean).join(' · '))}
             {line(
@@ -262,7 +263,7 @@ function JobCard({ job, onChanged, hiringOpen }: { job: DeliveryJob; onChanged: 
                 : null}
             {job.tracking_number ? line('barcode-outline', tx('Tracking {number}', { number: job.tracking_number })) : null}
             {job.blocked ? (
-                <Text style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}>{tx(job.blocked)}</Text>
+                <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{tx(job.blocked)}</Text>
             ) : null}
             {job.hire ? <Hired hire={job.hire} /> : null}
             {(job.can_assign && job.leg) || (job.can_hire && hiringOpen) ? (
@@ -311,13 +312,13 @@ function Hired({ hire }: { hire: NonNullable<DeliveryJob['hire']> }) {
         <View style={{ gap: 8, padding: 12, borderRadius: 12, backgroundColor: theme.primary + '12' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Ionicons name="bus-outline" size={17} color={theme.primary} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{text}</Text>
-                {open ? null : <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx(hire.status_label)}</Text>}
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{text}</Text>
+                {open ? null : <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx(hire.status_label)}</Text>}
             </View>
             {hire.mine ? (
                 <SheetButton label={open ? tx('See the prices') : tx('Open the job')} icon="arrow-forward" variant="secondary" onPress={() => router.push(`/hireLorry?request=${hire.id}` as any)} />
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[tx('Asked by {name}', { name: hire.by }), open ? null : hire.phone].filter(Boolean).join(' · ')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[tx('Asked by {name}', { name: hire.by }), open ? null : hire.phone].filter(Boolean).join(' · ')}</Text>
             )}
         </View>
     );
@@ -367,11 +368,11 @@ function Team({ board, refreshing, onRefresh, findRiders }: { board: DeliveryBoa
                 <SheetButton label={tx('Add an employee')} icon="person-add-outline" variant="secondary" onPress={() => openForm(null)} />
                 <SheetButton label={tx('Rates & settings')} icon="options-outline" variant="secondary" onPress={() => router.push('/deliverySettings?tab=deliverySettings' as any)} />
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('Your team is your own employees and the riders who accepted your invitation. They check in from My deliveries each day and see the jobs you assign them there.')}
             </Text>
             {board.team.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 16, textAlign: 'center' }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, paddingVertical: 16, textAlign: 'center' }}>
                     {tx('No delivery persons yet.')}
                 </Text>
             ) : (
@@ -386,14 +387,14 @@ function Team({ board, refreshing, onRefresh, findRiders }: { board: DeliveryBoa
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                 <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: st.color }} />
                                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{m.name}</Text>
-                                <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 12 }}>{tx(st.label)}</Text>
+                                <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 13 }}>{tx(st.label)}</Text>
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {[m.recruited ? tx('Recruited rider') : tx('Employee'), tx(m.mode_label), m.vehicle, m.vehicle_registration, m.phone, m.max_weight_kg ? tx('up to {kg} kg', { kg: Number(m.max_weight_kg).toLocaleString() }) : null]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {m.open_jobs === 1 ? tx('1 open job') : tx('{count} open jobs', { count: m.open_jobs })}
                             </Text>
                         </Pressable>

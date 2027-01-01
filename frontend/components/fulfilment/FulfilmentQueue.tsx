@@ -5,6 +5,7 @@
 // "customer" = a shop's customer orders (kept separate). Wide screens show the
 // selected order beside the list; phones open it in a sheet.
 
+import { C } from '@/utils/looks';
 import fulfilmentApi, { linkOf, STAGE_LABELS, type FulfilmentKind, type FulfilmentQueueRow, type FulfilmentStage } from '@/api/fulfilmentApi';
 import { apiError, isOk } from '@/api/deliveriesApi';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
@@ -119,7 +120,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                         </View>
                         <View className="flex-1 min-w-0">
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{r.buyer}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                 {[r.reference, `${r.items} item${r.items === 1 ? '' : 's'}`, r.created ? formatDateTime(r.created) : null].filter(Boolean).join(' · ')}
                             </Text>
                             <View className="flex-row flex-wrap gap-1.5 mt-1.5">
@@ -130,7 +131,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                                 ) : null}
                             </View>
                         </View>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{kes(r.total)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{kes(r.total)}</Text>
                     </Pressable>
                 );
             })}
@@ -141,19 +142,19 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             <View className="px-4 pt-4 pb-2" style={{ gap: 10 }}>
                 <View className="flex-row flex-wrap items-center justify-between gap-3" style={{ gap: 8 }}>
-                    <View>
+                    <View style={{ flexShrink: 1 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('Fulfilment')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('Paid')} {kind === 'retailer' ? t('retailer') : t('customer')} {t('orders: prepare, pack, then hand over or dispatch')}
                         </Text>
                     </View>
-                    <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                        <StatChip label={t('To prepare')} value={String((counts.PENDING ?? 0) + (counts.PREPARING ?? 0))} color="#f59e0b" />
+                    <View className="flex-row flex-wrap" style={{ gap: 6, flexShrink: 1 }}>
+                        <StatChip label={t('To prepare')} value={String((counts.PENDING ?? 0) + (counts.PREPARING ?? 0))} color={C.quiet} />
                         <StatChip label={t('Packed')} value={String(counts.PACKED ?? 0)} />
                         <StatChip label={t('Ready')} value={String(counts.READY ?? 0)} color={theme.primary} />
                         <Pressable onPress={load} className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: theme.primary }}>
                             <Ionicons name="refresh" size={14} color="#fff" />
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{t('Refresh')}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Refresh')}</Text>
                         </Pressable>
                     </View>
                 </View>
@@ -170,7 +171,7 @@ export default function FulfilmentQueue({ kind }: { kind: FulfilmentKind }) {
                         { key: 'DONE', label: t('Handed over'), count: counts.DONE, icon: 'checkmark-circle-outline' },
                     ]}
                 />
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             </View>
 
             {wide ? (
@@ -219,15 +220,15 @@ function OrderDetail({ row, onChanged }: { row: FulfilmentQueueRow; onChanged: (
         <View style={{ gap: 12 }}>
             <View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{row.buyer}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {[row.reference, row.buyer_phone, `${row.items} item${row.items === 1 ? '' : 's'}`, kes(row.total)].filter(Boolean).join(' · ')}
                 </Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('PREPARATION')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('PREPARATION')}</Text>
             <FulfilmentPanel key={row.order_id} link={link} viewer="seller" pickup={pickup} paid version={version} onChanged={onChanged} />
             {!pickup && (row.stage === 'READY' || (row.shipment_status && row.shipment_status !== 'QUOTED')) ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('DELIVERY')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('DELIVERY')}</Text>
                     <ShipmentTracker key={`s-${row.order_id}`} link={link} version={version} viewer="wholesaler" paid onOrderChanged={onChanged} />
                 </>
             ) : null}

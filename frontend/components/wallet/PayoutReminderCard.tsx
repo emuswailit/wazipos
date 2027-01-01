@@ -121,7 +121,7 @@ export default function PayoutReminderCard({ scope }: { scope: Scope }) {
             style={{ gap: 6, borderWidth: 1, borderColor: on ? theme.primary : t.cardBorder, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
         >
             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={16} color={on ? theme.primary : theme.textDark} />
-            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>{label}</Text>
         </Pressable>
     );
 
@@ -129,13 +129,13 @@ export default function PayoutReminderCard({ scope }: { scope: Scope }) {
         <View className="rounded-2xl p-4" style={[{ backgroundColor: theme.panel, borderWidth: 1, borderColor: t.cardBorder, gap: 12 }, t.cardShadow]}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <Ionicons name="alarm-outline" size={18} color={theme.primary} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tt('Payout reminder (optional)')}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tt('Payout reminder (optional)')}</Text>
             </View>
             {loading ? (
                 <ActivityIndicator color={theme.primary} />
             ) : !editing ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15, lineHeight: 19 }}>
                         {reminder
                             ? `${reminder.summary}${reminder.payout_account ? ` · ${tt('to {account}', { account: `${reminder.payout_account.account_name} (${reminder.payout_account.account_number})` })}` : ''}`
                             : tt('Money paid to you stays in this wallet until you pay it out. Ask to be reminded on a schedule, or when the balance reaches an amount. You still confirm every payout with an OTP.')}
@@ -179,12 +179,12 @@ export default function PayoutReminderCard({ scope }: { scope: Scope }) {
                             onChange={setAccount}
                         />
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {tt('No payout accounts saved yet. They are optional: you can still pick where to pay out each time.')}
                         </Text>
                     )}
                     <View style={{ gap: 6 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
                             {tt('Send it by')}
                         </Text>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
@@ -194,8 +194,8 @@ export default function PayoutReminderCard({ scope }: { scope: Scope }) {
                         </View>
                     </View>
                     {err ? (
-                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: '#f43f5e18' }}>
-                            <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text>
+                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: theme.dangerSoft }}>
+                            <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 14.5 }}>{err}</Text>
                         </View>
                     ) : null}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>

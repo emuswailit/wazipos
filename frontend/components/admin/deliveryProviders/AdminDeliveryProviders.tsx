@@ -11,6 +11,7 @@
 // driver of a whitelisted company near them, or use their own people and fleet.
 // Backend: logistics/utils/platform_providers.py.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { apiError, isOk, MODE_LABELS, type DeliveryMode, type FleetVehicle } from '@/api/deliveriesApi';
 import adminApi, { type AdminDeliveryProvider, type ProviderAgent, type ProviderKind, type ProviderStatus, type SaccoOnboarding } from '@/api/deliveryProvidersAdminApi';
@@ -31,9 +32,9 @@ import ClearInputButton from '@/components/common/ClearInputButton';
 import { t } from '@/utils/i18n';
 
 const STATUS: Record<ProviderStatus, { label: string; color: string }> = {
-    PENDING: { label: 'Pending review', color: '#f59e0b' },
-    WHITELISTED: { label: 'Whitelisted', color: '#10b981' },
-    SUSPENDED: { label: 'Suspended', color: '#f43f5e' },
+    PENDING: { label: 'Pending review', get color() { return C.quiet; } },
+    WHITELISTED: { label: 'Whitelisted', get color() { return C.strong; } },
+    SUSPENDED: { label: 'Suspended', get color() { return C.danger; } },
 };
 const MODES: DeliveryMode[] = ['FOOT', 'BICYCLE', 'MOTORBIKE', 'CAR', 'VAN', 'TRUCK'];
 
@@ -92,7 +93,7 @@ export default function AdminDeliveryProviders() {
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Delivery providers')}</Text>
                         <SheetButton label={t('Onboard a sacco')} icon="bicycle-outline" onPress={() => setOnboarding(true)} />
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {t('Delivery companies and couriers on WaziPOS. Whitelisted ones are offered to every seller; their available riders and drivers near a pickup can be picked at dispatch.')}
                     </Text>
                 </View>
@@ -109,7 +110,7 @@ export default function AdminDeliveryProviders() {
                     />
                     <SearchBar value={search} onChangeText={setSearch} onSubmit={() => void load()} placeholder={t('Search by name…')} size="sm" style={{ minWidth: 180 }} />
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('Add a company first as a business of type Delivery or Courier (Admin Panel → Entities); it then appears here as pending. The head office needs no location: couriers\' dispatch and collection offices do, and riders share theirs live. Bodaboda saccos are onboarded whole with “Onboard a sacco”: all their riders come along.')}
                 </Text>
                 {rows === null ? <ActivityIndicator color={theme.primary} /> : null}
@@ -123,7 +124,7 @@ export default function AdminDeliveryProviders() {
                                 <Ionicons name={courier ? 'airplane-outline' : 'bicycle-outline'} size={22} color={theme.primary} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{p.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {courier ? t('Long-haul courier') : p.is_sacco ? t('Bodaboda sacco · {value} active rider{value2}', { value: p.sacco_riders ?? 0, value2: p.sacco_riders === 1 ? '' : 's' }) : t('Delivery company')}
                                         {p.town ? ` · ${p.town}` : ''}
                                         {courier
@@ -132,13 +133,13 @@ export default function AdminDeliveryProviders() {
                                         {courier && p.offices_without_location ? t(' · {offices_without_location} without location', { offices_without_location: p.offices_without_location }) : ''}
                                     </Text>
                                     {!courier && p.rating != null ? (
-                                        <Text style={{ color: Number(p.rating) >= 3.5 ? '#10b981' : Number(p.rating) > 0 ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12 }}>
+                                        <Text style={{ color: Number(p.rating) >= 3.5 ? C.strong : Number(p.rating) > 0 ? C.quiet : C.danger, fontFamily: theme.font.bold, fontSize: 13 }}>
                                             {t('★ {rating} · {value} active verified rider{value2}{value3}', { rating: Number(p.rating).toFixed(1), value: p.rating_details?.active_verified_riders ?? 0, value2: p.rating_details?.active_verified_riders === 1 ? '' : 's', value3: p.rating_details?.note ? ` · ${p.rating_details.note}` : '' })}
                                         </Text>
                                     ) : null}
                                 </View>
                                 <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: `${st.color}22` }}>
-                                    <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 11 }}>{st.label}</Text>
+                                    <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{st.label}</Text>
                                 </View>
                             </View>
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -209,29 +210,29 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('{title}: {linked} rider{value} linked · {label}', { title: result.provider.title, linked: result.linked, value: result.linked === 1 ? '' : 's', label: STATUS[result.provider.status].label })}
                     </Text>
                     {result.rate ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('Motorbike rate: KES {base_fee} + {rate_per_km}/km + {rate_per_kg}/kg, at least KES {min_fee}', { base_fee: Number(result.rate.base_fee), rate_per_km: Number(result.rate.rate_per_km), rate_per_kg: Number(result.rate.rate_per_kg), min_fee: Number(result.rate.min_fee) })}
                         </Text>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('No rate of its own: the platform\'s default delivery rate applies.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No rate of its own: the platform\'s default delivery rate applies.')}</Text>
                     )}
                     {result.warnings.map((w) => (
-                        <Text key={w} style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{w}</Text>
+                        <Text key={w} style={{ color: C.quiet, fontFamily: theme.font.medium, fontSize: 13 }}>{w}</Text>
                     ))}
                     {result.not_ready.length ? (
                         <View style={{ gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Riders to follow up ({count})', { count: result.not_ready.length })}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Riders to follow up ({count})', { count: result.not_ready.length })}</Text>
                             {result.not_ready.map((r) => (
                                 <View key={`${r.name}${r.phone}`} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{r.name}{r.phone ? ` · ${r.phone}` : ''}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{r.issues.join(' · ')}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{r.name}{r.phone ? ` · ${r.phone}` : ''}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{r.issues.join(' · ')}</Text>
                                 </View>
                             ))}
                         </View>
                     ) : (
-                        <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Every rider rides a sacco bike and has a payout account.')}</Text>
+                        <Text style={{ color: C.strong, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Every rider rides a sacco bike and has a payout account.')}</Text>
                     )}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('Riders go on duty from My deliveries. Riders the sacco adds or removes later join or leave automatically.')}
                     </Text>
                     <SheetButton label={t('Done')} icon="checkmark" onPress={onClose} />
@@ -265,7 +266,7 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                         <View style={{ gap: 10 }}>
                             <FormSection title={t('Sacco')}>
                                 <LiveSearchAutocompletePicker name="sacco" label={t('Sacco')} options={saccos} theme={theme} isDarkMode={false} loading={searching} placeholder={t('Type the sacco\'s name or town…')} loadingPlaceholder={t('Searching…')} noMatchText={t('No saccos found.')} emptyText={t('Type at least 2 letters.')} onSearch={(q) => void onSearch(q)} />
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('All its active bodaboda riders become its delivery people, each with the plate of the bike they ride. Each delivery pays the rider\'s own payout account.')}
                                 </Text>
                             </FormSection>
@@ -278,13 +279,13 @@ function OnboardSaccoSheet({ visible, onClose, onDone }: { visible: boolean; onC
                                     <CustomTextField name="rate_per_kg" label={t('Per kg (KES)')} keyboardType="decimal-pad" />
                                     <CustomTextField name="min_fee" label={t('Minimum fee (KES)')} keyboardType="decimal-pad" />
                                 </FormRow>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Leave empty to use the platform\'s default delivery rate.')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Leave empty to use the platform\'s default delivery rate.')}</Text>
                             </FormSection>
                             <FormSection title={t('Reach')}>
                                 <CustomTextField name="service_radius_km" label={t('Service radius (km)')} keyboardType="decimal-pad" hint={t('Riders are offered for pickups this close to where they are.')} />
                                 <SwitchField name="whitelist" label={t('Whitelist now')} hint={t('Offer its riders to every seller at once (needs the sacco\'s location).')} />
                             </FormSection>
-                            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+                            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
                             <SheetButton label={t('Onboard sacco')} icon="checkmark" onPress={() => f.handleSubmit()} loading={f.isSubmitting} loadingLabel={t('Onboarding…')} />
                         </View>
                     )}
@@ -331,8 +332,8 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
     const row = (key: string, title: string, note: string, onPress: () => void, dim = false) => (
         <Pressable key={key} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: border, opacity: dim ? 0.55 : 1 }}>
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{note}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{note}</Text>
             </View>
             <Ionicons name="create-outline" size={18} color={theme.textDark} />
         </Pressable>
@@ -350,7 +351,7 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
                     {section === 'PEOPLE' ? (
                         <View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('Each is a registered user. Off-duty or inactive people aren\'t offered to sellers.')}
                                 </Text>
                                 <SheetButton label={t('Add')} icon="add" onPress={() => setEditAgent('new')} />
@@ -371,7 +372,7 @@ function ProviderSheet({ provider, onClose, onChanged }: { provider: AdminDelive
                     ) : section === 'FLEET' ? (
                         <View>
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('Pair a vehicle with its usual driver: it then goes out only with them.')}
                                 </Text>
                                 <SheetButton label={t('Add')} icon="add" onPress={() => setEditVehicle('new')} />
@@ -456,23 +457,23 @@ function SettingsForm({ provider, onSaved }: { provider: AdminDeliveryProvider; 
             />
             {provider.kind === 'DELIVERY_COMPANY' ? (
                 <View style={{ gap: 4 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Service radius (km)')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Service radius (km)')}</Text>
                     <TextInput value={radius} onChangeText={setRadius} keyboardType="decimal-pad" style={field} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('Its riders / drivers are offered for pickups this close to where they are now (or to the company\'s base if they haven\'t shared a location lately).')}
                     </Text>
                 </View>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('The courier keeps its offices and rate charts up to date from its own Deliveries menu.')}
                 </Text>
             )}
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Notes')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Notes')}</Text>
                 <TextInput value={notes} onChangeText={setNotes} multiline style={{ ...field, height: 72, paddingTop: 8 }} />
             </View>
             <SheetButton label={t('Save')} icon="checkmark" onPress={save} loading={saving} />
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

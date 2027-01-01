@@ -12,6 +12,7 @@
 //   - business admins: the support visits their agent logged, to rate them
 // api/networkApi.ts, backend network/views.py meAPIView.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, { day, errorOf, isOk, type Check, type Dispute, type DisputeKind, type MyNetwork as MyNetworkData, type NextOfKin, type SupportVisit } from '@/api/networkApi';
 import { type PickedImage } from '@/components/common/imagePicker';
@@ -339,7 +340,7 @@ export function ReferralCard({ agent }: { agent: string }) {
     return (
         <Card title={t('Your referral link')} icon="link-outline">
             <Muted>{t('Share it: people who sign up and open a business through it are counted as yours.')}</Muted>
-            <Text selectable style={{ color: TONES.blue, fontSize: 13 }}>
+            <Text selectable style={{ color: TONES.blue, fontSize: 14 }}>
                 {link}
             </Text>
             <SheetButton variant="secondary" icon="share-social-outline" label={t('Share the link')} onPress={() => void Share.share({ message: t('Get WaziPOS for your business: {link}', { link }) })} />
@@ -374,7 +375,7 @@ function BusinessSupport() {
                     <View style={{ flexDirection: 'row', gap: 4 }}>
                         {[1, 2, 3, 4, 5].map((n) => (
                             <Pressable key={n} onPress={() => rate(v, n)} hitSlop={6}>
-                                <Text style={{ fontSize: 20, color: (v.rating ?? 0) >= n ? TONES.amber : '#cbd5e1' }}>★</Text>
+                                <Text style={{ fontSize: 20, color: (v.rating ?? 0) >= n ? TONES.amber : C.line }}>★</Text>
                             </Pressable>
                         ))}
                     </View>

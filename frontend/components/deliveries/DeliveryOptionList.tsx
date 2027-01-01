@@ -54,7 +54,7 @@ export default function DeliveryOptionList({
     return (
         <View style={{ gap: 8 }}>
             {km != null ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{km} km by road.', { km: km.toFixed(1) })} {km < 5 ? t('Walking delivery, a rider or a vehicle can bring it.') : km <= 20 ? t('A rider or a vehicle can bring it.') : t('A vehicle, a rider (where they go that far), or a long-haul courier to an office near you.')}
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{km} km by road.', { km: km.toFixed(1) })} {km < 5 ? t('Walking delivery, a rider or a vehicle can bring it.') : km <= 20 ? t('A rider or a vehicle can bring it.') : t('A vehicle, a rider (where they go that far), or a long-haul courier to an office near you.')}
                 </Text>
             ) : null}
             {options.map((opt) => {
@@ -71,11 +71,11 @@ export default function DeliveryOptionList({
                             <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? theme.primary : theme.textDark} />
                             <Ionicons name={icon as any} size={18} color={active ? theme.primary : theme.textDark} />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>
                                     {opt.group_label ?? (courier ? t('Courier') : t('Delivered to you'))}
                                     {courier ? ` · ${opt.courier_title ?? ''}` : ''}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {courier ? t('Collect at {value}', { value: opt.collection_point?.title ?? t('the office nearest you') }) : t('Straight to your premises')}
                                     {priceBasis(opt) ? ` · ${priceBasis(opt)}` : ''}
                                 </Text>

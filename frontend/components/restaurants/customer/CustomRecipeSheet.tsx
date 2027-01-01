@@ -5,6 +5,7 @@
 // how they'll eat it (dine in / pickup / delivery). The kitchen then prices it;
 // the customer accepts the price in "My orders".
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, SERVICE_META, type Ingredient, type ServiceType } from '@/api/diningApi';
 import { AdminSheet, ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -119,15 +120,15 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
         }
     };
 
-    const label = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t}</Text>;
+    const label = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{t}</Text>;
 
     return (
         <AdminSheet visible={visible} onClose={onClose} title={sent ? tx('Request sent') : tx('Create your own dish')} subtitle={restaurant.title} icon="color-wand-outline" width={600}>
             {sent ? (
                 <View style={{ gap: 12 }}>
-                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.10)' }}>
-                        <Ionicons name="checkmark-circle" size={22} color="#10b981" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: C.a(C.strong, 0.1) }}>
+                        <Ionicons name="checkmark-circle" size={22} color={C.strong} />
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                             {tx('The kitchen will price your dish. You\'ll get a notification — accept the price in My orders to order it.')}
                         </Text>
                     </View>
@@ -142,19 +143,19 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                         {label('INGREDIENTS')}
                         {ingredients === null ? <ActivityIndicator color={theme.primary} /> : null}
                         {ingredients && ingredients.length === 0 ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('This restaurant hasn\'t listed ingredients — type what you\'d like below.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('This restaurant hasn\'t listed ingredients — type what you\'d like below.')}</Text>
                         ) : null}
                         {sections.map(([cat, list]) => (
                             <View key={cat} style={{ gap: 6 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{cat}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{cat}</Text>
                                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                                     {list.map((i) => {
                                         const on = picked.some((p) => p.ingredient === i.id);
                                         return (
                                             <Pressable key={i.id} onPress={() => toggle(i)} className="flex-row items-center rounded-full px-3 h-8" style={{ gap: 4, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}>
                                                 {on ? <Ionicons name="checkmark" size={13} color={theme.primary} /> : null}
-                                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{i.name}</Text>
-                                                {Number(i.price) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>· {kes(i.price)}</Text> : null}
+                                                <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{i.name}</Text>
+                                                {Number(i.price) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>· {kes(i.price)}</Text> : null}
                                             </Pressable>
                                         );
                                     })}
@@ -169,7 +170,7 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                                 placeholder={tx('Something else? e.g. coconut milk')}
                                 placeholderTextColor={theme.textDark}
                                 className="flex-1 rounded-xl px-3 h-10"
-                                style={{ borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}
+                                style={{ borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}
                             />
                             <SheetButton label={tx('Add')} icon="add" variant="secondary" onPress={addCustom} />
                         </View>
@@ -177,10 +178,10 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                             <View className="rounded-2xl p-3" style={{ backgroundColor: chipBg, gap: 8 }}>
                                 {picked.map((p) => (
                                     <View key={p.key} className="flex-row items-center" style={{ gap: 8 }}>
-                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                                            {p.name} <Text style={{ color: theme.textDark, fontSize: 11 }}>{p.ingredient ? '' : tx('(your own)')}</Text>
+                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>
+                                            {p.name} <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{p.ingredient ? '' : tx('(your own)')}</Text>
                                         </Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('portions')}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('portions')}</Text>
                                         <Stepper small value={p.portions} onChange={(n) => setPicked((all) => (n <= 0 ? all.filter((x) => x.key !== p.key) : all.map((x) => (x.key === p.key ? { ...x, portions: Math.min(20, n) } : x))))} />
                                     </View>
                                 ))}
@@ -191,7 +192,7 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                     <CustomTextField label={tx('How should it be prepared?')} value={instructions} onChangeText={setInstructions} placeholder={tx('e.g. Slow-cook the chicken with tomatoes and dhania, mild spice, serve with rice.')} multiline maxLength={1000} />
 
                     <View className="flex-row items-center justify-between gap-3">
-                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Servings')}</Text>
+                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Servings')}</Text>
                         <Stepper value={servings} onChange={(n) => setServings(Math.max(1, Math.min(100, n)))} />
                     </View>
 
@@ -208,7 +209,7 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                                 <CustomTextField label={tx('Time')} value={time} onChangeText={setTime} placeholder="19:30" />
                             </FormRow>
                             <View className="flex-row items-center justify-between gap-3">
-                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('People at the table')}</Text>
+                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('People at the table')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>
@@ -217,16 +218,16 @@ export function CustomRecipeSheet({ visible, onClose, restaurant, onSent }: { vi
                         <View style={{ gap: 6 }}>
                             {label('DELIVER TO')}
                             <LocationPinPicker value={pin} onChange={setPin} height={170} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('You\'ll pick a delivery option when you accept the price.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('You\'ll pick a delivery option when you accept the price.')}</Text>
                         </View>
                     ) : null}
                     <CustomTextField label={tx('Phone')} value={phone} onChangeText={setPhone} placeholder={tx('So the kitchen can ask questions')} keyboardType="phone-pad" />
 
                     <View className="rounded-2xl p-3" style={{ backgroundColor: `${theme.primary}0d`, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Estimate {value}', { value: estimate > 0 ? kes(estimate) : '—' })}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The restaurant confirms the final price before you pay.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('The restaurant confirms the final price before you pay.')}</Text>
                     </View>
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                     <SheetButton label={tx('Send to the kitchen')} icon="paper-plane-outline" loading={sending} loadingLabel={tx('Sending…')} onPress={() => void send()} />
                 </View>
             )}

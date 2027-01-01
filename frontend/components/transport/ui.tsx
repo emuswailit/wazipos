@@ -4,6 +4,7 @@
 // cards, table rows, a loader hook, a date range, a searchable single / multi picker,
 // and a time-field helper. Forms are plain controlled state inside AdminFormSheet.
 
+import { C } from '@/utils/looks';
 import { DateField } from '@/components/common/DateField';
 import { SearchField, useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -66,7 +67,7 @@ export function Card({ title, sub, right, children, tint }: { title?: string; su
                 <View className="flex-row items-center" style={{ gap: 8 }}>
                     <View style={{ flex: 1, gap: 2 }}>
                         {title ? <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 15 }}>{title}</Text> : null}
-                        {sub ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12 }}>{sub}</Text> : null}
+                        {sub ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 13 }}>{sub}</Text> : null}
                     </View>
                     {right}
                 </View>
@@ -98,12 +99,12 @@ export function Row({ cells, head, onPress, flex }: { cells: (string | React.Rea
 
 export function Muted({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{children}</Text>;
 }
 
 export function Status({ error, loading }: { error: string | null; loading?: boolean }) {
     const { theme } = useListTokens();
-    if (error) return <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text>;
+    if (error) return <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text>;
     return loading ? <ActivityIndicator color={theme.primary} /> : null;
 }
 
@@ -111,7 +112,7 @@ export function Pill({ label, color }: { label: string; color: string }) {
     const { theme } = useListTokens();
     return (
         <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${color}1f`, alignSelf: 'flex-start' }}>
-            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11 }}>{label}</Text>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
         </View>
     );
 }
@@ -121,7 +122,7 @@ export function IconButton({ icon, label, onPress, color }: { icon: React.Compon
     return (
         <Pressable onPress={onPress} hitSlop={8} accessibilityLabel={label} className="flex-row items-center" style={{ gap: 4 }}>
             <Ionicons name={icon} size={16} color={color ?? theme.primary} />
-            <Text style={{ color: color ?? theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -151,8 +152,8 @@ export function DateRange({ from, to, onChange }: { from: string; to: string; on
                 <DateField label={tx('To')} value={to} onChangeText={(v: string) => v && onChange(from, v.slice(0, 10))} size="sm" width={150} />
             </View>
             {quick.map(([label, go]) => (
-                <Pressable key={label} onPress={go} className="rounded-full px-3 py-1.5" style={{ borderWidth: 1, borderColor: '#cbd5e1' }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11.5 }}>{label}</Text>
+                <Pressable key={label} onPress={go} className="rounded-full px-3 py-1.5" style={{ borderWidth: 1, borderColor: C.line }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
                 </Pressable>
             ))}
         </View>
@@ -199,7 +200,7 @@ export function PickList({
     };
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>{label}</Text>
             {options.length > 8 ? <SearchField value={q} onChangeText={setQ} placeholder={tx('Search {label}', { label: label.toLowerCase() })} variant="mobile" /> : null}
             {!options.length ? <Muted>{empty}</Muted> : null}
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
@@ -210,10 +211,10 @@ export function PickList({
                             key={o.id}
                             onPress={() => toggle(o.id)}
                             className="rounded-xl px-3 py-1.5"
-                            style={{ borderWidth: 1, borderColor: on ? theme.primary : '#cbd5e1', backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
+                            style={{ borderWidth: 1, borderColor: on ? theme.primary : C.line, backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
                         >
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{o.title}</Text>
-                            {o.sub ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 10.5 }}>{o.sub}</Text> : null}
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{o.title}</Text>
+                            {o.sub ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{o.sub}</Text> : null}
                         </Pressable>
                     );
                 })}
@@ -267,7 +268,7 @@ export function TownPicker({ label, value, title, onChange, search }: { label: s
     }, [q, search]);
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
                 {label}
                 {value ? `: ${title ?? found.find((f) => f.id === value)?.title ?? 'picked'}` : ''}
             </Text>
@@ -276,8 +277,8 @@ export function TownPicker({ label, value, title, onChange, search }: { label: s
                 {found.slice(0, 12).map((o) => {
                     const on = o.id === value;
                     return (
-                        <Pressable key={o.id} onPress={() => onChange(o.id, o.title)} className="rounded-xl px-3 py-1.5" style={{ borderWidth: 1, borderColor: on ? theme.primary : '#cbd5e1', backgroundColor: on ? `${theme.primary}18` : 'transparent' }}>
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{o.title}</Text>
+                        <Pressable key={o.id} onPress={() => onChange(o.id, o.title)} className="rounded-xl px-3 py-1.5" style={{ borderWidth: 1, borderColor: on ? theme.primary : C.line, backgroundColor: on ? `${theme.primary}18` : 'transparent' }}>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{o.title}</Text>
                         </Pressable>
                     );
                 })}

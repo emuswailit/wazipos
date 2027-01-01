@@ -10,6 +10,7 @@
 //   4. Done               where phone and email stand. Email is confirmed later
 //                         by the person, from the link emailed to them.
 
+import { C } from '@/utils/looks';
 import adminUsersApi, { type AdminUser, type AdminUserDetails, type IdentifierType, type PickedDocument, type UsersApi } from '@/api/adminUsersApi';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/admin/kit';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
@@ -331,7 +332,7 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                                     />
                                     {f.values.entity ? (
                                         <Pressable onPress={() => f.setFieldValue('entity', '')}>
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Clear — use WAZIPOS')}</Text>
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Clear — use WAZIPOS')}</Text>
                                         </Pressable>
                                     ) : null}
                                 </FormSection>
@@ -378,18 +379,18 @@ function Stepper({ step, noBusiness }: { step: Step; noBusiness?: boolean }) {
             {steps.map((s, i) => {
                 const done = i < at;
                 const current = i === at;
-                const color = done ? '#10b981' : current ? theme.primary : theme.textDark;
+                const color = done ? C.strong : current ? theme.primary : theme.textDark;
                 return (
                     <React.Fragment key={s.key}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
                             <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: done || current ? color : 'transparent', borderWidth: done || current ? 0 : 1, borderColor: border }}>
-                                {done ? <Ionicons name="checkmark" size={13} color="#fff" /> : <Text style={{ color: current ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{i + 1}</Text>}
+                                {done ? <Ionicons name="checkmark" size={13} color="#fff" /> : <Text style={{ color: current ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{i + 1}</Text>}
                             </View>
-                            <Text numberOfLines={1} style={{ color, fontFamily: current ? theme.font.bold : theme.font.medium, fontSize: 12, flexShrink: 1 }}>
+                            <Text numberOfLines={1} style={{ color, fontFamily: current ? theme.font.bold : theme.font.medium, fontSize: 13, flexShrink: 1 }}>
                                 {s.label}
                             </Text>
                         </View>
-                        {i < steps.length - 1 ? <View style={{ flex: 1, minWidth: 8, height: 1, backgroundColor: done ? '#10b981' : border }} /> : null}
+                        {i < steps.length - 1 ? <View style={{ flex: 1, minWidth: 8, height: 1, backgroundColor: done ? C.primary : border }} /> : null}
                     </React.Fragment>
                 );
             })}
@@ -420,7 +421,7 @@ function PhoneStep({
                     <Ionicons name="chatbubble-ellipses-outline" size={26} color={theme.primary} />
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{tx('Confirm {phone} is {first_name}’s', { phone: user.phone, first_name: user.first_name })}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19, textAlign: 'center', maxWidth: 420 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19, textAlign: 'center', maxWidth: 420 }}>
                     {tx('We texted a 6-digit code to {phone}. Ask {first_name} to read the message to you, then enter the code here. This also records their consent to SMS and calls.', { phone: user.phone, first_name: user.first_name })}
                 </Text>
             </View>
@@ -435,9 +436,9 @@ function PhoneStep({
                 style={{ alignSelf: 'center', width: 220, height: 56, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 10, textAlign: 'center' }}
             />
             {user.consent_sms_error ? (
-                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>{tx('Last SMS failed: {consent_sms_error}', { consent_sms_error: user.consent_sms_error })}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{tx('Last SMS failed: {consent_sms_error}', { consent_sms_error: user.consent_sms_error })}</Text>
             ) : null}
-            {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{msg.text}</Text> : null}
+            {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>{msg.text}</Text> : null}
             <View style={{ alignItems: 'center' }}>
                 <SheetButton label={tx('Didn’t get it? Send a new code')} icon="refresh-outline" variant="ghost" loading={busy === 'send'} loadingLabel={tx('Sending…')} onPress={onResend} />
             </View>
@@ -447,15 +448,15 @@ function PhoneStep({
 
 function StatusRow({ icon, ok, title, detail, action }: { icon: any; ok: boolean | null; title: string; detail: string; action?: React.ReactNode }) {
     const { theme, border } = useListTokens();
-    const color = ok === true ? '#10b981' : ok === false ? '#f59e0b' : theme.textDark;
+    const color = ok === true ? C.strong : ok === false ? C.quiet : theme.textDark;
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border }}>
             <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}1f` }}>
                 <Ionicons name={icon} size={18} color={color} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{detail}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{detail}</Text>
             </View>
             {action}
         </View>
@@ -506,7 +507,7 @@ function DoneStep({
                     )
                 }
             />
-            {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
+            {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{msg.text}</Text> : null}
         </View>
     );
 }
@@ -522,7 +523,7 @@ function DocumentPicker({ value, existingUrl, onChange }: { value: PickedDocumen
                 {shown ? <Image source={{ uri: shown }} style={{ width: 96, height: 64 }} resizeMode="cover" /> : <Ionicons name="image-outline" size={22} color={theme.textDark} />}
             </View>
             <View style={{ flex: 1, gap: 6 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {value ? value.name : existingUrl ? tx('A document is on file; upload to replace it.') : tx('No file — optional.')}
                 </Text>
                 <View className="flex-row" style={{ gap: 8 }}>

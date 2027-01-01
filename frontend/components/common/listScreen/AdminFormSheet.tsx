@@ -13,6 +13,7 @@
 //     )}
 //   </Formik>
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { Ionicons } from '@expo/vector-icons';
@@ -96,8 +97,8 @@ export function FormSection({ title, hint, children, zIndex }: { title: string; 
     return (
         <View style={{ gap: 10, zIndex }}>
             <View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tr(title)}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2, lineHeight: 16 }}>{tr(hint)}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tr(title)}</Text>
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2, lineHeight: 16 }}>{tr(hint)}</Text> : null}
             </View>
             <View style={{ gap: 12 }}>{children}</View>
         </View>
@@ -123,9 +124,9 @@ export function FormRow({ children, zIndex }: { children: React.ReactNode; zInde
 function FooterError({ message }: { message: string }) {
     const { theme } = useListTokens();
     return (
-        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginRight: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: 'rgba(244,63,94,0.10)' }}>
-            <Ionicons name="alert-circle" size={16} color="#f43f5e" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }} numberOfLines={4}>{tr(message)}</Text>
+        <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginRight: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: C.a(C.danger, 0.1) }}>
+            <Ionicons name="alert-circle" size={16} color={C.danger} style={{ marginTop: 1 }} />
+            <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }} numberOfLines={4}>{tr(message)}</Text>
         </View>
     );
 }
@@ -133,9 +134,9 @@ function FooterError({ message }: { message: string }) {
 export function FormErrorBanner({ message }: { message: string }) {
     const { theme } = useListTokens();
     return (
-        <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-2xl px-3.5 py-3" style={{ backgroundColor: 'rgba(244,63,94,0.10)' }}>
-            <Ionicons name="alert-circle" size={16} color="#f43f5e" style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{tr(message)}</Text>
+        <View accessibilityRole="alert" className="flex-row items-start gap-2 rounded-2xl px-3.5 py-3" style={{ backgroundColor: C.a(C.danger, 0.1) }}>
+            <Ionicons name="alert-circle" size={16} color={C.danger} style={{ marginTop: 1 }} />
+            <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{tr(message)}</Text>
         </View>
     );
 }
@@ -172,15 +173,15 @@ export function ChoiceChips<V extends string>({
     return (
         <View style={{ gap: 6 }}>
             {label ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase', paddingHorizontal: 2 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14, paddingHorizontal: 2 }}>
                     {tr(label)}
-                    {required ? <Text style={{ color: '#ef4444' }}> *</Text> : null}
+                    {required ? <Text style={{ color: C.danger }}> *</Text> : null}
                 </Text>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {options.map((o) => {
                     const active = o.value === value;
-                    const color = o.color ?? theme.primary;
+                    const color = theme.isDarkMode ? theme.primaryLight : theme.primary;
                     return (
                         <Pressable
                             key={o.value}
@@ -192,9 +193,9 @@ export function ChoiceChips<V extends string>({
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 6,
-                                height: 36,
+                                height: 44,
                                 paddingHorizontal: 14,
-                                borderRadius: 18,
+                                borderRadius: 22,
                                 borderWidth: 1,
                                 borderColor: active ? color : border,
                                 backgroundColor: active ? `${color}14` : 'transparent',
@@ -202,16 +203,16 @@ export function ChoiceChips<V extends string>({
                                 ...webPointer,
                             })}
                         >
-                            {o.icon ? <Ionicons name={o.icon} size={14} color={active ? color : theme.textDark} /> : null}
-                            <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(o.label)}</Text>
+                            {o.icon ? <Ionicons name={o.icon} size={17} color={active ? color : theme.textDark} /> : null}
+                            <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.semibold, fontSize: 15 }}>{tr(o.label)}</Text>
                         </Pressable>
                     );
                 })}
             </View>
             {error ? (
-                <Text style={{ color: '#ef4444', fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(error)}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(error)}</Text>
             ) : hint ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(hint)}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(hint)}</Text>
             ) : null}
         </View>
     );

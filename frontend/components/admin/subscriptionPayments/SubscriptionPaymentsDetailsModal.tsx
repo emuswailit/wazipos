@@ -2,6 +2,7 @@
 //
 // Read-only details for a subscription payment.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, formatDateTime, textOr } from '@/components/admin/kit';
 import type { SubscriptionPaymentNormalized } from '@/databases/types';
 
@@ -22,7 +23,7 @@ export function SubscriptionPaymentsDetailsModal({ item: p, onClose }: Props) {
             icon="receipt-outline"
             title={p ? formatKES(p.amount) : ''}
             subtitle={textOr(p?.entity_title, t("Subscription payment"))}
-            avatar={{ icon: 'receipt-outline', color: p?.status === 'SUCCESS' ? '#10b981' : p?.status === 'PENDING' ? '#f59e0b' : '#64748b' }}
+            avatar={{ icon: 'receipt-outline', color: p?.status === 'SUCCESS' ? C.strong : p?.status === 'PENDING' ? C.quiet : C.quiet }}
             badges={p ? [paymentBadge(p)] : []}
             sections={[
                 {

@@ -4,6 +4,7 @@
 // Starches, Vegetables, Sauces), unit and an indicative price per unit. You
 // still price every custom request yourself.
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, type Ingredient } from '@/api/diningApi';
 import { AdminFormSheet, AdminListView, FormRow, FormSection, SheetButton, useListTokens, type AdminListConfig } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -128,7 +129,7 @@ export default function RestaurantIngredients() {
                 onPressItem={open}
                 header={
                     <View className="flex-row flex-wrap items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0d` }}>
-                        <Text style={{ flex: 1, minWidth: 220, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ flex: 1, minWidth: 220, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {importNote ?? (items.length ? t('Add the starter list to fill gaps — names you already have are skipped.') : t('Start quickly: add ~50 common ingredients (proteins, starches, vegetables, sauces…) with suggested prices, then adjust.'))}
                         </Text>
                         <SheetButton label={t('Add starter ingredients')} icon="sparkles-outline" variant="secondary" loading={importing} loadingLabel={t('Adding…')} onPress={() => void importStarter()} />
@@ -136,7 +137,7 @@ export default function RestaurantIngredients() {
                 }
                 stats={[
                     { label: t('Ingredients'), value: String(items.length) },
-                    { label: t('Available'), value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
+                    { label: t('Available'), value: String(items.filter((i) => i.is_available).length), color: C.strong },
                 ]}
                 page={page}
                 pageSize={pageSize}

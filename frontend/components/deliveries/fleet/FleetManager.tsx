@@ -11,6 +11,7 @@
 //             Start it (odometer out), finish it (odometer in, fuel).
 // Backend: logistics/utils/fleet.py (GetFleet, SaveVehicle, …, StartTrip, FinishTrip).
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type DeliveryAgent, type DeliveryTrip, type FleetSummary, type FleetVehicle, type VehicleKind, type VehicleLogEntry, type VehicleStatus } from '@/api/deliveriesApi';
 import { AdminFormSheet, AdminListView, AdminSheet, ChoiceChips, DetailsDock, formatDate, FormRow, FormSection, SegmentedControl, SheetButton, useListTokens, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -132,10 +133,10 @@ export default function FleetManager() {
                     onEditItem={(v) => setEditing(v)}
                     stats={[
                         { label: tx('Vehicles'), value: String(summary?.vehicles ?? 0) },
-                        { label: tx('Available'), value: String(summary?.available ?? 0), color: '#10b981' },
-                        { label: tx('On trips'), value: String(summary?.on_trip ?? 0), color: '#8b5cf6' },
-                        { label: tx('In maintenance'), value: String(summary?.maintenance ?? 0), color: summary?.maintenance ? '#f59e0b' : undefined },
-                        { label: tx('Papers due'), value: String(summary?.papers_due ?? 0), color: summary?.papers_due ? '#f43f5e' : undefined },
+                        { label: tx('Available'), value: String(summary?.available ?? 0), color: C.strong },
+                        { label: tx('On trips'), value: String(summary?.on_trip ?? 0), color: C.strong },
+                        { label: tx('In maintenance'), value: String(summary?.maintenance ?? 0), color: summary?.maintenance ? C.quiet : undefined },
+                        { label: tx('Papers due'), value: String(summary?.papers_due ?? 0), color: summary?.papers_due ? C.danger : undefined },
                     ]}
                     page={1}
                     pageSize={100 as any}
@@ -304,11 +305,11 @@ function VehicleDetails({ vehicle, onClose, onEdit, onChanged }: { vehicle: Flee
         >
             <View style={{ gap: 12 }}>
                 {vehicle.papers.map((p) => (
-                    <Text key={p.label} style={{ color: p.state === 'OK' ? theme.textDark : p.state === 'DUE' ? '#f59e0b' : '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                    <Text key={p.label} style={{ color: p.state === 'OK' ? theme.textDark : p.state === 'DUE' ? C.quiet : C.danger, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                         {p.label}: {formatDate(p.expiry)}{p.state === 'EXPIRED' ? tx(' — expired, not sent out') : p.state === 'DUE' ? tx(' — due soon') : ''}
                     </Text>
                 ))}
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Add to the log')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Add to the log')}</Text>
                 <ChoiceChips<VehicleLogEntry['kind']> options={LOG_KINDS} value={kind} onChange={setKind} />
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {input(cost, setCost, 'Cost (KES)')}
@@ -318,14 +319,14 @@ function VehicleDetails({ vehicle, onClose, onEdit, onChanged }: { vehicle: Flee
                     {input(notes, setNotes, 'Notes', false)}
                 </View>
                 <SheetButton label={tx('Save entry')} icon="add" variant="secondary" loading={busy} onPress={() => void add()} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Log')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Log')}</Text>
                 {logs === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {(logs ?? []).map((l) => (
                     <View key={l.id} style={{ flexDirection: 'row', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {formatDate(l.date)} · {l.kind_label}{l.litres ? ` · ${l.litres} L` : ''}{l.odometer_km ? tx(' · {odometer_km} km', { odometer_km: Number(l.odometer_km).toLocaleString() }) : ''}{l.notes ? ` · ${l.notes}` : ''}
                         </Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{formatKES(l.cost)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{formatKES(l.cost)}</Text>
                     </View>
                 ))}
             </View>
@@ -378,11 +379,11 @@ function Trips({ header }: { header: React.ReactNode }) {
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                         {t.registration} · {t.kind_label} · {t.driver_name ?? tx('driver')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t.status === 'PLANNED' ? tx('Loading') : t.status === 'ON_ROUTE' ? tx('On the road since {started_at}', { started_at: formatDate(t.started_at) }) : t.status === 'DONE' ? tx('Done · {value} km · fuel {fuel_cost}', { value: t.distance_km ?? '—', fuel_cost: formatKES(t.fuel_cost) }) : tx('Cancelled')}{tx('· {count} stop(s)', { count: t.stops.length })}
                     </Text>
                     {t.stops.map((s) => (
-                        <Text key={s.leg} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, paddingLeft: 8 }}>
+                        <Text key={s.leg} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, paddingLeft: 8 }}>
                             {tx('• {to}{value} · {distance_km} km · {replace}', { to: s.to, value: s.tracking_number ? ` (${s.tracking_number})` : '', distance_km: Number(s.distance_km).toLocaleString(), replace: s.status.toLowerCase().replace('_', ' ') })}
                         </Text>
                     ))}

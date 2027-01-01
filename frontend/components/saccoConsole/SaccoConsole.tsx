@@ -16,6 +16,7 @@
 //   Officers   administrator, chair, vice chair, treasurer, secretary, officer
 //   Settings   listing in Find a sacco, join requests, about, registration number
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import saccoApi, {
     errorOf,
@@ -164,7 +165,7 @@ function Overview({ data, onOpenPlan, onTab }: { data: Console; onOpenPlan: (id:
     return (
         <>
             <Hero eyebrow={tx('Collected this month')} title={money(data.collected_this_month)} subtitle={tx('{collected_total} collected on WaziPOS in total', { collected_total: money(data.collected_total) })}>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{data.pays_by_phone ? tx('Paid straight into the sacco\'s own wallet') : data.pays_to ? tx('Paid straight into {pays_to}', { pays_to: data.pays_to }) : tx('No payout account yet')}</Text>
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13 }}>{data.pays_by_phone ? tx('Paid straight into the sacco\'s own wallet') : data.pays_to ? tx('Paid straight into {pays_to}', { pays_to: data.pays_to }) : tx('No payout account yet')}</Text>
             </Hero>
             <StatGrid>
                 <Stat label={tx('Members')} value={String(data.members_count)} icon="people-outline" tone="brand" />
@@ -180,8 +181,8 @@ function Overview({ data, onOpenPlan, onTab }: { data: Console; onOpenPlan: (id:
                             return (
                                 <View key={k} style={{ gap: 6 }}>
                                     <View className="flex-row justify-between gap-3">
-                                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{meta.label}</Text>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{money(v)}</Text>
+                                        <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{meta.label}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{money(v)}</Text>
                                     </View>
                                     <Progress value={share} />
                                 </View>
@@ -203,7 +204,7 @@ function Overview({ data, onOpenPlan, onTab }: { data: Console; onOpenPlan: (id:
                                     <PlanIcon kind={p.kind} />
                                     <View style={{ flex: 1 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{p.title}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                             {tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}
                                             {c.recipient ? tx(' · pot to {name}', { name: c.recipient.member.name }) : ''}
                                         </Text>
@@ -341,8 +342,8 @@ function Statement({ sacco, member, onClose, onChanged }: { sacco: string; membe
                             <View key={p.id} className="flex-row items-center" style={{ gap: 10 }}>
                                 <PlanIcon kind={p.kind} />
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{p.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{p.title}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {tx('Paid {total_paid}', { total_paid: money(p.total_paid) })}
                                         {p.arrears.length ? tx(' · {count} cycle{value} behind', { count: p.arrears.length, value: p.arrears.length > 1 ? 's' : '' }) : ''}
                                     </Text>
@@ -350,7 +351,7 @@ function Statement({ sacco, member, onClose, onChanged }: { sacco: string; membe
                                 {p.current_cycle && Number(p.current_cycle.my_due) > 0 ? <Pill label={tx('Owes {my_due}', { my_due: money(p.current_cycle.my_due) })} tone="warning" /> : <Pill label={tx('Up to date')} tone="success" />}
                             </View>
                         ))}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 6 }}>{tx('Payments')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, marginTop: 6 }}>{tx('Payments')}</Text>
                     {data.payments.length ? (
                         <Card padded={false}>
                             {data.payments.map((c: SaccoPayment, i: number) => (
@@ -358,7 +359,7 @@ function Statement({ sacco, member, onClose, onChanged }: { sacco: string; membe
                             ))}
                         </Card>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{tx('No payments yet.')}</Text>
+                        <Text style={{ color: theme.textDark, fontSize: 13.5 }}>{tx('No payments yet.')}</Text>
                     )}
                 </>
             ) : null}
@@ -393,7 +394,7 @@ function Requests({ sacco, onChanged }: { sacco: string; onChanged: () => void }
             {list.map((r) => (
                 <Card key={r.id}>
                     <Row first avatar={r.name} title={r.name} subtitle={`${r.phone ?? ''} · ${day(r.created)}`} />
-                    {r.note ? <Text style={{ fontSize: 12.5, paddingHorizontal: 2 }}>“{r.note}”</Text> : null}
+                    {r.note ? <Text style={{ fontSize: 13.5, paddingHorizontal: 2 }}>“{r.note}”</Text> : null}
                     <View className="flex-row" style={{ gap: 8 }}>
                         <SheetButton label={tx('Decline')} variant="secondary" grow onPress={() => decide(r, 'REJECT')} />
                         <SheetButton label={tx('Approve')} icon="checkmark" grow onPress={() => decide(r, 'APPROVE')} />
@@ -419,7 +420,7 @@ function Plans({ sacco, plans, onOpen, onChanged }: { sacco: string; plans: Cons
                         <PlanIcon kind={p.kind} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{p.title}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {p.frequency === 'FLEXIBLE' ? tx('Flexible') : `${money(p.amount)} ${FREQUENCY_LABEL[p.frequency].toLowerCase()}`} {tx('· {members} member{value}', { members: p.members, value: p.members === 1 ? '' : 's' })}
                             </Text>
                         </View>
@@ -525,8 +526,8 @@ function ToggleRow({ label, hint, value, onChange }: { label: string; hint?: str
     return (
         <View className="flex-row items-center" style={{ gap: 12 }}>
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{label}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, lineHeight: 16 }}>{hint}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{label}</Text>
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 16 }}>{hint}</Text> : null}
             </View>
             <Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primary, false: undefined }} />
         </View>
@@ -594,7 +595,7 @@ function PlanScreen({ sacco, planId, canManage, onBack }: { sacco: string; planI
                         <View className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}>
                             <View className="h-2 rounded-full" style={{ width: `${Math.min(1, ratio) * 100}%`, backgroundColor: '#fff' }} />
                         </View>
-                        {c.recipient ? <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Pot goes to {name}', { name: c.recipient.member.name })}</Text> : null}
+                        {c.recipient ? <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Pot goes to {name}', { name: c.recipient.member.name })}</Text> : null}
                     </Hero>
                     <View className="flex-row" style={{ gap: 8 }}>
                         <SheetButton label={tx('Earlier')} icon="chevron-back" variant="secondary" grow disabled={loading || c.number <= 1} onPress={() => setCycle(c.number - 1)} />
@@ -830,7 +831,7 @@ function Officers({ sacco }: { sacco: string }) {
                                         }}
                                         hitSlop={8}
                                     >
-                                        <Ionicons name="trash-outline" size={18} color="#f43f5e" />
+                                        <Ionicons name="trash-outline" size={18} color={C.danger} />
                                     </Pressable>
                                 )
                             }

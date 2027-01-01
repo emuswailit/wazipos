@@ -107,9 +107,9 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
 
                 {current ? (
                     <View style={{ borderRadius: 20, padding: 18, backgroundColor: theme.navy, gap: 4 }}>
-                        <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('WORKING IN')}</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.65)', fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.8 }}>{tx('WORKING IN')}</Text>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 22 }} numberOfLines={1}>{current.title}</Text>
-                        <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
+                        <Text style={{ color: 'rgba(255,255,255,0.75)', fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>
                             {[current.type_label, current.town].filter(Boolean).join(' · ')}
                         </Text>
                     </View>
@@ -128,7 +128,7 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                     <PosCard style={{ alignItems: 'center', gap: 10, paddingVertical: 28 }}>
                         <Store size={30} color={theme.primary} />
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('You don\'t own a business yet')}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>
                             {tx('Open one in a few steps — your first month is free.')}
                         </Text>
                         <PrimaryCTA label={tx('Start selling')} onPress={onAdd ?? (() => router.push('/(tabs)/business?add=1' as any))} style={{ alignSelf: 'stretch' }} />
@@ -141,7 +141,7 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                             <Pressable key={v} onPress={() => setView(v)} accessibilityRole="button" accessibilityState={{ selected: view === v }}
                                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 38, borderRadius: 9, backgroundColor: view === v ? theme.panel : 'transparent' }}>
                                 <Icon size={15} color={view === v ? theme.primary : theme.textMuted} />
-                                <Text style={{ color: view === v ? theme.text : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                                <Text style={{ color: view === v ? theme.text : theme.textMuted, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -154,10 +154,10 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                             {PIN_LEGEND.map((l) => (
                                 <View key={l.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                                     <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: l.color }} />
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tr(l.label)}</Text>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(l.label)}</Text>
                                 </View>
                             ))}
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} of {count2} on the map', { count: onMap.length, count2: list.length })}
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} of {count2} on the map', { count: onMap.length, count2: list.length })}
                             </Text>
                         </View>
                         {pickedEntity ? (
@@ -168,14 +168,14 @@ export default function MyEntitiesScreen({ onAdd, banner }: { onAdd?: () => void
                         {offMap.length ? (
                             <PosCard style={{ gap: 8 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Not on the map yet')}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                     {tx('These have no location. Switch to one and set its location in the business settings.')}
                                 </Text>
                                 {offMap.map((e) => (
                                     <Pressable key={e.id} onPress={() => setPicked(e.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
                                         <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: pinColor(e) }} />
-                                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{e.title}</Text>
-                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{e.type_label}</Text>
+                                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={1}>{e.title}</Text>
+                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{e.type_label}</Text>
                                     </Pressable>
                                 ))}
                             </PosCard>
@@ -216,7 +216,7 @@ function EntityCard({ e, onSwitch, disabled, stretch = false }: { e: MyEntity; o
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{e.title}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{e.type_label}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{e.type_label}</Text>
                 </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -228,15 +228,15 @@ function EntityCard({ e, onSwitch, disabled, stretch = false }: { e: MyEntity; o
             {e.town || e.road ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <MapPin size={13} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{[e.road, e.town].filter(Boolean).join(', ')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{[e.road, e.town].filter(Boolean).join(', ')}</Text>
                 </View>
             ) : null}
             {/* Pushes the action to the bottom so a grid row's cards line up (multi-column only). */}
             {stretch ? <View style={{ flex: 1 }} /> : null}
             {e.is_active === false ? (
-                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Deactivated by WaziPOS. Contact support to reactivate it.')}</Text>
+                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Deactivated by WaziPOS. Contact support to reactivate it.')}</Text>
             ) : e.current ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You\'re working in this business.')}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('You\'re working in this business.')}</Text>
             ) : (
                 <SoftButton label={tx('Switch to this business')} icon={ArrowLeftRight} onPress={onSwitch} disabled={disabled} />
             )}
@@ -315,7 +315,7 @@ function SwitchSheet({ target, confirmWith, phoneHint, email, onClose }: {
     return (
         <AdminSheet visible={!!target} onClose={onClose} title={tx('Confirm it\'s you')} subtitle={target ? tx('Switch to {title}', { title: target.title }) : undefined} icon="key-outline" dismissible={!busy} width={460}>
             <View style={{ gap: 12 }}>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {confirmWith === 'password'
                         ? tx('Sign in again as {value} to switch. You\'ll get {value2}\'s menus and settings.', { value: email || tx('yourself'), value2: target?.title ?? tx('this business') })
                         : tx('Your account signs in with Google / Facebook, so we\'ll text a code to {value} instead.', { value: phoneHint ?? tx('your phone') })}

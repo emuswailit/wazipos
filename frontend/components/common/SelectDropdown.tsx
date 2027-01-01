@@ -1,4 +1,5 @@
 // components/common/SelectDropdown.tsx
+import { C } from '@/utils/looks';
 import { t, tr, t as tx } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
@@ -64,11 +65,11 @@ export function SelectDropdown({
     const selectedOption = useMemo(() => options.find((o) => o.value === value) ?? null, [options, value]);
     const displayLabel = selectedOption?.label ?? selectedOption?.value ?? '';
 
-    const danger = '#ef4444';
-    const dropdownBg = isDarkMode ? '#0f172a' : '#ffffff';
-    const dropdownBorder = isDarkMode ? '#334155' : '#cbd5e1';
-    const hoverBg = isDarkMode ? '#1e293b' : '#f1f5f9';
-    const dividerColor = isDarkMode ? 'rgba(51,65,85,0.6)' : '#e2e8f0';
+    const danger = C.danger;
+    const dropdownBg = isDarkMode ? C.nightPanel : '#ffffff';
+    const dropdownBorder = isDarkMode ? C.nightLine : C.line;
+    const hoverBg = isDarkMode ? C.nightLine : C.mist;
+    const dividerColor = isDarkMode ? 'rgba(51,65,85,0.6)' : C.line;
 
     const [open, setOpen] = useState(false);
     // Long lists (regions, parishes, denominations…) get a filter box.
@@ -85,7 +86,7 @@ export function SelectDropdown({
     const { width: winWidth } = useWindowDimensions();
     // Same filled look as CustomTextField; cobalt ring while the menu is open.
     const borderColor = fieldError ? danger : open ? theme.primary : isDarkMode ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.08)';
-    const inputBg = open ? theme.panel : isDarkMode ? 'rgba(148,163,184,0.08)' : '#f4f7fc';
+    const inputBg = open ? theme.panel : isDarkMode ? 'rgba(148,163,184,0.08)' : C.mist;
     const fieldFont = Platform.OS === 'web' && winWidth >= 768 ? 14 : 16;
     const [anchor, setAnchor] = useState({ x: 0, y: 0, width: 0 });
 
@@ -177,7 +178,7 @@ export function SelectDropdown({
                         value={filter}
                         onChangeText={setFilter}
                         placeholder={tx('Search…')}
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor={C.subtle}
                         autoCorrect={false}
                         autoCapitalize="none"
                         autoFocus={Platform.OS === 'web'}
@@ -190,7 +191,7 @@ export function SelectDropdown({
             <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: dropdownBg }}>
                 {shown.length === 0 ? (
                     <View className="py-4 px-3 items-center">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {options.length === 0 ? tx('No options available') : tx('Nothing matches "{filter}"', { filter: filter.trim() })}
                         </Text>
                     </View>
@@ -235,7 +236,7 @@ export function SelectDropdown({
                             style={{
                                 color: theme.textDark,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 letterSpacing: 0.6,
                                 textTransform: 'uppercase',
                                 paddingHorizontal: 2
@@ -244,7 +245,7 @@ export function SelectDropdown({
                             {tr(label)}
                         </Text>
                         {required ? (
-                            <Text style={{ color: danger, fontFamily: theme.font.bold, fontSize: 10, marginLeft: 4 }}>
+                            <Text style={{ color: danger, fontFamily: theme.font.bold, fontSize: 12, marginLeft: 4 }}>
                                 *
                             </Text>
                         ) : null}
@@ -271,7 +272,7 @@ export function SelectDropdown({
                         className="flex-1"
                         numberOfLines={1}
                         style={{
-                            color: displayLabel ? theme.text : '#94a3b8',
+                            color: displayLabel ? theme.text : C.subtle,
                             fontFamily: theme.font.medium,
                             fontSize: fieldFont
                         }}
@@ -288,11 +289,11 @@ export function SelectDropdown({
                 ) : null}
 
                 {fieldError ? (
-                    <Text style={{ color: danger, fontFamily: theme.font.medium, fontSize: 12, paddingLeft: 2, marginTop: 4 }}>
+                    <Text style={{ color: danger, fontFamily: theme.font.medium, fontSize: 13, paddingLeft: 2, marginTop: 4 }}>
                         {tr(fieldError)}
                     </Text>
                 ) : helperText ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, paddingLeft: 2, marginTop: 4 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, paddingLeft: 2, marginTop: 4 }}>
                         {tr(helperText)}
                     </Text>
                 ) : null}
@@ -326,7 +327,7 @@ function OptionRow({ option, active, disabledRow, hoverBg, dividerColor, opaqueB
                     style={{
                         color: active ? '#ffffff' : theme.text,
                         fontFamily: theme.font.medium, // 🌟 Removed bold
-                        fontSize: 12
+                        fontSize: 13
                     }}
                 >
                     {option.label ?? option.value}
@@ -337,7 +338,7 @@ function OptionRow({ option, active, disabledRow, hoverBg, dividerColor, opaqueB
                         style={{
                             color: active ? 'rgba(255,255,255,0.85)' : theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 10,
+                            fontSize: 12,
                             marginTop: 1
                         }}
                     >
@@ -346,7 +347,7 @@ function OptionRow({ option, active, disabledRow, hoverBg, dividerColor, opaqueB
                 ) : null}
             </View>
             {active ? (
-                <Text style={{ marginLeft: 8, fontSize: 10, color: '#ffffff' }}>✓</Text>
+                <Text style={{ marginLeft: 8, fontSize: 12, color: '#ffffff' }}>✓</Text>
             ) : null}
         </Pressable>
     );

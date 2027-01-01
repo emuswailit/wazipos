@@ -25,6 +25,7 @@
 // view files. A default export is also provided for callers
 // that import it the other way.
 
+import { C } from '@/utils/looks';
 import React, {
     useCallback,
     useEffect,
@@ -414,7 +415,7 @@ export const OfferReviewModal: React.FC<Props> = ({
             footer={
                 <>
                     {wide ? (
-                        <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                        <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                             {footerStatus}
                         </Text>
                     ) : null}
@@ -438,21 +439,21 @@ export const OfferReviewModal: React.FC<Props> = ({
             {error ? <FormErrorBanner message={error} /> : null}
 
             {isDraft ? (
-                <FormPanel tint="#6366f1">
+                <FormPanel tint={C.strong}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('This request is a draft')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 4 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 4 }}>
                         {t('Publishing sends it to the selected wholesalers (or all of them), who can then make offers.')}
                     </Text>
                 </FormPanel>
             ) : actionableLineCount > 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginHorizontal: 4 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginHorizontal: 4 }}>
                     {t('Accept one offer per product; the others on that line are declined automatically. You can also decline every offer on a line.')}
                 </Text>
             ) : null}
 
             {!wide && !isDraft ? (
                 <View style={{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{footerStatus}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{footerStatus}</Text>
                 </View>
             ) : null}
 
@@ -518,11 +519,11 @@ function LineReview({
     const accepted = decision?.acceptedOfferId ?? null;
 
     return (
-        <View style={{ borderRadius: 18, padding: 14, gap: 10, backgroundColor: chipBg, borderWidth: 1.5, borderColor: undecided && accepted === null && (decision?.explicitDeclineIds.size ?? 0) > 0 ? '#f59e0b' : 'transparent' }}>
+        <View style={{ borderRadius: 18, padding: 14, gap: 10, backgroundColor: chipBg, borderWidth: 1.5, borderColor: undecided && accepted === null && (decision?.explicitDeclineIds.size ?? 0) > 0 ? C.quiet : 'transparent' }}>
             <LineHeader line={item} />
 
             {actionable.length === 0 && others.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No offers yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('No offers yet.')}</Text>
             ) : null}
 
             {actionable.map((o) => {
@@ -537,8 +538,8 @@ function LineReview({
                             padding: 12,
                             gap: 10,
                             borderWidth: 1.5,
-                            borderColor: isAccepted ? '#10b981' : 'transparent',
-                            backgroundColor: isAccepted ? 'rgba(16,185,129,0.08)' : theme.panel,
+                            borderColor: isAccepted ? C.strong : 'transparent',
+                            backgroundColor: isAccepted ? C.a(C.strong, 0.08) : theme.panel,
                             opacity: isDeclined ? 0.6 : 1,
                         }}
                     >
@@ -578,7 +579,7 @@ function LineReview({
 
             {others.length > 0 ? (
                 <View style={{ gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Earlier offers')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t('Earlier offers')}</Text>
                     {others.map((o) => (
                         <OfferSummary key={o.id} offer={o} />
                     ))}

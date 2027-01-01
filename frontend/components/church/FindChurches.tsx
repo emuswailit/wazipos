@@ -107,7 +107,7 @@ export default function FindChurches() {
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }} numberOfLines={1}>{c.title}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{[c.denomination, c.region, c.town].filter(Boolean).join(' · ') || t('Church')}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>{[c.denomination, c.region, c.town].filter(Boolean).join(' · ') || t('Church')}</Text>
                             </View>
                             {c.is_member ? <Chip label={t('Your church')} color={theme.success} /> : null}
                         </View>

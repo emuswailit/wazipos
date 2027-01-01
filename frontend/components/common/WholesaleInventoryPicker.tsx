@@ -18,6 +18,7 @@
 // module graph and caused every downstream barrel export to resolve
 // to `undefined`. Do not reintroduce that pattern.
 
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { useWholesalerReceiptsSync } from "@/context/WholesalerReceiptsSyncContext";
 import { WholesalerReceipt } from "@/databases/types";
@@ -306,14 +307,14 @@ function PickerInner({
     const contextCount = wholesalerReceipts?.length ?? 0;
 
     /* -------- Theme -------- */
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const inputBg = isDarkMode ? "#0f172a" : "#f1f5f9";
-    const thumbBg = isDarkMode ? "#1e293b" : "#e2e8f0";
-    const dropdownBg = isDarkMode ? "#0f172a" : "#ffffff";
-    const dropdownBorder = isDarkMode ? "#334155" : "#cbd5e1";
-    const hoverBg = isDarkMode ? "#1e293b" : "#f1f5f9";
-    const placeholderColor = "#94a3b8";
-    const danger = "#ef4444";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
+    const thumbBg = isDarkMode ? C.nightLine : C.line;
+    const dropdownBg = isDarkMode ? C.nightPanel : "#ffffff";
+    const dropdownBorder = isDarkMode ? C.nightLine : C.line;
+    const hoverBg = isDarkMode ? C.nightLine : C.mist;
+    const placeholderColor = C.subtle;
+    const danger = C.danger;
 
     /* -------- State -------- */
     const [query, setQuery] = useState("");
@@ -672,15 +673,15 @@ function PickerInner({
                     style={{
                         borderBottomColor: borderColor,
                         backgroundColor: isDarkMode
-                            ? "rgba(99,102,241,0.1)"
-                            : "rgba(99,102,241,0.06)",
+                            ? C.a(C.strong, 0.1)
+                            : C.a(C.strong, 0.06),
                     }}
                 >
                     <Text
                         style={{
                             color: theme.primary,
                             fontFamily: theme.font.bold,
-                            fontSize: 9,
+                            fontSize: 11.5,
                             letterSpacing: 0.5,
                         }}
                     >
@@ -740,7 +741,7 @@ function PickerInner({
                                         className="uppercase tracking-widest text-white"
                                         style={{
                                             fontFamily: theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                         }}
                                     >
                                         {tx('Clear search')}
@@ -910,7 +911,7 @@ function PickerInner({
                             <Text
                                 style={{
                                     color: theme.textDark,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                 }}
                             >
                                 ✕
@@ -920,7 +921,7 @@ function PickerInner({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             ▾
@@ -1050,7 +1051,7 @@ function InventoryRow({
                     style={{
                         color: textColor,
                         fontFamily: boldFont,
-                        fontSize: 13,
+                        fontSize: 14,
                     }}
                 >
                     {title}
@@ -1063,7 +1064,7 @@ function InventoryRow({
                             style={{
                                 color: textDarkColor,
                                 fontFamily: mediumFont,
-                                fontSize: 10,
+                                fontSize: 12,
                             }}
                         >
                             {barCode}
@@ -1076,7 +1077,7 @@ function InventoryRow({
                             style={{
                                 color: textDarkColor,
                                 fontFamily: mediumFont,
-                                fontSize: 10,
+                                fontSize: 12,
                             }}
                         >
                             {tx('• Batch {batch}', { batch })}
@@ -1087,21 +1088,21 @@ function InventoryRow({
                         className="px-1.5 py-[1px] rounded"
                         style={{
                             backgroundColor: outOfStock
-                                ? "rgba(239,68,68,0.15)"
+                                ? C.a(C.danger, 0.15)
                                 : lowStock
-                                    ? "rgba(251,191,36,0.18)"
-                                    : "rgba(16,185,129,0.15)",
+                                    ? C.a(C.quiet, 0.18)
+                                    : C.a(C.strong, 0.15),
                         }}
                     >
                         <Text
                             style={{
                                 color: outOfStock
-                                    ? "#ef4444"
+                                    ? C.danger
                                     : lowStock
-                                        ? "#f59e0b"
-                                        : "#10b981",
+                                        ? C.quiet
+                                        : C.strong,
                                 fontFamily: boldFont,
-                                fontSize: 10,
+                                fontSize: 12,
                             }}
                         >
                             {qty} {unit || "u"}
@@ -1112,7 +1113,7 @@ function InventoryRow({
                         style={{
                             color: primary,
                             fontFamily: boldFont,
-                            fontSize: 10,
+                            fontSize: 12,
                         }}
                     >
                         {tx('KES {price}', { price: price.toFixed(2) })}

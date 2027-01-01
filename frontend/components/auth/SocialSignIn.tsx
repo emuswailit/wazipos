@@ -4,6 +4,7 @@
 // answer goes to /social/<provider>/ (useSocialSignIn); the server signs the person in, or creates
 // their WaziPOS account first, and returns the same JWT as the password sign-in. New accounts carry
 // on into the sign-up wizard (/getStarted); existing ones go home.
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { useT } from "@/utils/i18n";
 import { Text, View } from "react-native";
@@ -21,7 +22,7 @@ export default function SocialSignIn({ next }: { next?: string }) {
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t("or")}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t("or")}</Text>
                 <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
             </View>
             {emailStep ? (
@@ -42,7 +43,7 @@ export default function SocialSignIn({ next }: { next?: string }) {
                     />
                 </>
             )}
-            {error ? <Text style={{ color: "#ef4444", fontFamily: theme.font.medium, fontSize: 12.5, textAlign: "center" }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: "center" }}>{error}</Text> : null}
         </View>
     );
 }

@@ -4,6 +4,7 @@
 // counter sale — products sold on their own, without an appointment. A visit's
 // bill carries its services and any products together, so the client pays once.
 
+import { C } from '@/utils/looks';
 import salonsApi, { errorText, isOk, kes, type SalonInvoice, type SalonProduct, type SalonServiceItem } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
@@ -77,13 +78,13 @@ export default function SalonSales() {
                         <Ionicons name={inv.appointment ? 'cut-outline' : 'cart-outline'} size={20} color={theme.primary} />
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{inv.customer_name || t('Walk-in')}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {inv.reference} · {inv.appointment ? t('Visit') : t('Counter sale')} · {when(inv.paid_at || inv.created)}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(inv.total)}</Text>
-                            {inv.is_paid ? <AdminBadgePill badge={{ label: t('Paid'), tone: 'success' }} /> : <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>{t('Due {amount_due}', { amount_due: kes(inv.amount_due) })}</Text>}
+                            {inv.is_paid ? <AdminBadgePill badge={{ label: t('Paid'), tone: 'success' }} /> : <Text style={{ color: C.quiet, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Due {amount_due}', { amount_due: kes(inv.amount_due) })}</Text>}
                         </View>
                     </Pressable>
                 ))}
@@ -140,8 +141,8 @@ function NewSaleSheet({ products, onClose, onCreated }: { products: SalonProduct
                 {sellable.map((p) => (
                     <View key={p.id} className="flex-row items-center" style={{ gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('{price} · {stock} left', { price: kes(p.price), stock: Number(p.stock) })}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{p.title}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{price} · {stock} left', { price: kes(p.price), stock: Number(p.stock) })}</Text>
                         </View>
                         <Pressable onPress={() => bump(p, -1)} hitSlop={6}>
                             <Ionicons name="remove-circle-outline" size={24} color={theme.textDark} />

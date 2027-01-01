@@ -73,7 +73,7 @@ function Body({ state }: { state: DenominationState }) {
                     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{a.name}</Text>
                         <Chip label={a.role_label} color={a.role === 'HEAD' ? theme.success : theme.primary} />
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[a.phone, `since ${fmtDate(a.since)}`].filter(Boolean).join(' · ')}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{[a.phone, `since ${fmtDate(a.since)}`].filter(Boolean).join(' · ')}</Text>
                     </View>
                     {canManage ? <SoftButton label={t('Remove')} icon={Trash2} tone="danger" onPress={() => remove(a)} /> : null}
                 </Card>

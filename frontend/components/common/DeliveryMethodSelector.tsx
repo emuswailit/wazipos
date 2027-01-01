@@ -1,4 +1,5 @@
 // components/common/DeliveryMethodSelector.tsx
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { Bike, Package, Truck } from "lucide-react-native";
 import React from "react";
@@ -34,7 +35,7 @@ export function DeliveryMethodSelector({
 }: DeliveryMethodSelectorProps) {
     const options = methods ? OPTIONS.filter((o) => methods.includes(o.value)) : OPTIONS;
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? "#1e293b" : "#e8edf2";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
 
     return (
         <View>
@@ -42,7 +43,7 @@ export function DeliveryMethodSelector({
                 <Text
                     style={{
                         fontFamily: theme.font.bold,
-                        fontSize: 10,
+                        fontSize: 12,
                         letterSpacing: 0.6,
                         textTransform: "uppercase",
                         color: theme.textDark,
@@ -85,7 +86,7 @@ export function DeliveryMethodSelector({
                             <Text
                                 style={{
                                     fontFamily: active ? theme.font.bold : theme.font.medium,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     color: active ? "#fff" : theme.text,
                                 }}
                             >

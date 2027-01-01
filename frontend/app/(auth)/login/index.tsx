@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import LocalePickers from "@/components/common/LocalePicker";
 import { useAuth } from "@/context/AuthContext";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
@@ -11,7 +12,7 @@ export default function LoginScreen() {
 
     return (
         <View
-            style={{ backgroundColor: Platform.OS === "web" ? "#f8fafc" : theme.background }}
+            style={{ backgroundColor: Platform.OS === "web" ? C.field : theme.background }}
             className="flex-1 items-center justify-center w-full px-4"
         >
             <KeyboardAvoidingView

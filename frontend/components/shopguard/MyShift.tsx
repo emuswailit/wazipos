@@ -5,6 +5,7 @@
 // shown only after you've entered what you counted.
 // Also your sales commission this month and last month (if the owner set one).
 
+import { C } from '@/utils/looks';
 import { apiError, isOk } from '@/api/deliveriesApi';
 import shopGuardApi, { type CommissionStatement, type Shift } from '@/api/shopGuardApi';
 import { SheetButton, useListTokens } from '@/components/admin/kit';
@@ -130,15 +131,15 @@ export default function MyShift() {
             ) : null}
 
             {loaded && canClock && shift ? (
-                <View style={{ padding: 14, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: '#10b98155', backgroundColor: '#10b98110' }}>
+                <View style={{ padding: 14, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: C.a(C.strong, 0.33), backgroundColor: C.a(C.strong, 0.06) }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Ionicons name="time-outline" size={20} color="#10b981" />
+                        <Ionicons name="time-outline" size={20} color={C.strong} />
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('On shift for {since}', { since: since(shift.clock_in_at) })}</Text>
                     </View>
                     {shift.in_inside === false ? (
-                        <Text style={{ color: '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You clocked in {in_distance_m} m from the shop; the owner was told.', { in_distance_m: shift.in_distance_m?.toLocaleString() })}</Text>
+                        <Text style={{ color: C.quiet, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('You clocked in {in_distance_m} m from the shop; the owner was told.', { in_distance_m: shift.in_distance_m?.toLocaleString() })}</Text>
                     ) : null}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Finishing? Count the cash in the drawer first.')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Finishing? Count the cash in the drawer first.')}</Text>
                     {input(counted, setCounted, shift.is_owner ? tx("Cash counted (optional)") : tx("Cash you counted (KES)"))}
                     {input(note, setNote, 'Note (optional)', false)}
                     <SheetButton label={tx('Clock out')} icon="log-out-outline" onPress={clockOut} loading={busy} grow />
@@ -148,7 +149,7 @@ export default function MyShift() {
             {loaded && canClock && !shift ? (
                 <View style={{ padding: 14, gap: 10, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Not on shift')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('Clock in when you start. Your location is checked against the shop\'s.')}
                     </Text>
                     {input(float_, setFloat, tx("Cash already in the drawer (float), if any"))}
@@ -159,17 +160,17 @@ export default function MyShift() {
             {closed ? (
                 <View style={{ padding: 14, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: chipBg }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Shift closed')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{value} sale(s) · {kES} · cash recorded {kES2}', { value: closed.sales_count ?? 0, kES: formatKES(closed.sales_total ?? '0'), kES2: formatKES(closed.expected_cash ?? '0') })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{value} sale(s) · {kES} · cash recorded {kES2}', { value: closed.sales_count ?? 0, kES: formatKES(closed.sales_total ?? '0'), kES2: formatKES(closed.expected_cash ?? '0') })}
                         {closed.counted_cash != null ? tx(' · you counted {counted_cash}', { counted_cash: formatKES(closed.counted_cash) }) : ''}
                     </Text>
                     {variance !== null && closed.counted_cash != null ? (
-                        <Text style={{ color: variance === 0 ? '#10b981' : variance < 0 ? '#f43f5e' : '#f59e0b', fontFamily: theme.font.bold, fontSize: 13 }}>
+                        <Text style={{ color: variance === 0 ? C.strong : variance < 0 ? C.danger : C.quiet, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {variance === 0 ? tx('Cash balances') : tx('{value} by {variance}', { value: variance < 0 ? tx('Short') : tx('Over'), variance: formatKES(String(Math.abs(variance))) })}
                         </Text>
                     ) : null}
                 </View>
             ) : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
 
             {commission.some((c) => Number(c.rate_percent) > 0 || Number(c.sales_total) > 0) ? (
                 <View style={{ gap: 6 }}>
@@ -177,23 +178,23 @@ export default function MyShift() {
                     {commission.map((c) => (
                         <View key={c.period} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{c.period}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{sales_count} sale(s) · {sales_total} · {rate_percent}%', { sales_count: c.sales_count, sales_total: formatKES(c.sales_total), rate_percent: Number(c.rate_percent) })}
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{c.period}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{sales_count} sale(s) · {sales_total} · {rate_percent}%', { sales_count: c.sales_count, sales_total: formatKES(c.sales_total), rate_percent: Number(c.rate_percent) })}
                                     {Number(c.monthly_target) ? tx(' above {monthly_target}', { monthly_target: formatKES(c.monthly_target) }) : ''}
                                 </Text>
                             </View>
                             <View style={{ alignItems: 'flex-end' }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{formatKES(c.amount)}</Text>
-                                <Text style={{ color: c.paid ? '#10b981' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{c.paid ? tx('Paid') : tx('So far')}</Text>
+                                <Text style={{ color: c.paid ? C.strong : theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{c.paid ? tx('Paid') : tx('So far')}</Text>
                             </View>
                         </View>
                     ))}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {tx('Every sale you record on the till counts. Sales not on the till don\'t.')}
                     </Text>
                     {commission.length && !commission[0].has_payout_account ? (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: '#f59e0b14' }}>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Add a payout account so your commission can be paid to you.')}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: C.a(C.quiet, 0.08) }}>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Add a payout account so your commission can be paid to you.')}</Text>
                             <SheetButton label={tx('Add')} variant="secondary" onPress={() => router.push('/myPayoutAccounts' as any)} />
                         </View>
                     ) : null}

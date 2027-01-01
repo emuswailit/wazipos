@@ -4,6 +4,7 @@
 // staff with "New order"). Open one to take payment, prepare -> pack -> ready,
 // and hand over with the buyer's pickup code. Backend: manufacturers/staff.
 
+import { C } from '@/utils/looks';
 import { manufacturerStaffApi, ORDER_STATUS_META, type ManufacturerLot, type DistributorOrder } from '@/api/manufacturersApi';
 import { AdminFormSheet, AdminListView, ChoiceChips, DetailsDock, formatDate, FormSection, SegmentedControl, SheetButton, useListTokens, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -13,7 +14,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import OrderDetailsSheet, { errorText, ok } from './OrderDetailsSheet';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 type Scope = 'OPEN' | 'DONE';
@@ -104,9 +105,9 @@ export default function ManufacturerOrders() {
                     onPressItem={setViewing}
                     stats={[
                         { label: tx('Orders'), value: rows.length.toLocaleString() },
-                        { label: tx('Awaiting payment'), value: rows.filter((o) => o.status === 'SUBMITTED').length.toLocaleString(), color: '#f59e0b' },
-                        { label: tx('To prepare'), value: rows.filter((o) => ['PAID', 'PREPARING', 'PACKED'].includes(o.status)).length.toLocaleString(), color: '#3b82f6' },
-                        { label: tx('Ready'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
+                        { label: tx('Awaiting payment'), value: rows.filter((o) => o.status === 'SUBMITTED').length.toLocaleString(), color: C.quiet },
+                        { label: tx('To prepare'), value: rows.filter((o) => ['PAID', 'PREPARING', 'PACKED'].includes(o.status)).length.toLocaleString(), color: C.strong },
+                        { label: tx('Ready'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: C.strong },
                     ]}
                     page={1}
                     pageSize={100 as any}
@@ -220,7 +221,7 @@ function StaffOrderSheet({ visible, onClose, onCreated }: { visible: boolean; on
                 ))}
                 {lines.map((l, idx) => (
                     <View key={l.lot.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{l.lot.title}</Text>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{l.lot.title}</Text>
                         {field(l.quantity, (t) => setLines((x) => x.map((y, j) => (j === idx ? { ...y, quantity: t.replace(/[^0-9]/g, '') } : y))), 'Qty', { keyboardType: 'number-pad', style: { width: 64, textAlign: 'center' } })}
                         {field(l.discount, (t) => setLines((x) => x.map((y, j) => (j === idx ? { ...y, discount: t.replace(/[^0-9.]/g, '') } : y))), 'Disc.', { keyboardType: 'decimal-pad', style: { width: 80, textAlign: 'right' } })}
                         <SheetButton label="" icon="trash-outline" variant="ghost" onPress={() => setLines((x) => x.filter((_, j) => j !== idx))} />

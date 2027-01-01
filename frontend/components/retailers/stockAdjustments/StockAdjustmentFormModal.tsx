@@ -9,6 +9,7 @@
 // - Reason            → return intent (defaults to NONE).
 // - Justification     → required free text.
 
+import { C } from '@/utils/looks';
 import { RetailerInventoryPicker } from '@/components/common/RetailerInventoryPicker';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, ChoiceChips, FormSection, type ChoiceOption } from '@/components/common/listScreen';
@@ -24,8 +25,8 @@ import { t as tx } from '@/utils/i18n';
  * ======================================================= */
 
 const DIRECTION_OPTIONS: ChoiceOption<StockAdjustmentDirection>[] = [
-    { value: 'INCREMENT', label: 'Increase stock', icon: 'arrow-up-circle-outline', color: '#10b981' },
-    { value: 'DECREMENT', label: 'Decrease stock', icon: 'arrow-down-circle-outline', color: '#f43f5e' },
+    { value: 'INCREMENT', label: 'Increase stock', icon: 'arrow-up-circle-outline', get color() { return C.strong; } },
+    { value: 'DECREMENT', label: 'Decrease stock', icon: 'arrow-down-circle-outline', get color() { return C.danger; } },
 ];
 
 const RETURN_INTENT_OPTIONS: ChoiceOption<StockAdjustmentReturnIntent>[] = [

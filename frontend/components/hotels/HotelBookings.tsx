@@ -6,6 +6,7 @@
 // card at the desk, or a mobile money prompt to the guest's phone), and book a
 // room for a walk-in or phone guest. Hotels only. Refreshes every 30 s.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { isoDate, prettyDate, STAY_META, type RoomBooking, type StayStatus } from '@/api/hotelApi';
 import { AdminBadgePill, AdminListView, AdminSheet, ChoiceChips, SheetButton, useListTokens, type AdminListConfig } from '@/components/common/listScreen';
@@ -164,9 +165,9 @@ export default function HotelBookings() {
                 onPressItem={(b) => setSelectedId(b.id)}
                 rowActions={(b) => [{ icon: 'open-outline', label: tx('Open stay'), onPress: () => setSelectedId(b.id), tone: 'primary' }]}
                 stats={[
-                    { label: tx('Arriving'), value: String(groups.ARRIVING.length), color: groups.ARRIVING.length ? '#3b82f6' : undefined },
+                    { label: tx('Arriving'), value: String(groups.ARRIVING.length), color: groups.ARRIVING.length ? C.strong : undefined },
                     { label: tx('In house'), value: String(groups.IN_HOUSE.length) },
-                    { label: tx('Leaving'), value: String(groups.LEAVING.length), color: groups.LEAVING.length ? '#d97706' : undefined },
+                    { label: tx('Leaving'), value: String(groups.LEAVING.length), color: groups.LEAVING.length ? C.quiet : undefined },
                     { label: tx('To confirm'), value: String(groups.NEW.length) },
                 ]}
                 filters={{
@@ -243,8 +244,8 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
     );
     const row = (label: string, value: string) => (
         <View className="flex-row justify-between gap-3" style={{ gap: 12 }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
     const early = booking.checkin_date > today;
@@ -283,7 +284,7 @@ function StaySheet({ booking, onClose, onChanged, today }: { booking: RoomBookin
                     </View>
                 ) : null}
 
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{error}</Text> : null}
 
                 <View style={{ gap: 8 }}>
                     {booking.status === 'BOOKED' ? move('CONFIRMED', tx("Confirm booking"), 'checkmark-done-outline') : null}

@@ -53,7 +53,7 @@ export function ActiveFilterPill({ label, onClear }: { label: string; onClear: (
             accessibilityLabel={t('Clear {label} filter', { label })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${theme.primary}18`, ...webPointer }}
         >
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
                 {label}
             </Text>
             <Ionicons name="close" size={12} color={theme.primary} />
@@ -66,7 +66,7 @@ export function SheetTile({ label, value, color }: { label: string; value: strin
     const { theme, chipBg } = useListTokens();
     return (
         <View style={{ flexGrow: 1, flexBasis: 96, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                 {label}
             </Text>
             <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 2 }} numberOfLines={1}>
@@ -88,7 +88,7 @@ export function SheetChoiceGroup({ label, options, value, onChange }: { label: s
     const { theme, divider } = useListTokens();
     return (
         <View style={{ gap: 4 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4, marginBottom: 2 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4, marginBottom: 2 }}>{label}</Text>
             {options.map((o) => {
                 const active = o.key === value;
                 return (
@@ -112,7 +112,7 @@ export function SheetChoiceGroup({ label, options, value, onChange }: { label: s
                         </View>
                         <Text style={{ flex: 1, color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{o.label}</Text>
                         {o.count !== undefined ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginRight: 10 }}>{o.count.toLocaleString()}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginRight: 10 }}>{o.count.toLocaleString()}</Text>
                         ) : null}
                         <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? theme.primary : theme.textDark} />
                     </Pressable>
@@ -140,7 +140,7 @@ export function SheetSyncRow({
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 14, borderTopWidth: 1, borderTopColor: divider }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: dotColor }} />
-            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+            <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                 {label}
             </Text>
             <Pressable
@@ -151,7 +151,7 @@ export function SheetSyncRow({
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 18, backgroundColor: `${theme.primary}14`, opacity: refreshing ? 0.5 : 1, ...webPointer }}
             >
                 <Ionicons name="refresh" size={15} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
             </Pressable>
         </View>
     );

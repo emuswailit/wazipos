@@ -42,7 +42,7 @@ export default function OrderManifestHeader({ theme, user, syncStatus, isNetwork
                         style={{ height: 36, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: theme.surfaceAlt, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null) }}
                     >
                         <RotateCcw size={14} color={theme.text} strokeWidth={2.3} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 12.5 }}>{t('New')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font?.bold, fontSize: 13.5 }}>{t('New')}</Text>
                     </Pressable>
                 </View>
             }

@@ -19,6 +19,7 @@
 // forecast backing, and this is the last gate before it becomes
 // a draft line item.
 
+import { C } from '@/utils/looks';
 import {
     EntitiesMultiselectPicker,
     ProductPickerAutocomplete,
@@ -85,9 +86,9 @@ const NOTE_MAX = 500;
 const DEFAULT_QUANTITY = '1';
 
 const URGENCY_OPTIONS = [
-    { value: 'low' as const, label: 'Low', tint: '#10b981' },
-    { value: 'medium' as const, label: 'Medium', tint: '#f59e0b' },
-    { value: 'high' as const, label: 'High', tint: '#ef4444' },
+    { value: 'low' as const, label: 'Low', get tint() { return C.strong; } },
+    { value: 'medium' as const, label: 'Medium', get tint() { return C.quiet; } },
+    { value: 'high' as const, label: 'High', get tint() { return C.danger; } },
 ];
 
 const validationSchema = Yup.object({

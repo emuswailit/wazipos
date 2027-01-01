@@ -56,6 +56,15 @@ const SW: Record<string, string> = {
     "None yet. Sign in on the shop’s computer with the WaziPOS desktop app, then choose “Make this the shop desktop” next to that person.": "Bado hakuna. Ingia kwenye kompyuta ya duka kwa programu ya WaziPOS ya kompyuta, kisha uchague “Fanya hii iwe kompyuta ya duka” kando ya mtu huyo.",
     " · approved by {name}": " · imeidhinishwa na {name}",
     "Remove": "Ondoa",
+    "Look and feel": "Mwonekano",
+    "Pick a colour for the app on this device.": "Chagua rangi ya programu kwenye kifaa hiki.",
+    "Calm blue": "Bluu tulivu",
+    "Forest green": "Kijani cha msitu",
+    "Plum": "Zambarau",
+    "Lake teal": "Kijani cha ziwa",
+    "Black and white": "Nyeusi na nyeupe",
+    "Light": "Mwanga",
+    "Dark": "Giza",
 };
 
 export default SW;

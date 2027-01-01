@@ -16,6 +16,7 @@
 //
 // Submit shows a spinner and alerts the server's response_message.
 
+import { C } from '@/utils/looks';
 import {
     EntitiesMultiselectPicker,
     ProductPickerAutocomplete,
@@ -622,7 +623,7 @@ export function CreateRequestModal({
             footer={
                 <>
                     {sheetWide ? (
-                        <Text style={{ flex: 1, color: footerHint ? '#b45309' : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                        <Text style={{ flex: 1, color: footerHint ? C.quiet : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                             {footerHint ?? tx('{count} product{value} · {totalUnits} units', { count: requiredLineIndices.length, value: requiredLineIndices.length === 1 ? '' : 's', totalUnits: totalUnits.toLocaleString() })}
                         </Text>
                     ) : null}
@@ -632,8 +633,8 @@ export function CreateRequestModal({
             }
         >
             {!sheetWide && footerHint && lines.length > 0 ? (
-                <View style={{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: 'rgba(245,158,11,0.10)' }}>
-                    <Text style={{ color: '#b45309', fontFamily: theme.font.medium, fontSize: 12.5 }}>{footerHint}</Text>
+                <View style={{ borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: C.a(C.quiet, 0.1) }}>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.medium, fontSize: 13.5 }}>{footerHint}</Text>
                 </View>
             ) : null}
 
@@ -648,7 +649,7 @@ export function CreateRequestModal({
                         <Ionicons name="add" size={24} color={theme.primary} />
                     </View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Add a product')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{tx('Pick the product, how many you need and which wholesalers to ask.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>{tx('Pick the product, how many you need and which wholesalers to ask.')}</Text>
                 </Pressable>
             ) : (
                 lines.map((line, idx) => {
@@ -660,7 +661,7 @@ export function CreateRequestModal({
                     return (
                         <View key={idx} style={{ borderRadius: 18, padding: 14, gap: 12, backgroundColor: chipBg, zIndex: lines.length - idx }}>
                             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-                                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Product {value}', { value: idx + 1 })}</Text>
+                                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('Product {value}', { value: idx + 1 })}</Text>
                                 <Pressable
                                     onPress={() => removeLine(idx)}
                                     disabled={isSubmitting}
@@ -669,8 +670,8 @@ export function CreateRequestModal({
                                     accessibilityLabel={tx('Remove product {value}', { value: idx + 1 })}
                                     style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: isSubmitting ? 0.5 : 1, ...webPointer }}
                                 >
-                                    <Ionicons name="trash-outline" size={14} color="#e11d48" />
-                                    <Text style={{ color: '#e11d48', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Remove')}</Text>
+                                    <Ionicons name="trash-outline" size={14} color={C.danger} />
+                                    <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Remove')}</Text>
                                 </Pressable>
                             </View>
 
@@ -765,7 +766,7 @@ export function CreateRequestModal({
 
 const URGENCY_CHOICES: ChoiceOption<'low' | 'medium' | 'high'>[] = [
     { value: 'low', label: 'Low' },
-    { value: 'medium', label: 'Medium', color: '#f59e0b' },
-    { value: 'high', label: 'High', icon: 'flame-outline', color: '#f43f5e' },
+    { value: 'medium', label: 'Medium', get color() { return C.quiet; } },
+    { value: 'high', label: 'High', icon: 'flame-outline', get color() { return C.danger; } },
 ];
 

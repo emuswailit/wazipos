@@ -3,6 +3,7 @@
 // Wide screens: forecasts table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminListViewProps } from '@/components/common/listScreen';
 import type { PageSize } from '@/components/common/PaginationBar';
 import type { RetailerForecastNormalized } from '@/databases/types';
@@ -85,8 +86,8 @@ export function useForecastsListProps(p: RetailerForecastsViewProps, variant: 'm
         },
         stats: [
             { label: t('Products'), value: c.total.toLocaleString() },
-            { label: t('With offers'), value: c.withOffers.toLocaleString(), color: c.withOffers ? '#10b981' : undefined },
-            { label: t('In basket'), value: p.draftCount.toLocaleString(), color: p.draftCount ? '#f59e0b' : undefined },
+            { label: t('With offers'), value: c.withOffers.toLocaleString(), color: c.withOffers ? C.strong : undefined },
+            { label: t('In basket'), value: p.draftCount.toLocaleString(), color: p.draftCount ? C.quiet : undefined },
         ],
         toolbar: <MinDailyFilter value={p.minAvgDaily} onChange={p.setMinAvgDaily} variant={variant} />,
         toolbarLabel: t('Demand'),

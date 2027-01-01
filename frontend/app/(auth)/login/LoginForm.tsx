@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { errorText } from "@/utils/apiFeedback";
 import authService from '@/api/authApi';
 import { useAuth } from "@/context/AuthContext";
@@ -98,10 +99,10 @@ export default function LoginForm() {
                             {t("Account Email/Phone")}
                         </Text>
                         <TextInput
-                            style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.email && formikErrors.email ? "#ef4444" : theme.border }}
+                            style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.email && formikErrors.email ? C.danger : theme.border }}
                             className="w-full rounded-xl px-4 h-[50px] md:h-[40px] py-3.5 md:py-2 border outline-none text-base md:text-sm"
                             placeholder="name@wazipos.com"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor={C.subtle}
                             autoCapitalize="none"
                             autoCorrect={false}
                             keyboardType="email-address"
@@ -123,10 +124,10 @@ export default function LoginForm() {
                             {t("Security Password")}
                         </Text>
                         <TextInput
-                            style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.password && formikErrors.password ? "#ef4444" : theme.border }}
+                            style={{ backgroundColor: theme.surface, color: theme.text, borderColor: touched.password && formikErrors.password ? C.danger : theme.border }}
                             className="w-full rounded-xl px-4 h-[50px] md:h-[40px] py-3.5 md:py-2 border outline-none text-base md:text-sm"
                             placeholder="••••••••"
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor={C.subtle}
                             secureTextEntry
                             autoCapitalize="none"
                             autoCorrect={false}

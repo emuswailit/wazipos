@@ -10,6 +10,7 @@
 // Backend: transport_utils.create_journey / update_journey / create_transfer /
 // update_transfer / create_transfer_point / update_transfer_point, bus_utils, transfers_utils.
 
+import { C } from '@/utils/looks';
 import transportApi, { isTrue, ksh, personName, type Booking, type Journey, type Personnel, type Transfer, type TransferPoint, type Vehicle } from '@/api/transportApi';
 import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SegmentedControl, SheetButton } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -85,7 +86,7 @@ export default function Intercity() {
                                         j.vehicle_registration || '—',
                                         ksh(j.journey_fare),
                                         String(sold(j.sold_seats) ?? '—') + (avail(j.available_seats) !== null ? ` · ${avail(j.available_seats)} free` : ''),
-                                        <Pill key="s" label={isTrue(j.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(j.is_active) ? '#10b981' : '#64748b'} />,
+                                        <Pill key="s" label={isTrue(j.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(j.is_active) ? C.strong : C.quiet} />,
                                     ]}
                                 />
                             ))}
@@ -102,7 +103,7 @@ export default function Intercity() {
                                         `${t.town_title ?? '—'}: ${t.origin_transfer_point_title ?? '—'} → ${t.destination_transfer_point_title ?? '—'}`,
                                         [t.vehicle_registration, t.driver_title].filter(Boolean).join(' · ') || '—',
                                         ksh(t.transfer_fare),
-                                        <Pill key="s" label={isTrue(t.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
+                                        <Pill key="s" label={isTrue(t.is_active) ? tx('On') : tx('Cancelled')} color={isTrue(t.is_active) ? C.strong : C.quiet} />,
                                     ]}
                                 />
                             ))}
@@ -114,7 +115,7 @@ export default function Intercity() {
                                 <Row
                                     key={p.id}
                                     onPress={() => setPoint(p)}
-                                    cells={[p.title, p.city_title || '—', p.abbreviation || '—', <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Off')} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />]}
+                                    cells={[p.title, p.city_title || '—', p.abbreviation || '—', <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Off')} color={isTrue(p.is_active) ? C.strong : C.quiet} />]}
                                 />
                             ))}
                         </>
@@ -129,7 +130,7 @@ export default function Intercity() {
                                         `${personName(b)}${b.passenger_phone ? `\n${b.passenger_phone}` : ''}`,
                                         [b.seat, b.preferred_pick_up_point].filter(Boolean).join(' · ') || '—',
                                         b.amount ? ksh(b.amount) : '—',
-                                        <Pill key="p" label={isTrue(b.is_paid) ? tx('Paid') : (b.status || 'Unpaid').toLowerCase()} color={isTrue(b.is_paid) ? '#10b981' : '#f59e0b'} />,
+                                        <Pill key="p" label={isTrue(b.is_paid) ? tx('Paid') : (b.status || 'Unpaid').toLowerCase()} color={isTrue(b.is_paid) ? C.strong : C.quiet} />,
                                     ]}
                                 />
                             ))}

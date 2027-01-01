@@ -6,6 +6,7 @@
 // in a shop. Food lands on the orders board (kitchen), drinks on a bar tab.
 // "Pay later" leaves the order unpaid, to be settled from the board / the bar.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import qrMenuApi, { newOrderToken, type WalkInMenu, type WalkInOrder, type WalkInPayment } from '@/api/qrMenuApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -85,8 +86,8 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
 
     if (due <= 0) {
         return (
-            <View className="flex-row items-center rounded-2xl p-4" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.12)' }}>
-                <Ionicons name="checkmark-circle" size={22} color="#10b981" />
+            <View className="flex-row items-center rounded-2xl p-4" style={{ gap: 10, backgroundColor: C.a(C.strong, 0.12) }}>
+                <Ionicons name="checkmark-circle" size={22} color={C.strong} />
                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Paid in full · {total}', { total: kes(order.total) })}</Text>
             </View>
         );
@@ -96,10 +97,10 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
         <View style={{ gap: 14, padding: 18, borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, ...liftShadow }}>
             <View className="flex-row items-end justify-between gap-3">
                 <View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('AMOUNT DUE')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.8 }}>{tx('AMOUNT DUE')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 28, letterSpacing: -0.5, marginTop: 2 }}>{kes(due)}</Text>
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Take payment')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Take payment')}</Text>
             </View>
             {
             // SHELVED 2026-12-30: original code, kept to restore
@@ -108,7 +109,7 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
             }
             {methods.length ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8 }}>{tx('PAID BY')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.8 }}>{tx('PAID BY')}</Text>
                     <PaymentMethodCards
                         methods={methods.map((m: any) => ({ id: String(m.id), title: String(m.title) }))}
                         value={methodId}
@@ -117,13 +118,13 @@ function TakePayment({ order, onOrder }: { order: WalkInOrder; onOrder: (o: Walk
                     />
                 </View>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Payment methods aren’t loaded on this device yet — it will be recorded as cash.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Payment methods aren’t loaded on this device yet — it will be recorded as cash.')}</Text>
             )}
             {isMomo ? <CustomTextField label={tx('Customer’s mobile money number')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" editable={!waiting} /> : null}
             {waiting ? (
                 <View className="flex-row items-center rounded-2xl p-3.5" style={{ gap: 10, backgroundColor: theme.primarySoft }}>
                     <ActivityIndicator color={theme.primary} />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Prompt sent. Waiting for the customer to enter their mobile money PIN…')}</Text>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Prompt sent. Waiting for the customer to enter their mobile money PIN…')}</Text>
                 </View>
             ) : (
                 <PrimaryCTA label={isMomo ? tx('Send prompt · {due}', { due: kes(due) }) : tx('Record payment · {due}', { due: kes(due) })} icon={isMomo ? Smartphone : Check} loading={busy} onPress={() => void take()} />
@@ -185,7 +186,7 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
                 )}
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{order ? (paid ? tx('Order paid') : tx('Take payment')) : tx('New order')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                         {order ? [order.food_order?.reference, order.tab?.reference, order.table].filter(Boolean).join(' · ') : tx('{value} · food and drinks', { value: menu?.restaurant.title ?? Noun })}
                     </Text>
                 </View>
@@ -196,7 +197,7 @@ export default function StaffWalkIn({ onClose, onPlaced }: { onClose?: () => voi
                     <WalkInOrderView order={order} mode="staff" />
                     <SheetButton label={tx('New order')} icon="add" variant={paid ? 'primary' : 'secondary'} onPress={next} />
                     {!paid ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
                             {tx('Paying later? Start a new order — this one stays unpaid on the orders board')}{order.tab ? tx(' and in Bar') : ''}.
                         </Text>
                     ) : null}

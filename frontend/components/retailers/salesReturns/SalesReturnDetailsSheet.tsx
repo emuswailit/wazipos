@@ -2,6 +2,7 @@
 //
 // Read-only details for a sales return, with Edit / Delete.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, SheetButton, formatDateTime, textOr, useSheetIsWide } from '@/components/common/listScreen';
 import React from 'react';
 
@@ -29,7 +30,7 @@ export function SalesReturnDetailsSheet({
             icon="return-up-back-outline"
             title={textOr(r?.retailer_receipt_title, t("Unknown item"))}
             subtitle={r?.customer_order_number ? t('Order {customer_order_number}', { customer_order_number: r.customer_order_number }) : t('Customer return')}
-            avatar={{ icon: 'return-up-back-outline', color: '#0ea5e9' }}
+            avatar={{ icon: 'return-up-back-outline', color: C.strong }}
             badges={r && isUnsynced(r) ? [{ label: t('Not uploaded'), tone: 'info', icon: 'cloud-upload-outline' }] : []}
             stats={r ? [{ label: t('Units returned'), value: returnQty(r).toLocaleString() }, { label: t('Order'), value: textOr(r.customer_order_number) }] : []}
             sections={[

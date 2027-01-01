@@ -8,6 +8,7 @@
 //   <FollowButton entityId={id} entityTitle={name} />            heart button + sheet
 //   <FollowSheet visible business={...} onClose onChanged />      the consent sheet alone
 
+import { C } from '@/utils/looks';
 import broadcastsApi, { isOk, type FollowState } from '@/api/broadcastsApi';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { SwitchField } from '@/components/common/SwitchField';
@@ -102,14 +103,14 @@ export function FollowSheet({
             }
         >
             <View style={{ gap: 14 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {t('Following adds {entityTitle} to your favourites and lets it send you news and offers in your WaziPOS inbox. Tick the other ways it may reach you. It never sees your phone number or email.', { entityTitle })}
                 </Text>
                 {error ? <InlineNotice message={error} /> : null}
                 <SwitchField label={t('App notifications')} hint={t('A notification on your phone or screen')} value={push} onChange={setPush} />
                 <SwitchField label="SMS" hint={t('Texts to your phone number')} value={sms} onChange={setSms} />
                 <SwitchField label={t('Email')} hint={t('Emails to your address')} value={email} onChange={setEmail} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                     {t('Change or stop this any time: here, in Messages → Following, from any of its messages, or with the "Stop messages" link in its emails.')}
                 </Text>
             </View>
@@ -139,7 +140,7 @@ export default function FollowButton({ entityId, entityTitle, source = 'business
 
     if (!user || !entityId) return null;
     const following = !!state?.following;
-    const color = following ? '#e11d48' : theme.primary;
+    const color = following ? C.danger : theme.primary;
     return (
         <>
             <Pressable

@@ -12,6 +12,7 @@
 // Platform.OS, no DOM types, no native imports — those all live in
 // ./imagePicker.
 
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { useField } from "formik";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -62,8 +63,8 @@ function SmallButton({
         >
             <Text
                 style={{
-                    color: danger ? "#ef4444" : theme.text,
-                    fontSize: 12,
+                    color: danger ? C.danger : theme.text,
+                    fontSize: 13,
                     fontWeight: "600",
                 }}
             >
@@ -108,8 +109,8 @@ export function ImagePickerField({
 }: ImagePickerFieldProps) {
     const { theme, isDarkMode } = useAuth();
     const [picking, setPicking] = useState(false);
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subBg = isDarkMode ? "#0f172a" : "#f8fafc";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const previousRef = useRef<ImageFieldValue>(null);
     useEffect(() => {
@@ -177,7 +178,7 @@ export function ImagePickerField({
                         </Text>
                     ) : null}
                     {helpText ? (
-                        <Text style={{ color: theme.textDark, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontSize: 13 }}>
                             {helpText}
                         </Text>
                     ) : null}
@@ -254,13 +255,13 @@ export function ImagePickerField({
                     <Text
                         style={{
                             color: theme.primary,
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: "600",
                         }}
                     >
                         {picking ? t('Opening picker…') : addLabel}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontSize: 11 }}>{t('{value}:{value2} recommended · JPG or PNG', { value: aspect[0], value2: aspect[1] })}
+                    <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{t('{value}:{value2} recommended · JPG or PNG', { value: aspect[0], value2: aspect[1] })}
                     </Text>
                 </Pressable>
             )}
@@ -303,8 +304,8 @@ export function FormikImagePicker({
             {showFormikError && meta.touched && meta.error ? (
                 <Text
                     style={{
-                        color: "#ef4444",
-                        fontSize: 11,
+                        color: C.danger,
+                        fontSize: 12.5,
                         marginTop: 6,
                         marginLeft: 4,
                     }}

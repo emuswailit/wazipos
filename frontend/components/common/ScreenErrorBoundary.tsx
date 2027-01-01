@@ -10,6 +10,7 @@
 // Those get a friendly "couldn't load" with Retry and Reload; anything else shows the
 // error with Retry. Every error is logged to the console with its stack.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { RefreshCw, WifiOff, AlertTriangle } from 'lucide-react-native';
@@ -25,14 +26,14 @@ export function isLoadFailure(error: unknown): boolean {
 }
 
 const FALLBACK_THEME = {
-    background: '#f5f7fb',
+    get background() { return C.mist; },
     panel: '#ffffff',
-    text: '#0f172a',
-    textMuted: '#64748b',
-    border: '#e2e8f0',
-    primary: '#2a6ff3',
-    danger: '#ef4444',
-    warning: '#f59e0b',
+    get text() { return C.ink; },
+    get textMuted() { return C.quiet; },
+    get border() { return C.line; },
+    get primary() { return C.strong; },
+    get danger() { return C.danger; },
+    get warning() { return C.quiet; },
     font: { bold: undefined as any, medium: undefined as any },
 };
 
@@ -77,7 +78,7 @@ export default function ScreenErrorBoundary({ error, retry }: ErrorBoundaryProps
                 </Text>
                 {!loadFailed && error?.message ? (
                     <ScrollView style={{ maxHeight: 110, alignSelf: 'stretch', backgroundColor: `${theme.danger}12`, borderRadius: 12, padding: 10 }}>
-                        <Text selectable style={{ color: theme.danger, fontSize: 12.5, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }}>{error.message}</Text>
+                        <Text selectable style={{ color: theme.danger, fontSize: 13.5, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }}>{error.message}</Text>
                     </ScrollView>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 10, alignSelf: 'stretch', marginTop: 6 }}>

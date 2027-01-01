@@ -10,6 +10,7 @@
 //   - recent payouts to WaziPOS and their status: Send OTP (due), OTP + Release / Resend
 //     (waiting for its OTP), Check (being paid), Retry (failed).
 
+import { C } from '@/utils/looks';
 import payoutAccountsApi, { type PayoutAccount, type WaziposSettlement } from '@/api/payoutAccountsApi';
 import { apiError, isOk } from '@/api/deliveriesApi';
 import { isActiveAccount } from '@/components/admin/payoutAccounts/payoutAccountsConfig';
@@ -281,7 +282,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
     // (details didn't load) so the owner can still add one; the server decides.
     const canChange = data ? data.can_change_accounts !== false : true;
     const addButton = !canChange ? (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
             {tx('Only the owner of')} {data?.platform_title || tx('the platform business')} {tx('(the system super admin) can add or change its bank accounts.')}
         </Text>
     ) : (
@@ -292,7 +293,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
             accessibilityRole="button"
         >
             <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add bank account')}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Add bank account')}</Text>
         </Pressable>
     );
 
@@ -302,7 +303,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                 <ActivityIndicator color={theme.primary} />
             ) : loadError ? (
                 <>
-                    <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12.5 }}>{loadError}</Text>
+                    <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{loadError}</Text>
                     {addButton}
                 </>
             ) : (
@@ -313,19 +314,19 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                         <Figure label={tx('Owed onward')} value={kes(data!.owed)} theme={theme} />
                         <Figure label={tx('Surplus (can settle)')} value={kes(data!.available)} theme={theme} strong />
                     </View>
-                    <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {data!.source_account ? tx('Account {source_account}', { source_account: data!.source_account }) : ''}
                     </Text>
                     {data!.collection_balance === null ? (
-                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 13 }}>
                             {tx('The collection account balance couldn\'t be read from JamboPay, so settling is paused. Open this page again shortly.')}
                         </Text>
                     ) : null}
 
                     {/* Settle */}
                     <View className="rounded-xl" style={{ padding: 12, gap: 8, borderWidth: 1, borderColor: theme.border }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Settle to bank')}</Text>
-                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Settle to bank')}</Text>
+                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {active ? tx('To {value} · {account_name} · {masked}', { value: active.bank ?? tx('bank'), account_name: active.account_name, masked: masked(active.account_number) }) : tx('Add and activate a bank account first.')}
                         </Text>
                         <View className="flex-row items-center" style={{ gap: 8 }}>
@@ -333,7 +334,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 className="flex-row items-center rounded-lg"
                                 style={{ flex: 1, borderWidth: 1, borderColor: amountError ? theme.danger : theme.border, paddingHorizontal: 10 }}
                             >
-                                <Text style={{ color: muted, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('KES')}</Text>
+                                <Text style={{ color: muted, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('KES')}</Text>
                                 <TextInput
                                     value={amount}
                                     onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))}
@@ -346,7 +347,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 />
                                 {available !== null && available >= min ? (
                                     <Pressable onPress={() => setAmount(String(Math.floor(available)))} accessibilityRole="button" accessibilityLabel={tx('Settle all available')}>
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('All')}</Text>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('All')}</Text>
                                     </Pressable>
                                 ) : null}
                             </View>
@@ -358,23 +359,23 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 accessibilityRole="button"
                             >
                                 {settling ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="arrow-redo-outline" size={16} color="#fff" />}
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Settle')}</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Settle')}</Text>
                             </Pressable>
                         </View>
-                        {amountError ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 11.5 }}>{amountError}</Text> : null}
+                        {amountError ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{amountError}</Text> : null}
                     </View>
 
                     {/* Bank accounts */}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Bank accounts')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Bank accounts')}</Text>
                     {accounts.length === 0 ? (
-                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {data!.wazipos_missing
                                 ? tx('WaziPOS has no business record or bank account yet. Add the bank account: the WAZIPOS business is created with it.')
                                 : tx('No bank account yet. Add the bank account WaziPOS is settled to.')}
                         </Text>
                     ) : null}
                     {accounts.length > 0 && !accounts.some(isActiveAccount) ? (
-                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('No active bank account: activate one to settle.')}</Text>
+                        <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('No active bank account: activate one to settle.')}</Text>
                     ) : null}
                     {accounts.map((a) => {
                         const on = isActiveAccount(a);
@@ -387,10 +388,10 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                 <View className="flex-row items-center" style={{ gap: 10 }}>
                                     <Ionicons name="business-outline" size={18} color={theme.primary} />
                                     <View style={{ flex: 1, minWidth: 0 }}>
-                                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                             {a.account_name}
                                         </Text>
-                                        <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                        <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                             {a.account_entity_title ?? tx('Bank')}
                                             {a.bank_branch_title ? ` · ${a.bank_branch_title}` : ''} · {a.account_number}
                                         </Text>
@@ -424,7 +425,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                     {settlements.length > 0 ? (
                         <>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
-                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Settlements')}</Text>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Settlements')}</Text>
                                 {settlements.filter((p) => CANCELLABLE.includes(p.status)).length > 1 ? (
                                     checkingId === 'ALL' ? (
                                         <ActivityIndicator size="small" color={theme.danger} />
@@ -439,20 +440,20 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                     <View key={p.id}>
                                     <View className="flex-row items-center" style={{ gap: 8 }}>
                                         <View style={{ flex: 1, minWidth: 0 }}>
-                                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                                                 {PAYOUT_KIND[p.order_kind ?? ''] ?? (p.payee_kind === 'SETTLEMENT' ? tx('Settlement') : p.payee_kind_label)} · {p.order_reference}
                                             </Text>
-                                            <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                                            <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.regular, fontSize: 13 }}>
                                                 {new Date(p.paid_at ?? p.due_at ?? Date.now()).toLocaleString()}
                                             </Text>
                                             {p.status !== 'PAID' && p.note && !p.note.startsWith('Settlement by') ? (
                                                 // JamboPay's answer (e.g. "awaiting authorization", the failure reason).
-                                                <Text numberOfLines={2} style={{ color: p.status === 'FAILED' ? theme.danger : theme.warning, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                                <Text numberOfLines={2} style={{ color: p.status === 'FAILED' ? theme.danger : theme.warning, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                     {p.note}
                                                 </Text>
                                             ) : null}
                                         </View>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{kes(p.amount)}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{kes(p.amount)}</Text>
                                         <Badge text={p.status_label} color={c} theme={theme} />
                                         {checkingId === p.id ? (
                                             <ActivityIndicator size="small" color={theme.primary} />
@@ -485,7 +486,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
                                                 autoComplete="one-time-code"
                                                 textContentType="oneTimeCode"
                                                 maxLength={8}
-                                                style={{ flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: theme.border ?? '#e2e8f0', paddingHorizontal: 10, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}
+                                                style={{ flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: theme.border ?? C.line, paddingHorizontal: 10, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}
                                             />
                                             <SmallButton label={tx('Release')} icon="checkmark-circle-outline" color={theme.success} theme={theme} onPress={() => void releasePayout(p.id)} />
                                             <SmallButton label={tx('Resend')} icon="refresh-outline" color={theme.primary} theme={theme} onPress={() => void sendOtp(p.id)} />
@@ -515,7 +516,7 @@ export default function WaziposSettlementCard({ theme, render }: { theme: any; r
 function Figure({ label, value, theme, strong }: { label: string; value: string; theme: any; strong?: boolean }) {
     return (
         <View className="rounded-xl" style={{ flex: 1, padding: 10, backgroundColor: strong ? theme.successSoft : `${theme.primary}12` }}>
-            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
+            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                 {label}
             </Text>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: strong ? theme.success : theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 2 }}>
@@ -528,7 +529,7 @@ function Figure({ label, value, theme, strong }: { label: string; value: string;
 function Badge({ text, color, theme }: { text: string; color: string; theme: any }) {
     return (
         <View className="rounded-full" style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: `${color}1f` }}>
-            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 11 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -543,7 +544,7 @@ function SmallButton({ label, icon, color, theme, onPress }: { label: string; ic
             accessibilityLabel={label}
         >
             <Ionicons name={icon} size={14} color={color} />
-            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 12 }}>{label}</Text>
+            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
         </Pressable>
     );
 }

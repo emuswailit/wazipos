@@ -1,5 +1,6 @@
 // components/admin/bodaRides/TripsTab.tsx: every boda trip, and one trip in full.
 
+import { C } from '@/utils/looks';
 import { ridesAdmin } from '@/api/ridesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
@@ -167,7 +168,7 @@ export function TripSheet({ id, onClose, onChanged }: { id: string | null; onClo
                                 <View style={{ height: 280, borderRadius: 16, overflow: 'hidden' }}>
                                     <RideMap
                                         pins={[{ id: 'a', kind: 'pickup', ...route.pickup, title: route.pickup.name }, { id: 'z', kind: 'destination', ...route.destination, title: route.destination.name }]}
-                                        paths={[{ points: decodeRoute(route.planned), color: '#94a3b8', dashed: true }, { points: route.to_pickup, color: '#f59e0b' }, { points: route.on_trip, color: '#2a6ff3' }]}
+                                        paths={[{ points: decodeRoute(route.planned), color: C.subtle, dashed: true }, { points: route.to_pickup, color: C.quiet }, { points: route.on_trip, color: C.strong }]}
                                         fitKey={r.id}
                                     />
                                 </View>

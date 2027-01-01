@@ -54,7 +54,7 @@ export default function ChurchDashboard() {
                                         <Card style={{ gap: 6 }}>
                                             <t.icon size={18} color={theme.primary} />
                                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t.value}</Text>
-                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t.label}</Text>
+                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t.label}</Text>
                                         </Card>
                                     </Pressable>
                                 </View>
@@ -68,7 +68,7 @@ export default function ChurchDashboard() {
                                     <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                         <Cake size={15} color={theme.primary} />
                                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold }}>{b.name}</Text>
-                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{date} · turns {turns}', { date: fmtDate(b.date, false), turns: b.turns })}
+                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{date} · turns {turns}', { date: fmtDate(b.date, false), turns: b.turns })}
                                         </Text>
                                     </View>
                                 ))}

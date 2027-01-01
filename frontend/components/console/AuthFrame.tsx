@@ -4,6 +4,7 @@
 // on the right, a brand panel with the clock on the left. A till has no use for the
 // marketing welcome page, so it opens straight on sign-in.
 
+import { C } from '@/utils/looks';
 import { usePathname, useRouter } from 'expo-router';
 import { Printer, ScanLine, ShieldCheck, WifiOff } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -45,7 +46,7 @@ export default function AuthFrame({ children }: { children: React.ReactNode }) {
             {wide ? (
                 <View
                     style={{
-                        width: Math.min(560, width * 0.42), padding: 48, justifyContent: 'space-between', backgroundColor: '#0b1733',
+                        width: Math.min(560, width * 0.42), padding: 48, justifyContent: 'space-between', backgroundColor: C.ink,
                         backgroundImage: 'radial-gradient(circle at 20% 10%, rgba(42,111,243,.55), transparent 55%), radial-gradient(circle at 90% 90%, rgba(34,184,240,.35), transparent 50%)',
                     } as any}
                 >
@@ -55,7 +56,7 @@ export default function AuthFrame({ children }: { children: React.ReactNode }) {
                         </View>
                         <View>
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 24, color: '#fff', letterSpacing: -0.4 }}>{tx('wazipos')}</Text>
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>{tx('CONSOLE')}</Text>
+                            <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: 'rgba(255,255,255,.6)', letterSpacing: 3 }}>{tx('CONSOLE')}</Text>
                         </View>
                     </View>
 

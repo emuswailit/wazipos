@@ -1,5 +1,6 @@
 // Asked once, when a new social account came without an email (some Facebook accounts). The email
 // is confirmed afterwards by the emailed link, as in a password sign-up.
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { useT } from "@/utils/i18n";
 import { useState } from "react";
@@ -22,14 +23,14 @@ export default function SocialEmailStep({ step, busy, onSubmit, onCancel }: {
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                 {step.name ? t("Welcome, {name}", { name: step.name }) : t("Almost there")}
             </Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                 {t("{provider} doesn't share your email. Enter it to finish creating your WaziPOS account; we'll send a link to confirm it.", { provider: LABEL[step.provider] ?? step.provider })}
             </Text>
             <TextInput
                 value={email}
                 onChangeText={setEmail}
                 placeholder="name@example.com"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={C.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="email-address"

@@ -3,6 +3,7 @@
 // A walk-in order after it's placed: the food (kitchen status) and the drinks,
 // what's due, and — for guests — paying each bill with mobile money.
 
+import { C } from '@/utils/looks';
 import { BillTaxNote } from '@/components/taxes/SaleTax';
 import { STATUS_META } from '@/api/diningApi';
 import qrMenuApi, { type GuestPayment, type WalkInOrder } from '@/api/qrMenuApi';
@@ -78,9 +79,9 @@ export default function WalkInOrderView({
     const card = { backgroundColor: theme.panel, borderWidth: 1, borderColor: border } as const;
     const line = (key: string, title: string, qty: number, amount: string) => (
         <View key={key} className="flex-row" style={{ gap: 8 }}>
-            <Text style={{ width: 30, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{qty}×</Text>
-            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{title}</Text>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(amount)}</Text>
+            <Text style={{ width: 30, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14 }}>{qty}×</Text>
+            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{title}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(amount)}</Text>
         </View>
     );
     const paidPill = (paid: boolean) => <AdminBadgePill badge={paid ? { label: t('Paid'), tone: 'success', icon: 'checkmark-circle' } : { label: t('Not paid'), tone: 'warning' }} />;
@@ -111,7 +112,7 @@ export default function WalkInOrderView({
             {tab ? (
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
                     <View className="flex-row items-center" style={{ gap: 8 }}>
-                        <Ionicons name="wine-outline" size={18} color="#8b5cf6" />
+                        <Ionicons name="wine-outline" size={18} color={C.strong} />
                         <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Drinks · {reference}', { reference: tab.reference })}</Text>
                         {tab.status === 'CANCELLED' ? <AdminBadgePill badge={{ label: t('Cancelled'), tone: 'danger' }} /> : null}
                     </View>
@@ -130,25 +131,25 @@ export default function WalkInOrderView({
             {mode === 'guest' && foodDue + tabDue > 0 ? (
                 <View className="rounded-2xl p-4" style={{ ...card, gap: 10 }}>
                     {canPay ? <CustomTextField label={t('Mobile money number to charge')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" /> : null}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {!canPay ? t('Pay your waiter.') : `${food && tab ? t('Food and drinks are paid separately. ') : ''}${t('You can also pay your waiter.')}`}
                     </Text>
                 </View>
             ) : null}
 
             {payment ? (
-                <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: payment.status === 'SUCCESS' ? 'rgba(16,185,129,0.12)' : payment.status === 'FAILED' ? 'rgba(244,63,94,0.10)' : 'rgba(59,130,246,0.10)' }}>
+                <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: payment.status === 'SUCCESS' ? C.a(C.strong, 0.12) : payment.status === 'FAILED' ? C.a(C.danger, 0.1) : C.a(C.strong, 0.1) }}>
                     <Ionicons
                         name={payment.status === 'SUCCESS' ? 'checkmark-circle' : payment.status === 'FAILED' ? 'close-circle' : 'time-outline'}
                         size={20}
-                        color={payment.status === 'SUCCESS' ? '#10b981' : payment.status === 'FAILED' ? '#f43f5e' : '#3b82f6'}
+                        color={payment.status === 'SUCCESS' ? C.strong : payment.status === 'FAILED' ? C.danger : C.strong}
                     />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {payment.status === 'PENDING' ? t('Check your phone and enter your mobile money PIN.') : payment.status === 'SUCCESS' ? t('Payment received. Thank you!') : payment.description || t('The payment did not go through. Try again.')}
                     </Text>
                 </View>
             ) : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{error}</Text> : null}
         </View>
     );
 }

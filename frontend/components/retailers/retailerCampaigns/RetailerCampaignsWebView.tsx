@@ -3,6 +3,7 @@
 // Wide screens: campaign inbox table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminListViewProps } from '@/components/common/listScreen';
 import type { PageSize } from '@/components/common/PaginationBar';
 import React from 'react';
@@ -60,7 +61,7 @@ export function campaignsListProps(p: RetailerCampaignsViewProps, variant: 'mobi
         onPressItem: (c) => p.onOpen(c.id),
         stats: [
             { label: t('Live campaigns'), value: p.totalCampaigns.toLocaleString() },
-            { label: t('Ending soon'), value: endingSoon.toLocaleString(), color: endingSoon ? '#f59e0b' : undefined },
+            { label: t('Ending soon'), value: endingSoon.toLocaleString(), color: endingSoon ? C.quiet : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

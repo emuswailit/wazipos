@@ -1,6 +1,7 @@
 // components/admin/kit/format.ts
 //
 // Formatting helpers shared by the admin list, details and form screens.
+import { C } from '@/utils/looks';
 import { t } from '@/utils/i18n';
 
 /** "12 Mar 2026"; "—" for empty, the raw string when it isn't a date. */
@@ -43,10 +44,9 @@ export function plural(n: number, noun: [string, string]): string {
 }
 
 /** Stable accent colour per string, for avatars without an image. */
-const ACCENTS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6', '#ec4899'];
 export function accentFor(seed?: string | null): string {
     const s = String(seed ?? '');
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-    return ACCENTS[Math.abs(h) % ACCENTS.length];
+    return Math.abs(h) % 2 ? C.strong : C.quiet;
 }

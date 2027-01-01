@@ -5,6 +5,7 @@
 // Campaigns for the product are listed for reference. When the product is
 // already on the indent, the picker offers "Remove from indent" instead.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, AdminSheet, SheetButton, textOr, useListTokens, useSheetIsWide, webNoOutline, webPointer } from '@/components/common/listScreen';
 import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
 import type { RetailerForecastCampaign, RetailerForecastNormalized, RetailerForecastOffer } from '@/databases/types';
@@ -120,7 +121,7 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
                 <Label text={tx('Wholesaler offers ({count})', { count: forecast.wholesaler_offers.length })} />
                 {forecast.wholesaler_offers.length === 0 ? (
                     <View style={{ borderRadius: 16, padding: 16, alignItems: 'center', backgroundColor: chipBg }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No offers for this product')}{forecast.wholesaler_campaigns.length ? tx(', only campaigns below') : ''}.</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No offers for this product')}{forecast.wholesaler_campaigns.length ? tx(', only campaigns below') : ''}.</Text>
                     </View>
                 ) : (
                     forecast.wholesaler_offers.map((o, i) => (
@@ -158,15 +159,15 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginHorizontal: 4 }}>
                         {quantity !== forecast.required_quantity ? (
                             <Pressable onPress={() => setQty(forecast.required_quantity)} hitSlop={8} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Use suggested ({units})', { units: units(forecast.required_quantity) })}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Use suggested ({units})', { units: units(forecast.required_quantity) })}</Text>
                             </Pressable>
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Suggested by the forecast')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Suggested by the forecast')}</Text>
                         )}
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>≈ {formatKES(lineTotal)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>≈ {formatKES(lineTotal)}</Text>
                     </View>
                     {selectedOffer.quantity_discount ? (
-                        <Text style={{ color: '#059669', fontFamily: theme.font.medium, fontSize: 12.5, marginHorizontal: 4 }}>
+                        <Text style={{ color: C.strong, fontFamily: theme.font.medium, fontSize: 13.5, marginHorizontal: 4 }}>
                             {tx('Buy {limit_quantity} get {awarded_quantity} free', { limit_quantity: selectedOffer.quantity_discount.limit_quantity, awarded_quantity: selectedOffer.quantity_discount.awarded_quantity })}
                         </Text>
                     ) : null}
@@ -189,10 +190,10 @@ export function ForecastOffersModal({ forecast, onClose, onSelectOffer, onRemove
 /* ------------------------------------------------------------------ */
 
 const BANNER_TONES = {
-    info: { fg: '#4f46e5', bg: 'rgba(99,102,241,0.10)' },
-    success: { fg: '#059669', bg: 'rgba(16,185,129,0.10)' },
-    warning: { fg: '#b45309', bg: 'rgba(245,158,11,0.12)' },
-    violet: { fg: '#7c3aed', bg: 'rgba(139,92,246,0.10)' },
+    info: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); } },
+    success: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); } },
+    warning: { get fg() { return C.quiet; }, get bg() { return C.a(C.quiet, 0.12); } },
+    violet: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); } },
 };
 
 function Banner({ tone, icon, text }: { tone: keyof typeof BANNER_TONES; icon: keyof typeof Ionicons.glyphMap; text: string }) {
@@ -201,14 +202,14 @@ function Banner({ tone, icon, text }: { tone: keyof typeof BANNER_TONES; icon: k
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, backgroundColor: t.bg }}>
             <Ionicons name={icon} size={18} color={t.fg} />
-            <Text style={{ flex: 1, color: t.fg, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+            <Text style={{ flex: 1, color: t.fg, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }
 
 function Label({ text }: { text: string }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>{text}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>{text}</Text>;
 }
 
 function StepButton({ icon, onPress, disabled }: { icon: 'add' | 'remove'; onPress: () => void; disabled?: boolean }) {
@@ -254,7 +255,7 @@ function OfferRow({ offer, best, selected, onIndent, onPress }: { offer: Retaile
                 <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(offer.effective_unit_price)}</Text>
                     {discounted ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, textDecorationLine: 'line-through' }}>{formatKES(offer.list_unit_price)}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textDecorationLine: 'line-through' }}>{formatKES(offer.list_unit_price)}</Text>
                     ) : null}
                 </View>
             </View>
@@ -269,7 +270,7 @@ function OfferRow({ offer, best, selected, onIndent, onPress }: { offer: Retaile
                 {offer.batch ? <AdminBadgePill badge={{ label: tx('Batch {batch}', { batch: offer.batch }), tone: 'neutral' }} /> : null}
             </View>
             {offer.placement_note || offer.rationale ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 28 }} numberOfLines={2}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 28 }} numberOfLines={2}>
                     {offer.placement_note || offer.rationale}
                 </Text>
             ) : null}
@@ -282,7 +283,7 @@ function CampaignRow({ campaign: c }: { campaign: RetailerForecastCampaign }) {
     return (
         <View style={{ borderRadius: 16, padding: 12, gap: 6, backgroundColor: chipBg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Ionicons name="megaphone-outline" size={16} color="#f59e0b" />
+                <Ionicons name="megaphone-outline" size={16} color={C.quiet} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                     {textOr(c.campaign_title, 'Campaign')}
                 </Text>
@@ -294,7 +295,7 @@ function CampaignRow({ campaign: c }: { campaign: RetailerForecastCampaign }) {
                 <AdminBadgePill badge={{ label: tx('Suggested {units}', { units: units(c.suggested_quantity) }), tone: 'neutral' }} />
             </View>
             {(c as any).rationale ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 24 }} numberOfLines={2}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 24 }} numberOfLines={2}>
                     {(c as any).rationale}
                 </Text>
             ) : null}

@@ -12,6 +12,7 @@
 // Only the account list is shown (user, 2026-12-17): the system till, till payouts, pay-ins, PIN
 // cards and wallet PIN panels were taken off this screen (their components are kept).
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type JambopayAccount, type JambopayReport } from '@/api/jambopayAccountsApi';
 import { CellText, formatDateTime, ResponsiveRecords, useListTokens, type RecordColumn } from '@/components/common/listScreen';
 import { useJambopayAccountsSocket } from '@/hooks/useJambopayAccountsSocket';
@@ -28,9 +29,9 @@ const money = (v: unknown, currency = 'KES') =>
     `${currency} ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STALL_MS = 45_000; // no report this long after a run started: fall back to HTTP
-const AMBER = '#f59e0b';
-const RED = '#f43f5e';
-const GREEN = '#10b981';
+
+
+
 
 export default function JambopayAccountsList() {
     const { theme, chipBg } = useListTokens();
@@ -102,12 +103,12 @@ export default function JambopayAccountsList() {
             <View className="flex-row items-end justify-between flex-wrap gap-2">
                 <View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{tx('JamboPay accounts')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('The accounts on the WAZI POS JamboPay profile. System super admin only.')}
                     </Text>
                     <View className="flex-row items-center gap-1.5" style={{ marginTop: 4 }}>
-                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live.status === 'live' ? GREEN : live.status === 'stopped' ? RED : AMBER }} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: live.status === 'live' ? C.primary : live.status === 'stopped' ? C.dangerFill : C.quietFill }} />
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {live.status === 'live' ? tx('Live · updates every 5 minutes') : live.status === 'stopped' ? tx('Not live') : tx('Connecting…')}
                             {updatedAt ? tx(' · updated {updatedAt}', { updatedAt: formatDateTime(updatedAt) }) : ''}
                         </Text>
@@ -115,36 +116,36 @@ export default function JambopayAccountsList() {
                 </View>
                 <Pressable onPress={load} disabled={loading} className="flex-row items-center gap-1.5 px-3 h-9 rounded-xl" style={{ backgroundColor: chipBg, opacity: loading ? 0.6 : 1 }}>
                     {loading ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="refresh" size={16} color={theme.text} />}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Refresh')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Refresh')}</Text>
                 </Pressable>
             </View>
 
             {/* JamboPay wallet accounts */}
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('JamboPay wallet accounts')}</Text>
 
-            {live.stopReason ? <Banner color={RED} text={live.stopReason} /> : null}
-            {error ? <Banner color={RED} text={error} /> : null}
+            {live.stopReason ? <Banner color={C.danger} text={live.stopReason} /> : null}
+            {error ? <Banner color={C.danger} text={error} /> : null}
             {live.runErrors.length ? (
-                <Banner color={RED} text={tx('The last update failed{value}: {runErrors}', { value: report ? tx(' (showing the previous one)') : '', runErrors: live.runErrors.join(' ') })} />
+                <Banner color={C.danger} text={tx('The last update failed{value}: {runErrors}', { value: report ? tx(' (showing the previous one)') : '', runErrors: live.runErrors.join(' ') })} />
             ) : null}
             {live.notice ? <Banner color={theme.textDark} text={live.notice} /> : null}
             {stalled ? (
                 <Banner
-                    color={AMBER}
+                    color={C.quiet}
                     text={tx('Live updates aren\'t arriving, so this was loaded directly. Restart the server\'s socket service (Daphne) and Celery to pick up the latest code.')}
                 />
             ) : null}
             {!report && !loading && live.status === 'live' && !live.runErrors.length ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Waiting for the first report…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Waiting for the first report…')}</Text>
             ) : null}
-            {report?.partial ? <Banner color={AMBER} text={tx('Only part of JamboPay\'s list arrived; balances below may be incomplete.')} /> : null}
+            {report?.partial ? <Banner color={C.quiet} text={tx('Only part of JamboPay\'s list arrived; balances below may be incomplete.')} /> : null}
             {(report?.errors ?? []).map((e, i) => (
-                <Banner key={i} color={AMBER} text={e} />
+                <Banner key={i} color={C.quiet} text={e} />
             ))}
 
             {!report && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
             {report && shown.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>{tx('JamboPay returned no accounts.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 24 }}>{tx('JamboPay returned no accounts.')}</Text>
             ) : null}
             <ResponsiveRecords
                 rows={shown}
@@ -177,13 +178,13 @@ function AccountName({ account: a }: { account: JambopayAccount }) {
     const { theme } = useListTokens();
     return (
         <View style={{ gap: 3, opacity: a.is_active ? 1 : 0.7 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={2}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                 {a.name || a.description || tx('Unnamed account')}
             </Text>
             <View className="flex-row flex-wrap gap-1">
                 {a.account_type ? <Pill text={a.account_type} color={theme.primary} /> : null}
                 {a.is_default ? <Pill text={tx('Default')} color={theme.textDark} /> : null}
-                {!a.is_active ? <Pill text={tx('Inactive')} color={RED} /> : null}
+                {!a.is_active ? <Pill text={tx('Inactive')} color={C.danger} /> : null}
             </View>
         </View>
     );
@@ -194,7 +195,7 @@ function Balance({ account: a }: { account: JambopayAccount }) {
     return (
         <View style={{ alignItems: 'flex-end' }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(a.current_balance, a.currency)}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('book {book_balance}', { book_balance: money(a.book_balance, a.currency) })}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('book {book_balance}', { book_balance: money(a.book_balance, a.currency) })}</Text>
         </View>
     );
 }
@@ -206,17 +207,17 @@ function LinkedChips({ account: a }: { account: JambopayAccount }) {
             {a.linked_to.length > 0 ? (
                 a.linked_to.map((l, i) => (
                     <View key={i} className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: chipBg }}>
-                        <Ionicons name="link" size={12} color={GREEN} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Ionicons name="link" size={12} color={C.strong} />
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {l.kind}: {l.label ?? '—'}
                             {l.status && l.status !== 'ACTIVE' ? ` (${l.status.toLowerCase()})` : ''}
                         </Text>
                     </View>
                 ))
             ) : (
-                <View className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: AMBER + '22' }}>
-                    <Ionicons name="alert-circle-outline" size={12} color={AMBER} />
-                    <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Not linked to anything in WaziPOS')}</Text>
+                <View className="flex-row items-center gap-1 rounded-lg px-2 py-1" style={{ backgroundColor: C.quiet + '22' }}>
+                    <Ionicons name="alert-circle-outline" size={12} color={C.quiet} />
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Not linked to anything in WaziPOS')}</Text>
                 </View>
             )}
         </View>
@@ -235,16 +236,16 @@ function AccountCard({ account: a }: { account: JambopayAccount }) {
                         </Text>
                         {a.account_type ? <Pill text={a.account_type} color={theme.primary} /> : null}
                         {a.is_default ? <Pill text={tx('Default')} color={theme.textDark} /> : null}
-                        {!a.is_active ? <Pill text={tx('Inactive')} color={RED} /> : null}
+                        {!a.is_active ? <Pill text={tx('Inactive')} color={C.danger} /> : null}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} selectable>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} selectable>
                         {tx('Acc {account_number}{value}{value2}', { account_number: a.account_number, value: a.holder_name ? ` · ${a.holder_name}` : '', value2: a.holder_phone ? ` · ${a.holder_phone}` : '' })}
                         {a.created ? tx(' · opened {created}', { created: formatDateTime(a.created) }) : ''}
                     </Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{money(a.current_balance, a.currency)}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('book {book_balance}', { book_balance: money(a.book_balance, a.currency) })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('book {book_balance}', { book_balance: money(a.book_balance, a.currency) })}</Text>
                 </View>
             </View>
             <LinkedChips account={a} />
@@ -256,7 +257,7 @@ function Pill({ text, color }: { text: string; color: string }) {
     const { theme } = useListTokens();
     return (
         <View className="rounded-md px-1.5 py-0.5" style={{ backgroundColor: color + '22' }}>
-            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 10.5 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -265,7 +266,7 @@ function Banner({ color, text }: { color: string; text: string }) {
     const { theme } = useListTokens();
     return (
         <View className="rounded-xl px-3 py-2" style={{ backgroundColor: color + '1a' }}>
-            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 13.5 }}>{text}</Text>
         </View>
     );
 }

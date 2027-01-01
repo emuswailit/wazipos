@@ -5,6 +5,7 @@
 // Loaded from the server (AdminGetPayoutAccounts) — the list is small, so
 // search, filters and paging run locally.
 
+import { C } from '@/utils/looks';
 import { ConfigDetailsSheet, DetailsDock } from '@/components/common/listScreen';
 import payoutAccountsApi, { type PayoutAccount, type PayoutAccountDetails, type PayoutAccountType } from '@/api/payoutAccountsApi';
 import { AdminListView } from '@/components/admin/kit';
@@ -176,8 +177,8 @@ export default function AdminPayoutAccountsList() {
         onEditItem: openEdit,
         stats: [
             { label: tx('Accounts'), value: accounts.length.toLocaleString() },
-            { label: tx('Active'), value: counts.active.toLocaleString(), color: '#10b981' },
-            { label: tx('Unverified'), value: counts.unverified.toLocaleString(), color: counts.unverified ? '#f59e0b' : undefined },
+            { label: tx('Active'), value: counts.active.toLocaleString(), color: C.strong },
+            { label: tx('Unverified'), value: counts.unverified.toLocaleString(), color: counts.unverified ? C.quiet : undefined },
             { label: tx('Entities'), value: counts.entities.toLocaleString() },
         ],
         filters: {

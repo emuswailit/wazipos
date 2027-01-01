@@ -123,7 +123,7 @@ export default function OnboardingTermsSection({ f, creating, commissionPercenta
     const total = num(v.ob_stock_take_persons) * num(v.ob_stock_take_daily_rate) * num(v.ob_stock_take_days);
     const err = (k: string) => (f.touched[k] && typeof f.errors[k] === 'string' ? (f.errors[k] as string) : undefined);
     const note = (text: string) => (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{text}</Text>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{text}</Text>
     );
 
     return (

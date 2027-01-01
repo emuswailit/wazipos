@@ -6,6 +6,7 @@
 // bill (services + any products used or bought) before the client leaves.
 // Refreshes every 30 s.
 
+import { C } from '@/utils/looks';
 import salonsApi, { APPOINTMENT_META, dayLabel, draftId, errorText, isoDay, isOk, kes, minutesLabel, timeLabel, type Appointment, type AppointmentStatus, type SalonDaySummary, type SalonPage, type SalonProduct, isVehicleType, salonTerms } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, StatChip, useListTokens, useTextFilter } from '@/components/common/listScreen';
@@ -91,10 +92,10 @@ export default function SalonAppointments() {
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         <StatChip label={tx('Today')} value={String(summary.appointments_today)} />
                         <StatChip label={tx('Waiting')} value={String(summary.waiting)} />
-                        <StatChip label={terms.inService} value={String(summary.in_service)} color={summary.in_service ? '#7c3aed' : undefined} />
-                        <StatChip label={tx('To confirm')} value={String(summary.to_confirm)} color={summary.to_confirm ? '#3b82f6' : undefined} />
-                        <StatChip label={tx('Taken today')} value={kes(summary.takings_today)} color="#10b981" />
-                        {summary.low_stock ? <StatChip label={tx('Low stock')} value={String(summary.low_stock)} color="#d97706" /> : null}
+                        <StatChip label={terms.inService} value={String(summary.in_service)} color={summary.in_service ? C.strong : undefined} />
+                        <StatChip label={tx('To confirm')} value={String(summary.to_confirm)} color={summary.to_confirm ? C.strong : undefined} />
+                        <StatChip label={tx('Taken today')} value={kes(summary.takings_today)} color={C.strong} />
+                        {summary.low_stock ? <StatChip label={tx('Low stock')} value={String(summary.low_stock)} color={C.quiet} /> : null}
                     </View>
                 ) : null}
                 <SegmentedControl<Scope>
@@ -129,20 +130,20 @@ export default function SalonAppointments() {
                     <Pressable key={a.id} onPress={() => setOpenId(a.id)} style={[{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, cardShadow]}>
                         <View style={{ width: 62, alignItems: 'center' }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{timeLabel(a.starts_at)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{minutesLabel(a.duration_minutes)}</Text>
-                            {scope !== 'day' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{dayLabel(a.starts_at)}</Text> : null}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{minutesLabel(a.duration_minutes)}</Text>
+                            {scope !== 'day' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{dayLabel(a.starts_at)}</Text> : null}
                         </View>
                         <View style={{ flex: 1, gap: 3 }}>
                             <View className="flex-row items-center justify-between gap-3" style={{ gap: 6 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{a.customer_name}</Text>
                                 <AdminBadgePill badge={{ label: APPOINTMENT_META[a.status]?.label ?? a.status, tone: APPOINTMENT_META[a.status]?.tone ?? 'neutral' }} />
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                 {a.services.map((s) => s.title).join(', ')}
                                 {a.vehicle_reg ? ` · ${a.vehicle_reg}` : ''}{a.stylist ? ` · ${a.stylist.name}` : ''}{a.chair ? ` · ${terms.seat} ${a.chair}` : ''}
                             </Text>
                             {a.invoice && a.status !== 'CANCELLED' ? (
-                                <Text style={{ color: a.invoice.is_paid ? '#10b981' : '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>
+                                <Text style={{ color: a.invoice.is_paid ? C.strong : C.quiet, fontFamily: theme.font.semibold, fontSize: 13 }}>
                                     {a.invoice.is_paid ? tx('Paid {total}', { total: kes(a.invoice.total) }) : tx('Due {amount_due}', { amount_due: kes(a.invoice.amount_due) })}
                                 </Text>
                             ) : null}
@@ -256,8 +257,8 @@ function AppointmentSheet({ appointment: a, page, products, onClose, onChanged }
                     {a.vehicle_reg ? <AdminBadgePill badge={{ label: [a.vehicle_reg, a.vehicle_desc].filter(Boolean).join(' · '), tone: 'info', icon: 'car-outline' }} /> : null}
                     {a.reschedule_count ? <AdminBadgePill badge={{ label: tx('Moved {reschedule_count}×', { reschedule_count: a.reschedule_count }), tone: 'warning' }} /> : null}
                 </View>
-                {a.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Phone: {customer_phone}', { customer_phone: a.customer_phone })}</Text> : null}
-                {a.notes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Notes: {notes}', { notes: a.notes })}</Text> : null}
+                {a.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Phone: {customer_phone}', { customer_phone: a.customer_phone })}</Text> : null}
+                {a.notes ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Notes: {notes}', { notes: a.notes })}</Text> : null}
 
                 {a.invoice ? <StaffBill invoice={a.invoice} products={products} services={page.services} canAdd={live} onChanged={(inv) => onChanged({ ...a, invoice: inv })} /> : null}
 

@@ -6,6 +6,7 @@
 // SHOW_DELAY_MS) never show it; when a visible load finishes it says so
 // briefly, then fades away.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { useSyncActivity } from '@/services/syncActivity';
@@ -79,7 +80,7 @@ export default function SyncProgressPill() {
     // Sits just above the offline pill when both are up.
     const base = insets.bottom + (Platform.OS === 'web' ? 18 : 88);
     const bottom = base + (isOnline ? 0 : 46);
-    const accent = isDone ? theme.success ?? '#16a34a' : theme.primary;
+    const accent = isDone ? theme.success ?? C.strong : theme.primary;
 
     return (
         <View
@@ -99,8 +100,8 @@ export default function SyncProgressPill() {
                     paddingVertical: 10,
                     paddingHorizontal: 14,
                     borderRadius: 16,
-                    backgroundColor: theme.navy ?? '#0b1733',
-                    shadowColor: '#0b1733',
+                    backgroundColor: theme.navy ?? C.ink,
+                    shadowColor: C.ink,
                     shadowOpacity: 0.3,
                     shadowRadius: 16,
                     shadowOffset: { width: 0, height: 6 },
@@ -115,16 +116,16 @@ export default function SyncProgressPill() {
                         <CloudDownload size={18} color="#fff" strokeWidth={2.2} />
                     )}
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>
+                        <Text numberOfLines={1} style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>
                             {isDone ? t('Data ready on this device') : t('Loading data on this device')}
                         </Text>
-                        <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
+                        <Text numberOfLines={1} style={{ color: 'rgba(255,255,255,0.72)', fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>
                             {detail}
                         </Text>
                     </View>
                     {isDone ? null : (
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                            <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12, fontVariant: ['tabular-nums'] }}>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 13, fontVariant: ['tabular-nums'] }}>
                                 {done}/{total}
                             </Text>
                             <ActivityIndicator size="small" color="#fff" />

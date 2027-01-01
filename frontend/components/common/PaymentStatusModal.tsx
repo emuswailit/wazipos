@@ -1,5 +1,6 @@
 // components/common/PaymentStatusModal.tsx
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { CheckCircle2, XCircle } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
@@ -38,8 +39,8 @@ export default function PaymentStatusModal({ visible, status, description, onClo
     const isSuccess = status === 'SUCCESS';
     const isFailed = status === 'FAILED' || status === 'ERROR' || status === 'CLOSED';
 
-    const iconColor = isSuccess ? '#10b981' : isFailed ? '#f43f5e' : '#3b82f6';
-    const borderColor = isSuccess ? '#10b981' : isFailed ? '#f43f5e' : '#3b82f6';
+    const iconColor = isSuccess ? C.strong : isFailed ? C.danger : C.strong;
+    const borderColor = isSuccess ? C.strong : isFailed ? C.danger : C.strong;
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -72,7 +73,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                                 <Pressable
                                     onPress={onClose}
                                     className="flex-1 py-3 rounded-xl border items-center justify-center"
-                                    style={{ borderColor: isDarkMode ? '#334155' : '#e2e8f0' }}
+                                    style={{ borderColor: isDarkMode ? C.nightLine : C.line }}
                                 >
                                     <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>{t('Close')}</Text>
                                 </Pressable>
@@ -99,7 +100,7 @@ export default function PaymentStatusModal({ visible, status, description, onClo
                             <Pressable
                                 onPress={onClose}
                                 className="flex-1 py-3 rounded-xl border items-center justify-center"
-                                style={{ borderColor: isDarkMode ? '#334155' : '#e2e8f0' }}
+                                style={{ borderColor: isDarkMode ? C.nightLine : C.line }}
                             >
                                 <Text style={{ fontFamily: theme.font.bold, color: theme.textDark }}>{t('Cancel')}</Text>
                             </Pressable>

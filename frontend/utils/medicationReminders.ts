@@ -13,6 +13,7 @@
 // Both modules are native-only and are loaded lazily, so this file is safe to
 // import on web (where everything here is a no-op).
 
+import { C } from '@/utils/looks';
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
 import AsyncStorage from '@/utils/scopedAsyncStorage';
 import { Platform } from 'react-native';
@@ -344,7 +345,7 @@ async function writableCalendar(C: any): Promise<any | null> {
         return await C.createCalendar({
             title: 'WaziPOS',
             name: 'wazipos',
-            color: '#4f46e5',
+            color: C.strong,
             entityType: C.EntityTypes.EVENT,
             source: { isLocalAccount: true, name: 'WaziPOS' },
             ownerAccount: 'WaziPOS',

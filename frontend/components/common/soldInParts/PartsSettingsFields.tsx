@@ -4,6 +4,7 @@
 // supplies): what one whole unit holds and the size of one part.
 // Field names match utils/parts.ts partsInitialValues / partsPayload.
 
+import { C } from '@/utils/looks';
 import { ChoiceChips, FormPanel, FormRow } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SwitchField } from '@/components/common/SwitchField';
@@ -37,7 +38,7 @@ export default function PartsSettingsFields({ unitWord = 'unit', hint }: { unitW
     const per = whole > 0 && part > 0 ? +(whole / part).toFixed(2) : 0;
 
     return (
-        <FormPanel tint={on ? '#0ea5e9' : undefined}>
+        <FormPanel tint={on ? C.strong : undefined}>
             <SwitchField
                 label={tx('Also sold in parts')}
                 hint={hint ?? tx('e.g. whisky by the tot, rice by the kg, eggs by the piece — whole units still sell as usual.')}
@@ -65,7 +66,7 @@ export default function PartsSettingsFields({ unitWord = 'unit', hint }: { unitW
                     </FormRow>
                     <CustomTextField name="part_label" label={tx('Call a part')} placeholder={measure === 'VOLUME' ? 'tot' : measure === 'MASS' ? 'kg' : 'piece'} />
                     {per > 0 ? (
-                        <Text style={{ color: per >= 1 ? theme.textMuted : '#ef4444', fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: per >= 1 ? theme.textMuted : C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {per >= 1 ? `1 ${unitWord} = ${per} ${plural(label, per)}` : tx('A part can\'t be bigger than the whole unit')}
                         </Text>
                     ) : null}

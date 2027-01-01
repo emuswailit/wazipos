@@ -31,7 +31,7 @@ export default function SocialPlaceholderButton({ provider, onPress }: { provide
             <FontAwesome name={m.icon} size={18} color={m.color} />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{m.label}</Text>
             <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${theme.primary}14` }}>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 10 }}>{t('SOON')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('SOON')}</Text>
             </View>
         </Pressable>
     );

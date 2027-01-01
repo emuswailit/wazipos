@@ -20,7 +20,7 @@ export default function Root({ children }: PropsWithChildren) {
                 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
                 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
                 <link rel="manifest" href="/site.webmanifest" />
-                <meta name="theme-color" content="#2A72F3" />
+                <meta name="theme-color" content="#1D4DFF" />
                 {/* Link previews (WhatsApp, Facebook, X, LinkedIn): crawlers don't run JS, so every page shares this card. */}
                 <title>WaziPOS — your business, online and in your pocket</title>
                 <meta name="description" content={SHARE_DESCRIPTION} />

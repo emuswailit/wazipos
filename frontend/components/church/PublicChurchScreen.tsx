@@ -4,8 +4,9 @@
 // not: the church, its public notices, weekly programme and public events, and an
 // invitation to join WaziPOS. Signed-in visitors open the church in the app instead.
 
+import { C } from '@/utils/looks';
 import churchesApi, { type ChurchPage } from '@/api/churchesApi';
-import { BRAND_GRADIENT, useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import { useRouter } from 'expo-router';
@@ -38,16 +39,15 @@ export default function PublicChurchScreen({ code }: { code: string }) {
         if (isWeb && page && typeof document !== 'undefined') document.title = t("{title} | WaziPOS", { title: page.church.title });
     }, [page]);
 
-    const [g1, g2] = BRAND_GRADIENT;
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ flexGrow: 1 }}>
-            <View style={[{ paddingTop: 28, paddingBottom: 28, paddingHorizontal: 20, alignItems: 'center', gap: 10 }, isWeb ? ({ backgroundImage: `linear-gradient(135deg, ${theme.navy ?? '#0b1733'}, ${g1} 70%, ${g2})` } as any) : { backgroundColor: theme.navy ?? '#0b1733' }]}>
+            <View style={[{ paddingTop: 28, paddingBottom: 28, paddingHorizontal: 20, alignItems: 'center', gap: 10 }, isWeb ? ({ backgroundColor: theme.hero } as any) : { backgroundColor: theme.navy ?? C.ink }]}>
                 <View style={{ width: 54, height: 54, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                     <Church size={26} color="#fff" />
                 </View>
                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 22, textAlign: 'center' }}>{page?.church.title ?? t('Church')}</Text>
                 {page ? (
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 14.5, textAlign: 'center' }}>
                         {[page.church.denomination, page.church.road, page.church.town].filter(Boolean).join(' · ')}
                     </Text>
                 ) : null}
@@ -72,7 +72,7 @@ export default function PublicChurchScreen({ code }: { code: string }) {
 
                 <View style={{ marginTop: 12, padding: 16, borderRadius: 18, backgroundColor: theme.primarySoft, gap: 10, alignItems: 'center' }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, textAlign: 'center' }}>{t('Member of this church?')}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, textAlign: 'center' }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center' }}>
                         {t('Join WaziPOS free with the phone number your church has, to see members\' notices and your family register.')}
                     </Text>
                     <Pressable onPress={() => router.push('/(auth)/register' as any)} accessibilityRole="button" style={{ backgroundColor: theme.primary, borderRadius: 12, paddingHorizontal: 18, height: 44, justifyContent: 'center', ...pointer }}>

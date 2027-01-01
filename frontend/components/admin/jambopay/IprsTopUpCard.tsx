@@ -5,6 +5,7 @@
 // the number to pay from and the amount, sends the STK prompt and follows it to paid / failed.
 // Backend: payments/utils/platform_topup.py (POST /payments/admin).
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk } from '@/api/jambopayAccountsApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,9 +13,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-const GREEN = '#10b981';
-const RED = '#f43f5e';
-const AMBER = '#f59e0b';
+
+
+
 
 type Info = { account_number: string | null; paybill: string | null; label: string };
 type Topup = { reference: string; amount: number; status: 'PENDING' | 'SUCCESS' | 'FAILED' };
@@ -82,7 +83,7 @@ export default function IprsTopUpCard({ onPaid }: { onPaid?: () => void }) {
 
     const fixed = (label: string, value: string | null | undefined) => (
         <View style={{ flex: 1, minWidth: 150, gap: 3 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <View style={{ height: 44, borderRadius: 12, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: inputBg }}>
                 <Text selectable style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{value || '—'}</Text>
             </View>
@@ -90,7 +91,7 @@ export default function IprsTopUpCard({ onPaid }: { onPaid?: () => void }) {
     );
     const input = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
         <View style={{ flex: 1, minWidth: 150, gap: 3 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
             <TextInput
                 value={value}
                 onChangeText={(v) => set(v.replace(/[^0-9+]/g, ''))}
@@ -103,7 +104,7 @@ export default function IprsTopUpCard({ onPaid }: { onPaid?: () => void }) {
         </View>
     );
 
-    const tone = topup?.status === 'SUCCESS' ? GREEN : topup?.status === 'FAILED' ? RED : AMBER;
+    const tone = topup?.status === 'SUCCESS' ? C.strong : topup?.status === 'FAILED' ? C.danger : C.quiet;
 
     return (
         <View className="rounded-2xl p-4" style={{ borderWidth: 1, borderColor: border, backgroundColor: theme.panel, gap: 10 }}>
@@ -111,7 +112,7 @@ export default function IprsTopUpCard({ onPaid }: { onPaid?: () => void }) {
                 <Ionicons name="id-card-outline" size={18} color={theme.primary} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Top up the IPRS wallet')}</Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('ID checks are paid from this wallet. Enter the M-Pesa number to pay from and the amount: a payment prompt is sent to that phone. You can also pay from the M-Pesa menu with the paybill and account number below.')}
             </Text>
             {!info && !error ? <ActivityIndicator color={theme.primary} /> : null}
@@ -139,17 +140,17 @@ export default function IprsTopUpCard({ onPaid }: { onPaid?: () => void }) {
             ) : null}
             {topup ? (
                 <View className="rounded-xl px-3 py-2" style={{ backgroundColor: tone + '1a', gap: 2 }}>
-                    <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {topup.status === 'SUCCESS'
                             ? tx('KES {amount} received in the IPRS wallet.', { amount: topup.amount })
                             : topup.status === 'FAILED'
                               ? tx('The payment did not go through.')
                               : tx('Waiting for the M-Pesa PIN on the phone…')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Reference {reference}', { reference: topup.reference })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Reference {reference}', { reference: topup.reference })}</Text>
                 </View>
             ) : null}
-            {error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
         </View>
     );
 }

@@ -3,6 +3,7 @@
 // Wide screens: subscriptions table (see components/admin/kit).
 // Also exports the view contract + helpers shared with the mobile view and modals.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminFilters, type AdminStat } from '@/components/admin/kit';
 import type { PageSize } from '@/components/common/PaginationBar';
 import type { SubscriptionNormalized } from '@/databases/types';
@@ -55,7 +56,7 @@ export function subscriptionFilters({ onlyActive, setOnlyActive, counts }: Subsc
 function subscriptionStats(counts: SubscriptionCounts): AdminStat[] {
     return [
         { label: t('Total'), value: counts.total.toLocaleString() },
-        { label: t('Active'), value: counts.active.toLocaleString(), color: counts.active > 0 ? '#10b981' : undefined },
+        { label: t('Active'), value: counts.active.toLocaleString(), color: counts.active > 0 ? C.strong : undefined },
         { label: t('Expired'), value: counts.expired.toLocaleString() },
     ];
 }

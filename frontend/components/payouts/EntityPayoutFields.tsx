@@ -13,6 +13,7 @@
 // Lives inside a Formik form: spread PAYOUT_INITIAL_VALUES into initialValues,
 // add payoutSchema to the schema, and send toPayoutAccount(values).
 
+import { C } from '@/utils/looks';
 import entitiesApi from '@/api/entitiesApi';
 import { ChoiceChips, FormSection } from '@/components/admin/kit';
 import { MOBILE_NETWORKS, networkOfPhone } from '@/components/admin/payoutAccounts/AdminPayoutAccountEditModal';
@@ -80,10 +81,10 @@ export function toPayoutAccount(v: typeof PAYOUT_INITIAL_VALUES) {
 
 const TYPES: { value: EntityPayoutType; label: string; icon: any; color?: string }[] = [
     { value: '', label: 'Later', icon: 'time-outline' },
-    { value: 'MOBILE', label: 'Mobile number', icon: 'phone-portrait-outline', color: '#10b981' },
-    { value: 'TILL', label: 'Till', icon: 'storefront-outline', color: '#f59e0b' },
-    { value: 'PAYBILL', label: 'Paybill', icon: 'receipt-outline', color: '#8b5cf6' },
-    { value: 'BANK', label: 'Bank', icon: 'business-outline', color: '#3b82f6' },
+    { value: 'MOBILE', label: 'Mobile number', icon: 'phone-portrait-outline', get color() { return C.strong; } },
+    { value: 'TILL', label: 'Till', icon: 'storefront-outline', get color() { return C.quiet; } },
+    { value: 'PAYBILL', label: 'Paybill', icon: 'receipt-outline', get color() { return C.strong; } },
+    { value: 'BANK', label: 'Bank', icon: 'business-outline', get color() { return C.strong; } },
 ];
 
 interface BankEntity {

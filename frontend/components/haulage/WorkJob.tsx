@@ -4,6 +4,7 @@
 //   picked   call the customer, go there, load with their code, deliver, get paid
 // Backend: haulage/services/quotes.py and trip.py.
 
+import { C } from '@/utils/looks';
 import { isMaterial, work, type OwnerJob } from '@/api/haulageApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -112,7 +113,7 @@ export function WorkJob({ id, onBack }: { id: string; onBack: () => void }) {
                         {r.customer.phone ? <RoundAction icon="call" label={t('Call')} onPress={() => callNumber(r.customer.phone)} /> : null}
                         {live ? <RoundAction icon="navigate" label={t('Directions')} onPress={() => directions(r)} /> : null}
                         {live ? <RoundAction icon="pricetag" label={t('New price')} onPress={() => { setErr(''); setSheet('price'); }} /> : null}
-                        <RoundAction icon="flag" label={t('Problem')} color="#dc2626" onPress={() => setSheet('report')} />
+                        <RoundAction icon="flag" label={t('Problem')} color={C.danger} onPress={() => setSheet('report')} />
                     </View>
                     {r.order?.business ? (
                         <>
@@ -266,7 +267,7 @@ function QuoteForm({ r, busy, err, act, onBuy }: { r: OwnerJob; busy: string; er
                 {err ? <Banner tone="danger" text={err} action={/token/i.test(err) ? { label: t('Buy tokens'), onPress: onBuy } : undefined} /> : null}
                 <SheetButton label={sent ? t('Change my price') : t('Send my price')} icon="paper-plane-outline" loading={busy === 'SendQuote'} loadingLabel={t('Sending…')} disabled={whole(transport) < 100 || (r.kind === 'SAND' && !permit)} onPress={() => void send()} />
                 {sent ? <SheetButton label={t('Take my price back')} variant="ghost" loading={busy === 'WithdrawQuote'} loadingLabel={t('Saving…')} onPress={() => void act('WithdrawQuote', {}, true)} /> : null}
-                {isMaterial(r.kind) && r.kind === 'SAND' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('Sand moves between 6 am and 6 pm only.')}</Text> : null}
+                {isMaterial(r.kind) && r.kind === 'SAND' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Sand moves between 6 am and 6 pm only.')}</Text> : null}
             </Card>
         </Section>
     );
@@ -280,7 +281,7 @@ function Ask({ r, busy, onAsk }: { r: OwnerJob; busy: boolean; onAsk: (q: string
             <Card>
                 {r.questions.map((q) => (
                     <View key={q.id} style={{ gap: 2 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{q.question}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{q.question}</Text>
                         <Muted>{q.answer || t('Not answered yet')}</Muted>
                     </View>
                 ))}

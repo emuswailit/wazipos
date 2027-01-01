@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import SocialPlaceholderButton from "./SocialPlaceholderButton";
 import { FontAwesome } from "@expo/vector-icons";
@@ -120,7 +121,7 @@ export default function GoogleSignInButton({ onIdToken, onError, loading, disabl
                 <ActivityIndicator color={theme.text} size="small" />
             ) : (
                 <>
-                    <FontAwesome name="google" size={18} color="#5b9dff" />
+                    <FontAwesome name="google" size={18} color={C.strong} />
                     <Text style={{ color: theme.text }} className="font-semibold text-base md:text-sm">
                         {t('Continue with Google')}
                     </Text>

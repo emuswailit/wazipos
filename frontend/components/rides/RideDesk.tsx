@@ -7,6 +7,7 @@
 //   tokens    when an admin has switched them on: a few for each ride accepted, bought here
 // Fares go to the rider's own wallet; cashing out is the wallet screen (My Wallet, OTP).
 
+import { C } from '@/utils/looks';
 import { passenger as askPassenger, rider, type Earnings, type HailConfig, type Place, type Ride, type RiderHome, type RideOffer, type Work } from '@/api/ridesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { BuyJobTokens, TokenExpiryLine, TokenHistory } from '@/components/jobTokens/JobTokens';
@@ -158,7 +159,7 @@ function Desk({ home, onHome }: { home: RiderHome; onHome: (h: RiderHome) => voi
             {p?.online ? (
                 <Hero eyebrow={t('You are online')} title={t(WORK.find((w) => w.value === p.work)?.label ?? '')} subtitle={home.open ? t('We will tell you when someone near you needs a boda.') : t("Boda rides aren't open yet. Deliveries still reach you.")} />
             ) : (
-                <Hero eyebrow={t('You are offline')} title={ready ? t('Ready when you are') : t('Not ready yet')} subtitle={t('Nobody sees where you are while you are offline.')} colors={['#475569', '#1e293b']} />
+                <Hero eyebrow={t('You are offline')} title={ready ? t('Ready when you are') : t('Not ready yet')} subtitle={t('Nobody sees where you are while you are offline.')} colors={[C.quietFill, C.ink]} />
             )}
             {err ? <Banner tone="danger" text={err} /> : null}
             {p && p.status !== 'APPROVED' ? <Banner tone={PROFILE_TONE[p.status] ?? 'info'} text={p.status === 'PENDING' ? t('WaziPOS is checking your papers. We will tell you when you can start.') : p.status_reason || t(p.status_label)} /> : null}
@@ -167,7 +168,7 @@ function Desk({ home, onHome }: { home: RiderHome; onHome: (h: RiderHome) => voi
                     <Card>
                         {home.missing.map((m) => (
                             <View key={m.code} className="flex-row items-center" style={{ gap: 10 }}>
-                                <Ionicons name="alert-circle-outline" size={20} color="#f59e0b" />
+                                <Ionicons name="alert-circle-outline" size={20} color={C.quiet} />
                                 <View style={{ flex: 1 }}>
                                     <Muted>{t(m.text)}</Muted>
                                 </View>
@@ -381,7 +382,7 @@ function OnRide({ ride, number, onHome }: { ride: Ride; number: string; onHome: 
                     <RoundAction icon="navigate" label={t('Directions')} onPress={() => navigateTo(target)} />
                     <RoundAction icon="call" label={t('Call')} onPress={() => callNumber(ride.passenger?.phone)} />
                     <RoundAction icon="flag" label={t('Problem')} onPress={() => setSheet('report')} />
-                    <RoundAction icon="warning" label={t('Emergency')} color="#dc2626" onPress={() => setSheet('emergency')} />
+                    <RoundAction icon="warning" label={t('Emergency')} color={C.danger} onPress={() => setSheet('emergency')} />
                 </View>
             </Card>
             <FromTo from={ride.pickup.name} to={ride.destination.name} />
@@ -435,11 +436,11 @@ function EarningsView() {
             <Card>
                 {e.days.map((d) => (
                     <View key={d.date} className="flex-row items-center" style={{ gap: 10 }} accessible accessibilityLabel={`${day(d.date)}: ${money(d.total)}, ${t('Trips: {n}', { n: d.trips })}`}>
-                        <Text style={{ width: 86, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{day(d.date)}</Text>
+                        <Text style={{ width: 86, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{day(d.date)}</Text>
                         <View style={{ flex: 1, height: 10 }}>
                             <View style={{ width: `${(Number(d.total) / most) * 100}%`, height: 10, borderRadius: 4, backgroundColor: theme.primary }} />
                         </View>
-                        <Text style={{ width: 96, textAlign: 'right', color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{money(d.total)}</Text>
+                        <Text style={{ width: 96, textAlign: 'right', color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{money(d.total)}</Text>
                     </View>
                 ))}
             </Card>

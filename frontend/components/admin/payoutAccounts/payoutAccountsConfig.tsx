@@ -2,17 +2,18 @@
 //
 // How a payout account (where an entity is paid out to) shows in the admin list.
 
+import { C } from '@/utils/looks';
 import { formatDate, textOr, type AdminBadge, type AdminListConfig, type IconName } from '@/components/admin/kit';
 import type { PayoutAccount, PayoutAccountType } from '@/api/payoutAccountsApi';
 import { t } from '@/utils/i18n';
 
 export const ACCOUNT_TYPE_META: Record<PayoutAccountType, { label: string; icon: IconName; color: string }> = {
-    BANK: { label: 'Bank', icon: 'business-outline', color: '#3b82f6' },
-    MOBILE: { label: 'Mobile money', icon: 'phone-portrait-outline', color: '#10b981' },
-    PAYBILL: { label: 'Paybill', icon: 'receipt-outline', color: '#8b5cf6' },
-    TILL: { label: 'Till', icon: 'storefront-outline', color: '#f59e0b' },
-    SACCO: { label: 'Sacco', icon: 'people-outline', color: '#0ea5e9' },
-    WALLET: { label: 'Wallet', icon: 'wallet-outline', color: '#ec4899' },
+    BANK: { label: 'Bank', icon: 'business-outline', get color() { return C.strong; } },
+    MOBILE: { label: 'Mobile money', icon: 'phone-portrait-outline', get color() { return C.strong; } },
+    PAYBILL: { label: 'Paybill', icon: 'receipt-outline', get color() { return C.strong; } },
+    TILL: { label: 'Till', icon: 'storefront-outline', get color() { return C.quiet; } },
+    SACCO: { label: 'Sacco', icon: 'people-outline', get color() { return C.strong; } },
+    WALLET: { label: 'Wallet', icon: 'wallet-outline', get color() { return C.strong; } },
 };
 
 export const ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_META) as PayoutAccountType[];

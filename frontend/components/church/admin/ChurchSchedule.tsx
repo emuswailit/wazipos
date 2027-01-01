@@ -93,7 +93,7 @@ function Body({ state, canPost, isLeader }: { state: ChurchAdminState; canPost: 
                     week.items.length ? (
                         <>
                             <ScheduleList items={week.items} onPress={canPost ? (s) => setEditItem(s) : undefined} />
-                            {canPost ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('Tap an item to edit or remove it. Faded items are switched off.')}</Text> : null}
+                            {canPost ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{tx('Tap an item to edit or remove it. Faded items are switched off.')}</Text> : null}
                         </>
                     ) : !week.loading ? (
                         <EmptyNote icon={CalendarDays} title={tx('No weekly programme yet')} text={tx('Add your services and weekly meetings: e.g. Sunday 9:00 English service, Wednesday 6:00pm Bible study.')} />

@@ -15,6 +15,7 @@
 //   `can't access property "length", returns is undefined`
 // when locale-tagged lookups miss their ICU data.
 
+import { C } from '@/utils/looks';
 import { DockableShell } from '@/components/common/listScreen/DetailsDock';
 import React, { useMemo } from 'react';
 import {
@@ -51,12 +52,12 @@ function urgencyTint(urgency?: string) {
     switch ((urgency ?? '').toLowerCase()) {
         case 'high':
         case 'critical':
-            return { bg: 'rgba(239,68,68,0.15)', fg: '#ef4444' };
+            return { bg: C.a(C.danger, 0.15), fg: C.danger };
         case 'medium':
-            return { bg: 'rgba(251,191,36,0.15)', fg: '#f59e0b' };
+            return { bg: C.a(C.quiet, 0.15), fg: C.quiet };
         case 'low':
         default:
-            return { bg: 'rgba(14,165,233,0.15)', fg: '#0ea5e9' };
+            return { bg: C.a(C.strong, 0.15), fg: C.strong };
     }
 }
 
@@ -64,19 +65,19 @@ function requestStatusTint(status?: string) {
     const key = String(status ?? '').trim().toUpperCase();
     switch (key) {
         case 'PUBLISHED':
-            return { bg: 'rgba(16,185,129,0.15)', fg: '#10b981' };
+            return { bg: C.a(C.strong, 0.15), fg: C.strong };
         case 'ACKNOWLEDGED':
-            return { bg: 'rgba(99,102,241,0.15)', fg: '#6366f1' };
+            return { bg: C.a(C.strong, 0.15), fg: C.strong };
         case 'PARTIALLY_FULFILLED':
-            return { bg: 'rgba(251,191,36,0.15)', fg: '#f59e0b' };
+            return { bg: C.a(C.quiet, 0.15), fg: C.quiet };
         case 'FULFILLED':
-            return { bg: 'rgba(59,130,246,0.15)', fg: '#3b82f6' };
+            return { bg: C.a(C.strong, 0.15), fg: C.strong };
         case 'CANCELLED':
-            return { bg: 'rgba(239,68,68,0.15)', fg: '#ef4444' };
+            return { bg: C.a(C.danger, 0.15), fg: C.danger };
         case 'EXPIRED':
-            return { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' };
+            return { bg: 'rgba(148,163,184,0.15)', fg: C.subtle };
         default:
-            return { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' };
+            return { bg: 'rgba(148,163,184,0.15)', fg: C.subtle };
     }
 }
 
@@ -84,18 +85,18 @@ function offerStatusTint(status?: string) {
     const key = String(status ?? '').trim().toUpperCase();
     switch (key) {
         case 'PENDING':
-            return { bg: 'rgba(251,191,36,0.15)', fg: '#f59e0b' };
+            return { bg: C.a(C.quiet, 0.15), fg: C.quiet };
         case 'ACCEPTED':
         case 'CONFIRMED':
-            return { bg: 'rgba(16,185,129,0.15)', fg: '#10b981' };
+            return { bg: C.a(C.strong, 0.15), fg: C.strong };
         case 'REJECTED':
         case 'DECLINED':
-            return { bg: 'rgba(239,68,68,0.15)', fg: '#ef4444' };
+            return { bg: C.a(C.danger, 0.15), fg: C.danger };
         case 'WITHDRAWN':
         case 'CANCELLED':
-            return { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' };
+            return { bg: 'rgba(148,163,184,0.15)', fg: C.subtle };
         default:
-            return { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' };
+            return { bg: 'rgba(148,163,184,0.15)', fg: C.subtle };
     }
 }
 
@@ -154,8 +155,8 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
 }) => {
     const { theme, isDarkMode } = useAuth();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const items = useMemo(
         () => request?.items ?? [],
@@ -290,7 +291,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         color: status.fg,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                     }}
                                 >
                                     {request.status_display ||
@@ -308,7 +309,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         color: urgency.fg,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                     }}
                                 >
                                     {(
@@ -325,8 +326,8 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     borderColor,
                                     backgroundColor:
                                         isDarkMode
-                                            ? '#0f172a'
-                                            : '#f1f5f9',
+                                            ? C.nightPanel
+                                            : C.mist,
                                 }}
                             >
                                 <Text
@@ -335,7 +336,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         color: theme.textDark,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                     }}
                                 >
                                     {items.length}{' '}
@@ -350,16 +351,16 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     className="px-2 py-0.5 rounded-md"
                                     style={{
                                         backgroundColor:
-                                            'rgba(99,102,241,0.15)',
+                                            C.a(C.strong, 0.15),
                                     }}
                                 >
                                     <Text
                                         className="uppercase tracking-wide"
                                         style={{
-                                            color: '#6366f1',
+                                            color: C.strong,
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                         }}
                                     >
                                         {offerCount}{' '}
@@ -383,7 +384,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         color: theme.textDark,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                     }}
                                 >
                                     {t('Retailer note')}
@@ -394,7 +395,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                         color: theme.text,
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 12,
+                                        fontSize: 13,
                                     }}
                                 >
                                     {request.note}
@@ -445,7 +446,7 @@ const ViewRequestDetailsModal: React.FC<Props> = ({
                                     style={{
                                         color: theme.textDark,
                                         fontFamily: theme.font.bold,
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                         letterSpacing: 0.5,
                                     }}
                                 >
@@ -496,8 +497,8 @@ const LineCard: React.FC<{
     index: number;
 }> = ({ item, index }) => {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const urgency = urgencyTint(item.urgency);
     const lineStatus = requestStatusTint(item.status);
@@ -519,7 +520,7 @@ const LineCard: React.FC<{
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.bold,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         #{index + 1}
@@ -548,7 +549,7 @@ const LineCard: React.FC<{
                                 style={{
                                     color: urgency.fg,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 9,
+                                    fontSize: 11.5,
                                 }}
                             >
                                 {(
@@ -570,7 +571,7 @@ const LineCard: React.FC<{
                                 style={{
                                     color: lineStatus.fg,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 9,
+                                    fontSize: 11.5,
                                 }}
                             >
                                 {item.status_display || item.status}
@@ -583,7 +584,7 @@ const LineCard: React.FC<{
                         style={{
                             borderColor,
                             backgroundColor:
-                                isDarkMode ? '#0f172a' : '#f1f5f9',
+                                isDarkMode ? C.nightPanel : C.mist,
                         }}
                     >
                         <Text
@@ -591,7 +592,7 @@ const LineCard: React.FC<{
                             style={{
                                 color: theme.textDark,
                                 fontFamily: theme.font.bold,
-                                fontSize: 9,
+                                fontSize: 11.5,
                             }}
                         >{t('{value} requested', { value: item.requested_quantity ?? 0 })}
                         </Text>
@@ -609,7 +610,7 @@ const LineCard: React.FC<{
                                 color: theme.textDark,
                                 fontFamily:
                                     theme.font.medium,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             {item.note}
@@ -631,7 +632,7 @@ const LineCard: React.FC<{
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font.bold,
-                        fontSize: 9,
+                        fontSize: 11.5,
                         letterSpacing: 0.5,
                     }}
                 >
@@ -645,7 +646,7 @@ const LineCard: React.FC<{
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             opacity: 0.7,
                         }}
                     >
@@ -669,7 +670,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
     offer,
 }) => {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
     const status = offerStatusTint(offer.status);
 
     const unitPrice = offer.offered_unit_price
@@ -686,8 +687,8 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
             style={{
                 borderColor,
                 backgroundColor: isDarkMode
-                    ? '#0f172a'
-                    : '#f8fafc',
+                    ? C.nightPanel
+                    : C.mist,
             }}
         >
             <View className="flex-row items-center">
@@ -711,7 +712,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         style={{
                             color: status.fg,
                             fontFamily: theme.font.bold,
-                            fontSize: 9,
+                            fontSize: 11.5,
                         }}
                     >
                         {offer.status_display || offer.status}
@@ -724,7 +725,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                     style={{
                         color: theme.text,
                         fontFamily: theme.font.medium,
-                        fontSize: 12,
+                        fontSize: 13,
                     }}
                 >{t('{offered_quantity} unit{value}', { offered_quantity: offer.offered_quantity, value: offer.offered_quantity === 1 ? '' : 's' })}
                 </Text>
@@ -734,7 +735,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         style={{
                             color: theme.primary,
                             fontFamily: theme.font.bold,
-                            fontSize: 12,
+                            fontSize: 13,
                         }}
                     >{t('{unitPrice} / unit', { unitPrice: formatMoney(unitPrice) })}
                     </Text>
@@ -745,7 +746,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {t('Total {total}', { total: formatMoney(total) })}
@@ -757,7 +758,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {t('Batch {batch}', { batch: offer.batch })}
@@ -769,7 +770,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {t('Exp {expiry_date}', { expiry_date: formatDate(offer.expiry_date) })}
@@ -783,7 +784,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {offer.response_note}
@@ -796,7 +797,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                     style={{
                         color: theme.text,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {t('Retailer: {retailer_response_note}', { retailer_response_note: offer.retailer_response_note })}
@@ -808,7 +809,7 @@ const OfferRow: React.FC<{ offer: ProductRequestOffer }> = ({
                 style={{
                     color: theme.textDark,
                     fontFamily: theme.font.regular,
-                    fontSize: 10,
+                    fontSize: 12,
                     opacity: 0.7,
                 }}
             >

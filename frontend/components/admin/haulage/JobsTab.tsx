@@ -1,5 +1,6 @@
 // components/admin/haulage/JobsTab.tsx: requests and jobs with everything that happened, and complaints.
 
+import { C } from '@/utils/looks';
 import { haulAdmin, type HaulJob, type HaulQuote, type HaulRow } from '@/api/haulageApi';
 import { PersonTokens } from '@/components/admin/jobTokens/JobTokensAdmin';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -203,7 +204,7 @@ export function JobSheet({ id, onClose }: { id: string | null; onClose: () => vo
                                     <Row key={x.by} first={!i} icon="star-outline" title={`${'★'.repeat(x.stars)} ${x.by === 'CUSTOMER' ? t('from the customer') : t('from the owner')}`} subtitle={x.comment || null} />
                                 ))}
                                 {j.reports.map((x, i) => (
-                                    <Row key={x.id} first={!i && !j.ratings.length} icon="flag-outline" color="#dc2626" title={`${tr(x.kind_label)} · ${x.raised_by}`} subtitle={x.details} right={<Pill label={x.resolved ? t('Resolved') : t('Open')} tone={x.resolved ? 'success' : 'warning'} />} />
+                                    <Row key={x.id} first={!i && !j.ratings.length} icon="flag-outline" color={C.danger} title={`${tr(x.kind_label)} · ${x.raised_by}`} subtitle={x.details} right={<Pill label={x.resolved ? t('Resolved') : t('Open')} tone={x.resolved ? 'success' : 'warning'} />} />
                                 ))}
                             </Card>
                         </Section>
@@ -263,7 +264,7 @@ export function ProblemsTab({ onChanged }: { onChanged: () => void }) {
             {!rows ? err ? null : <Loading /> : rows.length ? (
                 <Card padded={false}>
                     {rows.map((r, i) => (
-                        <Row key={r.id} first={!i} icon="flag-outline" color="#dc2626" title={`${tr(r.kind_label)} · ${r.raised_by}`} subtitle={`${r.code} · ${dateTime(r.created)} · ${r.details}`} onPress={() => { setErr(''); setOutcome(r.outcome); setOpen(r); }} />
+                        <Row key={r.id} first={!i} icon="flag-outline" color={C.danger} title={`${tr(r.kind_label)} · ${r.raised_by}`} subtitle={`${r.code} · ${dateTime(r.created)} · ${r.details}`} onPress={() => { setErr(''); setOutcome(r.outcome); setOpen(r); }} />
                     ))}
                 </Card>
             ) : (

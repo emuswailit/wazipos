@@ -14,6 +14,7 @@
 //     -> read-only (the server can't edit what it doesn't have yet).
 //   - Quantity changes are saved ~0.5 s after the last tap.
 
+import { C } from '@/utils/looks';
 import { AdminAvatarTile, AdminBadgePill, SheetButton, useListTokens, webPointer } from '@/components/common/listScreen';
 import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
 import type { RetailerIndent, RetailerIndentItem } from '@/databases/types';
@@ -96,7 +97,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     <Ionicons name="cart-outline" size={26} color={theme.primary} />
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('No open indent')}</Text>
-                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('Add products from wholesalers to start one, or pick an indent from the list.')}
                 </Text>
                 {onAddProducts ? <SheetButton label={tx('Browse wholesalers')} icon="storefront-outline" onPress={onAddProducts} /> : null}
@@ -171,14 +172,14 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
     /* ---------------- header ---------------- */
     const header = (
         <View className="flex-row items-center gap-3 px-4 py-3" style={{ borderBottomWidth: 1, borderBottomColor: divider }}>
-            <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${isOpen ? '#10b981' : '#64748b'}18` }}>
-                <Ionicons name={isOpen ? 'cart' : 'receipt-outline'} size={19} color={isOpen ? '#10b981' : '#64748b'} />
+            <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${isOpen ? C.primary : C.quietFill}18` }}>
+                <Ionicons name={isOpen ? 'cart' : 'receipt-outline'} size={19} color={isOpen ? C.strong : C.quiet} />
             </View>
             <View className="flex-1 min-w-0">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
                     {isOpen ? tx('Open indent') : indentTitle(indent)}
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                     {isOpen ? `${indentTitle(indent)} · ` : tx('Closed · ')}{tx('{count} item{value} · {count2} wholesaler{value2}', { count: items.length, value: items.length === 1 ? '' : 's', count2: groups.length, value2: groups.length === 1 ? '' : 's' })}
                 </Text>
             </View>
@@ -213,8 +214,8 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                 <AdminAvatarTile avatar={{ uri: resolveImageUrl(anyIt.images?.[0]), icon: 'cube-outline' }} title={title} size={52} />
                 <View className="flex-1 min-w-0" style={{ gap: 3 }}>
                     {/* Full title */}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, lineHeight: 18 }}>{title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, lineHeight: 18 }}>{title}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {unit !== null ? formatKES(unit) : '—'}
                         {anyIt.unit_of_receipt ? ` / ${anyIt.unit_of_receipt}` : tx(' each')}
                     </Text>
@@ -234,7 +235,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                                 <StepButton icon="add" disabled={saving} onPress={() => saveQty(it, key, qty + 1)} label={tx('More')} />
                             </View>
                         ) : (
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>× {qty.toLocaleString()}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>× {qty.toLocaleString()}</Text>
                         )}
                         <View className="flex-row items-center gap-2">
                             {saving ? <ActivityIndicator size="small" color={theme.primary} /> : null}
@@ -244,7 +245,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                 </View>
                 {editable && qty > 1 ? (
                     <Pressable onPress={() => remove(it, key, title)} accessibilityRole="button" accessibilityLabel={tx('Remove {title}', { title })} hitSlop={8} style={{ alignSelf: 'flex-start', padding: 4, ...webPointer }}>
-                        <Ionicons name="trash-outline" size={17} color="#e11d48" />
+                        <Ionicons name="trash-outline" size={17} color={C.danger} />
                     </Pressable>
                 ) : null}
             </View>
@@ -263,7 +264,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                 />
             ) : null}
             {items.length === 0 ? (
-                <Text className="text-center py-8" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text className="text-center py-8" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('No items yet.')}
                 </Text>
             ) : (
@@ -271,10 +272,10 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
                     <View key={g.key} className="rounded-2xl border overflow-hidden" style={{ borderColor: cardBorder, backgroundColor: theme.panel }}>
                         <View className="flex-row items-center gap-2 px-3 py-2.5" style={{ backgroundColor: chipBg }}>
                             <Ionicons name="business-outline" size={14} color={theme.primary} />
-                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                                 {g.title}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {isOpen ? tx('1 order · ') : ''}
                                 {formatKES(g.items.reduce((s, it) => s + lineTotalOf(it, itemKey(it, items.indexOf(it))), 0))}
                             </Text>
@@ -286,7 +287,7 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             {isOpen && onAddProducts ? (
                 <Pressable onPress={onAddProducts} accessibilityRole="button" className="flex-row items-center justify-center gap-1.5 py-3 rounded-2xl border border-dashed" style={{ borderColor: cardBorder, ...webPointer }}>
                     <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add more products')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Add more products')}</Text>
                 </Pressable>
             ) : null}
         </ScrollView>
@@ -301,21 +302,21 @@ export function IndentCart({ indent, onShowDetails, onAddProducts, onDismiss, bo
             {hasBudgetSet(indent) ? (
                 <View style={{ gap: 4 }}>
                     <View className="flex-row justify-between gap-3">
-                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Budget {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
-                        <Text style={{ color: over ? '#f43f5e' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{(pct ?? 0).toFixed(0)}%</Text>
+                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Budget {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
+                        <Text style={{ color: over ? C.danger : theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{(pct ?? 0).toFixed(0)}%</Text>
                     </View>
                     <View className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: divider }}>
-                        <View style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%`, height: '100%', backgroundColor: over ? '#f43f5e' : theme.primary, borderRadius: 999 }} />
+                        <View style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%`, height: '100%', backgroundColor: over ? C.dangerFill : theme.primary, borderRadius: 999 }} />
                     </View>
                 </View>
             ) : null}
             <View className="flex-row items-end justify-between gap-3">
                 <View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('TOTAL')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('TOTAL')}</Text>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{formatKES(total)}</Text>
                 </View>
                 {Number(indent.total_profit) > 0 ? (
-                    <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('est. profit {total_profit}', { total_profit: formatKES(indent.total_profit) })}</Text>
+                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('est. profit {total_profit}', { total_profit: formatKES(indent.total_profit) })}</Text>
                 ) : null}
             </View>
             {isOpen ? (
@@ -351,18 +352,18 @@ function StepButton({ icon, onPress, disabled, danger, label }: { icon: keyof ty
             accessibilityLabel={label}
             hitSlop={4}
             className="w-9 h-9 rounded-full items-center justify-center"
-            style={({ pressed }) => ({ opacity: disabled ? 0.4 : pressed ? 0.6 : 1, ...webPointer })}
+            style={{ opacity: disabled ? 0.4 : 1, ...webPointer }}
         >
-            <Ionicons name={icon} size={16} color={danger ? '#e11d48' : theme.text} />
+            <Ionicons name={icon} size={16} color={danger ? C.danger : theme.text} />
         </Pressable>
     );
 }
 
 const TONES = {
-    danger: { fg: '#e11d48', bg: 'rgba(244,63,94,0.08)', icon: 'alert-circle' as const },
-    success: { fg: '#059669', bg: 'rgba(16,185,129,0.10)', icon: 'checkmark-circle' as const },
-    warning: { fg: '#b45309', bg: 'rgba(245,158,11,0.10)', icon: 'cloud-upload-outline' as const },
-    info: { fg: '#2563eb', bg: 'rgba(59,130,246,0.08)', icon: 'information-circle' as const },
+    danger: { get fg() { return C.danger; }, get bg() { return C.a(C.danger, 0.08); }, icon: 'alert-circle' as const },
+    success: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); }, icon: 'checkmark-circle' as const },
+    warning: { get fg() { return C.quiet; }, get bg() { return C.a(C.quiet, 0.1); }, icon: 'cloud-upload-outline' as const },
+    info: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.08); }, icon: 'information-circle' as const },
 };
 
 function Notice({ tone, text, action }: { tone: keyof typeof TONES; text: string; action?: { label: string; onPress: () => void } }) {
@@ -371,12 +372,12 @@ function Notice({ tone, text, action }: { tone: keyof typeof TONES; text: string
     return (
         <View className="flex-row items-start gap-2 rounded-xl p-3" style={{ backgroundColor: t.bg }}>
             <Ionicons name={t.icon} size={16} color={t.fg} style={{ marginTop: 1 }} />
-            <Text className="flex-1" style={{ color: t.fg, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+            <Text className="flex-1" style={{ color: t.fg, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                 {text}
             </Text>
             {action ? (
                 <Pressable onPress={action.onPress} hitSlop={6} style={webPointer}>
-                    <Text style={{ color: t.fg, fontFamily: theme.font.bold, fontSize: 12.5 }}>{action.label}</Text>
+                    <Text style={{ color: t.fg, fontFamily: theme.font.bold, fontSize: 13.5 }}>{action.label}</Text>
                 </Pressable>
             ) : null}
         </View>

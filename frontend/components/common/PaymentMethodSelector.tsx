@@ -8,6 +8,7 @@
 // - Mobile Money requires internet — auto-blocked when offline
 // - Evenly spread pills, NativeWind layout, useAuth() colors
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
 import { usePaymentMethodsSync } from '@/context/PaymentMethodsSyncContext';
@@ -201,12 +202,12 @@ function SelectorInner({
     }, [isOnline]);
 
     /* -------- Theme -------- */
-    const borderColor = isDarkMode ? '#334155' : '#cbd5e1';
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
     const placeholderColor = isDarkMode
-        ? '#64748b'
-        : '#94a3b8';
-    const danger = '#ef4444';
+        ? C.quiet
+        : C.subtle;
+    const danger = C.danger;
 
     const fieldError = controlledError;
 
@@ -329,18 +330,18 @@ function SelectorInner({
                     className="mt-2 rounded-lg px-3 py-2"
                     style={{
                         backgroundColor:
-                            'rgba(251,191,36,0.15)',
+                            C.a(C.quiet, 0.15),
                         borderWidth: 1,
                         borderColor:
-                            'rgba(251,191,36,0.4)',
+                            C.a(C.quiet, 0.4),
                     }}
                 >
                     <Text
                         className="text-[11px]"
                         style={{
                             color: isDarkMode
-                                ? '#fbbf24'
-                                : '#b45309',
+                                ? C.quiet
+                                : C.quiet,
                             fontFamily: theme.font.medium,
                         }}
                     >

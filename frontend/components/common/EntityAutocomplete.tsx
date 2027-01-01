@@ -1,5 +1,6 @@
 // components/common/EntityAutocomplete.tsx
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import type { EntityItem } from '@/databases/types';
 import { useFormikContext } from 'formik';
@@ -135,14 +136,14 @@ export function EntityAutocomplete({
         ? 'rgba(148,163,184,0.28)'
         : 'rgba(15,23,42,0.14)';
 
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const dropdownBg = isDarkMode ? '#0f172a' : '#ffffff';
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
+    const dropdownBg = isDarkMode ? C.nightPanel : '#ffffff';
     const hoverBg = isDarkMode
         ? 'rgba(148,163,184,0.08)'
         : 'rgba(15,23,42,0.04)';
-    const placeholderColor = isDarkMode ? '#64748b' : '#94a3b8';
+    const placeholderColor = isDarkMode ? C.quiet : C.subtle;
 
-    const danger = '#ef4444';
+    const danger = C.danger;
     const selectedBg = `${theme.primary}15`;
 
     const [query, setQuery] = useState('');
@@ -369,7 +370,7 @@ export function EntityAutocomplete({
                 ListEmptyComponent={
                     emptyMessage ? (
                         <View className="py-5 px-4 items-center">
-                            <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {emptyMessage}
                             </Text>
                         </View>
@@ -410,11 +411,11 @@ export function EntityAutocomplete({
             >
                 {label ? (
                     <View className="flex-row items-center mb-1 px-1">
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase' }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase' }}>
                             {label}
                         </Text>
                         {required ? (
-                            <Text className="ml-1" style={{ color: danger, fontFamily: theme.font.bold, fontSize: 10 }}>
+                            <Text className="ml-1" style={{ color: danger, fontFamily: theme.font.bold, fontSize: 12 }}>
                                 *
                             </Text>
                         ) : null}
@@ -478,10 +479,10 @@ export function EntityAutocomplete({
                                 <ActivityIndicator size="small" color={theme.primary} />
                             ) : showClear ? (
                                 <Pressable onPress={handleClear} hitSlop={8}>
-                                    <Text style={{ color: theme.textDark, fontSize: 13 }}>✕</Text>
+                                    <Text style={{ color: theme.textDark, fontSize: 14 }}>✕</Text>
                                 </Pressable>
                             ) : (
-                                <Text style={{ color: theme.textDark, fontSize: 11 }}>▾</Text>
+                                <Text style={{ color: theme.textDark, fontSize: 12.5 }}>▾</Text>
                             )}
                         </View>
                     </Pressable>
@@ -494,11 +495,11 @@ export function EntityAutocomplete({
                 </View>
 
                 {effectiveError ? (
-                    <Text className="mt-1 px-1" style={{ color: danger, fontFamily: theme.font.medium, fontSize: 11 }}>
+                    <Text className="mt-1 px-1" style={{ color: danger, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                         {effectiveError}
                     </Text>
                 ) : helperText ? (
-                    <Text className="mt-1 px-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, opacity: 0.75 }}>
+                    <Text className="mt-1 px-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, opacity: 0.75 }}>
                         {helperText}
                     </Text>
                 ) : null}
@@ -571,7 +572,7 @@ function EntityRow({
             <View className="flex-1 min-w-0">
                 <Text
                     numberOfLines={1}
-                    style={{ color: textColor, fontFamily: boldFont, fontSize: 13, lineHeight: 18 }}
+                    style={{ color: textColor, fontFamily: boldFont, fontSize: 14, lineHeight: 18 }}
                 >
                     {entity.title || '—'}
                 </Text>
@@ -581,14 +582,14 @@ function EntityRow({
 
                         {/* Distance Badge */}
                         {distanceText && (
-                            <Text style={{ color: primary, fontFamily: boldFont, fontSize: 11, marginRight: 6 }}>
+                            <Text style={{ color: primary, fontFamily: boldFont, fontSize: 12.5, marginRight: 6 }}>
                                 {distanceText}
                             </Text>
                         )}
 
                         {/* Rating Badge */}
                         {ratingText && (
-                            <Text style={{ color: '#f59e0b', fontFamily: boldFont, fontSize: 11, marginRight: 6 }}>
+                            <Text style={{ color: C.quiet, fontFamily: boldFont, fontSize: 12.5, marginRight: 6 }}>
                                 {ratingText}
                             </Text>
                         )}
@@ -597,7 +598,7 @@ function EntityRow({
                         {metaParts.length > 0 && (
                             <Text
                                 numberOfLines={1}
-                                style={{ color: textDarkColor, fontFamily: mediumFont, fontSize: 11, lineHeight: 16 }}
+                                style={{ color: textDarkColor, fontFamily: mediumFont, fontSize: 12.5, lineHeight: 16 }}
                             >
                                 {metaParts.join(' • ')}
                             </Text>
@@ -607,7 +608,7 @@ function EntityRow({
             </View>
 
             {selected ? (
-                <Text className="ml-2" style={{ color: primary, fontSize: 13 }}>
+                <Text className="ml-2" style={{ color: primary, fontSize: 14 }}>
                     ✓
                 </Text>
             ) : null}

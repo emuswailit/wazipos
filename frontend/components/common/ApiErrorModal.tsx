@@ -8,6 +8,7 @@
 //
 // In __DEV__, shows the JS call stack that led to the failing useApi hook.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { describeResponse, prettyField, type FeedbackTone } from '@/utils/apiFeedback';
 import { AlertTriangle, RefreshCw, WifiOff, XCircle } from 'lucide-react-native';
@@ -68,7 +69,7 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                         width: '100%', maxWidth: Math.min(460, width - 40),
                         backgroundColor: theme.panel, borderRadius: 24, borderWidth: 1, borderColor: theme.border,
                         overflow: 'hidden',
-                        shadowColor: '#0b1733', shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
+                        shadowColor: C.ink, shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
                     }}
                 >
                     <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ padding: 22, paddingBottom: 8 }}>
@@ -89,9 +90,9 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                                         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.danger, marginTop: 7 }} />
                                         <View style={{ flex: 1 }}>
                                             {e.field?.trim() ? (
-                                                <Text style={{ color: theme.danger, fontFamily: font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase' }}>{prettyField(e.field)}</Text>
+                                                <Text style={{ color: theme.danger, fontFamily: font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase' }}>{prettyField(e.field)}</Text>
                                             ) : null}
-                                            <Text style={{ color: theme.text, fontFamily: font.medium, fontSize: 13.5, lineHeight: 19 }}>{e.message}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: font.medium, fontSize: 14.5, lineHeight: 19 }}>{e.message}</Text>
                                         </View>
                                     </View>
                                 ))}
@@ -99,18 +100,18 @@ export default function ApiErrorModal({ visible, message, errors = [], origin, o
                         ) : null}
 
                         {d?.status ? (
-                            <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 11, textAlign: 'center', marginTop: 12 }}>{t('Code {status}', { status: d.status })}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 12.5, textAlign: 'center', marginTop: 12 }}>{t('Code {status}', { status: d.status })}</Text>
                         ) : null}
 
                         {hasOrigin ? (
                             <View style={{ marginTop: 16, borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surfaceAlt, padding: 12 }}>
-                                <Text style={{ color: theme.warning, fontFamily: font.bold, fontSize: 10, letterSpacing: 1, marginBottom: 6 }}>{t('ORIGIN · DEV ONLY')}</Text>
+                                <Text style={{ color: theme.warning, fontFamily: font.bold, fontSize: 12, letterSpacing: 1, marginBottom: 6 }}>{t('ORIGIN · DEV ONLY')}</Text>
                                 {origin!.map((frame, i) => (
                                     <View key={`${frame.file}-${frame.line}-${i}`} style={{ marginTop: i === 0 ? 0 : 8 }}>
-                                        <Text style={{ color: theme.text, fontFamily: font.mono ?? font.medium, fontSize: 11 }} numberOfLines={1}>
+                                        <Text style={{ color: theme.text, fontFamily: font.mono ?? font.medium, fontSize: 12.5 }} numberOfLines={1}>
                                             {frame.file}:{frame.line}
                                         </Text>
-                                        <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 10, marginTop: 1 }} numberOfLines={1}>
+                                        <Text style={{ color: theme.textMuted, fontFamily: font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
                                             {t('in')} {frame.component}
                                         </Text>
                                     </View>

@@ -7,6 +7,7 @@
 // vehicle are listed for an admin to assign.
 // Backend: transport/utils/matatu.py (GetSaccoTakings, GetVehicleTakings, AssignFareVehicle).
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh, type FareRow } from '@/api/transportApi';
 import { AdminFormSheet, AdminSheet, EmptyState, StatChip } from '@/components/common/listScreen';
 import React, { useState } from 'react';
@@ -27,15 +28,15 @@ export default function SaccoTakings({ from, to }: { from: string; to: string })
         <View style={{ gap: 12 }}>
             <Status error={error} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                <StatChip label={t('All fares')} value={ksh(k.total)} color="#10b981" />
+                <StatChip label={t('All fares')} value={ksh(k.total)} color={C.strong} />
                 <StatChip label={t('Paybill')} value={ksh(k.by_kind.PAYBILL.amount)} />
                 <StatChip label={t('Prompts and wallets')} value={ksh(other)} />
                 <StatChip label={t('Cash')} value={ksh(k.cash)} />
-                {k.pending ? <StatChip label={t('Waiting')} value={String(k.pending)} color="#f59e0b" /> : null}
+                {k.pending ? <StatChip label={t('Waiting')} value={String(k.pending)} color={C.quiet} /> : null}
             </View>
             <Muted>{t('Each fare is counted once. Paybill, prompt and wallet fares are in the vehicles’ own wallets; cash is with their crews.')}</Muted>
             {data.unassigned.count ? (
-                <Card tint="#f59e0b" title={t('Paid to the sacco’s wallet')} sub={t('{total} without a vehicle. Assign each one so it shows in that vehicle’s records; the money stays in the sacco’s wallet.', { total: ksh(data.unassigned.total) })}>
+                <Card tint={C.quiet} title={t('Paid to the sacco’s wallet')} sub={t('{total} without a vehicle. Assign each one so it shows in that vehicle’s records; the money stays in the sacco’s wallet.', { total: ksh(data.unassigned.total) })}>
                     <FareList rows={data.unassigned.payments} onPress={setAssign} />
                 </Card>
             ) : null}
@@ -46,7 +47,7 @@ export default function SaccoTakings({ from, to }: { from: string; to: string })
                         const name = (
                             <View key="v" style={{ gap: 3 }}>
                                 <Muted>{v.registration}</Muted>
-                                {v.to_check ? <Pill label={t('{n} not the exact fare', { n: v.to_check })} color="#f59e0b" /> : null}
+                                {v.to_check ? <Pill label={t('{n} not the exact fare', { n: v.to_check })} color={C.quiet} /> : null}
                             </View>
                         );
                         return (
@@ -85,9 +86,9 @@ function VehicleSheet({ vehicle, from, to, onClose }: { vehicle: { id: string; r
             {data ? (
                 <View style={{ gap: 10 }}>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label={t('In the wallet')} value={ksh(data.totals.cashless)} color="#10b981" />
+                        <StatChip label={t('In the wallet')} value={ksh(data.totals.cashless)} color={C.strong} />
                         <StatChip label={t('Cash')} value={ksh(data.totals.cash)} />
-                        <StatChip label={t('Account number')} value={data.pay.account ?? t('No wallet')} color={data.pay.account ? undefined : '#f43f5e'} />
+                        <StatChip label={t('Account number')} value={data.pay.account ?? t('No wallet')} color={data.pay.account ? undefined : C.danger} />
                     </View>
                     {data.payments.length ? <FareList rows={data.payments} /> : <Muted>{t('No fares in this period.')}</Muted>}
                     {data.totals.count + data.totals.pending > data.payments.length && data.payments.length >= 200 ? <Muted>{t('Showing the latest 200. Pick a shorter period for the rest.')}</Muted> : null}

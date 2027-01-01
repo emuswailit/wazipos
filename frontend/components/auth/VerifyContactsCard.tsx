@@ -6,6 +6,7 @@
 // new link and check whether it has been opened.
 // Hidden once both are confirmed (or there is nothing to confirm).
 
+import { C } from '@/utils/looks';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -87,20 +88,20 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                 onPress={() => router.push('/(tabs)/profile' as any)}
                 accessibilityRole="button"
                 accessibilityLabel={tx('Confirm your {what}', { what })}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(245,158,11,0.35)', backgroundColor: 'rgba(245,158,11,0.07)', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12, ...webPointer }}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, borderColor: C.a(C.quiet, 0.35), backgroundColor: C.a(C.quiet, 0.07), paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12, ...webPointer }}
             >
-                <Ionicons name="shield-half-outline" size={18} color="#d97706" />
-                <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Ionicons name="shield-half-outline" size={18} color={C.quiet} />
+                <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                     <Text style={{ fontFamily: theme.font.bold }}>{tx('Confirm your {what}', { what })}</Text>
                     {phoneTodo && v.phone_code_pending ? tx(': enter the code we texted you') : emailTodo && !phoneTodo ? tx(': open the link we emailed you') : ''}
                 </Text>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Confirm')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Confirm')}</Text>
                 <Ionicons name="chevron-forward" size={15} color={theme.primary} />
             </Pressable>
         );
     }
 
-    const border = 'rgba(245,158,11,0.35)';
+    const border = C.a(C.quiet, 0.35);
     const smallBtn = (label: string, onPress: () => void, loading: boolean, primary = false, disabled = false) => (
         <Pressable
             onPress={onPress}
@@ -108,30 +109,30 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
             accessibilityRole="button"
             style={{ height: 38, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? theme.primary : 'transparent', borderWidth: primary ? 0 : 1, borderColor: theme.border, opacity: disabled ? 0.55 : 1, ...webPointer }}
         >
-            {loading ? <ActivityIndicator size="small" color={primary ? '#fff' : theme.primary} /> : <Text style={{ color: primary ? '#fff' : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>}
+            {loading ? <ActivityIndicator size="small" color={primary ? '#fff' : theme.primary} /> : <Text style={{ color: primary ? '#fff' : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>}
         </Pressable>
     );
 
     return (
-        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: 'rgba(245,158,11,0.06)', padding: 16, gap: 14, marginBottom: 16 }}>
+        <View style={{ borderRadius: 20, borderWidth: 1, borderColor: border, backgroundColor: C.a(C.quiet, 0.06), padding: 16, gap: 14, marginBottom: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(245,158,11,0.16)' }}>
-                    <Ionicons name="shield-half-outline" size={18} color="#d97706" />
+                <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.a(C.quiet, 0.16) }}>
+                    <Ionicons name="shield-half-outline" size={18} color={C.quiet} />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                         {tx('Confirm your')} {phoneTodo && emailTodo ? tx('phone and email') : phoneTodo ? tx('phone') : tx('email')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('So sellers can reach you about orders, and you can recover your account.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('So sellers can reach you about orders, and you can recover your account.')}</Text>
                 </View>
             </View>
 
             {phoneTodo ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         <Ionicons name="phone-portrait-outline" size={13} color={theme.text} /> {v.phone}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {v.phone_code_pending ? tx('Enter the 6-digit code we texted you.') : tx('Get a code by SMS, then enter it here.')}
                         {v.phone_sms_error ? tx(' Last SMS failed: {phone_sms_error}', { phone_sms_error: v.phone_sms_error }) : ''}
                     </Text>
@@ -159,10 +160,10 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
 
             {emailTodo ? (
                 <View style={{ gap: 8, paddingTop: phoneTodo ? 12 : 0, borderTopWidth: phoneTodo ? 1 : 0, borderTopColor: border }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         <Ionicons name="mail-outline" size={13} color={theme.text} /> {v.email}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {v.email_link_sent_at
                             ? tx('Open the link we emailed you on {value} (it works for 3 days).', { value: new Date(v.email_link_sent_at).toLocaleDateString() })
                             : tx('We’ll email you a link; opening it confirms your email.')}
@@ -174,7 +175,7 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
                 </View>
             ) : null}
 
-            {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
+            {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{msg.text}</Text> : null}
         </View>
     );
 }
@@ -182,9 +183,9 @@ export default function VerifyContactsCard({ compact = false }: { compact?: bool
 function Done({ text }: { text: string }) {
     const { theme } = useAuth();
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 12, marginBottom: 16, backgroundColor: 'rgba(16,185,129,0.08)' }}>
-            <Ionicons name="checkmark-circle" size={18} color="#10b981" />
-            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, padding: 12, marginBottom: 16, backgroundColor: C.a(C.strong, 0.08) }}>
+            <Ionicons name="checkmark-circle" size={18} color={C.strong} />
+            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }

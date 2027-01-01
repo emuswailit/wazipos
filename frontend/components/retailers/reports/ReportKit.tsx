@@ -127,7 +127,7 @@ export function DaysChips({ label, value, onChange, options }: { label: string; 
     const { theme } = useListTokens();
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
             <FilterChips<string> options={options.map((n) => ({ key: String(n), label: tx("{n} days", { n }) }))} value={String(value)} onChange={(k) => onChange(Number(k))} />
         </View>
     );
@@ -159,22 +159,22 @@ export function BreakdownCard({ title, icon, rows, empty = tx("Nothing in this p
                 </Text>
             </View>
             {rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{empty}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{empty}</Text>
             ) : (
                 rows.map((r, i) => (
                     <View key={`${r.label}-${i}`} style={{ gap: 5, paddingTop: i ? 8 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: divider }}>
                         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                                     {r.label}
                                 </Text>
                                 {r.sub ? (
-                                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {r.sub}
                                     </Text>
                                 ) : null}
                             </View>
-                            <Text style={{ color: r.color || theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.value}</Text>
+                            <Text style={{ color: r.color || theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{r.value}</Text>
                         </View>
                         {r.share !== undefined ? (
                             <View style={{ height: 5, borderRadius: 3, backgroundColor: `${tint}14`, overflow: 'hidden' }}>
@@ -201,7 +201,7 @@ export function ReportHeader({ controls, children, note }: { controls?: React.Re
         <View style={{ gap: 12 }}>
             {controls ? <View style={{ gap: 10 }}>{controls}</View> : null}
             {note ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {note}
                 </Text>
             ) : null}
@@ -218,14 +218,14 @@ export function HeadlineCard({ label, value, sub, color, icon }: { label: string
         <View style={{ flexGrow: 1, flexBasis: 200, minWidth: 0, borderRadius: 18, borderWidth: 1, borderColor: cardBorder, backgroundColor: theme.panel, padding: 14, gap: 4, ...cardShadow }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={icon} size={14} color={tint} />
-                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase' }}>
                     {label}
                 </Text>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: tint, fontFamily: theme.font.bold, fontSize: 22, letterSpacing: -0.4 }}>
                 {value}
             </Text>
-            {sub ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{sub}</Text> : null}
+            {sub ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{sub}</Text> : null}
         </View>
     );
 }

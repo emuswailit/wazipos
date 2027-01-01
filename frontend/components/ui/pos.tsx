@@ -6,6 +6,7 @@
 // call to action, a sticky phone checkout bar and an offline notice.
 // Everything reads the brand theme from AuthContext (light + dark).
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { Banknote, Check, ChevronRight, CreditCard, HandCoins, Landmark, Minus, Plus, Smartphone, Wallet, WifiOff } from 'lucide-react-native';
 import React from 'react';
@@ -19,16 +20,15 @@ const noOutline = isWeb ? ({ outlineStyle: 'none' } as any) : null;
 export const money = (n: number | string | null | undefined) =>
     Number(n || 0).toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const softShadow = { shadowColor: '#0b1733', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 };
-export const liftShadow = { shadowColor: '#0b1733', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3 };
+export const softShadow = { get shadowColor() { return C.ink; }, shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 };
+export const liftShadow = { get shadowColor() { return C.ink; }, shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 }, elevation: 0 };
 
-/** Brand cobalt → sky on web; solid cobalt with a coloured glow on native. */
+/** The one main button of a screen: Mango, with Ink text (theme.ctaText). */
 export function ctaStyle(theme: any, disabled?: boolean): ViewStyle {
     return {
-        backgroundColor: theme.primary,
-        shadowColor: theme.primary, shadowOpacity: disabled ? 0 : 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: disabled ? 0 : 6,
+        backgroundColor: theme.cta,
         opacity: disabled ? 0.5 : 1,
-        ...(isWeb ? ({ backgroundImage: `linear-gradient(120deg, ${theme.primary}, ${theme.accent})`, cursor: disabled ? 'default' : 'pointer' } as any) : {}),
+        ...(isWeb ? ({ cursor: disabled ? 'default' : 'pointer' } as any) : {}),
     };
 }
 
@@ -72,12 +72,12 @@ export function SectionTitle({ step, title, hint, right }: { step?: number | str
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 }}>
             {step !== undefined ? (
                 <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{step}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{step}</Text>
                 </View>
             ) : null}
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontFamily: theme.font.bold, fontSize: 14.5, color: theme.text }}>{title}</Text>
-                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textMuted, marginTop: 1 }}>{hint}</Text> : null}
+                <Text style={{ fontFamily: theme.font.bold, fontSize: 17, color: theme.text }}>{title}</Text>
+                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textMuted, marginTop: 1 }}>{hint}</Text> : null}
             </View>
             {right}
         </View>
@@ -86,7 +86,7 @@ export function SectionTitle({ step, title, hint, right }: { step?: number | str
 
 export function FieldLabel({ children }: { children: React.ReactNode }) {
     const { theme } = useAuth();
-    return <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.5, textTransform: 'uppercase' }}>{children}</Text>;
+    return <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted, marginBottom: 4 }}>{children}</Text>;
 }
 
 /* ------------------------------------------------------------ inputs */
@@ -129,7 +129,7 @@ export function AmountField({ label, prefix = 'KES', tone, style, ...input }: Te
         <View style={style}>
             {label ? <FieldLabel>{label}</FieldLabel> : null}
             <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surfaceAlt, borderRadius: 12, paddingHorizontal: 10, gap: 4 }}>
-                <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>{prefix}</Text>
+                <Text style={{ fontFamily: theme.font.semibold, fontSize: 12.5, color: theme.textMuted }}>{prefix}</Text>
                 <TextInput
                     keyboardType="numeric"
                     selectTextOnFocus
@@ -148,7 +148,7 @@ export function ValueTile({ label, value, align = 'right', strong, tone }: { lab
     const color = tone === 'success' ? theme.success : tone === 'danger' ? theme.danger : tone === 'warning' ? theme.warning : tone === 'muted' ? theme.textMuted : theme.text;
     return (
         <View style={{ alignItems: align === 'right' ? 'flex-end' : 'flex-start', justifyContent: 'center', minHeight: 44 }}>
-            <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted }}>{label}</Text>
             <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: strong ? theme.fontSize.base : theme.fontSize.sm, color }}>{value}</Text>
         </View>
     );
@@ -169,7 +169,7 @@ export function Segmented<V extends string>({ options, value, onChange }: { opti
                         accessibilityState={{ selected: active }}
                         style={{ flex: 1, height: 38, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? theme.panel : 'transparent', ...(active ? softShadow : null), ...pointer }}
                     >
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: active ? theme.primary : theme.textMuted }}>{label}</Text>
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: active ? theme.primary : theme.textMuted }}>{label}</Text>
                     </Pressable>
                 );
             })}
@@ -199,7 +199,7 @@ export function TotalsCard({ rows, totalLabel = 'Total', total }: { rows: TotalR
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
                 <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{totalLabel}</Text>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.3 }}>
-                    <Text style={{ fontSize: 13, color: theme.textMuted }}>{tx('KES')} </Text>
+                    <Text style={{ fontSize: 14, color: theme.textMuted }}>{tx('KES')} </Text>
                     {money(total)}
                 </Text>
             </View>
@@ -220,8 +220,8 @@ export function PrimaryCTA({ label, onPress, disabled, loading, icon: Icon, heig
             accessibilityState={{ disabled: !!off, busy: !!loading }}
             style={[{ height, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18 }, ctaStyle(theme, off), style]}
         >
-            {loading ? <ActivityIndicator size="small" color="#fff" /> : Icon ? <Icon size={18} color="#fff" strokeWidth={2.4} /> : null}
-            <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: '#fff' }} numberOfLines={1}>{label}</Text>
+            {loading ? <ActivityIndicator size="small" color={theme.ctaText} /> : Icon ? <Icon size={18} color={theme.ctaText} strokeWidth={2.4} /> : null}
+            <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: theme.ctaText }} numberOfLines={1}>{label}</Text>
         </Pressable>
     );
 }
@@ -271,21 +271,21 @@ export function CheckoutBar({ caption, total, actionLabel, onPress, disabled, lo
             style={{
                 position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16,
                 backgroundColor: theme.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderTopWidth: 1, borderColor: theme.border,
-                shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
+                shadowColor: C.ink, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
                 flexDirection: 'row', alignItems: 'center', gap: 12,
             }}
         >
             <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>{caption}</Text>
+                <Text style={{ fontFamily: theme.font.semibold, fontSize: 12.5, color: theme.textMuted }}>{caption}</Text>
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text, letterSpacing: -0.3 }}>
-                    <Text style={{ fontSize: 12, color: theme.textMuted }}>{tx('KES')} </Text>
+                    <Text style={{ fontSize: 13, color: theme.textMuted }}>{tx('KES')} </Text>
                     {money(total)}
                 </Text>
             </View>
             <Pressable onPress={onPress} disabled={disabled || loading} accessibilityRole="button" style={[{ height: 48, minWidth: 150, paddingHorizontal: 18, borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }, ctaStyle(theme, disabled || loading)]}>
-                {loading ? <ActivityIndicator size="small" color="#fff" /> : null}
-                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{actionLabel}</Text>
-                {!loading ? <ChevronRight size={16} color="#fff" strokeWidth={2.6} /> : null}
+                {loading ? <ActivityIndicator size="small" color={theme.ctaText} /> : null}
+                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.ctaText }}>{actionLabel}</Text>
+                {!loading ? <ChevronRight size={16} color={theme.ctaText} strokeWidth={2.6} /> : null}
             </Pressable>
         </View>
     );
@@ -296,13 +296,13 @@ export function CheckoutBar({ caption, total, actionLabel, onPress, disabled, lo
 export function OfflineNotice({ title = tx("Offline — cash sales only"), message }: { title?: string; message: string }) {
     const { theme } = useAuth();
     return (
-        <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 16, backgroundColor: theme.warningSoft, marginBottom: 12 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: `${theme.warning}26`, alignItems: 'center', justifyContent: 'center' }}>
-                <WifiOff size={17} color={theme.warning} strokeWidth={2.3} />
+        <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 16, backgroundColor: theme.isDarkMode ? theme.surfaceAlt : theme.navy, marginBottom: 12 }}>
+            <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+                <WifiOff size={17} color="#fff" strokeWidth={2.3} />
             </View>
             <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: theme.text }}>{title}</Text>
-                <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, lineHeight: 18, color: theme.textMuted, marginTop: 2 }}>{message}</Text>
+                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: '#fff' }}>{title}</Text>
+                <Text style={{ fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20, color: C.pale, marginTop: 2 }}>{message}</Text>
             </View>
         </View>
     );
@@ -314,7 +314,7 @@ export function StatusPill({ tone, label }: { tone: 'success' | 'warning' | 'dan
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: `${color}18` }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-            <Text style={{ fontFamily: theme.font.bold, fontSize: 11.5, color }}>{label}</Text>
+            <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color }}>{label}</Text>
         </View>
     );
 }
@@ -362,7 +362,7 @@ export function PaymentMethodCards({ methods, value, onChange, disabled }: { met
                         <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.primary : theme.surfaceAlt }}>
                             <Icon size={17} color={on ? '#fff' : theme.textMuted} strokeWidth={2.2} />
                         </View>
-                        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 11.5, color: on ? theme.primary : theme.text, textTransform: 'capitalize' }}>
+                        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 14.5, color: on ? theme.primary : theme.text, textTransform: 'capitalize' }}>
                             {String(m.title || '').toLowerCase()}
                         </Text>
                     </Pressable>
@@ -379,7 +379,7 @@ export function InlineNotice({ tone = 'danger', message }: { tone?: 'danger' | '
     return (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 12, borderRadius: 14, backgroundColor: `${color}14` }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, marginTop: 7 }} />
-            <Text style={{ flex: 1, color: tone === 'danger' ? color : theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{message}</Text>
+            <Text style={{ flex: 1, color: tone === 'danger' ? color : theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{message}</Text>
         </View>
     );
 }

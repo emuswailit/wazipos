@@ -12,6 +12,7 @@
 // Shortcuts: own wallet → My Wallet; the current business's account → Business wallet;
 // any other open account → its account page (/jambopayAccount/<number>).
 
+import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk, type MyJambopayAccounts, type MyWaziposAccount } from '@/api/walletApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
@@ -79,7 +80,7 @@ export default function MyJambopayAccountsCard({ scope, render }: { scope?: Scop
 
     const body = (
         <View style={{ gap: 10 }}>
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {!data && loading ? <ActivityIndicator color={theme.primary} /> : null}
             {data && !data.has_wallet && !scope ? (
                 <Pressable
@@ -90,8 +91,8 @@ export default function MyJambopayAccountsCard({ scope, render }: { scope?: Scop
                 >
                     <Ionicons name="add-circle-outline" size={20} color={theme.primary} />
                     <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Open your WaziPOS wallet')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('Open your WaziPOS wallet')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('Free. Money paid to you lands in it, and you pay out from it.')}
                         </Text>
                     </View>
@@ -116,24 +117,24 @@ export default function MyJambopayAccountsCard({ scope, render }: { scope?: Scop
                                 <Ionicons name={ICONS[a.kind] || 'card-outline'} size={18} color={theme.primary} />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                     {a.kind === 'PERSONAL' ? t('Your WaziPOS wallet') : a.title}
                                 </Text>
-                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[a.kind === 'PERSONAL' ? null : t(a.kind_label), a.account_number, a.kind === 'PERSONAL' ? null : roleText[a.role]]
                                         .filter(Boolean)
                                         .join(' · ')}
                                 </Text>
                             </View>
-                            <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: a.usable ? '#10b98118' : '#f59e0b18' }}>
-                                <Text style={{ color: a.usable ? '#10b981' : '#d97706', fontFamily: theme.font.semibold, fontSize: 11 }}>{t(a.status_label)}</Text>
+                            <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: a.usable ? C.a(C.strong, 0.09) : C.a(C.quiet, 0.09) }}>
+                                <Text style={{ color: a.usable ? C.strong : C.quiet, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t(a.status_label)}</Text>
                             </View>
                             {to ? <Ionicons name="chevron-forward" size={18} color={theme.textDark} /> : null}
                         </Pressable>
                     );
                 })}
             {data && data.count === 0 && data.has_wallet ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No accounts yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('No accounts yet.')}</Text>
             ) : null}
         </View>
     );

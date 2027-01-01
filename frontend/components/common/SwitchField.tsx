@@ -5,6 +5,7 @@
 // - Formik-aware via `name` (falls back to controlled when omitted)
 // - NativeWind for layout, useAuth() for colors
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
@@ -87,9 +88,9 @@ export function SwitchField({
         : controlledError;
 
     /* -------- Theme -------- */
-    const baseBorder = isDarkMode ? '#334155' : '#e2e8f0';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
-    const danger = '#ef4444';
+    const baseBorder = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
+    const danger = C.danger;
     const borderColor = fieldError ? danger : baseBorder;
 
     /* -------- Change -------- */
@@ -113,7 +114,7 @@ export function SwitchField({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.bold,
-                            fontSize: 10,
+                            fontSize: 12,
                         }}
                     >
                         {tr(label)}
@@ -123,7 +124,7 @@ export function SwitchField({
                             style={{
                                 color: danger,
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 marginLeft: 4,
                             }}
                         >
@@ -138,7 +139,7 @@ export function SwitchField({
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {tr(hint)}
@@ -154,7 +155,7 @@ export function SwitchField({
             onValueChange={handleChange}
             disabled={disabled}
             trackColor={{
-                false: isDarkMode ? '#334155' : '#cbd5e1',
+                false: isDarkMode ? C.nightLine : C.line,
                 true: theme.primary,
             }}
             thumbColor={
@@ -185,7 +186,7 @@ export function SwitchField({
                     style={{
                         color: danger,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                     }}
                 >
                     {tr(fieldError)}

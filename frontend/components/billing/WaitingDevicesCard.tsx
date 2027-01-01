@@ -22,7 +22,7 @@ export default function WaitingDevicesCard({ onBuy }: { onBuy: () => void }) {
                 <Smartphone size={18} color={theme.warning} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Waiting on staff devices: {total}', { total })}</Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                 {state.can_operate
                     ? tx('Connected devices are sending these now. The others send them when they are back online.')
                     : tx('Buy tokens to receive these. Connected devices send them at once, the others when they are back online.')}
@@ -31,8 +31,8 @@ export default function WaitingDevicesCard({ onBuy }: { onBuy: () => void }) {
                 <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: d.online ? theme.success : theme.border }} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{d.name}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{d.name}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[d.items.filter((i) => i.count).map((i) => `${i.count} ${i.label}`).join(', '), d.device, d.online ? tx('Online') : d.signed_out ? tx('Signed out') : tx('Offline')].filter(Boolean).join(' · ')}
                         </Text>
                     </View>

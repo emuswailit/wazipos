@@ -293,7 +293,7 @@ export function ExportButtons({
     const labelStyle = {
         color: canClick ? theme.primary : theme.textDark,
         fontFamily: theme.font.bold,
-        fontSize: 10,
+        fontSize: 12,
         letterSpacing: 0.8,
         textTransform: 'uppercase' as const,
     };

@@ -5,6 +5,7 @@
 // Offline-first: opens from the copy saved on this device and refreshes when
 // online (hooks/useCachedList). Creating / editing needs a connection.
 
+import { C } from '@/utils/looks';
 import api from '@/api/wholesalersApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { AdminListView, type AdminListConfig, DetailsDock } from '@/components/common/listScreen';
@@ -122,7 +123,7 @@ export default function QuantityDiscountsList() {
                         { icon: 'create-outline', label: t('Edit'), onPress: () => needOnline(t("Editing an offer")) && setEditTarget(d) },
                     ]}
                     stats={[
-                        { label: t('Running'), value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? '#10b981' : undefined },
+                        { label: t('Running'), value: String(counts.ACTIVE ?? 0), color: counts.ACTIVE ? C.strong : undefined },
                         { label: t('Scheduled'), value: String(counts.SCHEDULED ?? 0) },
                         { label: t('Ended'), value: String(counts.EXPIRED ?? 0) },
                     ]}

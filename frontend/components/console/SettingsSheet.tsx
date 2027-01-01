@@ -45,7 +45,7 @@ function PrinterRow({ title, hint, on, onPress, status }: { title: string; hint?
             {status ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: status === 'on' ? theme.success : theme.textMuted }} /> : null}
             <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: on ? theme.primary : theme.text }}>{title}</Text>
-                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.textMuted, marginTop: 1 }}>{hint}</Text> : null}
+                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 13.5, color: theme.textMuted, marginTop: 1 }}>{hint}</Text> : null}
             </View>
             {on ? <Check size={20} color={theme.primary} /> : null}
         </Tap>
@@ -124,7 +124,7 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
             </Card>
 
             <Card icon={Printer} title={t('Receipt printer')}>
-                <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textMuted }}>
+                <Text style={{ fontFamily: theme.font.regular, fontSize: 14, color: theme.textMuted }}>
                     {t('Optional. A USB thermal printer (XPrinter and other ESC/POS printers) works as soon as its Windows driver is installed and it is plugged in; without one, sales go on as usual.')}
                 </Text>
                 <View style={{ gap: 8 }}>
@@ -175,7 +175,7 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
             </Card>
 
             <Card icon={Wallet} title={t('Cash drawer')}>
-                <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textMuted }}>
+                <Text style={{ fontFamily: theme.font.regular, fontSize: 14, color: theme.textMuted }}>
                     {t('A drawer plugged into the receipt printer (RJ11 "DK" port) opens on a signal from the printer.')}
                 </Text>
                 <Toggle label={t('Open the drawer after cash sales')} hint={t('When the receipt printer it is plugged into is connected.')} value={s.openDrawerOnCash} onChange={(openDrawerOnCash) => updateConsoleSettings({ openDrawerOnCash })} />
@@ -186,7 +186,7 @@ export default function SettingsSheet({ visible, onClose }: { visible: boolean; 
                 <Toggle label={t('Use a barcode scanner when one is plugged in')} hint={t('Optional, nothing to set up: USB and Bluetooth scanners work as soon as they are connected. Scans add the product on the till.')} value={s.scanner} onChange={(scanner) => updateConsoleSettings({ scanner })} />
                 <Toggle label={t('Beep on scan')} value={s.scanBeep} onChange={(scanBeep) => updateConsoleSettings({ scanBeep })} />
                 <View style={{ borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: lastScan ? theme.success : theme.border, padding: 18, alignItems: 'center', gap: 4 }}>
-                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{s.scanner ? t('Scan any barcode to test') : t('Turn the scanner on to test it')}</Text>
+                    <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{s.scanner ? t('Scan any barcode to test') : t('Turn the scanner on to test it')}</Text>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 22, color: lastScan ? theme.success : theme.textMuted, letterSpacing: 1 }}>{lastScan || '—'}</Text>
                 </View>
             </Card>

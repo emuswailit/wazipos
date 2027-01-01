@@ -5,6 +5,7 @@
 // for the vehicle. /salons?kind=MOTOR opens on garages and car washes. Pay now by mobile money or at the visit (one bill for the
 // services and anything you buy there). Your visits: /myAppointments.
 
+import { C } from '@/utils/looks';
 import FollowButton from '@/components/broadcasts/FollowButton';
 import salonsApi, { dayLabel, draftId, errorText, isOk, isVehicleType, kes, salonTerms, timeLabel, type Appointment, type SalonKind, type SalonPage, type SalonSummaryRow } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -78,7 +79,7 @@ export default function SalonsHome() {
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{title}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Book a free slot, move it if plans change, and pay once for everything.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{tx('Book a free slot, move it if plans change, and pay once for everything.')}</Text>
             <SearchField value={q} onChangeText={setQ} placeholder={tx('Search by name…')} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <Chip label={tx('All')} active={kind === 'ALL' || kind === 'BEAUTY' || kind === 'MOTOR'} onPress={() => setKind(motor ? 'MOTOR' : beauty ? 'BEAUTY' : 'ALL')} />
@@ -106,13 +107,13 @@ export default function SalonsHome() {
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{r.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                 {[salonTerms(r.entity_type).business, [r.building, r.road, r.town].filter(Boolean).join(', '), r.distance_km != null ? `${r.distance_km.toFixed(1)} km` : null].filter(Boolean).join(' · ')}
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                         {r.services ? tx('{services} services · from {price_from}', { services: r.services, price_from: kes(r.price_from) }) : tx('No services listed yet')}
                         {r.books_online ? '' : tx(' · call to book')}
                     </Text>
@@ -176,20 +177,20 @@ export function SalonBooking({ salonId, onBack, backLabel = 'Back' }: { salonId:
         return (
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
                 {header}
-                <View className="items-center" style={{ gap: 6, padding: 18, borderRadius: 20, backgroundColor: 'rgba(16,185,129,0.1)' }}>
-                    <Ionicons name="checkmark-circle" size={40} color="#10b981" />
+                <View className="items-center" style={{ gap: 6, padding: 18, borderRadius: 20, backgroundColor: C.a(C.strong, 0.1) }}>
+                    <Ionicons name="checkmark-circle" size={40} color={C.strong} />
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tx('You\'re booked')}</Text>
-                    <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{salon_title} · {dayLabel} at {timeLabel}', { salon_title: booked.salon_title, dayLabel: dayLabel(booked.starts_at), timeLabel: timeLabel(booked.starts_at) })}
+                    <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{tx('{salon_title} · {dayLabel} at {timeLabel}', { salon_title: booked.salon_title, dayLabel: dayLabel(booked.starts_at), timeLabel: timeLabel(booked.starts_at) })}
                         {booked.stylist ? tx(' with {name}', { name: booked.stylist.name }) : ''}
                         {booked.vehicle_reg ? ` · ${booked.vehicle_reg}` : ''}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Ref {reference} · the {business} confirms it shortly.', { reference: booked.reference, business: terms.business.toLowerCase() })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Ref {reference} · the {business} confirms it shortly.', { reference: booked.reference, business: terms.business.toLowerCase() })}</Text>
                 </View>
                 {booked.invoice ? <InvoiceView invoice={booked.invoice} /> : null}
                 {booked.invoice && !booked.invoice.is_paid ? (
                     <View style={{ gap: 8 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Pay now (optional)')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Or pay at the visit — anything you buy there goes on the same bill.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Or pay at the visit — anything you buy there goes on the same bill.')}</Text>
                         <InvoicePayment invoice={booked.invoice} defaultPhone={user?.phone} onPaid={(inv) => setBooked({ ...booked, invoice: inv })} />
                     </View>
                 ) : null}
@@ -209,9 +210,9 @@ export function SalonBooking({ salonId, onBack, backLabel = 'Back' }: { salonId:
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{page.salon.title}</Text>
                             <FollowButton entityId={String(page.salon.id)} entityTitle={page.salon.title} source="salon_page" compact />
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{filter} · open {opens_at}–{closes_at}', { filter: [page.salon.building, page.salon.road, page.salon.town].filter(Boolean).join(', '), opens_at: page.settings.opens_at, closes_at: page.settings.closes_at })}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('{filter} · open {opens_at}–{closes_at}', { filter: [page.salon.building, page.salon.road, page.salon.town].filter(Boolean).join(', '), opens_at: page.settings.opens_at, closes_at: page.settings.closes_at })}
                         </Text>
-                        {page.settings.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, marginTop: 4 }}>{page.settings.about}</Text> : null}
+                        {page.settings.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5, marginTop: 4 }}>{page.settings.about}</Text> : null}
                     </View>
                     {!page.settings.accepts_online_booking ? (
                         <Notice text={tx('Not taking bookings in the app right now{value}.', { value: page.salon.phone ? ` — call ${page.salon.phone}` : '' })} tone="info" />
@@ -242,7 +243,7 @@ export function SalonBooking({ salonId, onBack, backLabel = 'Back' }: { salonId:
                             />
                             {error ? <Notice text={error} /> : null}
                             <View style={{ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, gap: 10 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                                     {choice ? tx('{dayLabel} at {timeLabel} · {price}', { dayLabel: dayLabel(choice.starts_at), timeLabel: timeLabel(choice.starts_at), price: kes(choice.price) }) : tx('Pick services and a time')}
                                 </Text>
                                 <SheetButton label={tx('Book')} icon="calendar" loading={busy} loadingLabel={tx('Booking…')} disabled={!choice || (needsVehicle && reg.trim().length < 4)} onPress={() => void book()} />

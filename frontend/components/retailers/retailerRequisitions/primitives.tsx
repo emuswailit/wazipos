@@ -6,6 +6,7 @@
 // Domain types (RetailerOrder, RetailerOrderItem) live in
 // @/databases/types — import them directly from there.
 
+import { C } from '@/utils/looks';
 import { isTrueFlag } from '@/utils/flags';
 import React from 'react';
 import { Text, View } from 'react-native';
@@ -127,15 +128,15 @@ interface StatusTint {
 }
 
 const STATUS_TINTS: Record<string, StatusTint> = {
-    DRAFT: { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' },
-    SUBMITTED: { bg: 'rgba(59,130,246,0.15)', fg: '#3b82f6' },
-    PROCESSED: { bg: 'rgba(13,148,136,0.15)', fg: '#0d9488' },
-    PACKED: { bg: 'rgba(124,58,237,0.15)', fg: '#7c3aed' },
-    DISPATCHED: { bg: 'rgba(3,105,161,0.15)', fg: '#0369a1' },
-    DELIVERED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    RECEIVED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    APPROVED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    CANCELLED: { bg: 'rgba(244,63,94,0.12)', fg: '#f43f5e' },
+    DRAFT: { bg: 'rgba(148,163,184,0.15)', get fg() { return C.subtle; } },
+    SUBMITTED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    PROCESSED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    PACKED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    DISPATCHED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    DELIVERED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    RECEIVED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    APPROVED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    CANCELLED: { get bg() { return C.a(C.danger, 0.12); }, get fg() { return C.danger; } },
 };
 
 export function statusTint(status: string): StatusTint {
@@ -143,7 +144,7 @@ export function statusTint(status: string): StatusTint {
     return (
         STATUS_TINTS[key] ?? {
             bg: 'rgba(148,163,184,0.15)',
-            fg: '#94a3b8',
+            fg: C.subtle,
         }
     );
 }
@@ -195,8 +196,8 @@ export function PaymentPill({
 }) {
     const { theme } = useAuth();
     const tint = paid
-        ? { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' }
-        : { bg: 'rgba(244,63,94,0.12)', fg: '#f43f5e' };
+        ? { bg: C.a(C.strong, 0.12), fg: C.strong }
+        : { bg: C.a(C.danger, 0.12), fg: C.danger };
 
     return (
         <View

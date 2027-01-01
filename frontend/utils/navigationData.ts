@@ -1,5 +1,6 @@
 // utils/navigationData.ts
 
+import { C } from '@/utils/looks';
 import { doesAny, type SaccoActivity } from '@/utils/saccoActivities';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { t as tx } from '@/utils/i18n';
@@ -108,17 +109,17 @@ const TRANSPORT_OPERATORS = ['SaccoSuperAdmin', 'TransportCompanySuperAdmin'];
 
 /* Section tints — one hue per top-level entry, sub-routes inherit. */
 const TINTS = {
-    blue: '#3b82f6',
-    violet: '#8b5cf6',
-    sky: '#0ea5e9',
-    amber: '#f59e0b',
-    teal: '#14b8a6',
-    pink: '#ec4899',
-    emerald: '#10b981',
-    indigo: '#6366f1',
-    orange: '#f97316',
-    red: '#ef4444',
-    slate: '#64748b',
+    get blue() { return C.strong; },
+    get violet() { return C.strong; },
+    get sky() { return C.strong; },
+    get amber() { return C.quiet; },
+    get teal() { return C.strong; },
+    get pink() { return C.strong; },
+    get emerald() { return C.strong; },
+    get indigo() { return C.strong; },
+    get orange() { return C.quiet; },
+    get red() { return C.danger; },
+    get slate() { return C.quiet; },
 } as const;
 
 /* Jobs board: every signed-in user browses and applies; only a business's own admins post adverts for it. */
@@ -171,7 +172,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Client', 'Admin'],
         showInSidebar: true,
         icon: 'LayoutDashboard',
-        tint: TINTS.blue,
+        get tint() { return TINTS.blue; },
     },
     {
         id: 15,
@@ -181,7 +182,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
         icon: 'ShoppingCart',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
         subRoutes: [
             {
                 // Shops and pharmacies near you, by distance.
@@ -191,7 +192,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Store',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Restaurants near you: order in, pick up or book a table.
@@ -201,7 +202,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'UtensilsCrossed',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Hotels near you: book a room, order from the hotel kitchen, My stays.
@@ -212,7 +213,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'BedDouble',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Barbershops and salons near you: book a free slot, move it, pay once.
@@ -222,7 +223,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Scissors',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Garages and car washes near you: same booking flow, plus the vehicle.
@@ -232,7 +233,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Car',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 10,
@@ -241,7 +242,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarCheck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 1,
@@ -250,7 +251,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ShoppingBag',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 2,
@@ -260,7 +261,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Dosing schedule of medicines bought on prescriptions: confirm
@@ -271,7 +272,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Pill',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Hail a bodaboda: rider found nearby, followed live, paid on arrival (components/rides).
@@ -281,7 +282,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Anyone'],
                 showInSidebar: true,
                 icon: 'Bike',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Ask pickup and lorry owners nearby for prices: moves, goods, sand, stones (components/haulage/HireLorry).
@@ -291,7 +292,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Anyone'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Anyone with a pickup or lorry registers to be hired (components/haulage).
@@ -301,7 +302,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Anyone'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Anyone with a matatu registers it, on their own or under a sacco; its crew find it here too.
@@ -311,7 +312,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Anyone'],
                 showInSidebar: true,
                 icon: 'Bus',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Matatu / boda / tuktuk fares: wallet PIN or M-Pesa prompt, straight to the vehicle's wallet.
@@ -321,7 +322,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Bus',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             // MOVED 2026-12-31 (wallets have their own menu entries, ids 143 and 144): earlier code, kept for reference
             //             {
@@ -331,7 +332,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
             //                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
             //                 showInSidebar: true,
             //                 icon: 'Wallet',
-            //                 tint: TINTS.violet,
+            //                 get tint() { return TINTS.violet; },
             //             },
             // END MOVED
             {
@@ -342,7 +343,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarDays',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
         ],
     },
@@ -353,13 +354,13 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: JOB_SEEKERS,
         showInSidebar: true,
         icon: 'Briefcase',
-        tint: TINTS.indigo,
+        get tint() { return TINTS.indigo; },
         subRoutes: [
-            { id: 1, title: 'Job board', route: '/jobs', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'Search', tint: TINTS.indigo },
-            { id: 2, title: 'My applications', route: '/jobs?tab=applications', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileCheck', tint: TINTS.indigo },
-            { id: 3, title: 'Saved jobs', route: '/jobs?tab=saved', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'Bookmark', tint: TINTS.indigo },
-            { id: 5, title: 'My CV', route: '/myCv', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileText', tint: TINTS.indigo },
-            { id: 4, title: 'Post & hire', route: '/jobAdverts', allowedRoles: JOB_EMPLOYERS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.indigo },
+            { id: 1, title: 'Job board', route: '/jobs', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'Search', get tint() { return TINTS.indigo; } },
+            { id: 2, title: 'My applications', route: '/jobs?tab=applications', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileCheck', get tint() { return TINTS.indigo; } },
+            { id: 3, title: 'Saved jobs', route: '/jobs?tab=saved', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'Bookmark', get tint() { return TINTS.indigo; } },
+            { id: 5, title: 'My CV', route: '/myCv', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileText', get tint() { return TINTS.indigo; } },
+            { id: 4, title: 'Post & hire', route: '/jobAdverts', allowedRoles: JOB_EMPLOYERS, showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.indigo; } },
         ],
     },
     {
@@ -373,14 +374,14 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: [...HOSPITAL_STAFF, ...HOSPITAL_RX_ROLES],
         showInSidebar: true,
         icon: 'Activity',
-        tint: TINTS.red,
+        get tint() { return TINTS.red; },
         subRoutes: [
-            { id: 1, title: 'Reception', route: '/hospital?tab=reception', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Users', tint: TINTS.red },
-            { id: 2, title: 'Queues', route: '/hospital?tab=queue', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'ListOrdered', tint: TINTS.red },
-            { id: 3, title: 'Lab & imaging', route: '/hospital?tab=orders', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Activity', tint: TINTS.red },
-            { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: [...HOSPITAL_STAFF, ...HOSPITAL_RX_ROLES], showInSidebar: true, icon: 'Pill', tint: TINTS.red },
-            { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', tint: TINTS.red },
-            { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', tint: TINTS.red },
+            { id: 1, title: 'Reception', route: '/hospital?tab=reception', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Users', get tint() { return TINTS.red; } },
+            { id: 2, title: 'Queues', route: '/hospital?tab=queue', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'ListOrdered', get tint() { return TINTS.red; } },
+            { id: 3, title: 'Lab & imaging', route: '/hospital?tab=orders', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'Activity', get tint() { return TINTS.red; } },
+            { id: 4, title: 'Pharmacy', route: '/hospital?tab=pharmacy', allowedRoles: [...HOSPITAL_STAFF, ...HOSPITAL_RX_ROLES], showInSidebar: true, icon: 'Pill', get tint() { return TINTS.red; } },
+            { id: 5, title: 'Wards', route: '/hospital?tab=wards', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'BedDouble', get tint() { return TINTS.red; } },
+            { id: 6, title: 'Visitors', route: '/hospital?tab=visitors', allowedRoles: HOSPITAL_STAFF, showInSidebar: true, icon: 'UserCircle', get tint() { return TINTS.red; } },
         ],
     },
     {
@@ -394,25 +395,25 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: FARM_PEOPLE,
         showInSidebar: true,
         icon: 'Sprout',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         subRoutes: [
-            { id: 1, title: 'Today', route: '/farm?tab=today', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.emerald },
-            { id: 2, title: 'Projects (profit)', route: '/farm?tab=projects', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LineChart', tint: TINTS.emerald },
-            { id: 3, title: 'Poultry', route: '/farm?tab=poultry', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Egg', tint: TINTS.emerald },
-            { id: 4, title: 'Dairy', route: '/farm?tab=dairy', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Milk', tint: TINTS.emerald },
-            { id: 5, title: 'Crops', route: '/farm?tab=crops', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Sprout', tint: TINTS.emerald },
-            { id: 6, title: 'Store & agrovets', route: '/farm?tab=store', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Tractor', tint: TINTS.emerald },
-            { id: 7, title: 'Produce & sales', route: '/farm?tab=produce', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingBasket', tint: TINTS.emerald },
-            { id: 8, title: 'Tasks & plots', route: '/farm?tab=tasks', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ClipboardList', tint: TINTS.emerald },
-            { id: 15, title: 'Monthly customers', route: '/farm?tab=customers', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Users', tint: TINTS.emerald },
-            { id: 9, title: 'Money & books', route: '/farm?tab=books', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Banknote', tint: TINTS.emerald },
-            { id: 10, title: 'Sell at the gate', route: '/newCustomerOrder?tab=newCustomerOrder', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.emerald },
-            { id: 11, title: 'Buyers’ orders', route: '/customerOrders?tab=customerOrders', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Receipt', tint: TINTS.emerald },
+            { id: 1, title: 'Today', route: '/farm?tab=today', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', get tint() { return TINTS.emerald; } },
+            { id: 2, title: 'Projects (profit)', route: '/farm?tab=projects', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'LineChart', get tint() { return TINTS.emerald; } },
+            { id: 3, title: 'Poultry', route: '/farm?tab=poultry', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Egg', get tint() { return TINTS.emerald; } },
+            { id: 4, title: 'Dairy', route: '/farm?tab=dairy', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Milk', get tint() { return TINTS.emerald; } },
+            { id: 5, title: 'Crops', route: '/farm?tab=crops', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Sprout', get tint() { return TINTS.emerald; } },
+            { id: 6, title: 'Store & agrovets', route: '/farm?tab=store', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Tractor', get tint() { return TINTS.emerald; } },
+            { id: 7, title: 'Produce & sales', route: '/farm?tab=produce', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingBasket', get tint() { return TINTS.emerald; } },
+            { id: 8, title: 'Tasks & plots', route: '/farm?tab=tasks', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ClipboardList', get tint() { return TINTS.emerald; } },
+            { id: 15, title: 'Monthly customers', route: '/farm?tab=customers', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Users', get tint() { return TINTS.emerald; } },
+            { id: 9, title: 'Money & books', route: '/farm?tab=books', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Banknote', get tint() { return TINTS.emerald; } },
+            { id: 10, title: 'Sell at the gate', route: '/newCustomerOrder?tab=newCustomerOrder', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'ShoppingCart', get tint() { return TINTS.emerald; } },
+            { id: 11, title: 'Buyers’ orders', route: '/customerOrders?tab=customerOrders', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'Receipt', get tint() { return TINTS.emerald; } },
             // Farm staff sell at the gate only while clocked in (backend shopguard must_be_on_shift).
-            { id: 97, title: 'My shift', route: '/myShift?tab=myShift', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.emerald },
-            { id: 12, title: 'My farm work', route: '/myFarmWork', allowedRoles: FARM_PEOPLE, showInSidebar: true, icon: 'UserCircle', tint: TINTS.emerald },
-            { id: 13, title: 'Add a person', route: '/addStaff', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'UserPlus', tint: TINTS.emerald },
-            { id: 14, title: 'Post & hire', route: '/jobAdverts', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'Megaphone', tint: TINTS.emerald },
+            { id: 97, title: 'My shift', route: '/myShift?tab=myShift', allowedRoles: FARM_ADMINS, showInSidebar: true, icon: 'CalendarDays', get tint() { return TINTS.emerald; } },
+            { id: 12, title: 'My farm work', route: '/myFarmWork', allowedRoles: FARM_PEOPLE, showInSidebar: true, icon: 'UserCircle', get tint() { return TINTS.emerald; } },
+            { id: 13, title: 'Add a person', route: '/addStaff', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'UserPlus', get tint() { return TINTS.emerald; } },
+            { id: 14, title: 'Post & hire', route: '/jobAdverts', allowedRoles: ['FarmSuperAdmin'], showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.emerald; } },
         ],
     },
     {
@@ -424,10 +425,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: EVENT_RUNNERS,
         showInSidebar: true,
         icon: 'CalendarDays',
-        tint: TINTS.indigo,
+        get tint() { return TINTS.indigo; },
         subRoutes: [
-            { id: 1, title: 'My events', route: '/events', allowedRoles: EVENT_RUNNERS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.indigo },
-            { id: 2, title: 'Check-in desk', route: '/checkIn', allowedRoles: ['EventStaff'], showInSidebar: true, icon: 'CalendarCheck', tint: TINTS.indigo },
+            { id: 1, title: 'My events', route: '/events', allowedRoles: EVENT_RUNNERS, showInSidebar: true, icon: 'CalendarDays', get tint() { return TINTS.indigo; } },
+            { id: 2, title: 'Check-in desk', route: '/checkIn', allowedRoles: ['EventStaff'], showInSidebar: true, icon: 'CalendarCheck', get tint() { return TINTS.indigo; } },
         ],
     },
     {
@@ -438,7 +439,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Anyone'],
         showInSidebar: true,
         icon: 'Wallet',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
     },
     {
         // The money of the business they are signed in to: balance, payouts, payout accounts and
@@ -449,7 +450,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Anyone'],
         showInSidebar: true,
         icon: 'Landmark',
-        tint: TINTS.teal,
+        get tint() { return TINTS.teal; },
         businessWalletOnly: true,
     },
     {
@@ -463,18 +464,18 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: COMMUNITY_EVERYONE,
         showInSidebar: true,
         icon: 'HeartHandshake',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         saccoPeopleToo: true,
         subRoutes: [
-            { id: 1, title: 'My saccos', route: '/mySacco', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'UsersRound', tint: TINTS.emerald },
-            { id: 2, title: 'Find a sacco', route: '/community?tab=find', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Search', tint: TINTS.emerald },
+            { id: 1, title: 'My saccos', route: '/mySacco', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'UsersRound', get tint() { return TINTS.emerald; } },
+            { id: 2, title: 'Find a sacco', route: '/community?tab=find', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Search', get tint() { return TINTS.emerald; } },
             // Charities: verified charities and their donation campaigns; give from your wallet or M-Pesa.
-            { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'HeartHandshake', tint: TINTS.emerald },
-            { id: 6, title: 'My giving', route: '/community?tab=giving', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Wallet', tint: TINTS.emerald },
-            { id: 7, title: 'Charity console', route: '/charityConsole', allowedRoles: CHARITY_RUNNERS, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Landmark', tint: TINTS.emerald },
-            { id: 3, title: 'Sacco console', route: '/saccoConsole', allowedRoles: SACCO_RUNNERS, showInSidebar: true, icon: 'Landmark', tint: TINTS.emerald },
+            { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'HeartHandshake', get tint() { return TINTS.emerald; } },
+            { id: 6, title: 'My giving', route: '/community?tab=giving', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Wallet', get tint() { return TINTS.emerald; } },
+            { id: 7, title: 'Charity console', route: '/charityConsole', allowedRoles: CHARITY_RUNNERS, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'Landmark', get tint() { return TINTS.emerald; } },
+            { id: 3, title: 'Sacco console', route: '/saccoConsole', allowedRoles: SACCO_RUNNERS, showInSidebar: true, icon: 'Landmark', get tint() { return TINTS.emerald; } },
             // The sacco's own payout account (members pay into it); owners, for the sacco they are signed in to.
-            { id: 4, title: 'Sacco payout account', route: '/payoutAccounts?tab=payoutAccounts', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.emerald },
+            { id: 4, title: 'Sacco payout account', route: '/payoutAccounts?tab=payoutAccounts', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'Wallet', get tint() { return TINTS.emerald; } },
         ],
     },
     {
@@ -485,13 +486,13 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: CHURCH_EVERYONE,
         showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'Church',
-        tint: TINTS.teal,
+        get tint() { return TINTS.teal; },
         hideKey: 'church',
         subRoutes: [
-            { id: 1, title: 'My church', route: '/churches', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'Church', tint: TINTS.teal },
-            { id: 2, title: 'Find a church', route: '/churchFind', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'MapPin', tint: TINTS.teal },
-            { id: 3, title: 'My family', route: '/churchFamily', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'HouseHeart', tint: TINTS.teal },
-            { id: 4, title: 'Hide this menu', route: '/churches?hide=1', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'EyeOff', tint: TINTS.teal },
+            { id: 1, title: 'My church', route: '/churches', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'Church', get tint() { return TINTS.teal; } },
+            { id: 2, title: 'Find a church', route: '/churchFind', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'MapPin', get tint() { return TINTS.teal; } },
+            { id: 3, title: 'My family', route: '/churchFamily', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'HouseHeart', get tint() { return TINTS.teal; } },
+            { id: 4, title: 'Hide this menu', route: '/churches?hide=1', allowedRoles: CHURCH_EVERYONE, showInSidebar: true, icon: 'EyeOff', get tint() { return TINTS.teal; } },
         ],
     },
     {
@@ -503,16 +504,16 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: CHURCH_ADMINS,
         showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'HeartHandshake',
-        tint: TINTS.teal,
+        get tint() { return TINTS.teal; },
         subRoutes: [
-            { id: 1, title: 'Dashboard', route: '/churchDashboard', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.teal },
-            { id: 2, title: 'Families', route: '/churchFamilies', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'HouseHeart', tint: TINTS.teal },
-            { id: 3, title: 'Members', route: '/churchMembers', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'Users', tint: TINTS.teal },
-            { id: 4, title: 'Groups', route: '/churchGroups', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'UsersRound', tint: TINTS.teal },
-            { id: 5, title: 'Send SMS', route: '/churchMessages', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'MessageSquare', tint: TINTS.teal },
-            { id: 6, title: 'Announcements', route: '/churchAnnouncements', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.teal },
-            { id: 7, title: 'Programme & events', route: '/churchSchedule', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.teal },
-            { id: 8, title: 'Officials & settings', route: '/churchOfficials', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'UserCog', tint: TINTS.teal },
+            { id: 1, title: 'Dashboard', route: '/churchDashboard', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', get tint() { return TINTS.teal; } },
+            { id: 2, title: 'Families', route: '/churchFamilies', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'HouseHeart', get tint() { return TINTS.teal; } },
+            { id: 3, title: 'Members', route: '/churchMembers', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'Users', get tint() { return TINTS.teal; } },
+            { id: 4, title: 'Groups', route: '/churchGroups', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'UsersRound', get tint() { return TINTS.teal; } },
+            { id: 5, title: 'Send SMS', route: '/churchMessages', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'MessageSquare', get tint() { return TINTS.teal; } },
+            { id: 6, title: 'Announcements', route: '/churchAnnouncements', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.teal; } },
+            { id: 7, title: 'Programme & events', route: '/churchSchedule', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'CalendarDays', get tint() { return TINTS.teal; } },
+            { id: 8, title: 'Officials & settings', route: '/churchOfficials', allowedRoles: CHURCH_ADMINS, showInSidebar: true, icon: 'UserCog', get tint() { return TINTS.teal; } },
         ],
     },
     {
@@ -525,13 +526,13 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: DENOMINATION_ADMINS,
         showInSidebar: CHURCH_MODULE_ENABLED,
         icon: 'Landmark',
-        tint: TINTS.teal,
+        get tint() { return TINTS.teal; },
         subRoutes: [
-            { id: 1, title: 'Overview', route: '/denomination', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.teal },
-            { id: 5, title: 'Regions', route: '/denominationRegions', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Map', tint: TINTS.teal },
-            { id: 2, title: 'Parishes', route: '/denominationParishes', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Church', tint: TINTS.teal },
-            { id: 3, title: 'Notices & events', route: '/denominationNotices', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.teal },
-            { id: 4, title: 'Head office', route: '/denominationAdmins', allowedRoles: ['DenominationAdmin', 'Admin'], showInSidebar: true, icon: 'UserCog', tint: TINTS.teal },
+            { id: 1, title: 'Overview', route: '/denomination', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'LayoutDashboard', get tint() { return TINTS.teal; } },
+            { id: 5, title: 'Regions', route: '/denominationRegions', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Map', get tint() { return TINTS.teal; } },
+            { id: 2, title: 'Parishes', route: '/denominationParishes', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Church', get tint() { return TINTS.teal; } },
+            { id: 3, title: 'Notices & events', route: '/denominationNotices', allowedRoles: DENOMINATION_ADMINS, showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.teal; } },
+            { id: 4, title: 'Head office', route: '/denominationAdmins', allowedRoles: ['DenominationAdmin', 'Admin'], showInSidebar: true, icon: 'UserCog', get tint() { return TINTS.teal; } },
         ],
     },
     {
@@ -542,12 +543,12 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: JOB_SEEKERS,
         showInSidebar: true,
         icon: 'ShieldCheck',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         subRoutes: [
-            { id: 1, title: 'Cover for you', route: '/insurance', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'ShieldCheck', tint: TINTS.emerald },
-            { id: 2, title: 'My policies', route: '/insurance?tab=policies', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileCheck', tint: TINTS.emerald },
-            { id: 3, title: 'Claims', route: '/insurance?tab=claims', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileText', tint: TINTS.emerald },
-            { id: 4, title: 'Claims desk', route: '/insurance?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.emerald },
+            { id: 1, title: 'Cover for you', route: '/insurance', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'ShieldCheck', get tint() { return TINTS.emerald; } },
+            { id: 2, title: 'My policies', route: '/insurance?tab=policies', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileCheck', get tint() { return TINTS.emerald; } },
+            { id: 3, title: 'Claims', route: '/insurance?tab=claims', allowedRoles: JOB_SEEKERS, showInSidebar: true, icon: 'FileText', get tint() { return TINTS.emerald; } },
+            { id: 4, title: 'Claims desk', route: '/insurance?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ClipboardCheck', get tint() { return TINTS.emerald; } },
         ],
     },
     // SHELVED 2026-12-30: original code, kept to restore
@@ -560,11 +561,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
     //     allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'],
     //     showInSidebar: true,
     //     icon: 'HandCoins',
-    //     tint: TINTS.violet,
+    //     get tint() { return TINTS.violet; },
     //     subRoutes: [
-    //         { id: 1, title: 'My loans', route: '/credit', allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.violet },
-    //         { id: 2, title: 'Lending', route: '/credit?tab=lending', allowedRoles: ['BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Building2', tint: TINTS.violet },
-    //         { id: 3, title: 'Lenders desk', route: '/credit?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ShieldCheck', tint: TINTS.violet },
+    //         { id: 1, title: 'My loans', route: '/credit', allowedRoles: [...JOB_SEEKERS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Wallet', get tint() { return TINTS.violet; } },
+    //         { id: 2, title: 'Lending', route: '/credit?tab=lending', allowedRoles: ['BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Building2', get tint() { return TINTS.violet; } },
+    //         { id: 3, title: 'Lenders desk', route: '/credit?tab=desk', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ShieldCheck', get tint() { return TINTS.violet; } },
     //     ],
     // },
     // END SHELVED
@@ -576,12 +577,12 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'],
         showInSidebar: true,
         icon: 'Coins',
-        tint: TINTS.amber,
+        get tint() { return TINTS.amber; },
         subRoutes: [
-            { id: 1, title: 'Tokens & usage', route: '/billing', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Coins', tint: TINTS.amber },
-            { id: 2, title: 'History', route: '/billing?tab=history', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'History', tint: TINTS.amber },
-            { id: 3, title: 'All wallets', route: '/billing?tab=wallets', allowedRoles: ['Admin'], showInSidebar: true, icon: 'Wallet', tint: TINTS.amber },
-            { id: 4, title: 'Token payments', route: '/billing?tab=payments', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.amber },
+            { id: 1, title: 'Tokens & usage', route: '/billing', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'Coins', get tint() { return TINTS.amber; } },
+            { id: 2, title: 'History', route: '/billing?tab=history', allowedRoles: ['Admin', ...BILLED_ADMINS, 'BankSuperAdmin', 'FacilitatorSuperAdmin'], showInSidebar: true, icon: 'History', get tint() { return TINTS.amber; } },
+            { id: 3, title: 'All wallets', route: '/billing?tab=wallets', allowedRoles: ['Admin'], showInSidebar: true, icon: 'Wallet', get tint() { return TINTS.amber; } },
+            { id: 4, title: 'Token payments', route: '/billing?tab=payments', allowedRoles: ['Admin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.amber; } },
         ],
     },
     {
@@ -593,7 +594,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
         showInSidebar: true,
         icon: 'ShieldCheck',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
         subRoutes: [
             {
                 id: 30,
@@ -602,7 +603,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'UserPlus',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Offline fare payments (paybill, cash) and the vehicle each maps to (transport).
@@ -612,7 +613,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Verify charities before donors can find them (charities app).
@@ -622,7 +623,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: CHARITY_MODULE_ENABLED,
                 icon: 'HeartHandshake',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Church denominations / fellowships above parishes (churches app).
@@ -632,7 +633,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: CHURCH_MODULE_ENABLED,
                 icon: 'Landmark',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 1,
@@ -641,7 +642,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 2,
@@ -650,7 +651,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 3,
@@ -659,7 +660,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 4,
@@ -668,7 +669,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 5,
@@ -677,7 +678,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'FolderTree',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 6,
@@ -686,7 +687,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Layers',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 7,
@@ -695,7 +696,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Layers2',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 8,
@@ -704,7 +705,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 9,
@@ -713,7 +714,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 10,
@@ -722,7 +723,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'FlaskConical',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 11,
@@ -731,7 +732,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Clock',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 12,
@@ -740,7 +741,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Pill',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 13,
@@ -749,7 +750,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'TestTube',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // All users' prescriptions (platform admins only — the
@@ -761,7 +762,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 14,
@@ -770,7 +771,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Package',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 15,
@@ -779,7 +780,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 16,
@@ -788,7 +789,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Route',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Where an entity is paid out to. Platform admins manage every
@@ -800,7 +801,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'CourierSuperAdmin', 'DeliverySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Delivery earnings owed (finished shipment legs); platform admins only.
@@ -810,7 +811,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Every JamboPay wallet account with its balance, and what WaziPOS links to it.
@@ -822,7 +823,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 superuserOnly: true,
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // The main tenant's own JamboPay profile (GET /wallet/profile). System super user only
@@ -834,7 +835,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 superuserOnly: true,
                 showInSidebar: true,
                 icon: 'ShieldCheck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Business, vehicle and WaziPOS accounts recorded in WaziPOS, with balances and a total;
@@ -847,7 +848,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 superuserOnly: true,
                 showInSidebar: true,
                 icon: 'Building2',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // People's own WaziPOS wallets with balances and a total; each with its last 20
@@ -859,7 +860,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 superuserOnly: true,
                 showInSidebar: true,
                 icon: 'Users',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // People on WaziPOS: create / edit, ID or passport, entity, SMS & call consent.
@@ -869,7 +870,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Users',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Agents: commission rate, users / entities they registered, commission owed.
@@ -879,7 +880,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'HandCoins',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Agent network: super agents to approve, flagged businesses, held earnings, payout cycles (backend network/).
@@ -889,7 +890,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Building2',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Businesses' VAT declarations and KRA PIN certificates to check, eTIMS set-up (backend taxes app).
@@ -899,7 +900,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: TAXES_ACTIVE, // hidden until eTIMS (utils/taxes.ts)
                 icon: 'FileCheck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Earnings, payout cycle and stock-take constants; OTP for every change (authentication/system_settings.py).
@@ -910,7 +911,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 superuserOnly: true,
                 showInSidebar: true,
                 icon: 'Sliders',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Stock takes sold by agents, and stocktakers' dues to pay out.
@@ -920,7 +921,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Boda rides: live map, trips, riders to approve, problems, fares and the on/off switch.
@@ -930,7 +931,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Bike',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Pickups and lorries for hire: jobs, problems, tokens and prices by size, and the on/off switch.
@@ -940,7 +941,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Delivery companies and couriers, their riders / drivers and vehicles: whitelisted centrally.
@@ -950,7 +951,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Read only: couriers' rate charts, intracity couriers' rates + riders with status,
@@ -961,7 +962,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'FileText',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Every conversation between a business and a job seeker (WaziPOS sees them all;
@@ -972,7 +973,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'MessageSquare',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 // Every request to the API: IP, signed-in user and business, action.
@@ -982,7 +983,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin'],
                 showInSidebar: true,
                 icon: 'Activity',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 17,
@@ -991,7 +992,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 18,
@@ -1000,7 +1001,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarCheck',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
         ],
     },
@@ -1014,7 +1015,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Agent'],
         showInSidebar: true,
         icon: 'HandCoins',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         subRoutes: [
             {
                 // Tier, businesses, starter tokens, support log, leads, referral link (components/network/AgentDesk).
@@ -1024,7 +1025,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'Briefcase',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },            {
                 id: 1,
                 title: 'My users',
@@ -1032,7 +1033,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'Users',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 id: 2,
@@ -1041,7 +1042,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'Store',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 // Field assistants (hired by the agent; they also do stock takes): Agent desk → Field assistants.
@@ -1051,7 +1052,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 // Paid stock takes sold to the agent's businesses (stocktakes/).
@@ -1061,7 +1062,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 // Earnings (bounties, usage share, field work, older commissions) and payouts: the agent desk.
@@ -1071,7 +1072,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Agent'],
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
         ],
     },
@@ -1085,11 +1086,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Onboarder', 'FieldAssistant'],
         showInSidebar: true,
         icon: 'ClipboardList',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         subRoutes: [
-            { id: 1, title: 'Add stock', route: '/onboarding?tab=onboarding', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'PackagePlus', tint: TINTS.emerald },
+            { id: 1, title: 'Add stock', route: '/onboarding?tab=onboarding', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'PackagePlus', get tint() { return TINTS.emerald; } },
             // Paid stock takes: blind counts on the booked days (stocktakes/).
-            { id: 2, title: 'Stock takes', route: '/stockTaking?tab=stockTaking', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.emerald },
+            { id: 2, title: 'Stock takes', route: '/stockTaking?tab=stockTaking', allowedRoles: ['Onboarder', 'FieldAssistant'], showInSidebar: true, icon: 'ClipboardCheck', get tint() { return TINTS.emerald; } },
         ],
     },
     {
@@ -1101,7 +1102,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin'],
         showInSidebar: true,
         icon: 'ClipboardCheck',
-        tint: TINTS.indigo,
+        get tint() { return TINTS.indigo; },
     },
     {
         // Distributors sell to wholesalers as wholesalers sell to retailers
@@ -1114,16 +1115,16 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
         showInSidebar: true,
         icon: 'Truck',
-        tint: TINTS.indigo,
+        get tint() { return TINTS.indigo; },
         subRoutes: [
-            { id: 1, title: 'Wholesaler orders', route: '/distributorOrders?tab=distributorOrders', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', tint: TINTS.indigo },
-            { id: 2, title: 'Stock', route: '/distributorStock?tab=distributorStock', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'Boxes', tint: TINTS.indigo },
-            { id: 41, title: 'Sizes & colours', route: '/distributorVariants', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'Shirt', tint: TINTS.indigo },
-            { id: 43, title: 'Items & prices', route: '/distributorItems', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.indigo },
-            { id: 3, title: 'Discounts', route: '/distributorDiscounts?tab=distributorDiscounts', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'BadgePercent', tint: TINTS.indigo },
+            { id: 1, title: 'Wholesaler orders', route: '/distributorOrders?tab=distributorOrders', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', get tint() { return TINTS.indigo; } },
+            { id: 2, title: 'Stock', route: '/distributorStock?tab=distributorStock', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'Boxes', get tint() { return TINTS.indigo; } },
+            { id: 41, title: 'Sizes & colours', route: '/distributorVariants', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'Shirt', get tint() { return TINTS.indigo; } },
+            { id: 43, title: 'Items & prices', route: '/distributorItems', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.indigo; } },
+            { id: 3, title: 'Discounts', route: '/distributorDiscounts?tab=distributorDiscounts', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'BadgePercent', get tint() { return TINTS.indigo; } },
             // Distributors buy from manufacturers remotely (manufacturers/buy).
-            { id: 4, title: 'Buy from manufacturers', route: '/manufacturerMarketplace?tab=manufacturerMarketplace', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ShoppingBasket', tint: TINTS.indigo },
-            { id: 5, title: 'Manufacturer orders', route: '/manufacturerPurchases?tab=manufacturerPurchases', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'PackageOpen', tint: TINTS.indigo },
+            { id: 4, title: 'Buy from manufacturers', route: '/manufacturerMarketplace?tab=manufacturerMarketplace', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'ShoppingBasket', get tint() { return TINTS.indigo; } },
+            { id: 5, title: 'Manufacturer orders', route: '/manufacturerPurchases?tab=manufacturerPurchases', allowedRoles: ['GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'], showInSidebar: true, icon: 'PackageOpen', get tint() { return TINTS.indigo; } },
         ],
     },
     {
@@ -1138,14 +1139,14 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'],
         showInSidebar: true,
         icon: 'Factory',
-        tint: TINTS.amber,
+        get tint() { return TINTS.amber; },
         subRoutes: [
-            { id: 1, title: 'Products', route: '/manufacturerProducts?tab=manufacturerProducts', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.amber },
-            { id: 2, title: 'Batches', route: '/manufacturerBatches?tab=manufacturerBatches', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'Boxes', tint: TINTS.amber },
-            { id: 41, title: 'Sizes & colours', route: '/manufacturerVariants', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin'], showInSidebar: true, icon: 'Shirt', tint: TINTS.amber },
-            { id: 43, title: 'Items & prices', route: '/manufacturerItems', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.amber },
-            { id: 3, title: 'Discounts', route: '/manufacturerDiscounts?tab=manufacturerDiscounts', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'BadgePercent', tint: TINTS.amber },
-            { id: 4, title: 'Distributor orders', route: '/manufacturerOrders?tab=manufacturerOrders', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', tint: TINTS.amber },
+            { id: 1, title: 'Products', route: '/manufacturerProducts?tab=manufacturerProducts', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'Package', get tint() { return TINTS.amber; } },
+            { id: 2, title: 'Batches', route: '/manufacturerBatches?tab=manufacturerBatches', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'Boxes', get tint() { return TINTS.amber; } },
+            { id: 41, title: 'Sizes & colours', route: '/manufacturerVariants', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin'], showInSidebar: true, icon: 'Shirt', get tint() { return TINTS.amber; } },
+            { id: 43, title: 'Items & prices', route: '/manufacturerItems', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.amber; } },
+            { id: 3, title: 'Discounts', route: '/manufacturerDiscounts?tab=manufacturerDiscounts', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'BadgePercent', get tint() { return TINTS.amber; } },
+            { id: 4, title: 'Distributor orders', route: '/manufacturerOrders?tab=manufacturerOrders', allowedRoles: ['GeneralManufacturerSuperAdmin', 'PharmaceuticalManufacturerSuperAdmin', 'AgrovetManufacturerSuperAdmin', 'PublisherSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', get tint() { return TINTS.amber; } },
         ],
     },
     {
@@ -1157,7 +1158,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
         showInSidebar: true,
         icon: 'Warehouse',
-        tint: TINTS.sky,
+        get tint() { return TINTS.sky; },
         subRoutes: [
             {
                 // Wholesalers buy from distributors remotely (distributors/buy).
@@ -1167,7 +1168,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ShoppingBasket',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 21,
@@ -1176,7 +1177,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageOpen',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 1,
@@ -1185,7 +1186,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'PlusCircle',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 2,
@@ -1194,7 +1195,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Paid retailer orders: prepare, pack, hand over or dispatch.
@@ -1204,7 +1205,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageCheck',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 3,
@@ -1213,7 +1214,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Boxes',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Sizes & colours (products/variants.py): each size / colour is its own stock line.
@@ -1223,7 +1224,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Shirt',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // The business's SKUs: one price per item, code, reorder level, listing (products/skus.py).
@@ -1233,7 +1234,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 92,
@@ -1242,7 +1243,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'TrendingUp',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 4,
@@ -1251,7 +1252,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Banknote',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 5,
@@ -1260,7 +1261,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 6,
@@ -1269,7 +1270,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Megaphone',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 7,
@@ -1278,7 +1279,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'BadgePercent',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 8,
@@ -1287,7 +1288,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Gift',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 9,
@@ -1296,7 +1297,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Undo2',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
         ],
     },
@@ -1310,7 +1311,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
         icon: 'Wifi',
-        tint: TINTS.sky,
+        get tint() { return TINTS.sky; },
         subRoutes: [
             {
                 id: 1,
@@ -1319,7 +1320,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wifi',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 2,
@@ -1328,7 +1329,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Tag',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 3,
@@ -1337,7 +1338,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Users',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 4,
@@ -1346,7 +1347,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Smart TVs, TV boxes, consoles: no browser, so let in by MAC once paid.
@@ -1357,7 +1358,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Tv',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
         ],
     },
@@ -1372,9 +1373,9 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'RestaurantSuperAdmin'],
         showInSidebar: true,
         icon: 'UtensilsCrossed',
-        tint: TINTS.orange,
+        get tint() { return TINTS.orange; },
         subRoutes: [
-            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.orange },
+            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.orange; } },
             {
                 // The restaurant POS: food and drinks for a walk-in customer, paid at the counter.
                 id: 8,
@@ -1383,19 +1384,19 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'RestaurantSuperAdmin'],
                 showInSidebar: true,
                 icon: 'PlusCircle',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
-            { id: 1, title: 'Orders & bookings', route: '/restaurantOrders', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', tint: TINTS.orange },
-            { id: 2, title: 'Menu', route: '/restaurantMenu', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'BookOpen', tint: TINTS.orange },
-            { id: 3, title: 'Tables', route: '/restaurantTables', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Layers', tint: TINTS.orange },
+            { id: 1, title: 'Orders & bookings', route: '/restaurantOrders', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', get tint() { return TINTS.orange; } },
+            { id: 2, title: 'Menu', route: '/restaurantMenu', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'BookOpen', get tint() { return TINTS.orange; } },
+            { id: 3, title: 'Tables', route: '/restaurantTables', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Layers', get tint() { return TINTS.orange; } },
             // Customers' own dishes (ingredients + instructions) to price.
-            { id: 4, title: 'Custom requests', route: '/restaurantRecipeRequests', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.orange },
-            { id: 5, title: 'Ingredients', route: '/restaurantIngredients', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Boxes', tint: TINTS.orange },
+            { id: 4, title: 'Custom requests', route: '/restaurantRecipeRequests', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', get tint() { return TINTS.orange; } },
+            { id: 5, title: 'Ingredients', route: '/restaurantIngredients', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Boxes', get tint() { return TINTS.orange; } },
             // Drinks billed apart from food: bottles & tots, tabs, bar stock (offline-first).
-            { id: 6, title: 'Bar', route: '/restaurantBar', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.orange },
+            { id: 6, title: 'Bar', route: '/restaurantBar', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'ShoppingCart', get tint() { return TINTS.orange; } },
             // Food stock, cleaning materials, utilities, packaging (offline-first).
-            { id: 7, title: 'Supplies', route: '/restaurantSupplies', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.orange },
-            { id: 9, title: 'Forecasting', route: '/restaurantForecast', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', tint: TINTS.orange },
+            { id: 7, title: 'Supplies', route: '/restaurantSupplies', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'Package', get tint() { return TINTS.orange; } },
+            { id: 9, title: 'Forecasting', route: '/restaurantForecast', allowedRoles: ['Admin', 'RestaurantSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', get tint() { return TINTS.orange; } },
         ],
     },
     {
@@ -1409,24 +1410,24 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['HotelSuperAdmin'],
         showInSidebar: true,
         icon: 'BedDouble',
-        tint: TINTS.teal,
+        get tint() { return TINTS.teal; },
         subRoutes: [
-            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.teal },
+            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.teal; } },
             // The front desk: stays, check-in / out, payment.
-            { id: 1, title: 'Stays', route: '/hotelBookings', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'CalendarCheck', tint: TINTS.teal },
+            { id: 1, title: 'Stays', route: '/hotelBookings', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'CalendarCheck', get tint() { return TINTS.teal; } },
             // The rooms guests can book.
-            { id: 2, title: 'Rooms', route: '/hotelRooms', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'BedDouble', tint: TINTS.teal },
+            { id: 2, title: 'Rooms', route: '/hotelRooms', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'BedDouble', get tint() { return TINTS.teal; } },
             // Laundry, transfers, spa…: charged to the guest's room, paid on one bill.
-            { id: 12, title: 'Services', route: '/hotelServices', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Shirt', tint: TINTS.teal },
-            { id: 3, title: 'New order', route: '/newHotelOrder', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'PlusCircle', tint: TINTS.teal },
-            { id: 4, title: 'Orders & bookings', route: '/hotelOrders', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', tint: TINTS.teal },
-            { id: 5, title: 'Menu', route: '/hotelMenu', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'BookOpen', tint: TINTS.teal },
-            { id: 6, title: 'Tables', route: '/hotelTables', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Layers', tint: TINTS.teal },
-            { id: 7, title: 'Custom requests', route: '/hotelRecipeRequests', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', tint: TINTS.teal },
-            { id: 8, title: 'Ingredients', route: '/hotelIngredients', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Boxes', tint: TINTS.teal },
-            { id: 9, title: 'Bar', route: '/hotelBar', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ShoppingCart', tint: TINTS.teal },
-            { id: 10, title: 'Supplies', route: '/hotelSupplies', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.teal },
-            { id: 11, title: 'Forecasting', route: '/hotelForecast', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', tint: TINTS.teal },
+            { id: 12, title: 'Services', route: '/hotelServices', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Shirt', get tint() { return TINTS.teal; } },
+            { id: 3, title: 'New order', route: '/newHotelOrder', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'PlusCircle', get tint() { return TINTS.teal; } },
+            { id: 4, title: 'Orders & bookings', route: '/hotelOrders', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardList', get tint() { return TINTS.teal; } },
+            { id: 5, title: 'Menu', route: '/hotelMenu', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'BookOpen', get tint() { return TINTS.teal; } },
+            { id: 6, title: 'Tables', route: '/hotelTables', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Layers', get tint() { return TINTS.teal; } },
+            { id: 7, title: 'Custom requests', route: '/hotelRecipeRequests', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ClipboardCheck', get tint() { return TINTS.teal; } },
+            { id: 8, title: 'Ingredients', route: '/hotelIngredients', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Boxes', get tint() { return TINTS.teal; } },
+            { id: 9, title: 'Bar', route: '/hotelBar', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'ShoppingCart', get tint() { return TINTS.teal; } },
+            { id: 10, title: 'Supplies', route: '/hotelSupplies', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'Package', get tint() { return TINTS.teal; } },
+            { id: 11, title: 'Forecasting', route: '/hotelForecast', allowedRoles: ['HotelSuperAdmin'], showInSidebar: true, icon: 'TrendingUp', get tint() { return TINTS.teal; } },
         ],
     },
     {
@@ -1440,11 +1441,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['BarSuperAdmin'],
         showInSidebar: true,
         icon: 'Wine',
-        tint: TINTS.amber,
+        get tint() { return TINTS.amber; },
         subRoutes: [
-            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.amber },
-            { id: 1, title: 'Sell, tabs & stock', route: '/barCounter', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Wine', tint: TINTS.amber },
-            { id: 2, title: 'Supplies', route: '/barSupplies', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Package', tint: TINTS.amber },
+            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.amber; } },
+            { id: 1, title: 'Sell, tabs & stock', route: '/barCounter', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Wine', get tint() { return TINTS.amber; } },
+            { id: 2, title: 'Supplies', route: '/barSupplies', allowedRoles: ['BarSuperAdmin'], showInSidebar: true, icon: 'Package', get tint() { return TINTS.amber; } },
         ],
     },
     {
@@ -1458,11 +1459,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: GENERAL_BUSINESS_ADMINS,
         showInSidebar: true,
         icon: 'Building2',
-        tint: TINTS.slate,
+        get tint() { return TINTS.slate; },
         subRoutes: [
-            { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'UserPlus', tint: TINTS.slate },
-            { id: 2, title: 'Post & hire', route: '/jobAdverts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.slate },
-            { id: 3, title: 'My businesses', route: '/accounts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Building2', tint: TINTS.slate },
+            { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'UserPlus', get tint() { return TINTS.slate; } },
+            { id: 2, title: 'Post & hire', route: '/jobAdverts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.slate; } },
+            { id: 3, title: 'My businesses', route: '/accounts', allowedRoles: GENERAL_BUSINESS_ADMINS, showInSidebar: true, icon: 'Building2', get tint() { return TINTS.slate; } },
         ],
     },
     {
@@ -1476,23 +1477,23 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: [...TRANSPORT_OPERATORS, 'Anyone'],
         showInSidebar: true,
         icon: 'Bus',
-        tint: TINTS.sky,
+        get tint() { return TINTS.sky; },
         subRoutes: [
-            { id: 1, title: 'Overview', route: '/transport', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'LayoutDashboard', tint: TINTS.sky },
-            { id: 2, saccoDoes: ['MATATU'], title: 'Routes & fares', route: '/transport?tab=routes', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Route', tint: TINTS.sky },
-            { id: 3, title: 'Vehicles', route: '/transport?tab=fleet', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Bus', tint: TINTS.sky },
-            { id: 4, title: 'Crew', route: '/transport?tab=crew', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'UsersRound', tint: TINTS.sky },
-            { id: 5, saccoDoes: ['MATATU'], title: 'Trips', route: '/transport?tab=trips', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Clock', tint: TINTS.sky },
-            { id: 6, title: 'Takings', route: '/transport?tab=takings', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Banknote', tint: TINTS.sky },
-            { id: 7, title: 'Dues', route: '/transport?tab=dues', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'CalendarDays', tint: TINTS.sky },
-            { id: 8, saccoDoes: ['MATATU'], title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', tint: TINTS.sky },
+            { id: 1, title: 'Overview', route: '/transport', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'LayoutDashboard', get tint() { return TINTS.sky; } },
+            { id: 2, saccoDoes: ['MATATU'], title: 'Routes & fares', route: '/transport?tab=routes', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Route', get tint() { return TINTS.sky; } },
+            { id: 3, title: 'Vehicles', route: '/transport?tab=fleet', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Bus', get tint() { return TINTS.sky; } },
+            { id: 4, title: 'Crew', route: '/transport?tab=crew', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'UsersRound', get tint() { return TINTS.sky; } },
+            { id: 5, saccoDoes: ['MATATU'], title: 'Trips', route: '/transport?tab=trips', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Clock', get tint() { return TINTS.sky; } },
+            { id: 6, title: 'Takings', route: '/transport?tab=takings', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Banknote', get tint() { return TINTS.sky; } },
+            { id: 7, title: 'Dues', route: '/transport?tab=dues', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'CalendarDays', get tint() { return TINTS.sky; } },
+            { id: 8, saccoDoes: ['MATATU'], title: 'Intercity', route: '/transport?tab=intercity', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Map', get tint() { return TINTS.sky; } },
             // Long-distance operators: every office nationwide and the fare between each pair.
-            { id: 9, saccoDoes: ['MATATU'], title: 'Offices & fares', route: '/transport?tab=offices', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Building2', tint: TINTS.sky },
-            { id: 9, saccoDoes: ['MATATU'], title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', tint: TINTS.sky },
+            { id: 9, saccoDoes: ['MATATU'], title: 'Offices & fares', route: '/transport?tab=offices', allowedRoles: TRANSPORT_OPERATORS, showInSidebar: true, icon: 'Building2', get tint() { return TINTS.sky; } },
+            { id: 9, saccoDoes: ['MATATU'], title: 'Crew desk', route: '/crewDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Receipt', get tint() { return TINTS.sky; } },
             // The rider form: ID and photos, phone code, wallet and motorcycle (components/staff/RiderForm).
-            { id: 804, saccoDoes: ['BODABODA'], entityTypes: ['Sacco'], title: 'Add a bodaboda rider', route: '/addStaff?category=BODABODA', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'UserPlus', tint: TINTS.sky },
+            { id: 804, saccoDoes: ['BODABODA'], entityTypes: ['Sacco'], title: 'Add a bodaboda rider', route: '/addStaff?category=BODABODA', allowedRoles: ['SaccoSuperAdmin'], showInSidebar: true, icon: 'UserPlus', get tint() { return TINTS.sky; } },
             // Boda riders: go online, take rides, earnings (backend rides/).
-            { id: 803, saccoDoes: ['BODABODA'], title: 'Boda ride desk', route: '/rideDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Bike', tint: TINTS.sky },
+            { id: 803, saccoDoes: ['BODABODA'], title: 'Boda ride desk', route: '/rideDesk', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'Bike', get tint() { return TINTS.sky; } },
         ],
     },
     {
@@ -1506,11 +1507,11 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: TEAM_SECTION,
         showInSidebar: true,
         icon: 'UserPlus',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
         subRoutes: [
-            { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'UserPlus', tint: TINTS.violet },
+            { id: 1, title: 'Add a person', route: '/addStaff', allowedRoles: TEAM_ADMINS, showInSidebar: true, icon: 'UserPlus', get tint() { return TINTS.violet; } },
             // Messages to staff and followers (app / SMS / email, scheduled): components/broadcasts/BroadcastsConsole.
-            { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: BROADCASTERS, showInSidebar: true, icon: 'Megaphone', tint: TINTS.violet },
+            { id: 2, title: 'Broadcasts', route: '/broadcasts', allowedRoles: BROADCASTERS, showInSidebar: true, icon: 'Megaphone', get tint() { return TINTS.violet; } },
         ],
     },
     {
@@ -1522,7 +1523,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: TAX_ADMINS,
         showInSidebar: TAXES_ACTIVE, // hidden until eTIMS (utils/taxes.ts)
         icon: 'Landmark',
-        tint: TINTS.slate,
+        get tint() { return TINTS.slate; },
     },
     {
         // Super agents' owners / administrators: their network of agents and field assistants (components/network/SuperAgentConsole).
@@ -1532,7 +1533,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['SuperAgentSuperAdmin'],
         showInSidebar: true,
         icon: 'Building2',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
     },
     {
         // Everyone: identity checks, their network role and earnings, registering a super agent,
@@ -1543,7 +1544,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Anyone'],
         showInSidebar: true,
         icon: 'UsersRound',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
     },
     {
         // WaziPOS AI: business admins ask Claude about their own business (read-only tools for its
@@ -1554,7 +1555,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: BROADCASTERS,
         showInSidebar: true,
         icon: 'Sparkles',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
     },
     {
         // Everyone: the WaziPOS AI console — ask anything, attach files, web search, code, charts and
@@ -1566,7 +1567,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Anyone'],
         showInSidebar: true,
         icon: 'Bot',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
     },
     {
         // Everyone: messages from businesses they follow (and where they work), and who they follow
@@ -1577,10 +1578,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Anyone'],
         showInSidebar: true,
         icon: 'MessageSquare',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
         subRoutes: [
-            { id: 1, title: 'Inbox', route: '/inbox', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'MessageSquare', tint: TINTS.violet },
-            { id: 2, title: 'Following', route: '/inbox?tab=following', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'HeartHandshake', tint: TINTS.violet },
+            { id: 1, title: 'Inbox', route: '/inbox', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'MessageSquare', get tint() { return TINTS.violet; } },
+            { id: 2, title: 'Following', route: '/inbox?tab=following', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'HeartHandshake', get tint() { return TINTS.violet; } },
         ],
     },
     {
@@ -1594,13 +1595,13 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'],
         showInSidebar: true,
         icon: 'Scissors',
-        tint: TINTS.pink,
+        get tint() { return TINTS.pink; },
         subRoutes: [
-            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.pink },
-            { id: 1, title: 'Appointments', route: '/salonAppointments', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'CalendarCheck', tint: TINTS.pink },
-            { id: 2, title: 'Sales & bills', route: '/salonSales', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', tint: TINTS.pink },
-            { id: 3, title: 'Stock & supplies', route: '/salonStock', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'Boxes', tint: TINTS.pink },
-            { id: 4, title: 'Services & hours', route: '/salonSetup', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'Sliders', tint: TINTS.pink },
+            { id: 44, title: 'Items & prices', route: '/retailerItems', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.pink; } },
+            { id: 1, title: 'Appointments', route: '/salonAppointments', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'CalendarCheck', get tint() { return TINTS.pink; } },
+            { id: 2, title: 'Sales & bills', route: '/salonSales', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'ReceiptText', get tint() { return TINTS.pink; } },
+            { id: 3, title: 'Stock & supplies', route: '/salonStock', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'Boxes', get tint() { return TINTS.pink; } },
+            { id: 4, title: 'Services & hours', route: '/salonSetup', allowedRoles: ['BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin'], showInSidebar: true, icon: 'Sliders', get tint() { return TINTS.pink; } },
         ],
     },
     {
@@ -1613,7 +1614,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
         showInSidebar: true,
         icon: 'Truck',
-        tint: TINTS.orange,
+        get tint() { return TINTS.orange; },
         subRoutes: [
             {
                 // Couriers' and delivery companies' own staff: parcels, riders on duty, fleet, money.
@@ -1623,7 +1624,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['CourierSuperAdmin', 'DeliverySuperAdmin'],
                 showInSidebar: true,
                 icon: 'LayoutDashboard',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 id: 1,
@@ -1632,7 +1633,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Bike',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Sellers: own delivery persons + delivery jobs from pending orders, assigned by
@@ -1643,7 +1644,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Users',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 id: 2,
@@ -1652,7 +1653,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Sliders',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Own delivery vehicles: papers, running costs, trips (logistics/utils/fleet.py).
@@ -1662,7 +1663,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Truck',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Couriers publish what their long-haul legs cost (logistics/utils/rate_charts.py).
@@ -1672,7 +1673,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'CourierSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 // Buyers pay once: goods to the seller on release, delivery pay to riders / couriers (payments.OrderPayouts).
@@ -1682,7 +1683,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 // Where a delivery person's earnings are paid (UserPayoutAccounts).
@@ -1692,7 +1693,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'BarSuperAdmin', 'BarbershopSuperAdmin', 'SalonSuperAdmin', 'GarageSuperAdmin', 'CarWashSuperAdmin', 'DeliverySuperAdmin', 'CourierSuperAdmin', 'GeneralDistributorSuperAdmin', 'PharmaceuticalDistributorSuperAdmin', 'AgrovetDistributorSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Wallet',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
         ],
     },
@@ -1706,10 +1707,10 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
         showInSidebar: true,
         icon: 'PackageCheck',
-        tint: TINTS.emerald,
+        get tint() { return TINTS.emerald; },
         subRoutes: [
-            { id: 1, title: 'Stock Monitor', route: '/(tabs)/business?tab=stock', allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'], showInSidebar: true, icon: 'Gauge', tint: TINTS.emerald },
-            { id: 2, title: 'Restock Orders', route: '/(tabs)/business?tab=orders', allowedRoles: ['Admin'], showInSidebar: true, icon: 'RotateCw', tint: TINTS.emerald },
+            { id: 1, title: 'Stock Monitor', route: '/(tabs)/business?tab=stock', allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'], showInSidebar: true, icon: 'Gauge', get tint() { return TINTS.emerald; } },
+            { id: 2, title: 'Restock Orders', route: '/(tabs)/business?tab=orders', allowedRoles: ['Admin'], showInSidebar: true, icon: 'RotateCw', get tint() { return TINTS.emerald; } },
         ],
     },
     {
@@ -1723,7 +1724,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: JOB_SEEKERS,
         showInSidebar: true,
         icon: 'UserCircle',
-        tint: TINTS.indigo,
+        get tint() { return TINTS.indigo; },
         subRoutes: [
             {
                 id: 4,
@@ -1733,7 +1734,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: JOB_SEEKERS,
                 showInSidebar: true,
                 icon: 'Building2',
-                tint: TINTS.indigo,
+                get tint() { return TINTS.indigo; },
             },
             {
                 id: 3,
@@ -1742,7 +1743,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Client', 'Admin', 'GeneralWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'UserCircle',
-                tint: TINTS.indigo,
+                get tint() { return TINTS.indigo; },
             },
         ],
     },
@@ -1754,7 +1755,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
         showInSidebar: true,
         icon: 'Wallet',
-        tint: TINTS.orange,
+        get tint() { return TINTS.orange; },
         subRoutes: [
             {
                 id: 1,
@@ -1763,7 +1764,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Receipt',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 id: 2,
@@ -1772,7 +1773,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'PharmaceuticalWholesalerSuperAdmin', 'AgrovetWholesalerSuperAdmin', 'RestaurantSuperAdmin', 'HotelSuperAdmin', 'InternetServiceProviderSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Tag',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
             {
                 id: 3,
@@ -1781,7 +1782,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralWholesalerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'BookOpen',
-                tint: TINTS.orange,
+                get tint() { return TINTS.orange; },
             },
         ],
     },
@@ -1794,7 +1795,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', ...PHARMACY_RX_ROLES],
         showInSidebar: true,
         icon: 'Users',
-        tint: TINTS.sky,
+        get tint() { return TINTS.sky; },
         subRoutes: [
             {
                 // Owner-away protection: shifts, blind cash counts, staff vs owner sales, commissions, alerts.
@@ -1804,7 +1805,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
-                tint: TINTS.red,
+                get tint() { return TINTS.red; },
             },
             {
                 // Staff: clock in / out with a blind cash count; their sales commission.
@@ -1814,7 +1815,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarDays',
-                tint: TINTS.emerald,
+                get tint() { return TINTS.emerald; },
             },
             {
                 id: 1,
@@ -1823,7 +1824,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackagePlus',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 2,
@@ -1832,7 +1833,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ListOrdered',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Paid customer orders: prepare, pack, hand over or dispatch.
@@ -1842,7 +1843,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageCheck',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 3,
@@ -1851,7 +1852,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageOpen',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Boutiques: one item, many sizes / colours, each with its own stock and price.
@@ -1862,7 +1863,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'GeneralRetailerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'Shirt',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // The shop's SKUs: one price per item, code, reorder level, online listing (products/skus.py).
@@ -1872,7 +1873,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ReceiptText',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 // Pharmacies and agrovets: prescription-only and controlled sales (recorded at the till).
@@ -1883,7 +1884,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', 'AgrovetRetailerSuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardList',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 4,
@@ -1892,7 +1893,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'HandCoins',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 5,
@@ -1901,7 +1902,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ClipboardCheck',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 6,
@@ -1910,7 +1911,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'TrendingUp',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 7,
@@ -1919,7 +1920,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileEdit',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 8,
@@ -1928,7 +1929,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileCheck',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 9,
@@ -1937,7 +1938,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'AlertTriangle',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 10,
@@ -1946,7 +1947,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Building2',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 11,
@@ -1955,7 +1956,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'FileSearch',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 12,
@@ -1964,7 +1965,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Radio',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 13,
@@ -1973,7 +1974,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'PackageX',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 14,
@@ -1982,7 +1983,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'RotateCcw',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 15,
@@ -1991,7 +1992,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Sliders',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 16,
@@ -2005,7 +2006,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin', ...PHARMACY_RX_ROLES],
                 showInSidebar: true,
                 icon: 'ClipboardPlus',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
             {
                 id: 17,
@@ -2018,7 +2019,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'PharmaceuticalRetailerSuperAdmin', ...PHARMACY_RX_ROLES],
                 showInSidebar: true,
                 icon: 'ScanLine',
-                tint: TINTS.sky,
+                get tint() { return TINTS.sky; },
             },
         ],
     },
@@ -2031,7 +2032,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
         showInSidebar: true,
         icon: 'BarChart3',
-        tint: TINTS.violet,
+        get tint() { return TINTS.violet; },
         subRoutes: [
             {
                 id: 1,
@@ -2040,7 +2041,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'LineChart',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 2,
@@ -2049,7 +2050,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CircleDollarSign',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 3,
@@ -2060,7 +2061,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'CalendarX',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 4,
@@ -2069,7 +2070,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'Package2',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 5,
@@ -2078,7 +2079,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'AlertCircle',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
             {
                 id: 6,
@@ -2087,7 +2088,7 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
                 allowedRoles: ['Admin', 'GeneralRetailerSuperAdmin', 'AgrovetRetailerSuperAdmin', 'BoutiqueSuperAdmin', 'GrocerySuperAdmin', 'PharmaceuticalRetailerSuperAdmin', 'DispensarySuperAdmin'],
                 showInSidebar: true,
                 icon: 'ArrowLeftRight',
-                tint: TINTS.violet,
+                get tint() { return TINTS.violet; },
             },
         ],
     },

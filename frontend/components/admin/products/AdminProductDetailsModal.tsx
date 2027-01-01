@@ -2,6 +2,7 @@
 //
 // Read-only details for a catalogue product.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { AdminDetailsSheet, ChipList, textOr } from '@/components/admin/kit';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
@@ -37,7 +38,7 @@ export default function AdminProductDetailsModal({ routeItem: p, onClose, format
             stats={[
                 { label: tx('Units / pack'), value: p?.units_per_pack ? String(p.units_per_pack) : '—' },
                 { label: tx('Pack tag'), value: textOr(p?.pack_tag) },
-                ...(TAXES_ACTIVE ? [{ label: 'VAT', value: isVatable(p) ? 'Vatable' : 'Exempt', color: isVatable(p) ? '#8b5cf6' : undefined }] : []),
+                ...(TAXES_ACTIVE ? [{ label: 'VAT', value: isVatable(p) ? 'Vatable' : 'Exempt', color: isVatable(p) ? C.strong : undefined }] : []),
             ]}
             sections={[
                 ...(images.length > 1

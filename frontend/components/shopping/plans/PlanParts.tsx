@@ -4,6 +4,7 @@
 //   PlanFormSheet  name a plan (create / edit / "save cart as plan")
 //   PlanBanner     strip on the shop front while building a plan
 
+import { C } from '@/utils/looks';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { DateField } from '@/components/common/DateField';
 import { AdminFormSheet, FilterChips, FormRow, FormSection, formatDate, useListTokens, webPointer } from '@/components/common/listScreen';
@@ -91,7 +92,7 @@ export function PlanFormSheet({
                             <DateField name="need_by" label={t('Needed by')} />
                         </FormRow>
                         <CustomTextField name="budget" label={t('Budget (KES)')} placeholder={t('e.g. 15000 · optional')} keyboardType="decimal-pad" />
-                        <Text style={{ color: '#64748b', fontSize: 12 }}>
+                        <Text style={{ color: C.quiet, fontSize: 13 }}>
                             {t('Add products from a real shop at today’s prices to see what your plan really costs against this budget.')}
                         </Text>
                         <CustomTextField name="note" label={t('Note')} placeholder={t('Optional, e.g. school list from the class teacher')} multiline />
@@ -107,20 +108,20 @@ export function PlanBanner({ plan, onDone }: { plan: ShoppingPlan; onDone: () =>
     const { theme } = useListTokens();
     const bits = [plan.for_whom, plan.need_by ? `needed by ${formatDate(plan.need_by)}` : null].filter(Boolean).join(' · ');
     return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#8b5cf614', borderBottomWidth: 1, borderBottomColor: '#8b5cf633' }}>
-            <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#8b5cf622' }}>
-                <Ionicons name="calendar" size={16} color="#8b5cf6" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.a(C.strong, 0.08), borderBottomWidth: 1, borderBottomColor: C.a(C.strong, 0.2) }}>
+            <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: C.a(C.strong, 0.13) }}>
+                <Ionicons name="calendar" size={16} color={C.strong} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {t('Planning: {title}', { title: plan.title })}
                 </Text>
-                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('{value}Saved on this phone · pay by mobile money when ready', { value: bits ? `${bits} · ` : '' })}
+                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{value}Saved on this phone · pay by mobile money when ready', { value: bits ? `${bits} · ` : '' })}
                 </Text>
             </View>
-            <Pressable onPress={onDone} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 34, borderRadius: 10, backgroundColor: '#8b5cf6', ...webPointer }}>
+            <Pressable onPress={onDone} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 34, borderRadius: 10, backgroundColor: C.primary, ...webPointer }}>
                 <Ionicons name="checkmark" size={15} color="#fff" />
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Done')}</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Done')}</Text>
             </Pressable>
         </View>
     );

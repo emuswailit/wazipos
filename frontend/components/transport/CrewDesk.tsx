@@ -11,6 +11,7 @@
 // Backend: transport/utils/console.crew_desk, trip_utils, transport_utils.create_batched_tickets,
 // vehicle_money.py.
 
+import { C } from '@/utils/looks';
 import transportApi, { errorOf, isOk, ksh, personnelLabel, SLOT_LABEL, type BodaDue, type DeskVehicle, type Fare, type PayoutChannel } from '@/api/transportApi';
 // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
 // import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -266,7 +267,7 @@ export default function CrewDesk() {
                     onAction={desk.is_operator ? () => router.push('/transport' as any) : undefined}
                 />
             ) : null}
-            {desk?.personnel && !desk.personnel.is_active ? <Card tint="#f59e0b" title={t('Your crew record is inactive')} sub={t('Ask your admin to make it active before you sell tickets.')} /> : null}
+            {desk?.personnel && !desk.personnel.is_active ? <Card tint={C.quiet} title={t('Your crew record is inactive')} sub={t('Ask your admin to make it active before you sell tickets.')} /> : null}
             {desk?.personnel && !desk.vehicles.length ? <EmptyState icon="car-outline" title={t('No vehicle yet')} message={t('Your admin puts you on a vehicle (Vehicles → Crew).')} /> : null}
 
             {desk?.vehicles.map((v) =>
@@ -296,14 +297,14 @@ export default function CrewDesk() {
                     {data.boda.dues.map((d) => (
                         <View key={`${d.vehicle}-${d.subscription}`} className="flex-row flex-wrap items-center" style={{ gap: 8, paddingVertical: 6 }}>
                             <View style={{ flex: 1, minWidth: 180 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                     {d.title} · {d.registration}
                                 </Text>
                                 <Muted>
                                     {ksh(d.amount)} {String(d.schedule || '').toLowerCase()} · {d.paid_to ? t('paid to {paid_to}', { paid_to: d.paid_to }) : t('never paid')}
                                 </Muted>
                             </View>
-                            {d.due ? <Pill label={t('Due')} color="#f59e0b" /> : <Pill label={t('Paid up')} color="#10b981" />}
+                            {d.due ? <Pill label={t('Due')} color={C.quiet} /> : <Pill label={t('Paid up')} color={C.strong} />}
                             {data.boda?.wallet ? <SheetButton label={t('Pay')} onPress={() => setDue(d)} /> : null}
                         </View>
                     ))}

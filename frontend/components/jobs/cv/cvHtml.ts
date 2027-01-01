@@ -6,6 +6,7 @@
 //     application) can open it in any browser.
 // Every user value is escaped; no scripts, no external assets except Google Fonts.
 
+import { C } from '@/utils/looks';
 import type { CvData, CvTemplate } from '@/api/jobsApi';
 import { t } from '@/utils/i18n';
 
@@ -47,9 +48,9 @@ const esc = (v: unknown) =>
 
 const has = (v: unknown) => String(v ?? '').trim().length > 0;
 const range = (a: string, b: string, current?: boolean) => [a, current ? 'Present' : b].filter(has).map(esc).join(' – ');
-const safeColor = (c: string) => (/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c) ? c : '#2a6ff3');
+const safeColor = (c: string) => (/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(c) ? c : C.strong);
 
-export function buildCvHtml(raw: CvData, template: CvTemplate = 'modern', accentIn = '#2a6ff3'): string {
+export function buildCvHtml(raw: CvData, template: CvTemplate = 'modern', accentIn = C.strong): string {
     const cv = normalizeCv(raw);
     const accent = safeColor(accentIn);
     const p = cv.personal;

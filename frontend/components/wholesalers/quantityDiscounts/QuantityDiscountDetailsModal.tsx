@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
@@ -32,7 +33,7 @@ export default function QuantityDiscountDetailsModal({
     onEdit,
 }: Props) {
     const { theme, isDarkMode } = useAuth();
-    const surfaceMuted = isDarkMode ? "#1e293b" : "#f1f5f9";
+    const surfaceMuted = isDarkMode ? C.nightLine : C.mist;
 
     const { data, isLoading, error } = useQuantityDiscountDetails(
         visible ? discountId : undefined
@@ -229,7 +230,7 @@ function Row({ label, value }: { label: string; value: string }) {
                 justifyContent: "space-between",
             }}
         >
-            <Text style={{ color: theme.textDark, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontSize: 14 }}>{label}</Text>
             <Text
                 style={{ color: theme.text, fontSize: 14, fontWeight: "600" }}
             >
@@ -246,7 +247,7 @@ function Meta({ label, value }: { label: string; value: string }) {
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: "500",
                     letterSpacing: 0.5,
                     textTransform: "uppercase",
@@ -255,7 +256,7 @@ function Meta({ label, value }: { label: string; value: string }) {
                 {label}
             </Text>
             <Text
-                style={{ color: theme.text, fontSize: 13, fontWeight: "500" }}
+                style={{ color: theme.text, fontSize: 14, fontWeight: "500" }}
             >
                 {value}
             </Text>

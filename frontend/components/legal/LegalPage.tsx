@@ -54,7 +54,7 @@ export default function LegalPage({ title, intro, blocks, current }: { title: st
                                 accessibilityRole="link"
                                 style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: active ? `${theme.primary}18` : 'transparent', borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
                             >
-                                <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(l.label)}</Text>
+                                <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tr(l.label)}</Text>
                             </Pressable>
                         );
                     })}
@@ -65,7 +65,7 @@ export default function LegalPage({ title, intro, blocks, current }: { title: st
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 28 }} accessibilityRole="header">
                     {title}
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Last updated {LEGAL_UPDATED}', { LEGAL_UPDATED })}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Last updated {LEGAL_UPDATED}', { LEGAL_UPDATED })}</Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 15, lineHeight: 23, marginTop: 6 }}>{intro}</Text>
             </View>
 

@@ -3,6 +3,7 @@
 // The console's home: every screen this person may open, as big tiles grouped by section
 // (the sidebar's menu, same roles), with a search box and the till up front.
 
+import { C } from '@/utils/looks';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
@@ -88,7 +89,7 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
                     onPress={() => open(sell)}
                     style={{
                         borderRadius: 28, padding: 28, flexDirection: 'row', alignItems: 'center', gap: 24, overflow: 'hidden',
-                        backgroundImage: 'linear-gradient(120deg, #1d4fd8 0%, #2a6ff3 45%, #22b8f0 100%)', backgroundColor: theme.primary,
+                        backgroundColor: theme.hero,
                         shadowColor: theme.primary, shadowOpacity: 0.35, shadowRadius: 26, shadowOffset: { width: 0, height: 12 },
                     } as any}
                 >
@@ -130,7 +131,7 @@ export default function Launcher({ onOpen, focus }: { onOpen?: () => void; focus
                                     style={{
                                         width: 196, height: 132, borderRadius: 22, padding: 18, justifyContent: 'space-between',
                                         backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border,
-                                        shadowColor: '#0b1733', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+                                        shadowColor: C.ink, shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
                                     }}
                                     pressedStyle={{ backgroundColor: theme.primarySoft }}
                                 >

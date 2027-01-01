@@ -10,6 +10,7 @@
 // signed up with Google / Facebook (often straight from an advert) before they open
 // a wallet. `onPassport` lets non-social users choose the passport route instead.
 
+import { C } from '@/utils/looks';
 import sellerApi, { type MyIdentity } from '@/api/sellerOnboardingApi';
 import verifyApi from '@/api/verifyApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -80,7 +81,7 @@ export default function IdentityVerify({
     if (!identity) {
         return loadError ? (
             <View style={{ gap: 8 }}>
-                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{loadError}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{loadError}</Text>
                 <SheetButton label={tx('Try again')} variant="secondary" onPress={() => void load()} />
             </View>
         ) : (
@@ -153,12 +154,12 @@ export default function IdentityVerify({
                         <SheetButton label={tx('Verify my ID')} icon="shield-checkmark-outline" loading={f.isSubmitting} loadingLabel={tx('Checking with IPRS…')} onPress={() => f.handleSubmit()} />
                         {onPassport ? (
                             <Pressable onPress={onPassport} hitSlop={8} style={{ alignSelf: 'center' }}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('I use a passport instead')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('I use a passport instead')}</Text>
                             </Pressable>
                         ) : null}
                         {verified ? (
                             <Pressable onPress={() => setEditing(false)} hitSlop={8} style={{ alignSelf: 'center' }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Cancel')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Cancel')}</Text>
                             </Pressable>
                         ) : null}
                     </View>
@@ -194,19 +195,19 @@ export default function IdentityVerify({
         <View style={{ gap: 14 }}>
             {dots}
             {/* the official identity */}
-            <View className="flex-row items-center rounded-2xl p-3.5" style={{ gap: 12, backgroundColor: 'rgba(16,185,129,0.10)', borderWidth: 1, borderColor: 'rgba(16,185,129,0.35)' }}>
-                <View className="w-11 h-11 rounded-full items-center justify-center" style={{ backgroundColor: '#10b981' }}>
+            <View className="flex-row items-center rounded-2xl p-3.5" style={{ gap: 12, backgroundColor: C.a(C.strong, 0.1), borderWidth: 1, borderColor: C.a(C.strong, 0.35) }}>
+                <View className="w-11 h-11 rounded-full items-center justify-center" style={{ backgroundColor: C.primary }}>
                     <Ionicons name="shield-checkmark" size={22} color="#fff" />
                 </View>
                 <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-                    <Text style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('VERIFIED WITH IPRS')}</Text>
+                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('VERIFIED WITH IPRS')}</Text>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{identity.names}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {['ID ' + (identity.identifier_number ?? ''), identity.gender, identity.phone].filter(Boolean).join(' · ')}
                     </Text>
                 </View>
                 <Pressable onPress={() => setEditing(true)} hitSlop={8}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Change')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Change')}</Text>
                 </Pressable>
             </View>
 
@@ -228,7 +229,7 @@ export default function IdentityVerify({
                     <Errors theme={theme} errors={errors} />
                     <SheetButton label={tx('Confirm')} icon="checkmark-circle-outline" disabled={code.length < 4} loading={busy === 'confirm'} loadingLabel={tx('Checking…')} onPress={() => void confirm()} />
                     <Pressable onPress={() => void resend()} disabled={!!busy} hitSlop={8} style={{ alignSelf: 'center' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy === 'resend' ? tx('Sending…') : tx('Text me a new code')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{busy === 'resend' ? tx('Sending…') : tx('Text me a new code')}</Text>
                     </Pressable>
                 </>
             ) : (
@@ -246,7 +247,7 @@ function Header({ theme, icon, title, text }: { theme: any; icon: React.Componen
             </View>
             <View style={{ flex: 1, gap: 3 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
             </View>
         </View>
     );
@@ -263,17 +264,17 @@ function PhotoSlot({ theme, border, label, picked, onFileUrl, onPick }: { theme:
                 if (p) onPick(p);
             }}
             className="flex-1 rounded-2xl overflow-hidden"
-            style={{ borderWidth: 1.5, borderStyle: done ? 'solid' : 'dashed', borderColor: done ? '#10b981' : border }}
+            style={{ borderWidth: 1.5, borderStyle: done ? 'solid' : 'dashed', borderColor: done ? C.strong : border }}
         >
             <View className="items-center justify-center" style={{ height: 96, backgroundColor: `${theme.primary}0a` }}>
                 {shown ? <Image source={{ uri: shown }} style={{ width: '100%', height: 96 }} resizeMode="cover" /> : <Ionicons name="camera-outline" size={26} color={theme.primary} />}
             </View>
             <View className="flex-row items-center px-2.5 py-2" style={{ gap: 6 }}>
-                <Ionicons name={done ? 'checkmark-circle' : 'add-circle-outline'} size={15} color={done ? '#10b981' : theme.primary} />
-                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
+                <Ionicons name={done ? 'checkmark-circle' : 'add-circle-outline'} size={15} color={done ? C.strong : theme.primary} />
+                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                     {label} *
                 </Text>
-                {done ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Change')}</Text> : null}
+                {done ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Change')}</Text> : null}
             </View>
         </Pressable>
     );
@@ -283,7 +284,7 @@ function Hint({ theme, text }: { theme: any; text: string }) {
     return (
         <View className="flex-row items-start rounded-xl px-3 py-2.5" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
             <Ionicons name="information-circle-outline" size={16} color={theme.primary} style={{ marginTop: 1 }} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{text}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{text}</Text>
         </View>
     );
 }
@@ -291,9 +292,9 @@ function Hint({ theme, text }: { theme: any; text: string }) {
 function Errors({ theme, errors }: { theme: any; errors: string[] }) {
     if (!errors.length) return null;
     return (
-        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 3 }}>
+        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1), gap: 3 }}>
             {errors.map((e) => (
-                <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text key={e} style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     • {e}
                 </Text>
             ))}

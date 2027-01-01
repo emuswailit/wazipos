@@ -60,10 +60,10 @@ function GroupsBody({ state, canManage, myGroups }: { state: ChurchAdminState; c
                                 {!g.is_active ? <Chip label={t('Inactive')} color={theme.textMuted} /> : null}
                                 {leads ? <Chip label={t('You lead')} color={theme.success} /> : null}
                             </View>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {[`${g.members ?? 0} members`, g.meets, g.leaders.length ? `Led by ${g.leaders.map((l) => l.name).join(', ')}` : null].filter(Boolean).join(' · ')}
                             </Text>
-                            {g.description ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }}>{g.description}</Text> : null}
+                            {g.description ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5 }}>{g.description}</Text> : null}
                             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                                 {canManage || leads ? <SoftButton label={t('Members')} icon={UsersRound} onPress={() => setMembersOf(g)} /> : null}
                                 {canManage ? <SoftButton label={t('Edit')} tone="neutral" onPress={() => setEditing(g)} /> : null}
@@ -194,7 +194,7 @@ function Row({ m, busy, action, onPress }: { m: MemberBrief; busy: boolean; acti
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderColor: theme.border }}>
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold }}>{m.name}</Text>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[m.family_number ? `${m.family_number} ${m.family_name}` : null, m.age != null ? `${m.age} yrs` : null].filter(Boolean).join(' · ')}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{[m.family_number ? `${m.family_number} ${m.family_name}` : null, m.age != null ? `${m.age} yrs` : null].filter(Boolean).join(' · ')}</Text>
             </View>
             {busy ? (
                 <ActivityIndicator color={theme.primary} />

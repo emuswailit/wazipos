@@ -3,6 +3,7 @@
 // Out-of-stock request details (shared list-screen details sheet): what's needed,
 // for whom, and the wholesaler offers — marking ones already on the open indent.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, AdminDetailsSheet, SheetButton, formatDateTime, textOr, useListTokens, useSheetIsWide } from '@/components/common/listScreen';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
@@ -57,7 +58,7 @@ export function OutOfStockDetailsModal({ item, onClose, onViewOffers, onEdit }: 
             badges={[STATE_BADGE[state], ...(item?.is_special_order ? [{ label: t('Special order'), tone: 'violet' as const, icon: 'star' as const }] : [])]}
             stats={[
                 { label: t('Needed'), value: Number(item?.required_quantity ?? 0).toLocaleString() },
-                { label: t('Offers'), value: String(offers.length), color: offers.length ? '#10b981' : undefined },
+                { label: t('Offers'), value: String(offers.length), color: offers.length ? C.strong : undefined },
                 { label: t('On indent'), value: String(savedOfferIds.size) },
             ]}
             sections={[
@@ -91,7 +92,7 @@ function OfferList({ offers, saved }: { offers: RetailerOutOfStockWholesalerOffe
     if (offers.length === 0) {
         return (
             <View className="rounded-2xl items-center px-4 py-6 border" style={{ borderColor: border, borderStyle: 'dashed' }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{t('No wholesaler offers yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{t('No wholesaler offers yet.')}</Text>
             </View>
         );
     }
@@ -110,7 +111,7 @@ function OfferList({ offers, saved }: { offers: RetailerOutOfStockWholesalerOffe
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                                 {o.title || o.product_title || t('Untitled offer')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                                 {textOr(o.manufacturer_title, 'Unknown supplier')} {t('· {number} in stock', { number: Number(o.current_unit_quantity ?? 0).toLocaleString() })}
                             </Text>
                             {saved.has(o.id) ? (
@@ -122,7 +123,7 @@ function OfferList({ offers, saved }: { offers: RetailerOutOfStockWholesalerOffe
                         <View style={{ alignItems: 'flex-end' }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('KES {price}', { price: formatKES(price) })}</Text>
                             {discounted ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, textDecorationLine: 'line-through' }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textDecorationLine: 'line-through' }}>
                                     {t('KES {unit_selling_price}', { unit_selling_price: formatKES(o.unit_selling_price) })}
                                 </Text>
                             ) : null}

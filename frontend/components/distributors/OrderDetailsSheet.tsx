@@ -115,8 +115,8 @@ export default function OrderDetailsSheet({
             style={{ flex: 1, minWidth: 140, height: 38, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
         />
     );
-    const heading = (t: string) => <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t}</Text>;
-    const note = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{t}</Text>;
+    const heading = (t: string) => <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t}</Text>;
+    const note = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{t}</Text>;
     const row = (children: React.ReactNode) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{children}</View>;
     const offline = (paymentMethodsList ?? []).filter((m: any) => String(m.title).toUpperCase() !== 'MOBILE MONEY');
 
@@ -137,8 +137,8 @@ export default function OrderDetailsSheet({
                     {order.items.map((i) => (
                         <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{i.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{i.title}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {i.purchased_quantity} {i.unit_of_issue} × {formatKES(i.item_final_price)}
                                     {i.free_quantity ? tx(' · +{free_quantity} free', { free_quantity: i.free_quantity }) : ''}
                                     {i.batch ? tx(' · batch {batch}', { batch: i.batch }) : ''}
@@ -155,7 +155,7 @@ export default function OrderDetailsSheet({
                                     style={{ width: 96, height: 34, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium, textAlign: 'right' }}
                                 />
                             ) : (
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{formatKES(i.item_final_price_total)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(i.item_final_price_total)}</Text>
                             )}
                         </View>
                     ))}

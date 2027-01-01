@@ -14,6 +14,7 @@
 //      IPRS names, the person is placed, and a password is SMSed. A link is emailed;
 //      opening it sends a NEW password by SMS and email.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import expressStaffApi, {
     errorText, isOk, jobLabel, setExpressNetworkMode, showPhone,
@@ -77,7 +78,7 @@ export default function ExpressStaff({ network = false }: { network?: boolean } 
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 760, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
             <View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Add a person')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {opts ? tx('To {title}. ', { title: opts.entity.title }) : ''}{tx('ID check, photos and a code from their phone — they become a WaziPOS user and join your team in one go.')}
                 </Text>
             </View>
@@ -141,7 +142,7 @@ function EntityPicker({ value, onChange }: { value: { id: string; title: string 
     return (
         <View style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('WaziPOS admin — add to which business?')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {value ? tx('Adding to {title}.', { title: value.title }) : tx('Adding to your own business. Search to pick another (manufacturers are added here).')}
             </Text>
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
@@ -168,11 +169,11 @@ function Section({ n, title, children, hint }: { n: number; title: string; hint?
         <View style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{n}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{n}</Text>
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>{title}</Text>
             </View>
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{hint}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{hint}</Text> : null}
             {children}
         </View>
     );
@@ -183,7 +184,7 @@ function Tick({ value, onChange, label }: { value: boolean; onChange: (v: boolea
     return (
         <Pressable onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name={value ? 'checkbox' : 'square-outline'} size={22} color={value ? theme.primary : theme.textDark} />
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5, flex: 1 }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5, flex: 1 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -210,15 +211,15 @@ function PhotoSlot({ label, hint, value, onChange, aspect, facing, existing }: {
                 ) : (
                     <View style={{ alignItems: 'center', gap: 4, padding: 8 }}>
                         <Ionicons name="camera-outline" size={26} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12, textAlign: 'center' }}>{tx('Take photo')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13, textAlign: 'center' }}>{tx('Take photo')}</Text>
                     </View>
                 )}
             </Pressable>
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}{uri ? ' ✓' : ''}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{label}{uri ? ' ✓' : ''}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text>
             <View style={{ flexDirection: 'row', gap: 12 }}>
-                {uri ? <Text onPress={shoot} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Retake')}</Text> : null}
-                <Text onPress={gallery} style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('From gallery')}</Text>
+                {uri ? <Text onPress={shoot} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Retake')}</Text> : null}
+                <Text onPress={gallery} style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('From gallery')}</Text>
             </View>
         </View>
     );
@@ -338,7 +339,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                                 <Ionicons name={c.value === 'BODABODA' ? 'bicycle-outline' : c.value === 'MEMBER' ? 'people-outline' : 'id-card-outline'} size={20} color={category === c.value ? theme.primary : theme.textDark} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{c.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{c.hint}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{c.hint}</Text>
                                 </View>
                                 {c.employee ? <AdminBadgePill badge={{ label: tx('Employee'), tone: 'info' } as any} /> : null}
                             </Pressable>
@@ -361,8 +362,8 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                     {iprsMode ? <SheetButton label={checked ? tx('Checked') : tx('Check')} icon="shield-checkmark-outline" onPress={check} loading={checking} loadingLabel={tx('Checking…')} disabled={idNumber.trim().length < 6} /> : null}
                 </View>
                 {iprsMode && checked ? (
-                    <View style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: '#10b9811a' }}>
-                        <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <View style={{ gap: 6, padding: 12, borderRadius: 12, backgroundColor: C.a(C.strong, 0.1) }}>
+                        <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {checked.existing?.iprs_verified ? tx('Already verified on WaziPOS') : tx('Found in IPRS')}{checked.reused ? tx(' (checked earlier)') : ''}
                         </Text>
                         <Row label={tx('Names')} value={checked.names || '—'} bold />
@@ -411,7 +412,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                                 <CustomTextField label={tx('Phone number')} required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={dial === '254' ? '712 345 678' : tx('Number without the country code')} />
                             </View>
                         </View>
-                        {!opts.international ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Kenyan numbers only for now — WaziPOS admins add people from other countries.')}</Text> : null}
+                        {!opts.international ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Kenyan numbers only for now — WaziPOS admins add people from other countries.')}</Text> : null}
                         <CustomTextField label={tx('Email')} required value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="name@example.com" />
                     </Section>
 
@@ -421,7 +422,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                     <Section n={transport ? 5 : 4} title={employee ? tx('Their job') : category === 'BODABODA' ? tx('Rider registration') : tx('Membership')}>
                         {category === 'TRANSPORT_STAFF' ? (
                             <>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Job')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Job')}</Text>
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                     {opts.jobs.map((j) => <Chip key={j} label={jobLabel(j)} active={job === j} onPress={() => setJob(j)} />)}
                                 </View>
@@ -434,14 +435,14 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                         ) : null}
                         {category !== 'EMPLOYEE' ? (
                             <>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Terms')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Terms')}</Text>
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                     {opts.tenures.map((t) => <Chip key={t} label={jobLabel(t)} active={(tenure || (category === 'TRANSPORT_STAFF' ? 'PERMANENT' : 'CONTRACTUAL')) === t} onPress={() => setTenure(t)} />)}
                                 </View>
                             </>
                         ) : null}
 
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                             {tx('Roles — what they may do in WaziPOS')}{employee ? '' : tx(' (optional)')}
                         </Text>
                         {opts.roles.length ? (
@@ -454,7 +455,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
 
                         {employee && opts.designations.length ? (
                             <>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Designation (optional)')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Designation (optional)')}</Text>
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                     {opts.designations.map((d) => <Chip key={d.id} label={d.title} active={designation === d.id} onPress={() => setDesignation(designation === d.id ? null : d.id)} />)}
                                 </View>
@@ -462,7 +463,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                         ) : null}
                         {employee && opts.branches.length > 1 ? (
                             <>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Branch (optional)')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Branch (optional)')}</Text>
                                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                                     {opts.branches.map((b) => <Chip key={b.id} label={b.title} active={branch === b.id} onPress={() => setBranch(branch === b.id ? null : b.id)} />)}
                                 </View>
@@ -472,8 +473,8 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                             <View style={{ gap: 8 }}>
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                     <View style={{ flex: 1 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Takes bookings')}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Clients can book them; set their days and services later in Bookings → Services & hours.')}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Takes bookings')}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Clients can book them; set their days and services later in Bookings → Services & hours.')}</Text>
                                     </View>
                                     <Switch value={bookable} onValueChange={setBookable} />
                                 </View>
@@ -490,7 +491,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                         ) : null}
                         {employee ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5, flex: 1 }}>{tx('Can make deliveries')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5, flex: 1 }}>{tx('Can make deliveries')}</Text>
                                 <Switch value={canDeliver} onValueChange={setCanDeliver} />
                             </View>
                         ) : null}
@@ -510,7 +511,7 @@ function AddPerson({ opts, entityId, resume, onChanged, onReset }: {
                         loadingLabel={tx('Sending…')}
                         disabled={!match || !phone.trim() || !email.trim()}
                     />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>
                         {tx('Nothing is created until they read the code back to you.')}{catInfo && !catInfo.employee ? tx(' They will not be added as an employee.') : ''}
                     </Text>
                 </>
@@ -559,7 +560,7 @@ function CodeStep({ onb, entityId, onDone, onCancel }: { onb: ExpressOnboarding;
         <View style={{ gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
             <Ionicons name="chatbubble-ellipses-outline" size={30} color={theme.primary} />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tx('Ask')} {onb.first_name || tx('them')} {tx('to read the code')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                 {tx('We sent a 6-digit code to {showPhone}. It works for 15 minutes. Reading it to you proves the phone is theirs and gives consent to SMS and calls.', { showPhone: showPhone(onb.phone) })}
             </Text>
             <CustomTextField label={tx('Code')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="123456" autoFocus />
@@ -593,9 +594,9 @@ function DoneStep({ onb, entityId, onAnother, onChanged }: { onb: ExpressOnboard
     const narrow = useWindowDimensions().width < 480;
     return (
         <View style={{ gap: 12, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
-            <Ionicons name="checkmark-circle" size={34} color="#10b981" />
+            <Ionicons name="checkmark-circle" size={34} color={C.strong} />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{onb.names} {complete ? tx('is all set') : tx('is added')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{onb.category_label}{onb.placement?.role_titles?.length ? ` · ${onb.placement.role_titles.join(', ')}` : ''}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{onb.category_label}{onb.placement?.role_titles?.length ? ` · ${onb.placement.role_titles.join(', ')}` : ''}</Text>
             <Steps onb={onb} />
             {onb.category === 'BODABODA' ? <RiderExtras onb={onb} entityId={entityId} onChanged={onChanged} /> : null}
             {!complete ? (
@@ -645,8 +646,8 @@ function RiderExtras({ onb, entityId, onChanged }: { onb: ExpressOnboarding; ent
                 <Ionicons name={icon} size={20} color={color} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{text}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
             </View>
         </View>
     );
@@ -656,11 +657,11 @@ function RiderExtras({ onb, entityId, onChanged }: { onb: ExpressOnboarding; ent
                 'wallet-outline',
                 open ? tx('Their wallet is open') : wallet?.status === 'SUSPENDED' ? tx('Their wallet is suspended') : tx('Their wallet is being opened'),
                 open ? tx('Account {account}', { account: wallet?.account ?? '' }) : wallet?.status === 'SUSPENDED' ? wallet.note || tx('Ask WaziPOS support.') : tx('This can take a few minutes. We keep trying, and they can work in the meantime.'),
-                open ? '#10b981' : '#f59e0b',
+                open ? C.strong : C.quiet,
             )}
             {onb.motorcycle
                 ? line('bicycle-outline', onb.motorcycle.registration, onb.motorcycle.title || tx('Their motorcycle'), theme.primary)
-                : line('bicycle-outline', tx('No motorcycle yet'), tx('Give them one under Transport → Vehicles.'), '#64748b')}
+                : line('bicycle-outline', tx('No motorcycle yet'), tx('Give them one under Transport → Vehicles.'), C.quiet)}
             {error ? <Notice text={error} /> : null}
             {pending ? <SheetButton label={tx('Try the wallet now')} variant="secondary" icon="refresh" onPress={retry} loading={busy} loadingLabel={tx('Opening…')} /> : null}
         </View>
@@ -680,8 +681,8 @@ function Steps({ onb }: { onb: ExpressOnboarding }) {
         <View style={{ gap: 6 }}>
             {rows.map(([label, ok]) => (
                 <View key={label} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-                    <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={ok ? '#10b981' : theme.textDark} />
-                    <Text style={{ color: ok ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+                    <Ionicons name={ok ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={ok ? C.strong : theme.textDark} />
+                    <Text style={{ color: ok ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
                 </View>
             ))}
         </View>
@@ -704,7 +705,7 @@ function OnboardingList({ items, empty, entityId, onResume, onChanged }: {
                         {o.photos.photo ? <Image source={{ uri: o.photos.photo }} style={{ width: 40, height: 40, borderRadius: 20 }} /> : <Ionicons name="person-circle-outline" size={40} color={theme.textDark} />}
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{o.names || o.identifier_number}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[o.category_label, showPhone(o.phone)].filter(Boolean).join(' · ')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[o.category_label, showPhone(o.phone)].filter(Boolean).join(' · ')}</Text>
                         </View>
                         <AdminBadgePill badge={{ label: o.status_label, tone: o.status === 'COMPLETE' ? 'success' : 'warning' } as any} />
                     </Pressable>

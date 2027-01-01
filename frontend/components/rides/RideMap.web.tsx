@@ -1,5 +1,6 @@
 // components/rides/RideMap.web.tsx: the map of a ride in the browser (Google Maps JS). Phones: RideMap.tsx.
 
+import { C } from '@/utils/looks';
 import { useListTokens } from '@/components/common/listScreen';
 import { t } from '@/utils/i18n';
 import { GOOGLE_MAPS_API_KEY } from '@/utils/mapsKeys';
@@ -36,7 +37,7 @@ export default function RideMap({ pins = [], paths = [], center, onPick, fitKey,
     if (loadError || !GOOGLE_MAPS_API_KEY)
         return (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: `${theme.primary}0d` }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{t("The map can't be shown right now. Everything else on this page still works.")}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{t("The map can't be shown right now. Everything else on this page still works.")}</Text>
             </View>
         );
     if (!isLoaded)
@@ -56,9 +57,9 @@ export default function RideMap({ pins = [], paths = [], center, onPick, fitKey,
             onClick={onPick ? (e) => e.latLng && onPick({ latitude: e.latLng.lat(), longitude: e.latLng.lng() }) : undefined}
         >
             {circles.map((c) => (
-                <CircleF key={c.id} center={at(c)} radius={c.km * 1000} options={{ strokeColor: '#2a6ff3', strokeWeight: 1, fillColor: '#2a6ff3', fillOpacity: 0.08, clickable: false }} />
+                <CircleF key={c.id} center={at(c)} radius={c.km * 1000} options={{ strokeColor: C.strong, strokeWeight: 1, fillColor: C.primary, fillOpacity: 0.08, clickable: false }} />
             ))}
-            {paths.map((p, i) => (p.points.length > 1 ? <PolylineF key={i} path={p.points.map(at)} options={{ strokeColor: p.color ?? '#2a6ff3', strokeWeight: 4, strokeOpacity: p.dashed ? 0.45 : 0.9 }} /> : null))}
+            {paths.map((p, i) => (p.points.length > 1 ? <PolylineF key={i} path={p.points.map(at)} options={{ strokeColor: p.color ?? C.strong, strokeWeight: 4, strokeOpacity: p.dashed ? 0.45 : 0.9 }} /> : null))}
             {pins.map((p) => (
                 <MarkerF
                     key={`${p.id}:${p.kind}`}

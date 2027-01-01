@@ -6,6 +6,7 @@
 //   tokens       only while WaziPOS has switched them on; buying is components/jobTokens
 // Their place is sent only while this page is open. Backend: haulage/services/duty.py, quotes.py.
 
+import { C } from '@/utils/looks';
 import { work, type HaulVehicle, type OfferRow, type WorkHome } from '@/api/haulageApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import LocationNotice from '@/components/common/LocationNotice';
@@ -92,11 +93,11 @@ export function WorkDesk({ vehicles, onOpen }: { vehicles: HaulVehicle[]; onOpen
             {home.blocked ? <Banner tone="danger" text={t('WaziPOS has paused your work: {reason}', { reason: home.blocked })} /> : null}
             {!home.open ? <Banner tone="info" text={t("Customers can't send requests yet. We'll tell you as soon as they can.")} /> : null}
             {home.on_duty ? (
-                <Hero eyebrow={t('Since {when}', { when: dateTime(home.since) })} title={home.busy ? t('You are on a job') : t('You are at work')} subtitle={home.busy ? t('New jobs for now wait until you finish.') : t('Customers within {km} km can hire you.', { km: home.search_km })} colors={['#047857', '#10b981']}>
+                <Hero eyebrow={t('Since {when}', { when: dateTime(home.since) })} title={home.busy ? t('You are on a job') : t('You are at work')} subtitle={home.busy ? t('New jobs for now wait until you finish.') : t('Customers within {km} km can hire you.', { km: home.search_km })} colors={[C.primary, C.primary]}>
                     {chosen ? <Plate text={chosen.registration} /> : null}
                 </Hero>
             ) : (
-                <Hero title={t('Ready for work?')} subtitle={t('Check in where you park. You get requests near you until you check out.')} colors={['#334155', '#64748b']} />
+                <Hero title={t('Ready for work?')} subtitle={t('Check in where you park. You get requests near you until you check out.')} colors={[C.quietFill, C.quietFill]} />
             )}
             {!home.on_duty && mine.length > 1 ? (
                 <View style={{ gap: 8 }}>
@@ -107,7 +108,7 @@ export function WorkDesk({ vehicles, onOpen }: { vehicles: HaulVehicle[]; onOpen
                             <Pressable key={v.id} onPress={() => setVehicle(v.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}10` : 'transparent' }}>
                                 <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20} color={on ? theme.primary : theme.textDark} />
                                 <Plate text={v.registration} />
-                                <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{[makeModel(v), tonnes(v.tonnage)].filter(Boolean).join(' · ')}</Text>
+                                <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{[makeModel(v), tonnes(v.tonnage)].filter(Boolean).join(' · ')}</Text>
                             </Pressable>
                         );
                     })}

@@ -3,6 +3,7 @@
 // How a product request (a retailer asking wholesalers to supply products it
 // can't find) is shown in lists.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig, type BadgeTone } from '@/components/common/listScreen';
 import type { ProductRequestSummary } from '@/databases/types';
 import React from 'react';
@@ -73,7 +74,7 @@ export const productRequestsConfig: AdminListConfig<ProductRequestSummary> = {
     keyOf: (r, i) => `${r.remote_id ?? r.draft_id ?? 'request'}-${i}`,
     titleOf: requestTitle,
     subtitleOf: (r) => [textOr(r.request_number, ''), wholesalerNames(r)].filter(Boolean).join(' · '),
-    avatarOf: (r) => ({ icon: 'search-circle-outline', color: STATUS_OPTIONS.find((s) => s.value === statusKey(r))?.fg ?? '#94a3b8' }),
+    avatarOf: (r) => ({ icon: 'search-circle-outline', color: STATUS_OPTIONS.find((s) => s.value === statusKey(r))?.fg ?? C.subtle }),
     badgesOf: (r) => {
         const out: AdminBadge[] = [requestStatusBadge(r)];
         const urg = urgencyBadge(r.urgency);

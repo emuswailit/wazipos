@@ -13,6 +13,7 @@
 // Pinned venues: this device's GPS is sent and must be at the venue.
 // Backend: events/services.py check_in / check_out via api/eventsApi.ts.
 
+import { C } from '@/utils/looks';
 import { useListTokens } from '@/components/common/listScreen';
 import { BarcodeScanner } from '@/components/common/scanner/BarcodeScanner';
 import { Pressable } from '@/components/common/StablePressable';
@@ -42,7 +43,7 @@ const STIPEND_TONE: Record<Participant['stipend_status'], Tone> = {
 
 // A scanned coupon: the code, optionally with the masked phone the QR also carries.
 const COUPON = /^EV-[A-Z0-9]{8}(\|[0-9*]+)?$/;
-const FLASH = { ok: '#10b981', warn: '#f59e0b', bad: '#f43f5e' };
+const FLASH = { get ok() { return C.strong; }, get warn() { return C.quiet; }, get bad() { return C.danger; } };
 
 const buzz = (kind: 'ok' | 'warn' | 'bad') => {
     try {
@@ -238,12 +239,12 @@ export default function CheckInDesk() {
                     <BigButton
                         label={coupon ? t('Next participant') : busy ? t('Checking in…') : t('Check in')}
                         icon={coupon ? 'arrow-forward' : 'enter-outline'}
-                        colors={['#10b981', '#0ea5e9']}
+                        colors={[C.primary, C.primary]}
                         busy={busy}
                         onPress={() => (coupon ? nextPerson() : void checkIn())}
                     />
                 ) : (
-                    <BigButton label={t('Scan with camera')} icon="scan-outline" colors={['#4f46e5', '#0ea5e9']} busy={false} onPress={() => setScanning(true)} />
+                    <BigButton label={t('Scan with camera')} icon="scan-outline" colors={[C.primary, C.primary]} busy={false} onPress={() => setScanning(true)} />
                 )
             }
         >
@@ -260,7 +261,7 @@ export default function CheckInDesk() {
                             }}
                             style={{ flex: 1 }}
                         >
-                            <View className="flex-row items-center justify-center rounded-xl" style={[{ gap: 8, paddingVertical: 15 }, on ? gradient(m === 'IN' ? '#10b981' : '#6366f1', '#0ea5e9') : null]}>
+                            <View className="flex-row items-center justify-center rounded-xl" style={[{ gap: 8, paddingVertical: 15 }, on ? gradient(m === 'IN' ? C.primary : C.primary, C.primary) : null]}>
                                 <Ionicons name={m === 'IN' ? 'enter-outline' : 'exit-outline'} size={20} color={on ? '#fff' : theme.textDark} />
                                 <Text style={{ color: on ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 15.5 }}>{m === 'IN' ? t('Check in') : t('Check out')}</Text>
                             </View>
@@ -312,8 +313,8 @@ export default function CheckInDesk() {
                     <View className="flex-row items-center rounded-2xl px-4 py-3" style={{ gap: 12, backgroundColor: `${theme.primary}0b` }}>
                         <Ionicons name="print-outline" size={20} color={theme.primary} />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Print coupon after check-in')}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{t('Print coupon after check-in')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {directPrinter() ? t('SmartPOS CS30G printer ready: prints straight away') : t('Opens the print dialog (SmartPOS CS30G: built-in printer)')}
                             </Text>
                         </View>
@@ -369,7 +370,7 @@ export default function CheckInDesk() {
                                         key={`${p.id}-${at}`}
                                         first={i === 0}
                                         avatar={p.name}
-                                        color={already ? '#64748b' : '#6366f1'}
+                                        color={already ? C.quiet : C.strong}
                                         title={p.name}
                                         subtitle={[`Out ${dateTime(p.checked_out_at)}`, p.event_title].filter(Boolean).join(' · ')}
                                         right={p.stipend_status !== 'NONE' ? <Pill label={p.stipend_label} tone={STIPEND_TONE[p.stipend_status]} /> : already ? <Pill label={t('Already out')} /> : <Pill label={t('Out')} tone="info" icon="checkmark" />}
@@ -438,13 +439,13 @@ function BigField({
     return (
         <Card>
             <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{label}</Text>
+                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{label}</Text>
                 {busy ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                 {toggle ? (
                     <Pressable onPress={toggle.onPress} hitSlop={8}>
                         <View className="flex-row items-center rounded-full px-3 py-1.5" style={{ gap: 5, backgroundColor: `${theme.primary}14` }}>
                             <Ionicons name={toggle.icon} size={14} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{toggle.label}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{toggle.label}</Text>
                         </View>
                     </Pressable>
                 ) : null}
@@ -479,7 +480,7 @@ function BigField({
                     Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null,
                 ]}
             />
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{hint}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{hint}</Text> : null}
         </Card>
     );
 }
@@ -494,7 +495,7 @@ function FlashCard({ flash, onClose }: { flash: NonNullable<Flash>; onClose: () 
                 <Ionicons name={icon} size={34} color={c} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{flash.title}</Text>
-                    {flash.text ? <Text numberOfLines={3} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{flash.text}</Text> : null}
+                    {flash.text ? <Text numberOfLines={3} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginTop: 2 }}>{flash.text}</Text> : null}
                 </View>
             </View>
         </Pressable>
@@ -506,8 +507,8 @@ function EventChip({ label, on, live, onPress }: { label: string; on: boolean; l
     return (
         <Pressable onPress={onPress}>
             <View className="flex-row items-center rounded-full px-3.5 py-2" style={{ gap: 6, backgroundColor: on ? theme.primary : chipBg }}>
-                {live ? <View className="w-2 h-2 rounded-full" style={{ backgroundColor: on ? '#fff' : '#10b981' }} /> : null}
-                <Text numberOfLines={1} style={{ maxWidth: 200, color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{label}</Text>
+                {live ? <View className="w-2 h-2 rounded-full" style={{ backgroundColor: on ? '#fff' : C.primary }} /> : null}
+                <Text numberOfLines={1} style={{ maxWidth: 200, color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{label}</Text>
             </View>
         </Pressable>
     );
@@ -517,10 +518,10 @@ function CouponCard({ p, already, printing, onPrint }: { p: Participant; already
     const { theme, cardBorder } = useListTokens();
     return (
         <Card padded={false}>
-            <View className="items-center p-5" style={[{ gap: 4 }, gradient(already ? '#f59e0b' : '#10b981', '#0ea5e9')]}>
+            <View className="items-center p-5" style={[{ gap: 4 }, gradient(already ? C.quietFill : C.primary, C.primary)]}>
                 <Ionicons name={already ? 'refresh-circle' : 'checkmark-circle'} size={40} color="#fff" />
                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 20, textAlign: 'center' }}>{p.name}</Text>
-                <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
+                <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
                     {already ? t('Already checked in {dateTime} · same coupon', { dateTime: dateTime(p.checked_in_at) }) : t('Checked in {dateTime}', { dateTime: dateTime(p.checked_in_at) })} · {p.event_title}
                 </Text>
             </View>
@@ -533,7 +534,7 @@ function CouponCard({ p, already, printing, onPrint }: { p: Participant; already
                     </View>
                 ) : null}
                 <Text selectable style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24, letterSpacing: 2 }}>{p.coupon_code}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center', lineHeight: 17 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', lineHeight: 17 }}>
                     {p.phone ? t('The code was sent to their phone by SMS. ') : t('No phone on record: let them photograph this QR. ')}{t('At the exit, any phone scans the printed QR (or enter the code, ID or phone).')}
                 </Text>
                 <Pressable onPress={printing ? undefined : onPrint}>
@@ -563,19 +564,19 @@ function VenueStrip({
     onRetry: () => void;
 }) {
     const { theme } = useListTokens();
-    let tone = '#64748b';
+    let tone = C.quiet;
     let icon: React.ComponentProps<typeof Ionicons>['name'] = 'location-outline';
     let title = t('Venue not pinned');
     let text = t("Check-ins and check-outs are allowed anywhere; this device’s location is recorded.");
     if (!fix && anyPinned) {
-        tone = '#f59e0b';
+        tone = C.quiet;
         icon = 'warning-outline';
         title = locating ? t("Finding this device…") : 'Location needed';
         text = locating ? t("Reading GPS to confirm you are at the venue.") : message || t("Turn on location: check-in and check-out only work at the venue.");
     } else if (nearest) {
         const allowance = Math.min(fix?.accuracy ?? 0, 150);
         const inside = nearest.d - allowance <= nearest.e.geofence_m;
-        tone = inside ? '#10b981' : '#f43f5e';
+        tone = inside ? C.strong : C.danger;
         icon = inside ? 'location' : 'close-circle-outline';
         title = inside ? t("At the venue · {value} from the pin", { value: far(nearest.d) }) : t("{value} from the venue", { value: far(nearest.d) });
         text = inside
@@ -585,11 +586,11 @@ function VenueStrip({
     return (
         <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: `${tone}12`, borderWidth: 1, borderColor: `${tone}40` }}>
             <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: tone }}>
-                <Ionicons name={icon} size={19} color="#fff" />
+                <Ionicons name={icon} size={19} color={theme.isDarkMode ? C.ink : '#fff'} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{text}</Text>
+                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
+                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
             </View>
             <Pressable onPress={onRetry} hitSlop={8}>
                 <View className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: `${tone}22` }}>

@@ -1,5 +1,6 @@
 // components/admin/bodaRides/ProblemsTab.tsx: reported problems and emergencies, each closed with a written outcome.
 
+import { C } from '@/utils/looks';
 import { ridesAdmin } from '@/api/ridesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton } from '@/components/common/listScreen';
@@ -47,7 +48,7 @@ export default function ProblemsTab({ bump }: { bump: number }) {
                             key={r.id}
                             first={!i}
                             icon={r.kind === 'EMERGENCY' ? 'warning' : 'flag-outline'}
-                            color={r.kind === 'EMERGENCY' ? '#dc2626' : undefined}
+                            color={r.kind === 'EMERGENCY' ? C.danger : undefined}
                             title={`${t(r.kind_label)} · ${r.raised_by}`}
                             subtitle={`${dateTime(r.created)} · ${r.details}`}
                             onPress={() => setOpen(r)}

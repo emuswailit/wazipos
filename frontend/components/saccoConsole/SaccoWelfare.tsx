@@ -8,6 +8,7 @@
 //   MemberWelfare   members (their sacco's page): every open collection and what they owe; paid
 //                   with the sacco page's PaySheet (community/SaccoBills.tsx).
 
+import { C } from '@/utils/looks';
 import saccoApi, {
     errorOf,
     isOk,
@@ -28,7 +29,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-const WELFARE_COLOR = '#ec4899';
+
 const EVENTS = Object.keys(WELFARE_EVENT) as WelfareEventType[];
 const RELATIONS = Object.keys(WELFARE_RELATION) as WelfareRelation[];
 
@@ -75,7 +76,7 @@ export function WelfareConsole({ sacco }: { sacco: string }) {
                             key={c.id}
                             first={i === 0}
                             icon={WELFARE_EVENT[c.event_type]?.icon as IconName}
-                            color={WELFARE_COLOR}
+                            color={C.strong}
                             title={c.title}
                             subtitle={`${amountLine(c)} · ${tx('{collected} collected', { collected: money(c.collected) })}${c.expected ? ` / ${money(c.expected)}` : ''}`}
                             right={<Pill label={c.event_type_label} tone={c.status === 'OPEN' ? 'brand' : 'neutral'} />}
@@ -203,7 +204,7 @@ function RaiseWelfare({ sacco, visible, onClose, onRaised }: { sacco: string; vi
             <CustomTextField label={tx('Amount each member pays (KES)')} value={amount} onChangeText={setAmount} keyboardType="numeric" placeholder="500" />
             <CustomTextField label={tx('Pay by')} value={due} onChangeText={setDue} placeholder={`YYYY-MM-DD (${tx('e.g.')} ${isoToday()})`} />
             <CustomTextField label={tx('Note to members (optional)')} value={description} onChangeText={setDescription} multiline />
-            {problems.length && (member || q) ? <Text style={{ color: theme.text, fontSize: 12 }}>{problems.join(' · ')}</Text> : null}
+            {problems.length && (member || q) ? <Text style={{ color: theme.text, fontSize: 13 }}>{problems.join(' · ')}</Text> : null}
         </Sheet>
     );
 }
@@ -326,7 +327,7 @@ export function MemberWelfare({ sacco, refreshed, onPay }: { sacco: string; /** 
                             key={c.id}
                             first={i === 0}
                             icon={WELFARE_EVENT[c.event_type]?.icon as IconName}
-                            color={WELFARE_COLOR}
+                            color={C.strong}
                             title={c.title}
                             subtitle={`${amountLine(c)}${gave > 0 ? ` · ${tx('you paid {paid}', { paid: money(gave) })}` : ''}`}
                             right={canPay ? <Pill label={tx('Pay {owed}', { owed: money(owes) })} tone="brand" /> : <Pill label={tx('Paid')} tone="success" />}

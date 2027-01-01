@@ -6,6 +6,7 @@
 //   - staff serving at the counter (mode "staff").
 // Mobile first: a single column with a sticky total; wide screens get a grid.
 
+import { C } from '@/utils/looks';
 import type { MenuItem } from '@/api/diningApi';
 import type { DrinkUnit, MenuDrink, WalkInMenu, WalkInOrderInput, WalkInService } from '@/api/qrMenuApi';
 import { AdminSheet, ChoiceChips, FormRow, SearchField, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -32,7 +33,7 @@ const nice = (s?: string | null) => {
 function Stepper({ value, onChange, max, disabled }: { value: number; onChange: (n: number) => void; max: number; disabled?: boolean }) {
     const { theme, border } = useListTokens();
     if (disabled) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Finished')}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Finished')}</Text>;
     }
     if (!value) {
         return (
@@ -44,7 +45,7 @@ function Stepper({ value, onChange, max, disabled }: { value: number; onChange: 
                 style={{ height: 36, gap: 4, borderWidth: 1, borderColor: theme.primary }}
             >
                 <Ionicons name="add" size={16} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Add')}</Text>
             </Pressable>
         );
     }
@@ -180,7 +181,7 @@ export default function OrderPad({
     const card = { backgroundColor: theme.panel, borderWidth: 1, borderColor: border, ...softShadow } as const;
     const cell = { width: cols === 1 ? ('100%' as const) : (`${100 / cols}%` as any), padding: 5 };
     const heading = (label: string) => (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 5, marginTop: 8 }}>{label}</Text>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 5, marginTop: 8 }}>{label}</Text>
     );
 
     return (
@@ -222,7 +223,7 @@ export default function OrderPad({
                                               )}
                                               <View style={{ flex: 1, gap: 3 }}>
                                                   <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>{nice(i.title)}</Text>
-                                                  {i.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>{i.description}</Text> : null}
+                                                  {i.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>{i.description}</Text> : null}
                                                   <View className="flex-row items-center justify-between gap-3" style={{ marginTop: 'auto', paddingTop: 4 }}>
                                                       <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(i.price)}</Text>
                                                       <Stepper value={cart[`f:${i.id}`] ?? 0} onChange={(n) => set(`f:${i.id}`, n)} max={max} />
@@ -242,23 +243,23 @@ export default function OrderPad({
                                       <View key={d.id} style={cell}>
                                           <View className="rounded-2xl p-3" style={{ ...card, gap: 10 }}>
                                               <View className="flex-row items-center" style={{ gap: 10 }}>
-                                                  <View className="items-center justify-center" style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#8b5cf61c' }}>
-                                                      <Ionicons name="wine-outline" size={20} color="#8b5cf6" />
+                                                  <View className="items-center justify-center" style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.a(C.strong, 0.11) }}>
+                                                      <Ionicons name="wine-outline" size={20} color={C.strong} />
                                                   </View>
                                                   <View style={{ flex: 1 }}>
                                                       <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>{nice(d.title)}</Text>
-                                                      <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{volume_ml} ml', { volume_ml: d.volume_ml })}</Text>
+                                                      <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{volume_ml} ml', { volume_ml: d.volume_ml })}</Text>
                                                   </View>
                                               </View>
                                               <View className="flex-row items-center justify-between gap-3">
-                                                  <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                                  <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                                                       {tx('Bottle ·')} <Text style={{ fontFamily: theme.font.bold }}>{kes(d.bottle_price)}</Text>
                                                   </Text>
                                                   <Stepper value={cart[`b:${d.id}`] ?? 0} onChange={(n) => set(`b:${d.id}`, n)} max={max} disabled={!d.bottle_available} />
                                               </View>
                                               {d.sells_tots ? (
                                                   <View className="flex-row items-center justify-between gap-3">
-                                                      <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                                      <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                                                           {tx('Tot')}{d.tot_ml ? tx(' ({tot_ml} ml)', { tot_ml: d.tot_ml }) : ''} · <Text style={{ fontFamily: theme.font.bold }}>{kes(d.tot_price)}</Text>
                                                       </Text>
                                                       <Stepper value={cart[`t:${d.id}`] ?? 0} onChange={(n) => set(`t:${d.id}`, n)} max={max} disabled={!d.tot_available} />
@@ -281,12 +282,12 @@ export default function OrderPad({
                     style={{
                         position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16,
                         backgroundColor: theme.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderTopWidth: 1, borderColor: border,
-                        shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
+                        shadowColor: C.ink, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
                     }}
                 >
                     <View className="flex-row items-center" style={{ gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11 }}>{count} {count === 1 ? tx('item') : tx('items')} {tx('· Total')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{count} {count === 1 ? tx('item') : tx('items')} {tx('· Total')}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.3 }}>{kes(total)}</Text>
                         </View>
                         <Pressable
@@ -295,8 +296,8 @@ export default function OrderPad({
                             className="flex-row items-center justify-center rounded-2xl px-5"
                             style={[{ height: 50, minWidth: 160, gap: 6 }, ctaStyle(theme)]}
                         >
-                            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Review order')}</Text>
-                            <Ionicons name="arrow-forward" size={18} color="#fff" />
+                            <Text style={{ color: theme.ctaText, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Review order')}</Text>
+                            <Ionicons name="arrow-forward" size={18} color={theme.ctaText} />
                         </Pressable>
                     </View>
                 </View>
@@ -321,7 +322,7 @@ export default function OrderPad({
                             <View key={l.key} className="flex-row items-center" style={{ gap: 10 }}>
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>{l.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{price} each · {kes}', { price: kes(l.price), kes: kes(l.price * l.qty) })}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{price} each · {kes}', { price: kes(l.price), kes: kes(l.price * l.qty) })}</Text>
                                 </View>
                                 <Stepper value={l.qty} onChange={(n) => set(l.key, n)} max={max} />
                             </View>
@@ -350,7 +351,7 @@ export default function OrderPad({
                     </FormRow>
                     <CustomTextField label={tx('Anything we should know?')} value={notes} onChangeText={setNotes} placeholder={tx('e.g. No onions, extra cold')} maxLength={280} />
                     {mode === 'guest' ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {tx('After ordering you can pay with mobile money on this page, or pay your waiter.')}
                         </Text>
                     ) : null}

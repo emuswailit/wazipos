@@ -1,5 +1,6 @@
 // utils/WebTopNavbar.tsx
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import walletApi, { isOk } from "@/api/walletApi";
@@ -48,8 +49,8 @@ export default function WebTopNavbar({
 }: WebTopNavbarProps) {
     const { theme, user } = useAuth();
     const router = useRouter();
-    const mutedText = isDarkMode ? "#94a3b8" : "#64748b";
-    const softBg = isDarkMode ? "#0f172a" : "#f8fafc";
+    const mutedText = theme.textDark;
+    const softBg = theme.surfaceAlt;
 
     // The business this session works in and the roles it holds there (core/access.py: only these count).
     const entityId = String(user?.entity_id || user?.entity || '');
@@ -112,14 +113,14 @@ export default function WebTopNavbar({
         setDropdownOpen(false);
         router.push(path as any);
     };
-    const cardSurfaceBg = isDarkMode ? "#1e293b" : "#ffffff";
-    const masterTextColor = isDarkMode ? "#f8fafc" : "#0f172a";
-    const subtleBorderColor = isDarkMode ? "#334155" : "#e2e8f0";
+    const cardSurfaceBg = theme.panel;
+    const masterTextColor = theme.text;
+    const subtleBorderColor = theme.border;
 
     return (
         <View
-            style={{ backgroundColor: cardSurfaceBg }}
-            className="h-16 w-full px-6 flex-row justify-between gap-3 items-center shadow-sm relative z-50"
+            style={{ backgroundColor: cardSurfaceBg, borderBottomWidth: 1, borderBottomColor: subtleBorderColor }}
+            className="h-16 w-full px-4 flex-row justify-between gap-3 items-center relative z-50"
         >
             <View className="flex-row items-center gap-x-4">
                 <TouchableOpacity
@@ -164,7 +165,7 @@ export default function WebTopNavbar({
                         setDropdownOpen(!dropdownOpen);
                     }}
                     style={{
-                        backgroundColor: isDarkMode ? "#334155" : "#f1f5f9",
+                        backgroundColor: theme.surfaceAlt,
                         borderColor: subtleBorderColor,
                     }}
                     className="flex-row items-center gap-x-3 px-3 py-1.5 rounded-xl border"
@@ -197,10 +198,11 @@ export default function WebTopNavbar({
                         </Text>
                         <Text
                             style={{
+                                color: mutedText,
                                 fontFamily: theme.font.medium,
                                 fontSize: theme.fontSize.xs,
                             }}
-                            className="text-slate-400 mt-0.5"
+                            className="mt-0.5"
                         >
                             {userEmail}
                         </Text>
@@ -232,7 +234,7 @@ export default function WebTopNavbar({
                                 <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.bold, fontSize: 14 }}>
                                     {userFullName}
                                 </Text>
-                                <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 12, marginTop: 1 }}>
+                                <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 13, marginTop: 1 }}>
                                     {userEmail}
                                 </Text>
                             </View>
@@ -243,10 +245,10 @@ export default function WebTopNavbar({
                             <View className="flex-row items-center gap-2.5">
                                 <Building2 size={16} color={themePrimaryColor} />
                                 <View style={{ flex: 1, minWidth: 0 }}>
-                                    <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                                    <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.semibold, fontSize: 14 }}>
                                         {entityTitle || t('No business yet')}
                                     </Text>
-                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.regular, fontSize: 13 }}>
                                         {entityTitle ? tr(humanize(entityType)) || t('Current business') : t('Shopping account')}
                                     </Text>
                                 </View>
@@ -254,18 +256,18 @@ export default function WebTopNavbar({
                             {superUser || currentRoles.length ? (
                                 <View className="flex-row flex-wrap gap-1.5">
                                     {superUser ? (
-                                        <View style={{ backgroundColor: '#8b5cf61f' }} className="flex-row items-center gap-1 rounded-full px-2 py-0.5">
-                                            <ShieldCheck size={11} color="#8b5cf6" />
-                                            <Text style={{ color: '#8b5cf6', fontFamily: theme.font.semibold, fontSize: 11 }}>{t('System admin')}</Text>
+                                        <View style={{ backgroundColor: theme.primarySoft }} className="flex-row items-center gap-1 rounded-full px-2 py-0.5">
+                                            <ShieldCheck size={11} color={theme.primary} />
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t('System admin')}</Text>
                                         </View>
                                     ) : null}
                                     {currentRoles.slice(0, 3).map((r) => (
                                         <View key={r} style={{ backgroundColor: `${themePrimaryColor}1a` }} className="rounded-full px-2 py-0.5">
-                                            <Text numberOfLines={1} style={{ color: themePrimaryColor, fontFamily: theme.font.semibold, fontSize: 11 }}>{tr(r)}</Text>
+                                            <Text numberOfLines={1} style={{ color: themePrimaryColor, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tr(r)}</Text>
                                         </View>
                                     ))}
                                     {currentRoles.length > 3 ? (
-                                        <Text style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 11, alignSelf: 'center' }}>
+                                        <Text style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 12.5, alignSelf: 'center' }}>
                                             {t('+{n} more', { n: currentRoles.length - 3 })}
                                         </Text>
                                     ) : null}
@@ -282,9 +284,9 @@ export default function WebTopNavbar({
                                 className="mx-1 mt-2 flex-row items-center gap-2.5 rounded-xl px-3 h-12 web:hover:opacity-80"
                                 style={{ backgroundColor: softBg }}
                             >
-                                <Wallet size={16} color="#10b981" />
+                                <Wallet size={16} color={theme.primary} />
                                 <View style={{ flex: 1, minWidth: 0 }}>
-                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 11 }}>
+                                    <Text numberOfLines={1} style={{ color: mutedText, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                         {t('Wallet balance')}
                                     </Text>
                                     <Text numberOfLines={1} style={{ color: masterTextColor, fontFamily: theme.font.bold, fontSize: 14 }}>
@@ -304,8 +306,8 @@ export default function WebTopNavbar({
                                 className="mx-1 mt-2 flex-row items-center gap-2.5 rounded-xl px-3 h-12 web:hover:opacity-80"
                                 style={{ backgroundColor: softBg }}
                             >
-                                <Landmark size={16} color="#0f766e" />
-                                <Text numberOfLines={1} style={{ flex: 1, color: masterTextColor, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                <Landmark size={16} color={theme.primary} />
+                                <Text numberOfLines={1} style={{ flex: 1, color: masterTextColor, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                     {t('Business wallet')}
                                 </Text>
                                 <ChevronRight size={14} color={mutedText} />
@@ -320,7 +322,7 @@ export default function WebTopNavbar({
                                 className="flex-row items-center gap-2.5 rounded-lg px-3 h-10 web:hover:opacity-70"
                             >
                                 <UserRound size={16} color={masterTextColor} />
-                                <Text style={{ color: masterTextColor, fontFamily: theme.font.medium, fontSize: 13 }}>{t('View Full Profile')}</Text>
+                                <Text style={{ color: masterTextColor, fontFamily: theme.font.medium, fontSize: 14 }}>{t('View Full Profile')}</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => {
@@ -330,8 +332,8 @@ export default function WebTopNavbar({
                                 accessibilityRole="button"
                                 className="flex-row items-center gap-2.5 rounded-lg px-3 h-10 web:hover:opacity-70"
                             >
-                                <LogOut size={16} color="#f43f5e" />
-                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{t('Sign Out')}</Text>
+                                <LogOut size={16} color={C.danger} />
+                                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Sign Out')}</Text>
                             </TouchableOpacity>
                         </View>
                     </TouchableOpacity>

@@ -6,6 +6,7 @@
 // Empty fields are left out rather than shown as "—".
 // No money here: the person's wallet is /myWallet, their business's is /businessWallet.
 
+import { C } from '@/utils/looks';
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import PhoneNumbersCard from '@/components/account/PhoneNumbers';
 import DeleteAccountCard from '@/components/account/DeleteAccountCard';
@@ -20,6 +21,7 @@ import MenuSectionsCard from '@/components/common/MenuSectionsCard';
 import LocalePickers from '@/components/common/LocalePicker';
 import { t, tn, tr } from '@/utils/i18n';
 import WalletLinks from '@/components/account/WalletLinks';
+import LookCard from '@/components/account/LookCard';
 // MOVED 2026-12-31 (wallets have their own screens): earlier code, kept for reference
 // import MyJambopayAccountsCard from '@/components/wallet/MyJambopayAccountsCard';
 // import ProfileWalletCard from '@/components/wallet/ProfileWalletCard';
@@ -164,11 +166,11 @@ type RowData = { key: string; label: string; value: string; icon?: any; tone?: '
 function useColors(theme: any, isDarkMode: boolean) {
     return useMemo(
         () => ({
-            border: isDarkMode ? '#1e293b' : '#e8edf2',
-            divider: isDarkMode ? '#1e293b' : '#f1f5f9',
-            iconBg: isDarkMode ? '#0f172a' : '#f1f5f9',
-            good: '#10b981',
-            warn: '#f59e0b',
+            border: isDarkMode ? C.nightLine : C.line,
+            divider: isDarkMode ? C.nightLine : C.mist,
+            iconBg: isDarkMode ? C.nightPanel : C.mist,
+            good: C.strong,
+            warn: C.quiet,
             primary: theme.primary,
         }),
         [isDarkMode, theme.primary],
@@ -189,11 +191,11 @@ const Row: React.FC<{ row: RowData; theme: any; colors: any; last?: boolean }> =
             <View className="flex-1 min-w-0">
                 <Text
                     numberOfLines={1}
-                    style={{ fontFamily: theme.font.bold, fontSize: 9, letterSpacing: 0.7, textTransform: 'uppercase', color: theme.textDark }}
+                    style={{ fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.7, textTransform: 'uppercase', color: theme.textDark }}
                 >
                     {tr(row.label)}
                 </Text>
-                <Text selectable numberOfLines={2} style={{ marginTop: 2, fontFamily: theme.font.medium, fontSize: 13, color: toneColor }}>
+                <Text selectable numberOfLines={2} style={{ marginTop: 2, fontFamily: theme.font.medium, fontSize: 14, color: toneColor }}>
                     {row.value}
                 </Text>
             </View>
@@ -210,11 +212,11 @@ const Section: React.FC<{
 }> = ({ title, subtitle, theme, colors, children }) => (
     <View className="mb-5">
         <View className="flex-row items-baseline justify-between gap-3 mb-2 mx-1">
-            <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase', color: theme.textDark }}>
+            <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', color: theme.textDark }}>
                 {t(title)}
             </Text>
             {subtitle ? (
-                <Text style={{ fontFamily: theme.font.medium, fontSize: 10, color: theme.textDark }}>{t(subtitle)}</Text>
+                <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textDark }}>{t(subtitle)}</Text>
             ) : null}
         </View>
         <View className="rounded-2xl border overflow-hidden" style={{ borderColor: colors.border, backgroundColor: theme.panel }}>
@@ -234,7 +236,7 @@ const RowList: React.FC<{ rows: RowData[]; theme: any; colors: any }> = ({ rows,
 const Chip: React.FC<{ label: string; color: string; theme: any; icon?: any }> = ({ label, color, theme, icon: Icon }) => (
     <View className="flex-row items-center rounded-full px-2.5 py-1 mr-1.5 mb-1.5" style={{ backgroundColor: `${color}1A` }}>
         {Icon ? <Icon size={11} color={color} style={{ marginRight: 4 }} /> : null}
-        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.3, color }}>
+        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.3, color }}>
             {t(label)}
         </Text>
     </View>
@@ -245,7 +247,7 @@ const Stat: React.FC<{ label: string; value: string; theme: any; colors: any }> 
         <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 16, color: theme.text }}>
             {value}
         </Text>
-        <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: theme.font.bold, fontSize: 9, letterSpacing: 0.6, textTransform: 'uppercase', color: theme.textDark }}>
+        <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.6, textTransform: 'uppercase', color: theme.textDark }}>
             {t(label)}
         </Text>
     </View>
@@ -355,16 +357,16 @@ export default function ProfileScreen() {
                         {name}
                     </Text>
                     {u.email ? (
-                        <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark }}>
+                        <Text numberOfLines={1} style={{ marginTop: 2, fontFamily: theme.font.regular, fontSize: 13, color: theme.textDark }}>
                             {u.email}
                         </Text>
                     ) : null}
                     <View className={`flex-row flex-wrap mt-3 ${isWide ? '' : 'justify-center'}`}>
                         {u.entity_title ? <Chip label={String(u.entity_title)} color={theme.primary} theme={theme} icon={Building2} /> : null}
                         {activeRoles.slice(0, 3).map((r) => (
-                            <Chip key={r.id} label={r.title || humanize(r.value)} color="#8b5cf6" theme={theme} icon={Shield} />
+                            <Chip key={r.id} label={r.title || humanize(r.value)} color={C.strong} theme={theme} icon={Shield} />
                         ))}
-                        {activeRoles.length > 3 ? <Chip label={t('+{n} more', { n: activeRoles.length - 3 })} color="#8b5cf6" theme={theme} /> : null}
+                        {activeRoles.length > 3 ? <Chip label={t('+{n} more', { n: activeRoles.length - 3 })} color={C.strong} theme={theme} /> : null}
                         {!isBlank(u.documents_uploaded) ? (
                             docsMissing ? (
                                 <Chip label={t('Documents pending')} color={colors.warn} theme={theme} icon={FileText} />
@@ -399,14 +401,14 @@ export default function ProfileScreen() {
                                 <Building2 size={13} color={isActive ? theme.primary : theme.textDark} />
                                 <Text
                                     numberOfLines={1}
-                                    style={{ marginLeft: 6, flex: 1, fontFamily: theme.font.bold, fontSize: 12, color: isActive ? theme.primary : theme.text }}
+                                    style={{ marginLeft: 6, flex: 1, fontFamily: theme.font.bold, fontSize: 13, color: isActive ? theme.primary : theme.text }}
                                 >
                                     {g.title}
                                 </Text>
                                 {isActive ? <Chip label={t('Current')} color={theme.primary} theme={theme} /> : null}
                             </View>
                             {g.type ? (
-                                <Text style={{ marginLeft: 35, marginBottom: 4, fontFamily: theme.font.regular, fontSize: 10, color: theme.textDark }}>
+                                <Text style={{ marginLeft: 35, marginBottom: 4, fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark }}>
                                     {humanize(g.type)}
                                 </Text>
                             ) : null}
@@ -416,14 +418,14 @@ export default function ProfileScreen() {
                                     className="flex-row items-center px-4 py-2.5"
                                     style={{ borderTopWidth: 1, borderTopColor: colors.divider }}
                                 >
-                                    <View className="h-7 w-7 rounded-lg items-center justify-center mr-3" style={{ backgroundColor: '#8b5cf61A' }}>
-                                        <Shield size={13} color="#8b5cf6" />
+                                    <View className="h-7 w-7 rounded-lg items-center justify-center mr-3" style={{ backgroundColor: C.a(C.strong, 0.1) }}>
+                                        <Shield size={13} color={C.strong} />
                                     </View>
                                     <View className="flex-1 min-w-0">
-                                        <Text numberOfLines={1} style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.text }}>
+                                        <Text numberOfLines={1} style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.text }}>
                                             {r.title || humanize(r.value)}
                                         </Text>
-                                        <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: theme.font.regular, fontSize: 10, color: theme.textDark }}>
+                                        <Text numberOfLines={1} style={{ marginTop: 1, fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark }}>
                                             {[r.level && `Level ${humanize(r.level)}`, r.cluster && humanize(r.cluster), r.value && r.value !== r.title && r.value]
                                                 .filter(Boolean)
                                                 .join(' · ')}
@@ -547,6 +549,8 @@ export default function ProfileScreen() {
                 {stats}
                 {/* The wallets are screens of their own; only the way to them is here. */}
                 <WalletLinks />
+                {/* The app's colour, and light or dark. */}
+                <LookCard />
 
                 {isWide ? (
                     <View className="flex-row" style={{ gap: 20 }}>
@@ -565,16 +569,15 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={t('Sign out')}
                     className="flex-row items-center justify-center rounded-2xl border py-4"
-                    style={({ pressed }) => ({
-                        borderColor: 'rgba(239,68,68,0.35)',
-                        backgroundColor: pressed ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.06)',
+                    style={{
+                        borderColor: C.a(C.danger, 0.35),
                         alignSelf: isWide ? 'center' : 'stretch',
                         paddingHorizontal: 40,
                         ...webPointer,
-                    })}
+                    }}
                 >
-                    <LogOut size={16} color="#ef4444" />
-                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.2, color: '#ef4444' }}>{t('Sign out')}</Text>
+                    <LogOut size={16} color={C.danger} />
+                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 0.2, color: C.danger }}>{t('Sign out')}</Text>
                 </Pressable>
                 {/* Business: open or closed today, deliveries on or off (hidden without a business). */}
                 <ShopStatusCard />

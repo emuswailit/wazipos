@@ -51,7 +51,7 @@ function Pill({ label, active, icon, onPress, onClear, disabled }: { label: stri
                 style={{ paddingRight: onClear ? 4 : 12, ...webPointer }}
             >
                 {icon ? <Ionicons name={icon} size={14} color={active ? theme.primary : theme.textDark} /> : null}
-                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
+                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
                     {label}
                 </Text>
             </Pressable>
@@ -105,7 +105,7 @@ export default function WholesalerDiscoveryScreen() {
             {/* Title */}
             <View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: width >= 720 ? 24 : 20 }}>{t('Wholesale marketplace')}</Text>
-                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {isPharmacy ? t('Pharmaceutical and general wholesalers you can order from') : t('General wholesalers you can order from')}
                 </Text>
             </View>
@@ -176,12 +176,12 @@ export default function WholesalerDiscoveryScreen() {
                 {locating ? (
                     <>
                         <ActivityIndicator size="small" color={theme.primary} />
-                        <Text className="ml-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text className="ml-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {t('Finding your location…')}
                         </Text>
                     </>
                 ) : (
-                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {summary ?? ' '}
                         {productSearch && summary ? t(' stocking “{query}”', { query: d.query.trim() }) : ''}
                     </Text>
@@ -193,7 +193,7 @@ export default function WholesalerDiscoveryScreen() {
             {d.mode === 'adjacent' && !d.loading && d.results.length > 0 && d.unlocatedCount > 0 ? (
                 <Pressable onPress={() => d.setMode('kenya')} className="flex-row items-center gap-1.5" style={webPointer}>
                     <Ionicons name="information-circle-outline" size={14} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
                         {t('+{unlocatedCount} without a map location · see All Kenya', { unlocatedCount: d.unlocatedCount })}
                     </Text>
                 </Pressable>
@@ -213,7 +213,7 @@ export default function WholesalerDiscoveryScreen() {
                         <EmptyState icon="navigate-outline" title={t('Location needed')} message={t('We couldn\'t read your location.')} actionLabel={t('Try again')} onAction={() => void d.locate()} />
                     )}
                     <Pressable onPress={() => d.setMode('kenya')} className="self-center px-4 py-2" style={webPointer}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Browse all of Kenya instead')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Browse all of Kenya instead')}</Text>
                     </Pressable>
                 </View>
             );
@@ -260,7 +260,7 @@ export default function WholesalerDiscoveryScreen() {
                     d.loadingMore ? (
                         <ActivityIndicator color={theme.primary} style={{ paddingVertical: 20 }} />
                     ) : d.results.length && !d.hasMore && d.results.length > 6 ? (
-                        <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('That’s everyone.')}
                         </Text>
                     ) : null

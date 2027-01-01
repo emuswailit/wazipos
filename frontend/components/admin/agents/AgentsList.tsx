@@ -6,6 +6,7 @@
 // edit the rate or mark the owed commission as paid out. Blacklisting an agent
 // (with a reason) blocks them and blacklists all their onboarders too.
 
+import { C } from '@/utils/looks';
 import { agentsAdminApi, type Agent } from '@/api/agentsApi';
 import { AdminFormSheet, AdminListView, ConfigDetailsSheet, DetailsDock, FormSection, SheetButton } from '@/components/admin/kit';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -22,7 +23,7 @@ import { useAuth } from '@/context/AuthContext';
 import AgentFormSheet, { type AgentFormValues } from './AgentFormSheet';
 import { agentDetailsConfig, agentsConfig } from './agentsConfig';
 import { errorText } from '@/utils/apiFeedback';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE' | 'OWED' | 'BLACKLISTED';
@@ -277,10 +278,10 @@ export default function AgentsList() {
                     rowActions={(a) => [{ icon: 'create-outline', label: t('Edit agent'), onPress: () => openEdit(a), tone: 'primary' }]}
                     stats={[
                         { label: t('Agents'), value: agents.length.toLocaleString() },
-                        { label: t('Active'), value: totals.active.toLocaleString(), color: '#10b981' },
+                        { label: t('Active'), value: totals.active.toLocaleString(), color: C.strong },
                         { label: t('Users registered'), value: totals.users.toLocaleString() },
                         { label: t('Entities registered'), value: totals.entities.toLocaleString() },
-                        { label: t('Commission owed'), value: formatKES(totals.pending), color: totals.pending ? '#f59e0b' : undefined },
+                        { label: t('Commission owed'), value: formatKES(totals.pending), color: totals.pending ? C.quiet : undefined },
                     ]}
                     filters={{
                         options: [
@@ -371,7 +372,7 @@ function BlacklistSheet({
                     width={520}
                 >
                     <FormSection title={t('What happens')}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {t('The agent loses the Agent panel at their next sign-in and earns no new commission. {value} Users and businesses they registered are not affected. Commission already owed stays owed.', { value: n ? `All ${n} of their onboarder${n === 1 ? ' is' : 's are'} blacklisted too and taken off stock takes that aren't done.` : t('They have no onboarders.') })}
                         </Text>
                     </FormSection>

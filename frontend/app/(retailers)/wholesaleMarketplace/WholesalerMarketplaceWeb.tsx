@@ -15,6 +15,7 @@
 // The cart panel is toggleable from a pill in the top bar. When the
 // cart is closed, the grid expands into the freed width.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import type { RetailerIndentItem } from '@/databases/types';
@@ -133,9 +134,9 @@ export default function WholesalerMarketplaceWeb({
         if (currentOpenIndent) setCartSuccess(null);
     }, [currentOpenIndent?.remote_id]);
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subtleBg = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const sidebarBg = isDarkMode ? '#111827' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
+    const sidebarBg = isDarkMode ? C.nightPanel : C.mist;
 
     /* ── Categories ────────────────────────────────────────── */
 
@@ -354,7 +355,7 @@ export default function WholesalerMarketplaceWeb({
                     <Text
                         style={{
                             fontFamily: theme.font.bold,
-                            fontSize: 10,
+                            fontSize: 12,
                             letterSpacing: 0.8,
                             textTransform: 'uppercase',
                             color: theme.textDark,
@@ -407,7 +408,7 @@ export default function WholesalerMarketplaceWeb({
                                     style={{
                                         fontFamily:
                                             theme.font.regular,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                         color: theme.textDark,
                                     }}
                                 >
@@ -541,7 +542,7 @@ export default function WholesalerMarketplaceWeb({
                             {inStockOnly && (
                                 <Text
                                     style={{
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                         color: theme.primary,
                                         fontFamily:
                                             theme.font.bold,
@@ -624,7 +625,7 @@ export default function WholesalerMarketplaceWeb({
                                 style={{
                                     marginLeft: 6,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     color:
                                         cartItemCount > 0
                                             ? '#fff'
@@ -650,7 +651,7 @@ export default function WholesalerMarketplaceWeb({
                                         style={{
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                             color: theme.primary,
                                             lineHeight: 12,
                                         }}
@@ -703,7 +704,7 @@ export default function WholesalerMarketplaceWeb({
                             <Text
                                 style={{
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: theme.primary,
                                 }}
                             >

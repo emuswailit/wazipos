@@ -7,6 +7,7 @@
 // email…), or a link on any device. Drafts autosave on the device, so the form works
 // offline; saving to WaziPOS (and the assistant) needs a connection.
 
+import { C } from '@/utils/looks';
 import jobsApi, { type CvData, type CvExtra, type CvRecord, type CvSummary, type CvTask, type CvTemplate } from '@/api/jobsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -30,7 +31,7 @@ import { t as tx, tr } from '@/utils/i18n';
 
 const isWeb = Platform.OS === 'web';
 const pointer = isWeb ? ({ cursor: 'pointer' } as any) : null;
-const AI = '#8b5cf6';
+
 const ACCENTS = ['#2a6ff3', '#0f766e', '#7c3aed', '#be123c', '#c2410c', '#0b1733'];
 const TEMPLATES: { key: CvTemplate; label: string }[] = [
     { key: 'modern', label: 'Modern' },
@@ -79,12 +80,12 @@ export default function CvBuilder() {
             {!isOnline ? <OfflineNotice title={tx('Offline')} message={tx('You can edit and make PDFs offline; saving and the assistant need a connection.')} /> : null}
             {list === null ? <ActivityIndicator color={theme.primary} style={{ marginTop: 40 }} /> : null}
             {list && !list.length ? (
-                <Pressable onPress={() => setOpenId('new')} style={{ marginTop: 10, padding: 24, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: AI, backgroundColor: `${AI}0d`, alignItems: 'center', gap: 10, ...pointer }}>
-                    <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: AI, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable onPress={() => setOpenId('new')} style={{ marginTop: 10, padding: 24, borderRadius: 24, borderWidth: 1.5, borderStyle: 'dashed', borderColor: C.strong, backgroundColor: `${C.strong}0d`, alignItems: 'center', gap: 10, ...pointer }}>
+                    <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
                         <Sparkles size={28} color="#fff" />
                     </View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Create your CV in minutes')}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 380 }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 380 }}>
                         {tx('Write a few lines about your work and studies — the assistant drafts the whole CV for you to check, then download or share it as a PDF.')}
                     </Text>
                 </Pressable>
@@ -97,7 +98,7 @@ export default function CvBuilder() {
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{value} · {template} · updated', { value: c.full_name ?? '—', template: c.template })} {new Date(c.updated).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}{c.is_public ? tx(' · link on') : ''}
+                            <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{value} · {template} · updated', { value: c.full_name ?? '—', template: c.template })} {new Date(c.updated).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}{c.is_public ? tx(' · link on') : ''}
                             </Text>
                         </View>
                     </Pressable>
@@ -317,7 +318,7 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
                             const on = t.key === template;
                             return (
                                 <Pressable key={t.key} onPress={() => { setTemplate(t.key); setDirty(true); }} style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1.5, borderColor: on ? accent : theme.border, backgroundColor: on ? `${accent}14` : theme.panel, alignItems: 'center', justifyContent: 'center', ...pointer }}>
-                                    <Text style={{ color: on ? accent : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(t.label)}</Text>
+                                    <Text style={{ color: on ? accent : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(t.label)}</Text>
                                 </Pressable>
                             );
                         })}
@@ -330,19 +331,19 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
                 </Card>
 
                 {/* AI: start from notes */}
-                <View style={{ borderRadius: 20, padding: 16, gap: 10, backgroundColor: `${AI}0f`, borderWidth: 1.5, borderColor: `${AI}44` }}>
+                <View style={{ borderRadius: 20, padding: 16, gap: 10, backgroundColor: `${C.strong}0f`, borderWidth: 1.5, borderColor: `${C.strong}44` }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: AI, alignItems: 'center', justifyContent: 'center' }}>
+                        <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
                             <Sparkles size={18} color="#fff" />
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Start from notes')}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('Write in your own words — jobs, dates, studies, licences, skills. The assistant fills the form.')}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{tx('Write in your own words — jobs, dates, studies, licences, skills. The assistant fills the form.')}</Text>
                         </View>
                     </View>
                     <CustomTextField value={notes} onChangeText={setNotes} multiline numberOfLines={5} placeholder={tx('e.g. Pharmaceutical technologist, PPB licence 12345. Worked at Afya Chemists Nakuru 2020–now: dispensing, stock control, M-Pesa reconciliations. Diploma KMTC 2019…')} />
                     <AiButton label={tx('Draft my CV')} busy={busyTask === 'draft'} onPress={draftFromNotes} disabled={notes.trim().length < 30} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11 }}>{tx('Your CV details are sent to our AI provider to write suggestions. Always check them before sending.')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('Your CV details are sent to our AI provider to write suggestions. Always check them before sending.')}</Text>
                 </View>
 
                 {/* Personal */}
@@ -368,10 +369,10 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
                     </FormRow>
                     {advertId ? <AiButton label={tx('Tailor to {value}', { value: advertTitle ?? tx('this job') })} icon={Wand2} busy={busyTask === 'tailor'} onPress={() => void assist('tailor', { advert_id: advertId })} /> : null}
                     {tips?.length ? (
-                        <View style={{ padding: 12, borderRadius: 14, backgroundColor: `${AI}10`, gap: 4 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('To stand out for this job')}</Text>
+                        <View style={{ padding: 12, borderRadius: 14, backgroundColor: `${C.strong}10`, gap: 4 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('To stand out for this job')}</Text>
                             {tips.map((t) => (
-                                <Text key={t} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>• {t}</Text>
+                                <Text key={t} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}>• {t}</Text>
                             ))}
                         </View>
                     ) : null}
@@ -419,7 +420,7 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                         {cv.skills.map((s, i) => (
                             <Pressable key={`${s}-${i}`} onPress={() => change((c) => ({ ...c, skills: c.skills.filter((_, j) => j !== i) }))} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: `${accent}14`, ...pointer }}>
-                                <Text style={{ color: accent, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{s}</Text>
+                                <Text style={{ color: accent, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{s}</Text>
                                 <X size={12} color={accent} />
                             </Pressable>
                         ))}
@@ -502,13 +503,13 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
                         <View style={{ gap: 8 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>
                                 {review.score}
-                                <Text style={{ color: theme.textMuted, fontSize: 13 }}> / 100</Text>
+                                <Text style={{ color: theme.textMuted, fontSize: 14 }}> / 100</Text>
                             </Text>
                             {review.strengths.map((s) => (
-                                <Text key={s} style={{ color: theme.success, fontFamily: theme.font.medium, fontSize: 13 }}>✓ {s}</Text>
+                                <Text key={s} style={{ color: theme.success, fontFamily: theme.font.medium, fontSize: 14 }}>✓ {s}</Text>
                             ))}
                             {review.improvements.map((s) => (
-                                <Text key={s} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>→ {s}</Text>
+                                <Text key={s} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}>→ {s}</Text>
                             ))}
                         </View>
                     ) : null}
@@ -516,7 +517,7 @@ function CvEditor({ cvId, advertId, advertTitle, onClose }: { cvId: string | nul
             </ScrollView>
 
             {/* Action bar */}
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, paddingBottom: 16, backgroundColor: theme.panel, borderTopWidth: 1, borderColor: theme.border, shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12 }}>
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 12, paddingBottom: 16, backgroundColor: theme.panel, borderTopWidth: 1, borderColor: theme.border, shadowColor: C.ink, shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12 }}>
                 <View style={{ flexDirection: 'row', gap: 8, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
                     <IconBtn icon={Eye} label={tx('Preview')} onPress={() => setPreview(true)} />
                     <IconBtn icon={Printer} label={tx('Print')} onPress={() => void printCv(html, file)} />
@@ -541,7 +542,7 @@ function Card({ title, hint, children, onAdd, addLabel }: { title: string; hint?
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{title}</Text>
-                    {hint ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{hint}</Text> : null}
+                    {hint ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{hint}</Text> : null}
                 </View>
                 {onAdd ? <SoftButton label={addLabel ?? tx('Add')} icon={Plus} onPress={onAdd} /> : null}
             </View>
@@ -555,7 +556,7 @@ function Entry({ children, index, total, onUp, onDown, onRemove }: { children: R
     return (
         <View style={{ borderRadius: 16, backgroundColor: theme.surfaceAlt, padding: 12, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={{ flex: 1, color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>#{index + 1}</Text>
+                <Text style={{ flex: 1, color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>#{index + 1}</Text>
                 {onUp && index > 0 ? <Mini icon={ArrowUp} label={tx('Move up')} onPress={onUp} /> : null}
                 {onDown && index < total - 1 ? <Mini icon={ArrowDown} label={tx('Move down')} onPress={onDown} /> : null}
                 <Mini icon={Trash2} label={tx('Remove')} onPress={onRemove} danger />
@@ -590,10 +591,10 @@ function AiButton({ label, onPress, busy, disabled, icon: Icon = Sparkles }: { l
             onPress={onPress}
             disabled={busy || disabled}
             accessibilityRole="button"
-            style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: AI, opacity: busy || disabled ? 0.55 : 1, ...(isWeb ? ({ backgroundImage: `linear-gradient(120deg, ${AI}, #ec4899)`, cursor: 'pointer' } as any) : null) }}
+            style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, opacity: busy || disabled ? 0.55 : 1, ...(isWeb ? ({ backgroundColor: theme.primary, cursor: 'pointer' } as any) : null) }}
         >
             {busy ? <ActivityIndicator size="small" color="#fff" /> : <Icon size={16} color="#fff" />}
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{busy ? tx('Working…') : label}</Text>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14.5 }}>{busy ? tx('Working…') : label}</Text>
         </Pressable>
     );
 }
@@ -645,7 +646,7 @@ function ShareSheet({ visible, record, dirty, name, onSave, onClose, onPdf, onRe
                 {err ? <InlineNotice tone="danger" message={err} /> : null}
                 {url ? (
                     <View style={{ gap: 8 }}>
-                        <Text selectable style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{url}</Text>
+                        <Text selectable style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{url}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                             <SoftButton label="WhatsApp" icon={MessageCircle} onPress={() => void shareLink(url, name, 'whatsapp')} style={{ flexGrow: 1 }} />
                             <SoftButton label={tx('Email')} icon={Mail} onPress={() => void shareLink(url, name, 'email')} style={{ flexGrow: 1 }} />

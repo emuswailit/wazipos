@@ -110,7 +110,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
                                     <Ionicons name={o.icon} size={16} color={theme.text} />
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{o.title}</Text>
                                 </View>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{o.body}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{o.body}</Text>
                             </View>
                         </Pressable>
                     );
@@ -118,7 +118,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
 
                 {pickupRequired ? (
                     <View style={{ gap: 8, marginTop: 4 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Why must they come in? (shown to the patient)')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Why must they come in? (shown to the patient)')}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                             {REASONS.map((r) => {
                                 const on = reason === r;
@@ -128,7 +128,7 @@ export function FulfilmentChoiceSheet({ visible, title, submitLabel, initialPick
                                         onPress={() => setReason(on ? '' : r)}
                                         style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? `${theme.primary}10` : 'transparent', ...webPointer }}
                                     >
-                                        <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{r}</Text>
+                                        <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{r}</Text>
                                     </Pressable>
                                 );
                             })}

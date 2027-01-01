@@ -6,6 +6,7 @@
 // opens from the copy saved on this device and refreshes when online
 // (hooks/useCachedList). Decisions need a connection.
 
+import { C } from '@/utils/looks';
 import wholesalersApi, { type WholesalerReturnReason, type WholesalerReturnRecord, type WholesalerReturnStatus } from '@/api/wholesalersApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import ApiResponseModal, { extractEnvelope, routeEnvelope, type ApiResponseEnvelope, type ResponseKind } from '@/components/common/ApiResponseModal';
@@ -180,7 +181,7 @@ export default function WholesalerReceiptsReturnsList() {
                         : []
                 }
                 stats={[
-                    { label: t('To decide'), value: String(counts.PENDING ?? 0), color: counts.PENDING ? '#f59e0b' : undefined },
+                    { label: t('To decide'), value: String(counts.PENDING ?? 0), color: counts.PENDING ? C.quiet : undefined },
                     { label: t('Units waiting'), value: String(counts.pendingUnits) },
                     { label: t('Accepted'), value: String(counts.ACCEPTED ?? 0) },
                 ]}

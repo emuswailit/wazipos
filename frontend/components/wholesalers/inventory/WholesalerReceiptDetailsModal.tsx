@@ -1,5 +1,6 @@
 // components/wholesalers/inventory/WholesalerReceiptDetailsModal.tsx
 
+import { C } from '@/utils/looks';
 import { AdminSheet, SheetButton } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { WholesalerReceipt } from '@/databases/types';
@@ -28,9 +29,9 @@ export function WholesalerReceiptDetailsModal({
     onClose,
 }: Props) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const dividerColor = isDarkMode ? '#334155' : '#f1f5f9';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const dividerColor = isDarkMode ? C.nightLine : C.mist;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const [showAllBatches, setShowAllBatches] = useState(false);
 
@@ -72,7 +73,7 @@ export function WholesalerReceiptDetailsModal({
                 {receipt.thumbnail_url ? (
                     <Image
                         source={{ uri: receipt.thumbnail_url }}
-                        style={{ width: '100%', height: 140, borderRadius: 16, marginBottom: 16, backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0' }}
+                        style={{ width: '100%', height: 140, borderRadius: 16, marginBottom: 16, backgroundColor: isDarkMode ? C.nightField : C.line }}
                         resizeMode="cover"
                         accessibilityIgnoresInvertColors
                     />
@@ -166,7 +167,7 @@ export function WholesalerReceiptDetailsModal({
                                                     color: theme.primary,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 10,
+                                                    fontSize: 12,
                                                 }}
                                             >
                                                 {showAllBatches
@@ -244,7 +245,7 @@ export function WholesalerReceiptDetailsModal({
                                                     color: theme.text,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 13,
+                                                    fontSize: 14,
                                                     flex: 1,
                                                 }}
                                                 numberOfLines={1}
@@ -257,7 +258,7 @@ export function WholesalerReceiptDetailsModal({
                                                     color: theme.text,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 13,
+                                                    fontSize: 14,
                                                 }}
                                             >
                                                 {p.quantity} u
@@ -308,7 +309,7 @@ export function WholesalerReceiptDetailsModal({
                                                     color: theme.text,
                                                     fontFamily:
                                                         theme.font.bold,
-                                                    fontSize: 13,
+                                                    fontSize: 14,
                                                 }}
                                                 numberOfLines={1}
                                             >
@@ -324,7 +325,7 @@ export function WholesalerReceiptDetailsModal({
                                                         fontFamily:
                                                             theme.font
                                                                 .medium,
-                                                        fontSize: 11,
+                                                        fontSize: 12.5,
                                                     }}
                                                 >
                                                     {tx('Min {min_quantity} units', { min_quantity: t.min_quantity })}
@@ -381,7 +382,7 @@ export function WholesalerReceiptDetailsModal({
  * ======================================================= */
 function BatchRow({ batch }: { batch: any }) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
 
     const expired = batch.is_expired;
     const nearExpiry = batch.is_near_expiry;
@@ -391,10 +392,10 @@ function BatchRow({ batch }: { batch: any }) {
             ? tx('Near expiry')
             : 'OK';
     const statusColor = expired
-        ? '#ef4444'
+        ? C.danger
         : nearExpiry
-            ? '#f59e0b'
-            : '#10b981';
+            ? C.quiet
+            : C.strong;
 
     return (
         <View
@@ -406,7 +407,7 @@ function BatchRow({ batch }: { batch: any }) {
                     flex: 1.4,
                     color: theme.text,
                     fontFamily: theme.font.medium,
-                    fontSize: 11,
+                    fontSize: 12.5,
                 }}
                 numberOfLines={1}
             >
@@ -417,7 +418,7 @@ function BatchRow({ batch }: { batch: any }) {
                     flex: 1,
                     color: theme.text,
                     fontFamily: theme.font.bold,
-                    fontSize: 11,
+                    fontSize: 12.5,
                 }}
             >
                 {batch.quantity ?? 0}
@@ -427,7 +428,7 @@ function BatchRow({ batch }: { batch: any }) {
                     flex: 1.2,
                     color: theme.textDark,
                     fontFamily: theme.font.medium,
-                    fontSize: 11,
+                    fontSize: 12.5,
                 }}
                 numberOfLines={1}
             >
@@ -440,7 +441,7 @@ function BatchRow({ batch }: { batch: any }) {
                     flex: 1,
                     color: statusColor,
                     fontFamily: theme.font.bold,
-                    fontSize: 11,
+                    fontSize: 12.5,
                 }}
             >
                 {statusLabel}
@@ -466,7 +467,7 @@ function SectionTitle({
             style={{
                 color: theme.textDark,
                 fontFamily: theme.font.bold,
-                fontSize: 10,
+                fontSize: 12,
                 marginTop: inline ? 0 : 8,
             }}
         >
@@ -490,7 +491,7 @@ function SummaryCell({
                 style={{
                     color: theme.textDark,
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                 }}
             >
                 {label}
@@ -520,25 +521,25 @@ function MiniBadge({
     const { theme, isDarkMode } = useAuth();
     const bg =
         tone === 'success'
-            ? 'rgba(16,185,129,0.15)'
+            ? C.a(C.strong, 0.15)
             : tone === 'warning'
-                ? 'rgba(251,191,36,0.15)'
+                ? C.a(C.quiet, 0.15)
                 : isDarkMode
-                    ? '#0f172a'
-                    : '#f8fafc';
+                    ? C.nightPanel
+                    : C.mist;
     const border =
         tone === 'success'
-            ? 'rgba(16,185,129,0.3)'
+            ? C.a(C.strong, 0.3)
             : tone === 'warning'
-                ? 'rgba(251,191,36,0.3)'
+                ? C.a(C.quiet, 0.3)
                 : isDarkMode
-                    ? '#334155'
-                    : '#e2e8f0';
+                    ? C.nightLine
+                    : C.line;
     const color =
         tone === 'success'
-            ? '#10b981'
+            ? C.strong
             : tone === 'warning'
-                ? '#f59e0b'
+                ? C.quiet
                 : theme.textDark;
 
     return (
@@ -551,7 +552,7 @@ function MiniBadge({
                 style={{
                     color,
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                 }}
             >
                 {label}
@@ -566,7 +567,7 @@ function EmptyBlock({ message }: { message: string }) {
         <View
             className="rounded-xl p-4 items-center mb-3"
             style={{
-                backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc',
+                backgroundColor: isDarkMode ? C.nightPanel : C.mist,
             }}
         >
             <Text
@@ -611,6 +612,6 @@ const styles = {
     headerCell: (theme: any) => ({
         color: theme.textDark,
         fontFamily: theme.font.bold,
-        fontSize: 10,
+        fontSize: 12,
     }),
 };

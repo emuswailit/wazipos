@@ -9,6 +9,7 @@
 //   Daily check opt-in: each morning the assistant looks over the business and sends what is
 //               due or not recorded (push + email, SMS when urgent). "Check now" runs it at once.
 
+import { C } from '@/utils/looks';
 import assistantApi, { type AssistantHome, type ChatInfo, type ChatView, type Tier, type Turn } from '@/api/assistantApi';
 import { ksh } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -20,11 +21,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-const RED = '#ef4444';
-const AMBER = '#f59e0b';
-const GREEN = '#10b981';
-const VIOLET = '#7c3aed';
-const VERDICT: Record<string, [string, string]> = { URGENT: ['Urgent', RED], NOTE: ['To do', AMBER], NOTHING: ['All in order', GREEN] };
+
+
+
+
+const VERDICT: Record<string, [string, string]> = { get URGENT(): [string, string] { return ['Urgent', C.danger]; }, get NOTE(): [string, string] { return ['To do', C.quiet]; }, get NOTHING(): [string, string] { return ['All in order', C.strong]; } };
 
 export default function WaziposAI() {
     const { theme } = useListTokens();
@@ -48,12 +49,12 @@ export default function WaziposAI() {
             contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 48, maxWidth: 1200, width: '100%', alignSelf: 'center' }}
             keyboardShouldPersistTaps="handled">
             <View className="flex-row items-center" style={{ gap: 10 }}>
-                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="sparkles" size={20} color="#fff" />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{tx('WaziPOS AI')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {h ? tx('Ask about {title} — it reads your WaziPOS records and answers in plain words.', { title: h.entity.title }) : tx('Your business assistant')}
                     </Text>
                 </View>
@@ -63,7 +64,7 @@ export default function WaziposAI() {
             {h ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <StatChip label={tx('Tokens')} value={ksh(h.balance).replace('KES ', '')} />
-                    {h.free_left > 0 ? <StatChip label={tx('Free questions left')} value={String(h.free_left)} color={GREEN} /> : null}
+                    {h.free_left > 0 ? <StatChip label={tx('Free questions left')} value={String(h.free_left)} color={C.strong} /> : null}
                     <StatChip label={tx('Spent today')} value={`${Number(h.spent_today).toFixed(2)} / ${Number(h.daily_cap).toFixed(0)}`} />
                 </View>
             ) : null}
@@ -115,10 +116,10 @@ function Side({ home, chatId, onOpen, onChanged }: { home: AssistantHome; chatId
                     <Pressable
                         key={c.id}
                         onPress={() => onOpen(c.id)}
-                        style={{ padding: 10, borderRadius: 10, borderWidth: 1, borderColor: c.id === chatId ? VIOLET : border, gap: 2 }}>
+                        style={{ padding: 10, borderRadius: 10, borderWidth: 1, borderColor: c.id === chatId ? C.strong : border, gap: 2 }}>
                         <View className="flex-row items-center" style={{ gap: 6 }}>
-                            <Ionicons name={c.kind === 'CHECK' ? 'alarm-outline' : 'chatbubble-ellipses-outline'} size={14} color={c.kind === 'CHECK' ? AMBER : theme.textDark} />
-                            <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                            <Ionicons name={c.kind === 'CHECK' ? 'alarm-outline' : 'chatbubble-ellipses-outline'} size={14} color={c.kind === 'CHECK' ? C.quiet : theme.textDark} />
+                            <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                                 {c.title}
                             </Text>
                             {c.kind === 'CHAT' ? (
@@ -127,7 +128,7 @@ function Side({ home, chatId, onOpen, onChanged }: { home: AssistantHome; chatId
                                 </Pressable>
                             ) : null}
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                             {c.turns} {c.kind === 'CHECK' ? tx('checks') : tx('answers')} {tx('· {tokens_charged} tokens · {when}', { tokens_charged: Number(c.tokens_charged).toFixed(2), when: when(c.updated) })}
                         </Text>
                     </Pressable>
@@ -181,7 +182,7 @@ function DailyCheck({ home, onOpen, onChanged }: { home: AssistantHome; onOpen: 
                 ]}
             />
             <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>
+                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                     {w.last_check_on ? tx('Last check {last_check_on}', { last_check_on: w.last_check_on }) : tx('Not checked yet')}
                 </Text>
                 {verdict ? <Pill label={verdict[0]} color={verdict[1]} /> : null}
@@ -196,8 +197,8 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
     const { theme } = useListTokens();
     return (
         <Pressable onPress={() => onChange(!value)} className="flex-row items-center" style={{ gap: 8 }}>
-            <Ionicons name={value ? 'checkbox' : 'square-outline'} size={20} color={value ? VIOLET : theme.textDark} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Ionicons name={value ? 'checkbox' : 'square-outline'} size={20} color={value ? C.strong : theme.textDark} />
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -282,7 +283,7 @@ function Chat({
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {home.suggestions.map((s) => (
                             <Pressable key={s} onPress={() => send(s)} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: border }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>{s}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{s}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -292,7 +293,7 @@ function Chat({
                 <TurnView key={t.id} turn={t} check={isCheck} />
             ))}
             {isCheck ? <Muted>{tx('Follow-up questions about a check start a new chat.')}</Muted> : null}
-            {error ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
             <View style={{ gap: 8, borderTopWidth: turns.length ? 1 : 0, borderColor: border, paddingTop: turns.length ? 10 : 0 }}>
                 <SegmentedControl<Tier>
                     value={tier}
@@ -300,7 +301,7 @@ function Chat({
                     options={home.tiers.map((t) => ({ key: t.value, label: t.label }))}
                 />
                 {tierInfo ? (
-                    <Text style={{ color: tierInfo.affordable ? theme.textDark : RED, fontFamily: theme.font.regular, fontSize: 11 }}>
+                    <Text style={{ color: tierInfo.affordable ? theme.textDark : C.danger, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                         {tierInfo.hint}
                         {home.free_left > 0 ? tx(' Free during your first month.') : ''}
                         {!tierInfo.affordable ? tx(' Not enough tokens for {label} — top up from Billing.', { label: tierInfo.label.toLowerCase() }) : ''}
@@ -337,27 +338,27 @@ function TurnView({ turn, check }: { turn: Turn; check: boolean }) {
     return (
         <View style={{ gap: 8 }}>
             {!check ? (
-                <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: VIOLET, borderRadius: 14, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8 }}>
+                <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: C.primary, borderRadius: 14, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8 }}>
                     <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 14 }}>{turn.question}</Text>
                 </View>
             ) : (
                 <View className="flex-row items-center" style={{ gap: 8 }}>
-                    <Ionicons name="alarm-outline" size={14} color={AMBER} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Check · {when}', { when: when(turn.created) })}</Text>
+                    <Ionicons name="alarm-outline" size={14} color={C.quiet} />
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Check · {when}', { when: when(turn.created) })}</Text>
                     {verdict ? <Pill label={verdict[0]} color={verdict[1]} /> : null}
                 </View>
             )}
             <View style={{ alignSelf: 'flex-start', maxWidth: '95%', backgroundColor: chipBg, borderRadius: 14, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 4 }}>
                 {turn.status === 'PENDING' ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Looking at your records…')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Looking at your records…')}</Text>
                 ) : turn.status === 'FAILED' ? (
-                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 13 }}>{turn.error || tx('No answer — try again.')} {tx('(not charged)')}</Text>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{turn.error || tx('No answer — try again.')} {tx('(not charged)')}</Text>
                 ) : (
                     <Answer text={body} />
                 )}
             </View>
             {turn.status === 'DONE' ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 10 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>
                     {turn.free ? tx('Free') : tx('{tokens_charged} tokens', { tokens_charged: Number(turn.tokens_charged).toFixed(2) })} · {turn.tier === 'STANDARD' ? tx('Standard') : tx('Economy')} · {when(turn.finished_at)}
                 </Text>
             ) : null}
@@ -377,7 +378,7 @@ function Answer({ text }: { text: string }) {
                 if (/^\s*\|/.test(line)) {
                     if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) return null;
                     return (
-                        <Text key={i} style={{ color: theme.text, fontFamily: theme.font.mono, fontSize: 12 }}>
+                        <Text key={i} style={{ color: theme.text, fontFamily: theme.font.mono, fontSize: 13 }}>
                             {line.trim()}
                         </Text>
                     );

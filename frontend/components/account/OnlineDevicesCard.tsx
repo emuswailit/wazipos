@@ -28,14 +28,14 @@ export default function OnlineDevicesCard() {
                     <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                         <Icon size={18} color={theme.textDark} />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                 {d.name}
                                 {d.role ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>  · {tx(d.role)}</Text> : null}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {d.device} · {tx('signed in {when}', { when: time(d.signed_in_at) })}
                             </Text>
-                            {d.waiting ? <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('{count} waiting to be sent', { count: d.waiting })}</Text> : null}
+                            {d.waiting ? <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{count} waiting to be sent', { count: d.waiting })}</Text> : null}
                         </View>
                     </View>
                 );

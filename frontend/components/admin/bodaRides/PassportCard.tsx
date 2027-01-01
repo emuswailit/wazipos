@@ -79,7 +79,7 @@ export function PassportCard({ rider, onChanged }: { rider: AdminRider; onChange
                 <>
                     <Pressable onPress={() => setLooked((x) => !x)} accessibilityRole="checkbox" accessibilityState={{ checked: looked }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
                         <Ionicons name={looked ? 'checkbox' : 'square-outline'} size={24} color={looked ? theme.primary : theme.textDark} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>
                             {t('I looked at the passport myself. The face, name and stamp or permit are right, and it has not expired.')}
                         </Text>
                     </Pressable>

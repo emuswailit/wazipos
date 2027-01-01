@@ -96,7 +96,7 @@ export default function ChurchHome() {
                 ) : null}
                 <Pressable onPress={() => router.push('/churches?hide=1' as any)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', marginTop: 24, padding: 8, ...pointer }}>
                     <EyeOff size={14} color={theme.textMuted} />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Not for me — hide the Church menu')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Not for me — hide the Church menu')}</Text>
                 </Pressable>
             </ScrollView>
         );
@@ -110,7 +110,7 @@ export default function ChurchHome() {
                         const on = c.id === open;
                         return (
                             <Pressable key={c.id} onPress={() => setSelected(c.id)} style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? theme.primary : theme.surfaceAlt, ...pointer }}>
-                                <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{c.title}</Text>
+                                <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{c.title}</Text>
                             </Pressable>
                         );
                     })}
@@ -158,17 +158,17 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }} numberOfLines={2}>{c.title}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>
                             {[c.denomination, c.town].filter(Boolean).join(' · ') || t('Church')}
                         </Text>
                     </View>
                     {page.is_member ? <Chip label={t('Member')} color={theme.success} /> : null}
                 </View>
-                {c.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 19 }}>{c.about}</Text> : null}
+                {c.about ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 19 }}>{c.about}</Text> : null}
                 {c.road ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <MapPin size={13} color={theme.textMuted} />
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{[c.road, c.town].filter(Boolean).join(', ')}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{[c.road, c.town].filter(Boolean).join(', ')}</Text>
                     </View>
                 ) : null}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -200,7 +200,7 @@ export function ChurchPageView({ churchId, code }: { churchId?: string | null; c
                 page.events.length ? page.events.map((e) => <EventCard key={e.id} e={e} />) : <EmptyNote icon={CalendarDays} title={t('No upcoming events')} />
             ) : null}
             {!page.is_member ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5, textAlign: 'center', marginTop: 8 }}>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', marginTop: 8 }}>
                     {t('Members also see members-only notices. Ask the church secretary to register your family with your phone number.')}
                 </Text>
             ) : null}

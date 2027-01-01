@@ -3,6 +3,7 @@
 // How a demand forecast row (one product, its predicted demand and the best
 // wholesaler offers) is shown in lists and details.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, CellText, textOr, useListTokens, webNoOutline, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import type { RetailerForecastNormalized } from '@/databases/types';
 import React, { useEffect, useState } from 'react';
@@ -48,9 +49,9 @@ export function makeForecastsConfig(inBasket: (f: RetailerForecastNormalized) =>
             const best = bestOfferOf(f);
             return best ? tx('Best: {textOr} · {effective_unit_price}', { textOr: textOr(best.wholesaler_title, 'Wholesaler'), effective_unit_price: formatKES(best.effective_unit_price) }) : tx('No wholesaler offers');
         },
-        avatarOf: (f) => ({ icon: 'trending-up-outline', color: f.has_offers ? '#10b981' : f.has_campaigns ? '#f59e0b' : '#64748b' }),
+        avatarOf: (f) => ({ icon: 'trending-up-outline', color: f.has_offers ? C.strong : f.has_campaigns ? C.quiet : C.quiet }),
         badgesOf: (f) => forecastBadges(f, inBasket(f)),
-        metricOf: (f) => ({ value: units(f.required_quantity), label: f.required_quantity > 0 ? tx('to order') : 'covered', color: f.required_quantity > 0 ? undefined : '#10b981' }),
+        metricOf: (f) => ({ value: units(f.required_quantity), label: f.required_quantity > 0 ? tx('to order') : 'covered', color: f.required_quantity > 0 ? undefined : C.strong }),
         metaOf: (f) =>
             tx("{value} forecast · {value2}/day{value3}{value4}", { value: units(f.total_forecast), value2: f.avg_daily_forecast.toFixed(1), value3: f.on_hand != null ? ` · ${units(f.on_hand)} in stock` : '', value4: f.on_order ? ` · ${units(f.on_order)} on order` : '' }),
         metaIcon: 'stats-chart-outline',
@@ -100,7 +101,7 @@ function BestOfferCell({ f }: { f: RetailerForecastNormalized }) {
     if (!best) return <CellText>{f.has_campaigns ? tx('Campaigns only') : '—'}</CellText>;
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+            <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                 {textOr(best.wholesaler_title, 'Wholesaler')}
             </Text>
             {best.price_discount_percent > 0 ? <AdminBadgePill badge={{ label: `${best.price_discount_percent.toFixed(0)}%`, tone: 'success' }} /> : null}
@@ -117,7 +118,7 @@ export function MinDailyFilter({ value, onChange, variant }: { value: number; on
     }, [value]);
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingHorizontal: 12, borderRadius: 14, backgroundColor: chipBg, width: variant === 'mobile' ? '100%' : 180 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Min / day')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Min / day')}</Text>
             <TextInput
                 value={text}
                 onChangeText={(t) => {
@@ -131,7 +132,7 @@ export function MinDailyFilter({ value, onChange, variant }: { value: number; on
                 placeholder={tx('Any')}
                 placeholderTextColor={theme.textDark}
                 accessibilityLabel={tx('Minimum forecast units per day')}
-                style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13, textAlign: 'right', ...webNoOutline }}
+                style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14, textAlign: 'right', ...webNoOutline }}
             />
         </View>
     );

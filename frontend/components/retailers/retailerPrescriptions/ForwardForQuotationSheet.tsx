@@ -104,7 +104,7 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
             error={error}
             width={560}
         >
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                 {tx('Choose one pharmacy. It prices the medicines from its own stock and sources anything it doesn\'t have. You can\'t send this prescription to another pharmacy afterwards.')}
             </Text>
 
@@ -114,7 +114,7 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
                 {loading ? (
                     <ActivityIndicator color={theme.primary} style={{ paddingVertical: 16 }} />
                 ) : results.length === 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 16 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 16 }}>
                         {query ? tx('No pharmacies match your search.') : tx('No pharmacies found.')}
                     </Text>
                 ) : (
@@ -145,7 +145,7 @@ export function ForwardForQuotationSheet({ visible, prescription, client, onClos
                                         {p.title}
                                     </Text>
                                     {p.town || p.phone ? (
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                             {[p.town, p.phone].filter(Boolean).join(' · ')}
                                         </Text>
                                     ) : null}

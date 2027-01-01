@@ -4,6 +4,7 @@
 // balance and buys; the crew only sees whether a trip can start, and may use their own tokens instead.
 // Backend: transport/utils/trip_tokens.py. Buying and history: components/jobTokens.
 
+import { C } from '@/utils/looks';
 import type { DeskVehicle } from '@/api/transportApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { BuyJobTokens, TokenHistory } from '@/components/jobTokens/JobTokens';
@@ -37,10 +38,10 @@ export function TripTokens({ vehicle, onChanged }: { vehicle: DeskVehicle; onCha
             ? t('{owner} has too few. The next trip uses your own: you have {balance}.', { owner: k.owner, balance })
             : t('{owner} has too few. Ask them to buy some, or buy your own.', { owner: k.owner });
     return (
-        <View className="rounded-xl p-3" style={{ backgroundColor: k.enough ? `${theme.primary}12` : '#f59e0b1a', gap: 8 }}>
+        <View className="rounded-xl p-3" style={{ backgroundColor: k.enough ? `${theme.primary}12` : C.a(C.quiet, 0.1), gap: 8 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Ionicons name="flash-outline" size={17} color={k.enough ? theme.primary : '#f59e0b'} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Each trip takes {n} tokens', { n: k.per_trip })}</Text>
+                <Ionicons name="flash-outline" size={17} color={k.enough ? theme.primary : C.quiet} />
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Each trip takes {n} tokens', { n: k.per_trip })}</Text>
             </View>
             <Muted>{text}</Muted>
             {own || !k.enough ? (

@@ -6,6 +6,7 @@
 //                 it is followed like a mobile payment until JamboPay confirms it.
 // Packs and bonuses are the same as business tokens (billing/pricing.py); 1 token = KES 1.
 
+import { C } from '@/utils/looks';
 import aiConsoleApi, { type ConsoleHome, type Purchase, type TokenPack } from '@/api/aiConsoleApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -199,7 +200,7 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid, title, 
         <AdminSheet visible={visible} onClose={onClose} title={title ?? t('Buy WaziPOS AI tokens')} subtitle={subtitle ?? t('Your own tokens for WaziPOS AI · 1 token = KES 1')} icon="flash-outline" dismissible={!busy} width={600}>
             {done === 'SUCCESS' ? (
                 <View style={{ alignItems: 'center', gap: 10, paddingVertical: 16 }}>
-                    <Ionicons name="checkmark-circle" size={54} color="#10b981" />
+                    <Ionicons name="checkmark-circle" size={54} color={C.strong} />
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{t('{tokens} tokens added', { tokens: fmt(n(purchase?.tokens)) })}</Text>
                     <SheetButton label={doneLabel ?? t('Back to WaziPOS AI')} onPress={onClose} />
                 </View>
@@ -227,9 +228,9 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid, title, 
                                     }}
                                     style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : theme.panel, gap: 2 }}
                                 >
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{`KES ${fmt(n(p.pay_kes || p.kes))}`}</Text>
-                                    <Text style={{ color: n(p.bonus) ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>
+                                    <Text style={{ color: n(p.bonus) ? C.strong : theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>
                                         {t('{tokens} tokens', { tokens: fmt(n(p.tokens)) })}
                                         {n(p.bonus) ? t(' · +{bonus} free', { bonus: fmt(n(p.bonus)) }) : ''}
                                     </Text>
@@ -263,12 +264,12 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid, title, 
                     {info ? (
                         <View className="flex-row items-start rounded-xl px-3 py-2.5" style={{ gap: 8, backgroundColor: `${theme.primary}14` }}>
                             <Ionicons name="information-circle" size={16} color={theme.primary} />
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{info}</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{info}</Text>
                         </View>
                     ) : null}
-                    {err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text> : null}
+                    {err ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{err}</Text> : null}
                     {home.pricing.token_days ? (
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {t('Use these tokens by {day}. What is left then expires. Older tokens are used first.', { day: dayAfter(home.pricing.token_days) })}
                         </Text>
                     ) : null}
@@ -300,7 +301,7 @@ export default function BuyTokensSheet({ visible, home, onClose, onPaid, title, 
                             onPress={pay}
                         />
                     )}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                         {method === 'WALLET'
                             ? t('The money moves from your WaziPOS wallet to WaziPOS once you enter the OTP JamboPay sends you.')
                             : t('Anyone can pay for you: the prompt goes to the number above.')}

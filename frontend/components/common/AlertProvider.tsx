@@ -8,6 +8,7 @@
 //   alert('Not saved', errorText(res, 'Could not save.'), undefined, 'danger');
 //   alertResponse(alert, res, 'Could not save.');   // tone + words from the response
 
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { describeResponse } from "@/utils/apiFeedback";
 import { AlertTriangle, CheckCircle2, HelpCircle, Info, WifiOff, XCircle } from "lucide-react-native";
@@ -168,7 +169,7 @@ function AlertDialog({ config, onDismiss }: { config: AlertConfig | null; onDism
                         paddingBottom: 16,
                         opacity: anim,
                         transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
-                        shadowColor: "#0b1733", shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
+                        shadowColor: C.ink, shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
                     }}
                 >
                     <View style={{ alignItems: "center" }}>

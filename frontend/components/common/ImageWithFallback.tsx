@@ -4,6 +4,7 @@
 // the image fails to load. Prevents blank boxes when a server URL
 // 404s.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import React, { useState } from 'react';
 import { Image, Text, View, type DimensionValue } from 'react-native';
@@ -42,8 +43,8 @@ export default function ImageWithFallback({
                     backgroundColor:
                         backgroundColor ??
                         (theme.isDarkMode
-                            ? '#0f172a'
-                            : '#e2e8f0'),
+                            ? C.nightPanel
+                            : C.line),
                     alignItems: 'center',
                     justifyContent: 'center',
                 }}

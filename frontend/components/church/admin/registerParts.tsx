@@ -220,7 +220,7 @@ export function MemberSheet({ state, memberId, onClose, onChanged, canEdit }: { 
                             <View style={{ gap: 6, marginTop: 4 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{tx('History')}</Text>
                                 {m.events.map((e) => (
-                                    <Text key={e.id} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                    <Text key={e.id} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>
                                         {fmtDate(e.date) || '—'} · {e.kind_label}
                                         {e.details ? ` — ${e.details}` : ''}
                                     </Text>
@@ -242,8 +242,8 @@ function Detail({ label, value }: { label: string; value?: string | null }) {
     if (!value) return null;
     return (
         <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Text style={{ width: 96, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{value}</Text>
+            <Text style={{ width: 96, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{value}</Text>
         </View>
     );
 }

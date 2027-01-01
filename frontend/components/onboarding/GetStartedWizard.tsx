@@ -14,6 +14,7 @@
 //   5. Done       a summary; WaziPOS (info@wazipos.co.ke) is emailed what was set up — the server
 //                 builds the email from its own records (verifyApi.completeSignup).
 
+import { C } from '@/utils/looks';
 import sellerApi, { type SellerReadiness } from '@/api/sellerOnboardingApi';
 import { getCampaignSource } from '@/utils/campaignSource';
 import verifyApi, { type MyVerification } from '@/api/verifyApi';
@@ -43,8 +44,8 @@ const STEPS: { key: StepKey; label: string; icon: any }[] = [
 ];
 
 const KE_PHONE = /^(?:\+?254|0)?(7|1)\d{8}$/;
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
+
+
 
 const ok = (res: any) => !!res?.ok && String(res?.data?.response_code) === '0';
 const errText = (res: any, fallback: string) => {
@@ -217,7 +218,7 @@ export default function GetStartedWizard() {
                         />
                     ) : null}
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>{tx('Powered by JamboPay')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 16 }}>{tx('Powered by JamboPay')}</Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );
@@ -233,7 +234,7 @@ function Stepper({ steps, index, outcomes, onJump }: { steps: typeof STEPS; inde
                 {steps.map((s, i) => {
                     const o = outcomes[s.key];
                     const active = i === index;
-                    const color = o === 'done' ? GREEN : o === 'skipped' ? AMBER : active ? theme.primary : theme.border;
+                    const color = o === 'done' ? C.strong : o === 'skipped' ? C.quiet : active ? theme.primary : theme.border;
                     return (
                         <React.Fragment key={s.key}>
                             <Pressable onPress={() => onJump(s.key)} disabled={!o || s.key === 'done'} accessibilityLabel={`${s.label}${o ? `: ${o}` : ''}`} style={{ alignItems: 'center', gap: 4, minWidth: 44 }}>
@@ -249,18 +250,18 @@ function Stepper({ steps, index, outcomes, onJump }: { steps: typeof STEPS; inde
                                         <Ionicons name={s.icon} size={15} color={active ? '#fff' : theme.textDark} />
                                     )}
                                 </View>
-                                <Text numberOfLines={1} style={{ color: active ? theme.primary : theme.textDark, fontFamily: active ? theme.font.bold : theme.font.medium, fontSize: 10.5 }}>
+                                <Text numberOfLines={1} style={{ color: active ? theme.primary : theme.textDark, fontFamily: active ? theme.font.bold : theme.font.medium, fontSize: 12.5 }}>
                                     {s.label}
                                 </Text>
                             </Pressable>
                             {i < steps.length - 1 ? (
-                                <View style={{ flex: 1, height: 2, borderRadius: 1, marginBottom: 16, backgroundColor: outcomes[s.key] === 'done' ? GREEN : theme.border }} />
+                                <View style={{ flex: 1, height: 2, borderRadius: 1, marginBottom: 16, backgroundColor: outcomes[s.key] === 'done' ? C.primary : theme.border }} />
                             ) : null}
                         </React.Fragment>
                     );
                 })}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('Step {min} of {count}', { min: Math.min(index + 1, steps.length), count: steps.length })}
             </Text>
         </View>
@@ -285,7 +286,7 @@ function TextLink({ label, onPress, muted, disabled }: { label: string; onPress:
     const { theme } = useAuth() as any;
     return (
         <Pressable onPress={onPress} disabled={disabled} hitSlop={8} style={{ opacity: disabled ? 0.5 : 1 }}>
-            <Text style={{ color: muted ? theme.textDark : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: muted ? theme.textDark : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -357,7 +358,7 @@ function PhoneStep({ verification, onDone }: { verification: MyVerification; onD
                 text={tx('We text a 6-digit code to show the number is yours. You need it to run a business, receive payouts and get order updates.')}
             />
             <CustomTextField label={tx('Phone number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" textContentType="telephoneNumber" />
-            {phone && !valid ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
+            {phone && !valid ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
 
             {sentTo ? (
                 <>
@@ -480,7 +481,7 @@ function ChoiceCard({ icon, title, text, onPress, primary }: { icon: any; title:
             </View>
             <View style={{ flex: 1, gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 17 }}>{text}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 17 }}>{text}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
         </Pressable>
@@ -536,7 +537,7 @@ export function CollectionStep({
     if (stage === 'open') {
         return (
             <View style={{ gap: 16 }}>
-                <Heading icon="checkmark-circle-outline" tone={GREEN} title={tx('Collection account open')} text={tx('Customers\' mobile-money payments to {name} now land in its own JamboPay account.', { name })} />
+                <Heading icon="checkmark-circle-outline" tone={C.strong} title={tx('Collection account open')} text={tx('Customers\' mobile-money payments to {name} now land in its own JamboPay account.', { name })} />
                 <PrimaryCTA label={tx('Continue')} icon={ArrowRight} onPress={() => onDone(true)} />
             </View>
         );
@@ -570,7 +571,7 @@ export function CollectionStep({
             {stage === 'details' ? (
                 <>
                     <CustomTextField label={tx('National ID number')} value={idNumber} onChangeText={(t) => setIdNumber(t.replace(/[^0-9]/g, '').slice(0, 10))} placeholder="e.g. 12345678" keyboardType="number-pad" />
-                    {idNumber && !idOk ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('A national ID number has 6 to 10 digits')}</Text> : null}
+                    {idNumber && !idOk ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('A national ID number has 6 to 10 digits')}</Text> : null}
                     <CustomTextField label={tx('Mobile-money number (M-Pesa / Airtel)')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                     {msg ? <InlineNotice tone={msg.ok ? 'success' : 'danger'} message={msg.text} /> : null}
                     <PrimaryCTA
@@ -718,7 +719,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
         <View style={{ gap: 16 }}>
             <Heading
                 icon={verified ? 'mail-open-outline' : 'mail-outline'}
-                tone={verified ? GREEN : undefined}
+                tone={verified ? C.strong : undefined}
                 title={verified ? tx('Email confirmed') : tx('Confirm your email')}
                 text={verified ? tx('{email} is confirmed.', { email: verification.email }) : !linkSent ? (busy === 'send' ? tx('Sending a confirmation link to {email}…', { email: verification.email }) : tx("We haven't been able to email a link to {email} yet. Tap \"Send a new link\".", { email: verification.email })) : tx("We sent a link to {email}. Open it on any device. You need a confirmed email to open a business; if you're only here to shop you can do this later (the link works for 3 days).", { email: verification.email })}
             />
@@ -726,7 +727,7 @@ function EmailStep({ verification, onDone }: { verification: MyVerification; onD
             {!verified ? (
                 <View className="flex-row items-center" style={{ gap: 8 }}>
                     <ActivityIndicator size="small" color={theme.primary} />
-                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('Waiting for you to open the link — this page moves on by itself. Check spam if it is not in your inbox.')}
                     </Text>
                 </View>
@@ -820,7 +821,7 @@ function DoneStep({
         <View style={{ gap: 18 }}>
             <Heading
                 icon="sparkles-outline"
-                tone={GREEN}
+                tone={C.strong}
                 title={tx('You\'re all set')}
                 text={business ? tx('Welcome to WaziPOS. WaziPOS reviews {title} and lets you know by email and SMS once it\'s approved.', { title: business.title }) : tx('Welcome to WaziPOS. You can shop, pay and open a business any time.')}
             />
@@ -830,11 +831,11 @@ function DoneStep({
                         <Ionicons
                             name={r.state === 'done' ? 'checkmark-circle' : 'ellipse-outline'}
                             size={20}
-                            color={r.state === 'done' ? GREEN : AMBER}
+                            color={r.state === 'done' ? C.strong : C.quiet}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{r.label}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{r.value}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{r.label}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{r.value}</Text>
                         </View>
                     </View>
                 ))}
@@ -843,7 +844,7 @@ function DoneStep({
             {notice ? <InlineNotice tone={notice.ok ? 'success' : 'info'} message={notice.text} /> : null}
             {askAgent ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Did a WaziPOS agent help you? (optional)')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Did a WaziPOS agent help you? (optional)')}</Text>
                     <CustomTextField label={tx('Agent\'s phone number')} value={agentPhone} onChangeText={setAgentPhone} keyboardType="phone-pad" placeholder={tx('07XX XXX XXX')} />
                     <SoftButton label={linking ? tx('Linking…') : tx('Link my agent')} icon={Check} onPress={() => void linkAgent()} disabled={linking} />
                 </View>

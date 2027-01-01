@@ -80,7 +80,7 @@ export default function MatatuTokens() {
                         {field('large', t('{n} seats and more', { n: s.medium_seats + 1 }))}
                         {field('free_tokens', t('Free tokens to start with'))}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{t('Free tokens come once for each owner and matatu, with its first trip. A trip cancelled in its first 15 minutes, before any fare, gives its tokens back.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{t('Free tokens come once for each owner and matatu, with its first trip. A trip cancelled in its first 15 minutes, before any fare, gives its tokens back.')}</Text>
                     <SheetButton label={t('Save')} icon="save-outline" variant="secondary" loading={busy} loadingLabel={t('Saving…')} onPress={() => void save()} />
                 </Card>
             </Section>

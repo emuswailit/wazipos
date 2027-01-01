@@ -6,6 +6,7 @@
 // and prices for a bottle and a tot. Other bar items (cigarettes, condoms,
 // snacks… kind ITEM) are sold by the piece. All of it works offline.
 
+import { C } from '@/utils/looks';
 import diningApi, { isOk, type CatalogueProduct, type Drink } from '@/api/diningApi';
 import { AdminSheet, ChoiceChips, FormRow, SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -55,26 +56,26 @@ export function BarStock({ bar }: { bar: BarData }) {
                     <SheetButton label={tx('Add item')} icon="add" onPress={() => setForm('new')} />
                 </View>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                    <Pressable onPress={() => setLowOnly((v) => !v)} className="flex-row items-center rounded-full px-3 h-8" style={{ gap: 5, borderWidth: 1, borderColor: lowOnly ? '#d97706' : border, backgroundColor: lowOnly ? 'rgba(217,119,6,0.10)' : 'transparent' }}>
-                        <Ionicons name="alert-circle-outline" size={14} color={lowOnly ? '#d97706' : theme.textDark} />
-                        <Text style={{ color: lowOnly ? '#d97706' : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Low stock · {count}', { count: bar.drinks.filter((d) => d.is_low).length })}</Text>
+                    <Pressable onPress={() => setLowOnly((v) => !v)} className="flex-row items-center rounded-full px-3 h-8" style={{ gap: 5, borderWidth: 1, borderColor: lowOnly ? C.quiet : border, backgroundColor: lowOnly ? C.a(C.quiet, 0.1) : 'transparent' }}>
+                        <Ionicons name="alert-circle-outline" size={14} color={lowOnly ? C.quiet : theme.textDark} />
+                        <Text style={{ color: lowOnly ? C.quiet : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Low stock · {count}', { count: bar.drinks.filter((d) => d.is_low).length })}</Text>
                     </Pressable>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} items · stock at cost {worth}', { count: bar.drinks.length, worth: kes(worth) })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} items · stock at cost {worth}', { count: bar.drinks.length, worth: kes(worth) })}</Text>
                 </View>
                 {shown.map((d) => (
-                    <Pressable key={d.id} onPress={() => setOpenId(d.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: d.is_low ? 'rgba(217,119,6,0.5)' : border }}>
-                        <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: d.sells_tots ? 'rgba(124,58,237,0.12)' : `${theme.primary}14` }}>
-                            <Ionicons name={d.kind === 'ITEM' ? 'pricetag-outline' : d.sells_tots ? 'wine' : 'beer-outline'} size={20} color={d.sells_tots ? '#7c3aed' : theme.primary} />
+                    <Pressable key={d.id} onPress={() => setOpenId(d.id)} className="flex-row items-center rounded-2xl p-3" style={{ gap: 12, backgroundColor: theme.panel, borderWidth: 1, borderColor: d.is_low ? C.a(C.quiet, 0.5) : border }}>
+                        <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: d.sells_tots ? C.a(C.strong, 0.12) : `${theme.primary}14` }}>
+                            <Ionicons name={d.kind === 'ITEM' ? 'pricetag-outline' : d.sells_tots ? 'wine' : 'beer-outline'} size={20} color={d.sells_tots ? C.strong : theme.primary} />
                         </View>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{d.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                 {d.kind === 'ITEM' ? tx('Bar item · {bottle_price} each', { bottle_price: kes(d.bottle_price) }) : tx('{volume_ml} ml · bottle {bottle_price}{value}', { volume_ml: d.volume_ml, bottle_price: kes(d.bottle_price), value: d.sells_tots ? ` · tot ${d.tot_ml} ml ${kes(d.tot_price)}` : '' })}
                             </Text>
                         </View>
                         <View className="items-end">
-                            <Text style={{ color: d.is_low ? '#d97706' : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{stockLabel(d)}</Text>
-                            {!d.is_available ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Hidden')}</Text> : null}
+                            <Text style={{ color: d.is_low ? C.quiet : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{stockLabel(d)}</Text>
+                            {!d.is_available ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Hidden')}</Text> : null}
                         </View>
                     </Pressable>
                 ))}
@@ -162,7 +163,7 @@ function DrinkSheet({ drink, bar, onClose, onEdit }: { drink: Drink; bar: BarDat
                             <CustomTextField label={tx('Full bottles')} value={full} onChangeText={setFull} keyboardType="number-pad" />
                             {drink.sells_tots ? <CustomTextField label={tx('Tots left in the open bottle (of {tots_per_bottle})', { tots_per_bottle: drink.tots_per_bottle })} value={tots} onChangeText={setTots} keyboardType="number-pad" /> : null}
                         </FormRow>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {tx('Counted {counted} bottles · was {stock_bottles} ({value})', { counted: counted.toFixed(2), stock_bottles: Number(drink.stock_bottles).toFixed(2), value: (counted - Number(drink.stock_bottles)).toFixed(2) })}
                         </Text>
                     </View>
@@ -175,7 +176,7 @@ function DrinkSheet({ drink, bar, onClose, onEdit }: { drink: Drink; bar: BarDat
                         <CustomTextField label={tx('What happened')} value={reason} onChangeText={setReason} placeholder={tx('e.g. Bottle broke')} />
                     </View>
                 )}
-                {msg ? <Text style={{ color: msg.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{msg.text}</Text> : null}
+                {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{msg.text}</Text> : null}
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <SheetButton label={tx('Save')} icon="checkmark" loading={busy} loadingLabel={tx('Saving…')} onPress={() => void save()} />
                     <SheetButton label={tx('Edit drink')} icon="create-outline" variant="secondary" onPress={onEdit} />
@@ -282,10 +283,10 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                             style={{ gap: 8, borderWidth: 1, borderColor: border }}
                                         >
                                             <Ionicons name="pricetag-outline" size={15} color={theme.textDark} />
-                                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{p.title}</Text>
+                                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>{p.title}</Text>
                                         </Pressable>
                                     ))}
-                                    {product ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('From the catalogue: {title}', { title: product.title })}</Text> : null}
+                                    {product ? <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('From the catalogue: {title}', { title: product.title })}</Text> : null}
                                 </View>
                             ) : null}
                             <ChoiceChips<string>
@@ -300,7 +301,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                             />
                             <CustomTextField name="title" label={item ? tx('Item') : tx('Drink')} required placeholder={item ? tx('e.g. Sportsman cigarettes (single)') : tx('e.g. Jameson 750 ml')} />
                             {fixed && !item ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{volume_ml} ml bottle · {tpb} tots per bottle — set on the product for every bar; you set the prices.', { volume_ml: f.values.volume_ml, tpb })}
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{volume_ml} ml bottle · {tpb} tots per bottle — set on the product for every bar; you set the prices.', { volume_ml: f.values.volume_ml, tpb })}
                                 </Text>
                             ) : null}
                             {!item && !fixed ? (
@@ -327,7 +328,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                     />}
                                     <CustomTextField name="tot_price" label={tx('Tot price (KES)')} required keyboardType="decimal-pad" />
                                     {tpb && Number(f.values.tot_price) ? (
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                             {tx('A bottle sold as tots brings {kes} vs {bottle_price} as a bottle.', { kes: kes(tpb * Number(f.values.tot_price)), bottle_price: kes(f.values.bottle_price) })}
                                         </Text>
                                     ) : null}
@@ -339,7 +340,7 @@ function DrinkForm({ drink, bar, onClose }: { drink: Drink | null; bar: BarData;
                                     <SwitchField name="is_available" label={tx('On sale')} />
                                 </View>
                             </FormRow>
-                            {error ? <Text style={{ color: error.startsWith('Saved offline') ? '#d97706' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                            {error ? <Text style={{ color: error.startsWith('Saved offline') ? C.quiet : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                         </View>
                     </AdminSheet>
                 );

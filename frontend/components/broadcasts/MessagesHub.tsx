@@ -9,6 +9,7 @@
 //              email): change it or unfollow. Find businesses to follow.
 // Stopping is always one tap: here, on the business's page, or from the link in any email.
 
+import { C } from '@/utils/looks';
 import broadcastsApi, { errorOf, isOk, type Business, type FollowState, type InboxItem, type InboxMessage } from '@/api/broadcastsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { EmptyState, SearchField, SegmentedControl, useListTokens } from '@/components/common/listScreen';
@@ -155,7 +156,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                             onPress={() => setOnlyUnread(k === 'unread')}
                             style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
                         >
-                            <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                            <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                                 {k === 'all' ? tx('All') : tx('Unread{value}', { value: unread ? ` (${unread})` : '' })}
                             </Text>
                         </Pressable>
@@ -164,7 +165,7 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                 <View style={{ flex: 1 }} />
                 {unread ? (
                     <Pressable onPress={() => void markAll()} hitSlop={8}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Mark all read')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Mark all read')}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -186,21 +187,21 @@ function InboxList({ onOpen }: { onOpen: (id: string) => void }) {
                     <BusinessAvatar business={m.business} />
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <View className="flex-row items-center" style={{ gap: 6 }}>
-                            <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                            <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>
                                 {m.business.title}
                                 {m.reason === 'STAFF' ? tx(' · work') : ''}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{when(m.sent_at)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{when(m.sent_at)}</Text>
                             {!m.read ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.primary }} /> : null}
                         </View>
                         <Text numberOfLines={1} style={{ color: theme.text, fontFamily: m.read ? theme.font.semibold : theme.font.bold, fontSize: 14.5 }}>
                             {m.title}
                         </Text>
-                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 17 }}>
+                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 17 }}>
                             {m.snippet}
                         </Text>
                         {m.products_count ? (
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 11.5, marginTop: 2 }}>{tx('{products_count} product{value}', { products_count: m.products_count, value: m.products_count === 1 ? '' : 's' })}
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13, marginTop: 2 }}>{tx('{products_count} product{value}', { products_count: m.products_count, value: m.products_count === 1 ? '' : 's' })}
                             </Text>
                         ) : null}
                     </View>
@@ -272,7 +273,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
         <ScrollShell>
             <Pressable onPress={onBack} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Messages')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Messages')}</Text>
             </Pressable>
             {error ? <InlineNotice message={error} /> : null}
             {!msg && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
@@ -282,7 +283,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                         <BusinessAvatar business={msg.business} size={44} />
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{msg.business.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {new Date(msg.sent_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                                 {msg.reason === 'STAFF' ? tx(' · to the team') : ''}
                             </Text>
@@ -296,7 +297,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
 
                     {msg.products.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tx('Products')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tx('Products')}</Text>
                             {msg.products.map((p) => (
                                 <View key={p.sku} className="flex-row items-center" style={{ gap: 12, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                                     {p.image ? (
@@ -308,7 +309,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                                     )}
                                     <View style={{ flex: 1, minWidth: 0 }}>
                                         <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{p.title}</Text>
-                                        {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
+                                        {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                                     </View>
                                 </View>
                             ))}
@@ -320,7 +321,7 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                     <View style={{ height: 1, backgroundColor: border, marginVertical: 4 }} />
                     {msg.reason === 'FOLLOWER' ? (
                         <View style={{ gap: 10 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                                 {follow?.following
                                     ? tx('You get this because you follow {title} ({value}).', { title: msg.business.title, value: [follow.allow_push && 'app', follow.allow_sms && 'SMS', follow.allow_email && 'email'].filter(Boolean).join(', ') || tx('inbox only') })
                                     : tx('You no longer follow {title}: it can\'t send you more messages.', { title: msg.business.title })}
@@ -352,20 +353,20 @@ function MessageView({ id, onBack }: { id: string; onBack: () => void }) {
                             </View>
                         </View>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('A message to the team from where you work.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('A message to the team from where you work.')}</Text>
                     )}
                     <View className="flex-row" style={{ gap: 18, flexWrap: 'wrap' }}>
                         <Pressable onPress={() => void remove()} hitSlop={8} className="flex-row items-center" style={{ gap: 6 }}>
                             <Ionicons name="trash-outline" size={15} color={theme.textDark} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Remove from inbox')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Remove from inbox')}</Text>
                         </Pressable>
                         {msg.reason === 'FOLLOWER' && !msg.reported ? (
                             <Pressable onPress={report} hitSlop={8} className="flex-row items-center" style={{ gap: 6 }}>
-                                <Ionicons name="flag-outline" size={15} color="#e11d48" />
-                                <Text style={{ color: '#e11d48', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Report')}</Text>
+                                <Ionicons name="flag-outline" size={15} color={C.danger} />
+                                <Text style={{ color: C.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Report')}</Text>
                             </Pressable>
                         ) : null}
-                        {msg.reported ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('You reported this message.')}</Text> : null}
+                        {msg.reported ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('You reported this message.')}</Text> : null}
                     </View>
                     <FollowSheet visible={sheet} entityId={msg.business.id} entityTitle={msg.business.title} state={follow} source="message" onClose={() => setSheet(false)} onChanged={setFollow} />
                 </View>
@@ -430,7 +431,7 @@ function FollowingList() {
                             <BusinessAvatar business={b} />
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{b.title}</Text>
-                                {b.town ? <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{b.town}</Text> : null}
+                                {b.town ? <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{b.town}</Text> : null}
                             </View>
                             <FollowButton entityId={b.id} entityTitle={b.title} source="search" compact />
                         </View>
@@ -457,9 +458,9 @@ function FollowingList() {
                             <BusinessAvatar business={f.business} />
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{f.business.title}</Text>
-                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{channels(f)}</Text>
+                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{channels(f)}</Text>
                             </View>
-                            <Ionicons name="heart" size={18} color="#e11d48" />
+                            <Ionicons name="heart" size={18} color={C.danger} />
                             <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                         </Pressable>
                     ))}

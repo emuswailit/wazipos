@@ -13,6 +13,7 @@
 //   - getExpoPushTokenAsync({ projectId }) with the EAS project id;
 //   - setNotificationHandler with shouldShowBanner / shouldShowList (shouldShowAlert is deprecated).
 
+import { C } from '@/utils/looks';
 import usersApi from '@/api/usersApi';
 import { liveAlertsActive } from '@/hooks/useLiveAlerts';
 import Constants from 'expo-constants';
@@ -98,13 +99,13 @@ async function deviceToken(): Promise<string | null> {
             name: 'Orders, payments and payouts',
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 250, 250, 250],
-            lightColor: '#2a6ff3',
+            lightColor: C.strong,
         });
         await Notifications.setNotificationChannelAsync('rides', {
             name: 'Boda rides',
             importance: Notifications.AndroidImportance.MAX,
             vibrationPattern: [0, 400, 200, 400, 200, 400],
-            lightColor: '#2a6ff3',
+            lightColor: C.strong,
         });
     }
     let { status } = await Notifications.getPermissionsAsync();

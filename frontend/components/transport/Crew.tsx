@@ -7,6 +7,7 @@
 // (ID check, photos, phone code); here an admin changes their job, terms or active state.
 // Backend: transport/utils/sacco_personnel_utils.py (UpdateSaccoPersonnel).
 
+import { C } from '@/utils/looks';
 import transportApi, { isTrue, ksh, PERSONNEL_TYPES, personName, personnelLabel, TENURES, type Personnel } from '@/api/transportApi';
 import { ChoiceChips, AdminFormSheet, EmptyState, FormRow, FormSection, SearchField, SheetButton } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -79,7 +80,7 @@ export default function Crew() {
                                 personnelLabel(p.personnel_type),
                                 (p.tenure || '—').toLowerCase(),
                                 vehiclesOf(p) || '—',
-                                <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Inactive')} color={isTrue(p.is_active) ? '#10b981' : '#64748b'} />,
+                                <Pill key="s" label={isTrue(p.is_active) ? tx('Active') : tx('Inactive')} color={isTrue(p.is_active) ? C.strong : C.quiet} />,
                             ]}
                         />
                     ))}

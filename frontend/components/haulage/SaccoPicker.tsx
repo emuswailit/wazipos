@@ -3,6 +3,7 @@
 // Run the matatu alone, or ask a sacco on WaziPOS to take it in: at sign-up (VehicleForm) or later
 // (MatatuParts). Only saccos that do matatus are found. Backend: haulage/services/saccos.py.
 
+import { C } from '@/utils/looks';
 import haulageApi from '@/api/haulageApi';
 import { SearchField, useListTokens } from '@/components/common/listScreen';
 import { webPointer } from '@/components/common/listScreen/tokens';
@@ -47,13 +48,13 @@ export function SaccoSearch({ value, onChange }: { value: Sacco | null; onChange
             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s.title}</Text>
         </Pressable>
     );
-    const note = (text: string, color = theme.textDark) => <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>;
+    const note = (text: string, color = theme.textDark) => <Text style={{ color, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>;
     return (
         <View style={{ gap: 8 }}>
             {value ? row(value, true) : <SearchField value={q} onChangeText={setQ} placeholder={tx('Search the sacco by name')} variant="mobile" />}
             {!value && found ? found.map((s) => row(s, false)) : null}
             {!value && found && !found.length ? note(tx('No matatu sacco with that name is on WaziPOS. You can run it on your own and join later.')) : null}
-            {error ? note(error, '#f43f5e') : null}
+            {error ? note(error, C.danger) : null}
         </View>
     );
 }
@@ -70,7 +71,7 @@ export function SaccoPicker({ value, onChange }: { value: Sacco | null; onChange
         >
             <Ionicons name={icon} size={24} color={on ? theme.primary : theme.textDark} />
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{text}</Text>
         </Pressable>
     );
     return (

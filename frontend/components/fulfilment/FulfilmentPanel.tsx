@@ -9,6 +9,7 @@
 // orders). Delivery orders are dispatched from the Delivery section once Ready.
 // Buyer: sees the progress and, while it waits at the counter, the pickup code.
 
+import { C } from '@/utils/looks';
 import { apiError, isOk, type OrderLink } from '@/api/deliveriesApi';
 import fulfilmentApi, { STAGE_LABELS, type Fulfilment, type FulfilmentStage } from '@/api/fulfilmentApi';
 import { formatDateTime, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -118,7 +119,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading preparation…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Loading preparation…')}</Text>
             </View>
         );
     }
@@ -127,7 +128,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
     if (loadError) {
         return (
             <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 10 }}>
-                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{loadError}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{loadError}</Text>
                 <SheetButton
                     label={t('Try again')}
                     icon="refresh"
@@ -141,7 +142,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
     }
 
     const finalStep = pickup ? 'Collected' : 'Dispatch';
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 } as const;
 
     return (
         <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 10 }}>
@@ -158,7 +159,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                                 >
                                     <Ionicons name={s.icon} size={15} color={done ? '#fff' : theme.textDark} />
                                 </View>
-                                <Text style={{ color: done ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{tr(STAGE_LABELS[s.stage])}</Text>
+                                <Text style={{ color: done ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(STAGE_LABELS[s.stage])}</Text>
                             </View>
                             <View style={{ height: 2, flex: 0.5, backgroundColor: reached(stage, STEPS[i + 1]?.stage ?? 'COLLECTED') ? theme.primary : border }} />
                         </React.Fragment>
@@ -167,11 +168,11 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                 <View className="items-center" style={{ flex: 1, gap: 3 }}>
                     <View
                         className="w-8 h-8 rounded-full items-center justify-center"
-                        style={{ backgroundColor: stage === 'COLLECTED' ? '#10b981' : chipBg }}
+                        style={{ backgroundColor: stage === 'COLLECTED' ? C.primary : chipBg }}
                     >
                         <Ionicons name={pickup ? 'hand-left-outline' : 'bicycle-outline'} size={15} color={stage === 'COLLECTED' ? '#fff' : theme.textDark} />
                     </View>
-                    <Text style={{ color: stage === 'COLLECTED' ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{finalStep}</Text>
+                    <Text style={{ color: stage === 'COLLECTED' ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{finalStep}</Text>
                 </View>
             </View>
 
@@ -188,7 +189,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                     ) : null}
                     {f.ready_at ? <Text style={muted}>{t('Ready · {ready_at}', { ready_at: formatDateTime(f.ready_at) })}</Text> : null}
                     {f.collected_at ? (
-                        <Text style={{ ...muted, color: '#10b981', fontFamily: theme.font.bold }}>
+                        <Text style={{ ...muted, color: C.strong, fontFamily: theme.font.bold }}>
                             {t('Collected by {collector_name}{value}', { collector_name: f.collector_name, value: f.collector_phone ? ` (${f.collector_phone})` : '' })}
                             {f.collector_id_number ? t(' · ID {collector_id_number}', { collector_id_number: f.collector_id_number }) : ''} · {formatDateTime(f.collected_at)}
                             {f.handed_over_by_name ? t(' · handed over by {handed_over_by_name}', { handed_over_by_name: f.handed_over_by_name }) : ''}
@@ -202,7 +203,7 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
             {!isSeller ? (
                 stage === 'READY' && pickup && f?.pickup_code ? (
                     <View className="rounded-xl px-3 py-2.5 items-center" style={{ backgroundColor: `${theme.primary}10` }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>{t('READY FOR COLLECTION · PICKUP CODE')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('READY FOR COLLECTION · PICKUP CODE')}</Text>
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 6 }}>{f.pickup_code}</Text>
                         <Text className="text-center" style={muted}>
                             {t('Give it (or send it with whoever collects) only when the goods are handed over.')}
@@ -258,14 +259,14 @@ export function FulfilmentPanel({ link, viewer, pickup, paid, version, onChanged
                             disabled={busy}
                             onPress={() => void resendCode()}
                         />
-                        {notice ? <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: 12 }}>{notice}</Text> : null}
+                        {notice ? <Text style={{ color: C.strong, fontFamily: theme.font.medium, fontSize: 13 }}>{notice}</Text> : null}
                     </View>
                 ) : stage === 'READY' ? (
                     <Text style={muted}>{t('Ready — assign a delivery person in the Delivery section to dispatch it.')}</Text>
                 ) : null
             ) : null}
 
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }
@@ -293,7 +294,7 @@ function StaffChips({ value, onChange }: { value: string | null; onChange: (id: 
                 className="px-3 h-8 rounded-full items-center justify-center"
                 style={{ borderWidth: 1, borderColor: active ? theme.primary : border, backgroundColor: active ? `${theme.primary}14` : 'transparent' }}
             >
-                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{label}</Text>
+                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
             </Pressable>
         );
     };
@@ -323,7 +324,7 @@ function StaffStep({
     const [person, setPerson] = useState<string | null>(null);
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{who.toUpperCase()}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{who.toUpperCase()}</Text>
             <StaffChips value={person} onChange={setPerson} />
             <SheetButton label={label} icon={icon} loading={busy} onPress={() => void onSubmit(person)} />
         </View>
@@ -348,7 +349,7 @@ function Field({
     const { theme, border, inputBg } = useListTokens();
     return (
         <View style={{ gap: 4, flex: 1, minWidth: 140 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
             <TextInput
                 value={value}
                 onChangeText={onChangeText}
@@ -356,7 +357,7 @@ function Field({
                 placeholderTextColor={theme.textDark}
                 keyboardType={keyboardType}
                 className="rounded-xl px-3 h-10"
-                style={{ borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}
+                style={{ borderWidth: 1, borderColor: border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}
             />
         </View>
     );
@@ -375,7 +376,7 @@ function PackStep({
     const [weight, setWeight] = useState('');
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('WHO PACKED IT?')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{t('WHO PACKED IT?')}</Text>
             <StaffChips value={packer} onChange={setPacker} />
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <Field label={t('Packages')} value={count} onChangeText={(v) => setCount(v.replace(/[^0-9]/g, ''))} keyboardType="numeric" />
@@ -408,7 +409,7 @@ function CollectStep({
     const canSubmit = !!name.trim() && (!codeRequired || code.trim().length > 0);
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {t('Hand it over: record who collected it')}{codeRequired ? t(' and the pickup code the customer received') : t(' (the pickup code is optional)')}.
             </Text>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>

@@ -1,5 +1,6 @@
 // components/common/SubscriptionErrorModal.tsx
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -24,8 +25,8 @@ export function SubscriptionErrorModal({ visible, message, onClose }: Props) {
             <View className="flex-1 bg-black/60 items-center justify-center p-4">
                 <View className="w-full max-w-[420px] rounded-2xl border overflow-hidden shadow-2xl" style={{ backgroundColor: theme.panel, borderColor: theme.border }}>
                     <View className="p-6 items-center">
-                        <View className="w-16 h-16 rounded-full items-center justify-center mb-4" style={{ backgroundColor: 'rgba(245, 158, 11, 0.15)' }}>
-                            <Ionicons name="lock-closed" size={32} color="#f59e0b" />
+                        <View className="w-16 h-16 rounded-full items-center justify-center mb-4" style={{ backgroundColor: C.a(C.quiet, 0.15) }}>
+                            <Ionicons name="lock-closed" size={32} color={C.quiet} />
                         </View>
                         <Text className="text-center font-bold text-lg mb-2" style={{ color: theme.text, fontFamily: theme.font.bold }}>
                             {t('Subscription Required')}

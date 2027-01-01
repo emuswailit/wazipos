@@ -16,6 +16,7 @@
 // shape. Auth failures get a distinct alert that tells the user to
 // log in again rather than retrying blindly.
 
+import { C } from '@/utils/looks';
 import React, {
     useCallback,
     useEffect,
@@ -53,7 +54,7 @@ import RequestDraftsFormModal, {
 import { RetailerRequestDraftsMobileView } from './RetailerRequestDraftsMobileView';
 import { RetailerRequestDraftsWebView } from './RetailerRequestDraftsWebView';
 
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 /* =========================================================
@@ -683,12 +684,12 @@ const RetailerRequestDraftsList: React.FC = () => {
                             minWidth: 220,
                         }}
                     >
-                        <ActivityIndicator size="large" color="#0056b3" />
+                        <ActivityIndicator size="large" color={C.strong} />
                         <Text
                             className="mt-3 text-[13px]"
                             style={{
-                                fontFamily: 'Inter-Medium',
-                                color: '#334155',
+                                fontFamily: 'Rubik-Medium',
+                                color: C.quiet,
                                 textAlign: 'center',
                             }}
                         >
@@ -697,8 +698,8 @@ const RetailerRequestDraftsList: React.FC = () => {
                         <Text
                             className="mt-1 text-[11px]"
                             style={{
-                                fontFamily: 'Inter-Regular',
-                                color: '#64748b',
+                                fontFamily: 'Rubik-Regular',
+                                color: C.quiet,
                                 textAlign: 'center',
                             }}
                         >{tx('{draftCount} item{value} · {draftTotalQuantity} unit{value2}', { draftCount, value: draftCount === 1 ? '' : 's', draftTotalQuantity, value2: draftTotalQuantity === 1 ? '' : 's' })}

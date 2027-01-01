@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { Formik } from "formik";
 import { useEffect } from "react";
 import { ActivityIndicator, Modal, ScrollView, Text, TextInput, TouchableOpacity, useWindowDimensions, View } from "react-native";
@@ -73,7 +74,7 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
 
                                     <View style={{ zIndex: 110 }} className="items-start w-full">
                                         <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Preparation Label Name & Strength')}</Text>
-                                        <TextInput onChangeText={handleChange("title")} onBlur={handleBlur("title")} value={values.title} placeholder={t('e.g. AMOXYCILLIN 500MG')} placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: touched.title && errors.title ? "#ef4444" : theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
+                                        <TextInput onChangeText={handleChange("title")} onBlur={handleBlur("title")} value={values.title} placeholder={t('e.g. AMOXYCILLIN 500MG')} placeholderTextColor={C.quiet} style={{ backgroundColor: theme.background, borderColor: touched.title && errors.title ? C.danger : theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
                                         {touched.title && errors.title && <Text className="text-red-500 text-[11px] font-semibold mt-1">{errors.title}</Text>}
                                     </View>
 
@@ -87,7 +88,7 @@ export default function PreparationFormModal({ visible, onClose, isDarkMode, the
 
                                     <View style={{ zIndex: 10 }} className="items-start w-full">
                                         <Text style={{ color: theme.textDark }} className="text-[10px] uppercase font-black tracking-wider mb-1">{t('Clinical Note Constraints Summary (Optional)')}</Text>
-                                        <TextInput onChangeText={handleChange("description")} onBlur={handleBlur("description")} value={values.description} placeholder={t('Provide specific batch notes guidelines...')} placeholderTextColor="#64748b" style={{ backgroundColor: theme.background, borderColor: theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
+                                        <TextInput onChangeText={handleChange("description")} onBlur={handleBlur("description")} value={values.description} placeholder={t('Provide specific batch notes guidelines...')} placeholderTextColor={C.quiet} style={{ backgroundColor: theme.background, borderColor: theme.border, color: theme.text }} className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none" />
                                     </View>
 
                                     <TouchableOpacity onPress={() => handleSubmit()} disabled={isSubmittingRemote} style={{ backgroundColor: theme.primary, zIndex: 1 }} className="w-full h-12 rounded-xl items-center justify-center shadow-md active:opacity-90 mt-4">

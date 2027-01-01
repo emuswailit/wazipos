@@ -2,6 +2,7 @@
 //
 // Read-only details for a purchases return (stock sent back to a wholesaler).
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, formatDateTime, textOr } from '@/components/common/listScreen';
 import React from 'react';
 
@@ -26,11 +27,11 @@ export function PurchasesReturnDetailsSheet({ item: r, onClose }: { item: Purcha
             icon="return-down-back-outline"
             title={textOr(r?.product_title, t("Unknown product"))}
             subtitle={r?.wholesaler_title ? t('Back to {wholesaler_title}', { wholesaler_title: r.wholesaler_title }) : t('Return to wholesaler')}
-            avatar={{ icon: 'return-down-back-outline', color: STATUS_COLOR[status] ?? '#64748b' }}
+            avatar={{ icon: 'return-down-back-outline', color: STATUS_COLOR[status] ?? C.quiet }}
             badges={r ? [statusBadge(r)] : []}
             stats={[
                 { label: t('Units returned'), value: Number(r?.quantity ?? 0).toLocaleString() },
-                { label: t('Refund'), value: r?.total_refund_amount ? formatKES(r.total_refund_amount) : '—', color: status === 'ACCEPTED' ? '#10b981' : undefined },
+                { label: t('Refund'), value: r?.total_refund_amount ? formatKES(r.total_refund_amount) : '—', color: status === 'ACCEPTED' ? C.strong : undefined },
             ]}
             sections={[
                 {

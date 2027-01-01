@@ -4,6 +4,7 @@
 // and stocktakers' dues — days worked x daily rate — to pay to their payout
 // accounts, then mark paid with the payment reference. Backend: stocktakes/ (admin).
 
+import { C } from '@/utils/looks';
 import { adminStockTakesApi, type StockTake, type StocktakerDue } from '@/api/stockTakesApi';
 import { AdminListView, formatDate, SegmentedControl, SheetButton, textOr, useListTokens, type AdminListConfig } from '@/components/admin/kit';
 import { stockTakesConfig } from '@/components/agents/AgentStockTakes';
@@ -164,9 +165,9 @@ export default function AdminStockTakes() {
             pageEnd={dueRows.length}
             onPressItem={(d) => d.payout_status === 'PENDING' && toggle(d.id)}
             stats={[
-                { label: tx('Owed'), value: formatKES(owed.reduce((s, d) => s + Number(d.amount_due), 0)), color: '#f59e0b' },
+                { label: tx('Owed'), value: formatKES(owed.reduce((s, d) => s + Number(d.amount_due), 0)), color: C.quiet },
                 { label: tx('Stocktakers owed'), value: new Set(owed.map((d) => d.onboarder)).size.toLocaleString() },
-                { label: tx('Paid out'), value: formatKES(dues.filter((d) => d.payout_status === 'PAID').reduce((s, d) => s + Number(d.amount_due), 0)), color: '#10b981' },
+                { label: tx('Paid out'), value: formatKES(dues.filter((d) => d.payout_status === 'PAID').reduce((s, d) => s + Number(d.amount_due), 0)), color: C.strong },
             ]}
         />
     ) : (
@@ -180,8 +181,8 @@ export default function AdminStockTakes() {
             onPressItem={() => {}}
             stats={[
                 { label: tx('Stock takes'), value: takes.length.toLocaleString() },
-                { label: tx('Fees paid'), value: formatKES(takes.filter((t) => t.is_paid).reduce((s, t) => s + Number(t.fee || 0), 0)), color: '#10b981' },
-                { label: tx('Unpaid'), value: takes.filter((t) => !t.is_paid && t.status !== 'CANCELLED').length.toLocaleString(), color: '#f59e0b' },
+                { label: tx('Fees paid'), value: formatKES(takes.filter((t) => t.is_paid).reduce((s, t) => s + Number(t.fee || 0), 0)), color: C.strong },
+                { label: tx('Unpaid'), value: takes.filter((t) => !t.is_paid && t.status !== 'CANCELLED').length.toLocaleString(), color: C.quiet },
             ]}
         />
     );

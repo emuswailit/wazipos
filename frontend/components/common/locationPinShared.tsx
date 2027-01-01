@@ -1,5 +1,6 @@
 // components/common/locationPinShared.tsx — shared by LocationPinPicker (web + native).
 
+import { C } from '@/utils/looks';
 import { useListTokens } from '@/components/common/listScreen';
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -46,9 +47,9 @@ export function CoordinatesInput({ value, onChange }: { value: LatLng | null; on
                 placeholder={tx('Tap the map, or paste coordinates / a Google Maps link')}
                 placeholderTextColor={theme.textDark}
                 className="rounded-lg px-3 h-9"
-                style={{ borderWidth: 1, borderColor: bad ? '#f43f5e' : border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}
+                style={{ borderWidth: 1, borderColor: bad ? C.danger : border, backgroundColor: inputBg, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}
             />
-            {bad ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Couldn\'t read a location from that.')}</Text> : null}
+            {bad ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Couldn\'t read a location from that.')}</Text> : null}
         </View>
     );
 }

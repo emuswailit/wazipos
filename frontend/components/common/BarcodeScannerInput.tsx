@@ -3,6 +3,7 @@
 // Formik text field with a scan button: type the code, use a handheld scanner, or
 // tap the scan icon to read it with the camera (the app-wide BarcodeScanner).
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useFormikContext } from 'formik';
 import { ScanLine } from 'lucide-react-native';
@@ -35,7 +36,7 @@ export function BarcodeScannerInput({ name, label, placeholder = t("Scan or type
     return (
         <View style={{ width: '100%', gap: 4 }}>
             {label ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 2 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 2 }}>
                     {label}
                     {required ? <Text style={{ color: theme.danger }}> *</Text> : null}
                 </Text>
@@ -43,7 +44,7 @@ export function BarcodeScannerInput({ name, label, placeholder = t("Scan or type
             <View
                 style={{
                     flexDirection: 'row', alignItems: 'center', height: 46, borderWidth: 1.5, borderColor, borderRadius: 12,
-                    backgroundColor: focused ? theme.panel : isDarkMode ? 'rgba(148,163,184,0.08)' : '#f4f7fc',
+                    backgroundColor: focused ? theme.panel : isDarkMode ? 'rgba(148,163,184,0.08)' : C.mist,
                     paddingLeft: 14, paddingRight: 4, gap: 6,
                 }}
             >
@@ -56,7 +57,7 @@ export function BarcodeScannerInput({ name, label, placeholder = t("Scan or type
                         formik.setFieldTouched(name, true);
                     }}
                     placeholder={placeholder}
-                    placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                    placeholderTextColor={isDarkMode ? C.quiet : C.subtle}
                     autoCapitalize="none"
                     autoCorrect={false}
                     style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.medium, fontSize, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {}) }}
@@ -71,9 +72,9 @@ export function BarcodeScannerInput({ name, label, placeholder = t("Scan or type
                 </Pressable>
             </View>
             {error ? (
-                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12, paddingHorizontal: 2 }}>{error}</Text>
+                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13, paddingHorizontal: 2 }}>{error}</Text>
             ) : hint ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, paddingHorizontal: 2 }}>{hint}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, paddingHorizontal: 2 }}>{hint}</Text>
             ) : null}
 
             <BarcodeScanner

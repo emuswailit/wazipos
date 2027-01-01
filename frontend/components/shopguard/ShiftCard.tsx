@@ -4,6 +4,7 @@
 // mobile money orders so far; an employee who isn't on shift is asked to clock in. Nothing for
 // others who aren't on shift (e.g. the owner).
 
+import { C } from '@/utils/looks';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useAuth } from '@/context/AuthContext';
 import type { MyShiftState } from '@/hooks/useMyShift';
@@ -15,8 +16,8 @@ import { t } from '@/utils/i18n';
 import { since } from './shiftTime';
 
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
-const AMBER = '#d97706';
-const GREEN = '#10b981';
+
+
 
 export default function ShiftCard({ state }: { state: MyShiftState }) {
     const { theme } = useAuth() as any;
@@ -26,21 +27,21 @@ export default function ShiftCard({ state }: { state: MyShiftState }) {
     if (!shift) {
         if (!mustClockIn) return null;
         return (
-            <View accessibilityRole="alert" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: `${AMBER}73`, backgroundColor: `${AMBER}17` }}>
-                <Clock size={20} color={AMBER} strokeWidth={2.2} />
+            <View accessibilityRole="alert" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: `${C.quiet}73`, backgroundColor: `${C.quiet}17` }}>
+                <Clock size={20} color={C.quiet} strokeWidth={2.2} />
                 <View style={{ flex: 1, minWidth: 180, gap: 2 }}>
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 13.5, color: theme.text }}>{t("You're not on shift")}</Text>
-                    <Text style={{ fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17, color: theme.textDark }}>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 14.5, color: theme.text }}>{t("You're not on shift")}</Text>
+                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17, color: theme.textDark }}>
                         {t('Clock in to make over-the-counter orders.')}
                     </Text>
                 </View>
                 <Pressable
                     onPress={() => router.push('/myShift?tab=myShift&back=1' as any)}
                     accessibilityRole="button"
-                    style={{ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: AMBER, flexDirection: 'row', alignItems: 'center', gap: 8, ...pointer }}
+                    style={{ height: 40, paddingHorizontal: 16, borderRadius: 12, backgroundColor: C.quietFill, flexDirection: 'row', alignItems: 'center', gap: 8, ...pointer }}
                 >
                     <LogIn size={16} color="#fff" strokeWidth={2.4} />
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: '#fff' }}>{t('Clock in')}</Text>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: '#fff' }}>{t('Clock in')}</Text>
                 </Pressable>
             </View>
         );
@@ -48,7 +49,7 @@ export default function ShiftCard({ state }: { state: MyShiftState }) {
 
     const stat = (label: string, value: string) => (
         <View key={label} style={{ gap: 1 }}>
-            <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: theme.textDark }}>{label}</Text>
+            <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: theme.textDark }}>{label}</Text>
             <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>{value}</Text>
         </View>
     );
@@ -57,11 +58,11 @@ export default function ShiftCard({ state }: { state: MyShiftState }) {
             onPress={() => router.push('/myShift?tab=myShift' as any)}
             accessibilityRole="button"
             accessibilityLabel={t('My shift')}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, rowGap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: `${GREEN}55`, backgroundColor: `${GREEN}10`, ...pointer }}
+            style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, rowGap: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: `${C.strong}55`, backgroundColor: `${C.strong}10`, ...pointer }}
         >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Clock size={18} color={GREEN} strokeWidth={2.2} />
-                <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.text }}>{t('On shift for {since}', { since: since(shift.clock_in_at) })}</Text>
+                <Clock size={18} color={C.strong} strokeWidth={2.2} />
+                <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>{t('On shift for {since}', { since: since(shift.clock_in_at) })}</Text>
             </View>
             {summary ? (
                 <>

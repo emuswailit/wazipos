@@ -4,6 +4,7 @@
 // profit), with headline numbers, expense breakdowns and the stock position.
 // Kept on the device per period.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, type AdminListConfig } from '@/components/common/listScreen';
 import { usePaged } from '@/hooks/useCachedList';
@@ -130,7 +131,7 @@ function statement(p: ProfitAndLossData): Line[] {
 
 const SECTION_ICON: Record<Section, any> = { Revenue: 'trending-up-outline', 'Cost of sales': 'cube-outline', 'Operating expenses': 'receipt-outline', Result: 'stats-chart-outline' };
 const lineValue = (l: Line) => `${l.deduct && l.amount ? '− ' : ''}${money(Math.abs(l.amount))}`;
-const lineColor = (l: Line) => (l.deduct ? '#f43f5e' : l.total ? (l.amount < 0 ? '#f43f5e' : '#10b981') : undefined);
+const lineColor = (l: Line) => (l.deduct ? C.danger : l.total ? (l.amount < 0 ? C.danger : C.strong) : undefined);
 
 const config: AdminListConfig<Line> = {
     title: 'Profit & loss',
@@ -184,7 +185,7 @@ export default function ProfitAndLossReport() {
                 stats={[
                     { label: t('Net revenue'), value: money(rep?.revenue.net_revenue) },
                     { label: t('Gross profit'), value: money(rep?.gross_profit) },
-                    { label: t('Net profit'), value: money(rep?.net_profit), color: Number(rep?.net_profit) < 0 ? '#f43f5e' : '#10b981' },
+                    { label: t('Net profit'), value: money(rep?.net_profit), color: Number(rep?.net_profit) < 0 ? C.danger : C.strong },
                     { label: t('Net margin'), value: pct(rep?.net_margin_percent) },
                 ]}
                 header={
@@ -196,14 +197,14 @@ export default function ProfitAndLossReport() {
                                     label={t('Net profit')}
                                     value={money(rep.net_profit)}
                                     sub={t('{pct} of net revenue {net_revenue}', { pct: pct(rep.net_margin_percent), net_revenue: money(rep.revenue.net_revenue) })}
-                                    color={Number(rep.net_profit) < 0 ? '#f43f5e' : '#10b981'}
+                                    color={Number(rep.net_profit) < 0 ? C.danger : C.strong}
                                 />
                                 <HeadlineCard icon="pie-chart-outline" label={t('Gross profit')} value={money(rep.gross_profit)} sub={t('{pct} margin after cost of goods', { pct: pct(rep.gross_margin_percent) })} />
-                                <HeadlineCard icon="layers-outline" label={t('Stock on hand')} value={money(rep.stock_position.cost_value)} sub={t('{units} units · {retail_value} at retail', { units: num(rep.stock_position.units), retail_value: money(rep.stock_position.retail_value) })} color="#8b5cf6" />
+                                <HeadlineCard icon="layers-outline" label={t('Stock on hand')} value={money(rep.stock_position.cost_value)} sub={t('{units} units · {retail_value} at retail', { units: num(rep.stock_position.units), retail_value: money(rep.stock_position.retail_value) })} color={C.strong} />
                                 <BreakdownCard
                                     title={t('Where the money went')}
                                     icon="receipt-outline"
-                                    accent="#f43f5e"
+                                    accent={C.danger}
                                     rows={[
                                         ...shareRows(expenseRows, (c) => Number(c.amount), (c) => ({ label: titleCase(c.category), value: money(c.amount), sub: t("{count} expenses", { count: c.count }) })),
                                         ...(Number(ox?.payment_fees.fees) > 0 ? [{ label: t('Payment fees'), value: money(ox?.payment_fees.fees), sub: t("{transactions} payments", { transactions: ox?.payment_fees.transactions }) }] : []),
@@ -214,7 +215,7 @@ export default function ProfitAndLossReport() {
                                     <BreakdownCard
                                         title={t('Stock written off')}
                                         icon="trash-outline"
-                                        accent="#f59e0b"
+                                        accent={C.quiet}
                                         rows={shareRows(ox.inventory_write_offs.breakdown, (w) => Number(w.cost), (w) => ({ label: titleCase(w.reason), value: money(w.cost), sub: t("{value} units", { value: num(w.quantity) }) }))}
                                     />
                                 ) : null}

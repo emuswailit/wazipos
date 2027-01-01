@@ -7,6 +7,7 @@
 //     only confirmed numbers can be picked).
 //   - PhoneNumbersCard: Profile → Phone numbers (manage them, no picking).
 
+import { C } from '@/utils/looks';
 import verifyApi, { type MyPhone, type MyPhones } from '@/api/verifyApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -45,7 +46,7 @@ export function PhoneChooser({
 
     return (
         <View style={{ gap: 8 }}>
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{hint}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{hint}</Text> : null}
             {rows.map((p) => (
                 <PhoneRow
                     key={p.id}
@@ -71,7 +72,7 @@ export function PhoneChooser({
             ) : phones.extra.length < phones.max_extra ? (
                 <Pressable onPress={() => setAdding(true)} className="flex-row items-center" style={{ gap: 6, paddingVertical: 6 }}>
                     <Ionicons name="add-circle-outline" size={18} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {picking ? tx('Use another number') : tx('Add another number')}
                     </Text>
                 </Pressable>
@@ -138,13 +139,13 @@ function PhoneRow({
                 )}
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{phone.phone || tx('No phone number yet')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {[primary ? 'Account phone' : phone.label || 'Additional number', net, phone.is_wallet_phone ? 'Wallet number' : null]
                             .filter(Boolean)
                             .join(' · ')}
                     </Text>
                 </View>
-                <Text style={{ color: phone.verified ? '#10b981' : '#f59e0b', fontFamily: theme.font.bold, fontSize: 11 }}>
+                <Text style={{ color: phone.verified ? C.strong : C.quiet, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                     {phone.verified ? tx('Confirmed') : tx('Not confirmed')}
                 </Text>
             </View>
@@ -155,7 +156,7 @@ function PhoneRow({
 
             {!primary && !phone.verified ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {phone.code_pending ? tx('Enter the 6-digit code we texted to this number.') : tx('The code expired. Send a new one.')}
                     </Text>
                     {phone.code_pending ? (
@@ -182,7 +183,7 @@ function PhoneRow({
                 <SheetButton label={tx('Remove')} variant="ghost" icon="trash-outline" loading={busy === 'remove'} loadingLabel={tx('Removing…')} onPress={() => run('remove', () => verifyApi.removePhone(phone.id), tx("Number removed."))} />
             ) : null}
 
-            {err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{err}</Text> : null}
+            {err ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{err}</Text> : null}
         </Pressable>
     );
 }
@@ -211,13 +212,13 @@ function AddPhone({ onCancel, onAdded }: { onCancel: () => void; onAdded: (p: My
 
     return (
         <View className="rounded-xl p-3" style={{ borderWidth: 1, borderColor: t.cardBorder, gap: 10 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Add a phone number')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Add a phone number')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                 {tx('A Safaricom or Airtel number you use. We text it a code to confirm it’s yours; it’s then saved as an additional number on your account.')}
             </Text>
             <CustomTextField label={tx('Phone number')} required value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
             <CustomTextField label={tx('Name it (optional)')} value={label} onChangeText={(x) => setLabel(x.slice(0, 40))} placeholder={tx('e.g. Work line')} />
-            {err ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{err}</Text> : null}
+            {err ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{err}</Text> : null}
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <SheetButton label={tx('Send code')} icon="chatbubble-ellipses-outline" loading={busy} loadingLabel={tx('Sending…')} disabled={phone.trim().length < 9} onPress={send} />
                 <SheetButton label={tx('Cancel')} variant="ghost" onPress={onCancel} />
@@ -248,7 +249,7 @@ export default function PhoneNumbersCard() {
         void load();
     }, [load]);
 
-    if (err) return <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{err}</Text>;
+    if (err) return <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{err}</Text>;
     if (!phones) return <ActivityIndicator color={theme.primary} />;
     return <PhoneChooser phones={phones} onPhonesChanged={setPhones} hint={tx('Additional numbers are confirmed by SMS code. You can open your WaziPOS wallet on one of them.')} />;
 }

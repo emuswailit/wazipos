@@ -7,6 +7,7 @@
 // phones, centred and capped in width on tablets / web. Uses the app theme.
 
 import { tr } from '@/utils/i18n';
+import { toneNow } from '@/utils/looks';
 import { useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,17 +20,18 @@ const isWeb = Platform.OS === 'web';
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'brand';
 
+/** Read live, so they follow the chosen look and dark mode (utils/looks). */
 export const TONE: Record<Tone, string> = {
-    neutral: '#64748b',
-    info: '#0ea5e9',
-    success: '#10b981',
-    warning: '#f59e0b',
-    danger: '#f43f5e',
-    brand: '#6366f1',
+    get neutral() { return toneNow.quiet; },
+    get info() { return toneNow.strong; },
+    get success() { return toneNow.strong; },
+    get warning() { return toneNow.quiet; },
+    get danger() { return toneNow.danger; },
+    get brand() { return toneNow.strong; },
 };
 
-export const gradient = (a: string, b: string, angle = 135): ViewStyle =>
-    (isWeb ? { backgroundImage: `linear-gradient(${angle}deg, ${a}, ${b})` } : { backgroundColor: a }) as ViewStyle;
+/** No gradients in the app's look: one flat colour (the first). The other arguments stay for the callers. */
+export const gradient = (a: string, _b?: string, _angle = 135): ViewStyle => ({ backgroundColor: a });
 
 export const money = (v: string | number | null | undefined, opts: { compact?: boolean } = {}) => {
     if (v === null || v === undefined || v === '') return '—';
@@ -93,12 +95,12 @@ export function Screen({
                         ) : null}
                         <View style={{ flex: 1, minWidth: 0 }}>
                             {title ? (
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22, letterSpacing: -0.3 }}>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.black, fontSize: 28, letterSpacing: -0.6 }}>
                                     {tr(title)}
                                 </Text>
                             ) : null}
                             {subtitle ? (
-                                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>
+                                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginTop: 2 }}>
                                     {tr(subtitle)}
                                 </Text>
                             ) : null}
@@ -140,12 +142,12 @@ function StickyFooter({ children }: { children: React.ReactNode }) {
 
 export function Hero({ eyebrow, title, subtitle, children, colors }: { eyebrow?: string; title: string; subtitle?: string; children?: React.ReactNode; colors?: [string, string] }) {
     const { theme } = useListTokens();
-    const [a, b] = colors ?? [theme.primary, (theme as any).accent ?? '#0ea5e9'];
+    void colors; // once a colour pair per screen; every hero is the same cobalt now
     return (
-        <View className="rounded-3xl p-5 overflow-hidden" style={[{ gap: 6 }, gradient(a, b)]}>
-            {eyebrow ? <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{eyebrow}</Text> : null}
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 28, letterSpacing: -0.5 }}>{tr(title)}</Text>
-            {subtitle ? <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 13 }}>{tr(subtitle)}</Text> : null}
+        <View className="rounded-3xl p-5 overflow-hidden" style={[{ gap: 6 }, { backgroundColor: theme.hero }]}>
+            {eyebrow ? <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: theme.font.medium, fontSize: 14 }}>{eyebrow}</Text> : null}
+            <Text style={{ color: '#fff', fontFamily: theme.font.black, fontSize: 34, letterSpacing: -0.8 }}>{tr(title)}</Text>
+            {subtitle ? <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 14 }}>{tr(subtitle)}</Text> : null}
             {children ? <View style={{ marginTop: 8, gap: 8 }}>{children}</View> : null}
         </View>
     );
@@ -156,7 +158,7 @@ export function HeroAction({ label, icon, onPress }: { label: string; icon?: Ico
     return (
         <Pressable onPress={onPress} className="flex-row items-center self-start rounded-full px-4 py-2" style={{ backgroundColor: 'rgba(255,255,255,0.2)', gap: 6 }}>
             {icon ? <Ionicons name={icon} size={15} color="#fff" /> : null}
-            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(label)}</Text>
+            <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{tr(label)}</Text>
         </Pressable>
     );
 }
@@ -176,10 +178,10 @@ export function Stat({ label, value, icon, tone = 'neutral', hint }: { label: st
                         <Ionicons name={icon} size={15} color={color} />
                     </View>
                 ) : null}
-                <Text numberOfLines={1} style={{ flex: 1, color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 11.5 }}>{tr(label)}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 14.5 }}>{tr(label)}</Text>
             </View>
             <Text numberOfLines={1} style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 19, letterSpacing: -0.3 }}>{value}</Text>
-            {hint ? <Text numberOfLines={1} style={{ color: t.theme.textDark, fontFamily: t.theme.font.regular, fontSize: 11 }}>{tr(hint)}</Text> : null}
+            {hint ? <Text numberOfLines={1} style={{ color: t.theme.textDark, fontFamily: t.theme.font.regular, fontSize: 12.5 }}>{tr(hint)}</Text> : null}
         </View>
     );
 }
@@ -189,15 +191,15 @@ export function Section({ title, action, children, hint }: { title: string; acti
     return (
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 8, paddingHorizontal: 2 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tr(title)}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tr(title)}</Text>
                 {action ? (
                     <Pressable onPress={action.onPress} hitSlop={8} className="flex-row items-center" style={{ gap: 4 }}>
                         {action.icon ? <Ionicons name={action.icon} size={15} color={theme.primary} /> : null}
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(action.label)}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(action.label)}</Text>
                     </Pressable>
                 ) : null}
             </View>
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: -4, paddingHorizontal: 2 }}>{tr(hint)}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: -4, paddingHorizontal: 2 }}>{tr(hint)}</Text> : null}
             {children}
         </View>
     );
@@ -238,7 +240,7 @@ export function Row({
         <View className="flex-row items-center" style={{ gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderColor: t.divider }}>
             {avatar !== undefined ? (
                 <View className="w-10 h-10 rounded-full items-center justify-center" style={{ backgroundColor: `${c}18` }}>
-                    <Text style={{ color: c, fontFamily: t.theme.font.bold, fontSize: 13 }}>{initials(avatar)}</Text>
+                    <Text style={{ color: c, fontFamily: t.theme.font.bold, fontSize: 14 }}>{initials(avatar)}</Text>
                 </View>
             ) : icon ? (
                 <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${c}18` }}>
@@ -247,7 +249,7 @@ export function Row({
             ) : null}
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text numberOfLines={1} style={{ color: t.theme.text, fontFamily: t.theme.font.semibold, fontSize: 14 }}>{title}</Text>
-                {subtitle ? <Text numberOfLines={2} style={{ color: t.theme.textDark, fontFamily: t.theme.font.regular, fontSize: 12, marginTop: 1 }}>{subtitle}</Text> : null}
+                {subtitle ? <Text numberOfLines={2} style={{ color: t.theme.textDark, fontFamily: t.theme.font.regular, fontSize: 13, marginTop: 1 }}>{subtitle}</Text> : null}
             </View>
             {right}
             {onPress && !right ? <Ionicons name="chevron-forward" size={16} color={t.theme.textDark} /> : null}
@@ -266,14 +268,14 @@ export function Tabs<V extends string>({ value, onChange, options }: { value: V;
                     <Pressable
                         key={o.value}
                         onPress={() => onChange(o.value)}
-                        className="flex-row items-center rounded-full px-3.5 h-9"
+                        className="flex-row items-center rounded-full px-4 h-11"
                         style={{ gap: 6, backgroundColor: on ? t.theme.primary : t.theme.panel, borderWidth: 1, borderColor: on ? t.theme.primary : t.cardBorder }}
                     >
                         {o.icon ? <Ionicons name={o.icon} size={15} color={on ? '#fff' : t.theme.textDark} /> : null}
-                        <Text style={{ color: on ? '#fff' : t.theme.text, fontFamily: t.theme.font.semibold, fontSize: 12.5 }}>{tr(o.label)}</Text>
+                        <Text style={{ color: on ? '#fff' : t.theme.text, fontFamily: t.theme.font.semibold, fontSize: 15 }}>{tr(o.label)}</Text>
                         {o.badge ? (
-                            <View className="rounded-full px-1.5" style={{ backgroundColor: on ? 'rgba(255,255,255,0.25)' : '#f43f5e', minWidth: 18, alignItems: 'center' }}>
-                                <Text style={{ color: '#fff', fontFamily: t.theme.font.bold, fontSize: 10.5 }}>{o.badge}</Text>
+                            <View className="rounded-full px-1.5" style={{ backgroundColor: on ? 'rgba(255,255,255,0.25)' : t.theme.primary, minWidth: 18, alignItems: 'center' }}>
+                                <Text style={{ color: '#fff', fontFamily: t.theme.font.bold, fontSize: 14 }}>{o.badge}</Text>
                             </View>
                         ) : null}
                     </Pressable>
@@ -289,7 +291,7 @@ export function Pill({ label, tone = 'neutral', color, icon }: { label: string; 
     return (
         <View className="flex-row items-center rounded-full px-2 py-0.5" style={{ backgroundColor: `${c}1a`, gap: 4 }}>
             {icon ? <Ionicons name={icon} size={11} color={c} /> : null}
-            <Text style={{ color: c, fontFamily: theme.font.bold, fontSize: 10.5 }}>{tr(label)}</Text>
+            <Text style={{ color: c, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(label)}</Text>
         </View>
     );
 }
@@ -301,10 +303,10 @@ export function Banner({ text, tone = 'info', icon, action }: { text: string; to
         <View className="flex-row items-start rounded-2xl px-3.5 py-3" style={{ backgroundColor: `${c}14`, gap: 10 }}>
             <Ionicons name={icon ?? (tone === 'danger' ? 'alert-circle' : tone === 'success' ? 'checkmark-circle' : tone === 'warning' ? 'warning' : 'information-circle')} size={18} color={c} />
             <View style={{ flex: 1, gap: 6 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{tr(text)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 18 }}>{tr(text)}</Text>
                 {action ? (
                     <Pressable onPress={action.onPress} hitSlop={6}>
-                        <Text style={{ color: c, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(action.label)}</Text>
+                        <Text style={{ color: c, fontFamily: theme.font.bold, fontSize: 14 }}>{tr(action.label)}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -326,7 +328,7 @@ export function KV({ label, value, strong }: { label: string; value: React.React
     const { theme } = useListTokens();
     return (
         <View className="flex-row items-center justify-between gap-3" style={{ gap: 12 }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tr(label)}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tr(label)}</Text>
             {typeof value === 'string' || typeof value === 'number' ? (
                 <Text style={{ flexShrink: 1, textAlign: 'right', color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.semibold, fontSize: strong ? 15 : 13 }}>{value}</Text>
             ) : (
@@ -345,7 +347,7 @@ export function Empty({ icon = 'sparkles-outline', title, text, action }: { icon
                     <Ionicons name={icon} size={26} color={theme.primary} />
                 </View>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, textAlign: 'center' }}>{tr(title)}</Text>
-                {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center', lineHeight: 18, maxWidth: 420 }}>{tr(text)}</Text> : null}
+                {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', lineHeight: 18, maxWidth: 420 }}>{tr(text)}</Text> : null}
                 {action}
             </View>
         </Card>
@@ -384,7 +386,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, footer }: {
                     <View className="flex-row items-start px-5 pt-2 pb-3" style={{ gap: 10 }}>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 18 }}>{tr(title)}</Text>
-                            {subtitle ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{tr(subtitle)}</Text> : null}
+                            {subtitle ? <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 14, marginTop: 2 }}>{tr(subtitle)}</Text> : null}
                         </View>
                         <Pressable onPress={onClose} hitSlop={10} className="w-8 h-8 rounded-full items-center justify-center" style={{ backgroundColor: t.chipBg }}>
                             <Ionicons name="close" size={17} color={t.theme.textDark} />

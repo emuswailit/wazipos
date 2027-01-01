@@ -142,17 +142,17 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
     }, [item.isDropdownOpen, calcSpace]);
 
     const fieldBg = theme.surfaceAlt;
-    const softShadow = { shadowColor: '#0b1733', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 };
+    const softShadow = { shadowColor: theme.navy, shadowOpacity: 0, elevation: 0 };
 
     return (
         <View
-            style={{ zIndex: item.isDropdownOpen ? 999 : 1, backgroundColor: theme.panel, borderColor: item.isDropdownOpen ? theme.primary : theme.border, borderWidth: 1, borderRadius: 16, ...softShadow }}
+            style={{ zIndex: item.isDropdownOpen ? 999 : 1, backgroundColor: theme.panel, borderColor: item.isDropdownOpen ? theme.primary : theme.border, borderWidth: 1, borderRadius: 20, ...softShadow }}
             className="p-3 flex-col lg:flex-row lg:items-center gap-3 relative"
         >
             {/* 1. Line number + remove (remove sits on the right on phones) */}
             <View className="flex-row lg:flex-col items-center justify-between gap-3 w-full lg:w-auto" style={{ gap: 6 }}>
                 <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>{index + 1}</Text>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.primary }}>{index + 1}</Text>
                 </View>
                 <TouchableOpacity
                     onPress={() => handleDeleteRow(item.id)}
@@ -186,22 +186,28 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                             if (onSearchFocused) onSearchFocused(item.id);
                         }}
                         onBlur={() => setFocused(false)}
-                        style={{ flex: 1, height: '100%', fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.text, ...webNoOutline }}
+                        style={{ flex: 1, minWidth: 0, height: '100%', fontFamily: theme.font.medium, fontSize: theme.fontSize.sm, color: theme.text, ...webNoOutline }}
                     />
                     <ClearInputButton value={item.searchQuery} onClear={() => onUpdate({ searchQuery: '' })} />
                     {receipt ? (
-                        <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 11, color: theme.textMuted }}>
+                        <Text className="lg:hidden" numberOfLines={1} style={{ flexShrink: 0, fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>
                             {tx('@ KES {price}{value}', { price: money(item.price), value: inParts ? ` / ${part}` : '' })}
                         </Text>
                     ) : null}
                 </View>
+                {/* Desktop row: the price sits under the field, so the product's whole name shows. */}
+                {receipt ? (
+                    <Text className="hidden lg:flex" numberOfLines={1} style={{ marginTop: 4, paddingLeft: 12, fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>
+                        {tx('@ KES {price}{value}', { price: money(item.price), value: inParts ? ` / ${part}` : '' })}
+                    </Text>
+                ) : null}
 
                 {item.isDropdownOpen && filtered.length > 0 && (
                     <View
                         style={{
                             position: 'absolute', top: dropTop, left: 0, right: 0, maxHeight, zIndex: 9999,
                             backgroundColor: theme.panel, borderColor: theme.border, borderWidth: 1, borderRadius: 14, overflow: 'hidden',
-                            shadowColor: '#0b1733', shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12,
+                            shadowColor: theme.navy, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12,
                         }}
                     >
                         <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 6 }}>
@@ -219,13 +225,13 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                                         className="hover:bg-slate-100 dark:hover:bg-slate-800 active:bg-slate-100"
                                     >
                                         <View style={{ width: 32, height: 32, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.primary }}>
+                                            <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.primary }}>
                                                 {String(p.title || '?').trim().charAt(0).toUpperCase()}
                                             </Text>
                                         </View>
                                         <View style={{ flex: 1, minWidth: 0 }}>
                                             <Text numberOfLines={1} style={{ fontFamily: theme.font.semibold, fontSize: theme.fontSize.sm, color: theme.text }}>{p.title}</Text>
-                                            <Text numberOfLines={1} style={{ fontFamily: theme.font.regular, fontSize: 11, color: low ? theme.danger : theme.textMuted, marginTop: 1 }}>
+                                            <Text numberOfLines={1} style={{ fontFamily: theme.font.regular, fontSize: 14, color: low ? theme.danger : theme.textMuted, marginTop: 1 }}>
                                                 {stockLabel(p, 'unit')} {tx('in stock')}
                                                 {sellsInParts(p) && Number((p as any).part_selling_price) > 0 ? tx(' · KES {part_selling_price} per {partLabel}', { part_selling_price: money((p as any).part_selling_price), partLabel: partLabel(p) }) : ''}
                                             </Text>
@@ -246,11 +252,11 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                             position: 'absolute', top: dropTop, left: 0, right: 0, zIndex: 9999,
                             backgroundColor: theme.panel, borderColor: theme.border, borderWidth: 1, borderRadius: 14,
                             padding: 16, alignItems: 'center', gap: 6,
-                            shadowColor: '#0b1733', shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12,
+                            shadowColor: theme.navy, shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 12,
                         }}
                     >
                         <PackageSearch size={20} color={theme.textMuted} />
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>
                             {retailerReceipts?.length ? tx('No products match your search.') : tx('No products cached yet — pull down to sync.')}
                         </Text>
                     </View>
@@ -276,7 +282,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                                 }}
                                 className="flex-1 lg:flex-none"
                             >
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: active ? theme.primary : theme.textMuted }}>{r.name}</Text>
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: active ? theme.primary : theme.textMuted }}>{r.name}</Text>
                             </TouchableOpacity>
                         );
                     })}
@@ -299,7 +305,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                                 }}
                                 className="flex-1 lg:flex-none"
                             >
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: active ? theme.primary : theme.textMuted }}>{label}</Text>
+                                <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: active ? theme.primary : theme.textMuted }}>{label}</Text>
                             </TouchableOpacity>
                         );
                     })}
@@ -309,7 +315,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
             {/* 3. Quantity stepper + discount + line total */}
             <View className="flex-row items-end w-full lg:w-auto" style={{ gap: 10 }}>
                 <View>
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>
                         {(inParts ? plural(part, 2) : 'Qty').toUpperCase()}
                     </Text>
                     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: fieldBg, borderRadius: 12, borderWidth: 1.5, borderColor: overStock ? theme.danger : 'transparent', padding: 3 }}>
@@ -331,9 +337,9 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 </View>
 
                 <View style={{ flex: 1, minWidth: 96 }} className="lg:flex-none lg:w-[110px]">
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>{tx('DISCOUNT')}</Text>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted, marginBottom: 4, letterSpacing: 0.4 }}>{tx('DISCOUNT')}</Text>
                     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', backgroundColor: fieldBg, borderRadius: 12, paddingHorizontal: 10, gap: 4 }}>
-                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>{tx('KES')}</Text>
+                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted }}>{tx('KES')}</Text>
                         <TextInput
                             keyboardType="numeric"
                             value={String(item.discount)}
@@ -345,7 +351,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
                 </View>
 
                 <View style={{ alignItems: 'flex-end', justifyContent: 'center', height: 44, minWidth: 84 }}>
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 10, color: theme.textMuted, letterSpacing: 0.4 }}>{tx('LINE TOTAL')}</Text>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.textMuted, letterSpacing: 0.4 }}>{tx('LINE TOTAL')}</Text>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: receipt ? theme.text : theme.textMuted }}>
                         {money(lineTotal)}
                     </Text>
@@ -362,7 +368,7 @@ const LineItemRow: React.FC<OrderMainSectionProps & { item: any; index: number }
             </View>
 
             {receipt && (canPart || overStock) ? (
-                <Text style={{ color: overStock ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11 }} className="w-full lg:w-auto">
+                <Text style={{ color: overStock ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }} className="w-full lg:w-auto">
                     {overStock ? tx('Only ') : tx('In stock: ')}{stockLabel(receipt, 'unit')}
                     {inParts ? tx(' · KES {price} per {part}', { price: money(item.price), part }) : ''}
                 </Text>

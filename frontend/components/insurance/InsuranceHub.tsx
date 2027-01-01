@@ -9,6 +9,7 @@
 // Deep link: /insurance?product=SAFE_PARCEL&kind=manufacturer&id=<order> opens the
 // opt-in sheet for that delivery (used right after a checkout).
 
+import { C } from '@/utils/looks';
 import insuranceApi, { type Catalogue, type Claim, type ClaimStatus, type CoverProduct, type DeskSummary, type InsurableDelivery, type Policy } from '@/api/insuranceApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -118,9 +119,9 @@ export default function InsuranceHub() {
                 <PosHeader icon={ShieldCheck} title={tx('WaziPOS Cover')} subtitle={tx('Small premiums, real protection — pay per parcel, per day or per month')} />
 
                 {cat && !cat.sales_enabled ? (
-                    <View style={[{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, marginBottom: 14, alignItems: 'center' }, gradientBg('#0b1733', '#14306e')]}>
-                        <Sparkles size={20} color="#7cc4ff" />
-                        <Text style={{ flex: 1, color: '#dbe4f8', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                    <View style={[{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 18, marginBottom: 14, alignItems: 'center' }, gradientBg(C.ink, C.strong)]}>
+                        <Sparkles size={20} color={C.strong} />
+                        <Text style={{ flex: 1, color: C.line, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                             {tx('Launching soon. Opt in now to lock your quote — no money is taken until cover opens with our licensed insurance partner.')}
                         </Text>
                     </View>
@@ -131,7 +132,7 @@ export default function InsuranceHub() {
                         const on = shown === k;
                         return (
                             <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ height: 40, paddingHorizontal: 16, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...pointer }}>
-                                <Text style={{ color: on ? theme.primary : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                                <Text style={{ color: on ? theme.primary : theme.textMuted, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
                             </Pressable>
                         );
                     })}
@@ -161,19 +162,19 @@ export default function InsuranceHub() {
                                                     <Icon size={22} color="#fff" />
                                                 </View>
                                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 20, letterSpacing: -0.3 }}>{p.name}</Text>
-                                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: theme.font.medium, fontSize: 13 }}>{p.tagline}</Text>
+                                                <Text style={{ color: 'rgba(255,255,255,0.9)', fontFamily: theme.font.medium, fontSize: 14 }}>{p.tagline}</Text>
                                             </View>
                                             <View style={{ padding: 16, gap: 12 }}>
                                                 <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
                                                     <View>
-                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>{tx('FROM')}</Text>
+                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('FROM')}</Text>
                                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>
                                                             {p.from_premium != null ? kes(p.from_premium) : '—'}
-                                                            <Text style={{ color: theme.textMuted, fontSize: 12 }}> {p.period ?? ''}</Text>
+                                                            <Text style={{ color: theme.textMuted, fontSize: 13 }}> {p.period ?? ''}</Text>
                                                         </Text>
                                                     </View>
                                                     <View style={{ alignItems: 'flex-end' }}>
-                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11 }}>{tx('CLAIM UP TO')}</Text>
+                                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('CLAIM UP TO')}</Text>
                                                         <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 15 }}>{p.cover != null ? kes(p.cover) : '—'}</Text>
                                                     </View>
                                                 </View>
@@ -207,15 +208,15 @@ export default function InsuranceHub() {
                                         </View>
                                         <View style={{ flex: 1 }}>
                                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('From')} {d.seller ?? tx('a seller')}</Text>
-                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{kes} of goods ·', { kes: kes(d.value) })} {d.method === 'COURIER' ? tx('courier') : tx('local delivery')}{d.tracking ? ` · ${d.tracking}` : ''}</Text>
+                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{kes} of goods ·', { kes: kes(d.value) })} {d.method === 'COURIER' ? tx('courier') : tx('local delivery')}{d.tracking ? ` · ${d.tracking}` : ''}</Text>
                                         </View>
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Insure')}</Text>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Insure')}</Text>
                                         <ChevronRight size={16} color={theme.primary} />
                                     </Pressable>
                                 ))}
                             </View>
                         ) : null}
-                        {cat?.underwriter ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12, textAlign: 'center' }}>{tx('Underwritten by {underwriter}.', { underwriter: cat.underwriter })}</Text> : null}
+                        {cat?.underwriter ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, textAlign: 'center' }}>{tx('Underwritten by {underwriter}.', { underwriter: cat.underwriter })}</Text> : null}
                     </View>
                 ) : shown === 'policies' ? (
                     <View style={{ gap: 10 }}>
@@ -298,7 +299,7 @@ function PolicyRow({ policy: p, onClaim, onRenew, onChanged }: { policy: Policy;
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{p.name}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{p.policy_number}{p.subject_label ? ` · ${p.subject_label}` : ''}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{p.policy_number}{p.subject_label ? ` · ${p.subject_label}` : ''}</Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
             </View>
@@ -308,7 +309,7 @@ function PolicyRow({ policy: p, onClaim, onRenew, onChanged }: { policy: Policy;
                 <Mini label={tx('Excess')} value={p.excess ? kes(p.excess) : 'None'} />
                 {p.ends_at ? <Mini label={p.status === 'ACTIVE' ? tx('Ends') : tx('Ended')} value={fmtWhen(p.ends_at)} /> : null}
             </View>
-            {p.claims?.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} claim(s): {map}', { count: p.claims.length, map: p.claims.map((c) => `${c.claim_number} ${CLAIM_STATUS[c.status].label.toLowerCase()}`).join(', ') })}</Text> : null}
+            {p.claims?.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} claim(s): {map}', { count: p.claims.length, map: p.claims.map((c) => `${c.claim_number} ${CLAIM_STATUS[c.status].label.toLowerCase()}`).join(', ') })}</Text> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {canClaim ? <SoftButton label={tx('Make a claim')} icon={FileWarning} tone="navy" onPress={onClaim} style={{ flexGrow: 1 }} /> : null}
                 {endsSoon || p.status === 'EXPIRED' ? (p.product !== 'SAFE_PARCEL' && p.product !== 'TRADE_GUARD' ? <SoftButton label={tx('Renew')} onPress={onRenew} /> : null) : null}
@@ -326,7 +327,7 @@ function ClaimRow({ claim: c }: { claim: Claim }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{c.incident_label}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{c.claim_number} · {c.policy.name} · {fmtWhen(c.incident_at)}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{c.claim_number} · {c.policy.name} · {fmtWhen(c.incident_at)}</Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
             </View>
@@ -335,7 +336,7 @@ function ClaimRow({ claim: c }: { claim: Claim }) {
                 <Mini label={tx('Estimate')} value={kes(c.payable_estimate)} />
                 {c.approved_amount != null ? <Mini label={tx('Approved')} value={kes(c.approved_amount)} /> : null}
             </View>
-            {c.decision_note ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>“{c.decision_note}”</Text> : null}
+            {c.decision_note ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}>“{c.decision_note}”</Text> : null}
         </View>
     );
 }
@@ -372,8 +373,8 @@ function ClaimsDesk() {
                     {summary.products.map((s) => (
                         <View key={s.product} style={{ flexGrow: 1, flexBasis: 200, padding: 14, borderRadius: 16, backgroundColor: theme.panel, borderWidth: 1, borderColor: theme.border, gap: 4 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s.name}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{active} active · {interest} pre-registered · {open_claims} open claims', { active: s.active, interest: s.interest, open_claims: s.open_claims })}</Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Premiums {premiums} · paid out {claims_paid}{value}', { premiums: kes(s.premiums), claims_paid: kes(s.claims_paid), value: s.loss_ratio != null ? ` · ${s.loss_ratio}%` : '' })}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{active} active · {interest} pre-registered · {open_claims} open claims', { active: s.active, interest: s.interest, open_claims: s.open_claims })}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Premiums {premiums} · paid out {claims_paid}{value}', { premiums: kes(s.premiums), claims_paid: kes(s.claims_paid), value: s.loss_ratio != null ? ` · ${s.loss_ratio}%` : '' })}</Text>
                         </View>
                     ))}
                 </View>
@@ -383,7 +384,7 @@ function ClaimsDesk() {
                     const on = status === s;
                     return (
                         <Pressable key={s || 'all'} onPress={() => setStatus(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? CLAIM_STATUS[s].label : tx('All')}</Text>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{s ? CLAIM_STATUS[s].label : tx('All')}</Text>
                         </Pressable>
                     );
                 })}
@@ -422,14 +423,14 @@ function DeskRow({ claim: c, open, onToggle, onChanged }: { claim: Claim; open: 
             <Pressable onPress={onToggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, ...pointer }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{c.policy.name} · {c.incident_label}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{claim_number} · {name} · loss {loss_amount} · est. {payable_estimate}', { claim_number: c.claim_number, name: c.claimant?.name, loss_amount: kes(c.loss_amount), payable_estimate: kes(c.payable_estimate) })}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{claim_number} · {name} · loss {loss_amount} · est. {payable_estimate}', { claim_number: c.claim_number, name: c.claimant?.name, loss_amount: kes(c.loss_amount), payable_estimate: kes(c.payable_estimate) })}</Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
             </Pressable>
             {open ? (
                 <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{c.description}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 20 }}>{c.description}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('Happened {when}', { when: fmtWhen(c.incident_at) })}{c.police_reference ? tx(' · OB {police_reference}', { police_reference: c.police_reference }) : ''} {tx('· policy {policy_number} (cover {cover}) · {value} {value2}', { policy_number: c.policy.policy_number, cover: kes(c.policy.cover), value: c.claimant?.phone ?? '', value2: c.claimant?.email ?? '' })}
                     </Text>
                     {c.evidence ? <SoftButton label={tx('Open evidence')} tone="neutral" onPress={() => void Linking.openURL(c.evidence!)} /> : null}
@@ -451,7 +452,7 @@ function Mini({ label, value }: { label: string; value: string }) {
     const { theme } = useAuth();
     return (
         <View>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
@@ -465,7 +466,7 @@ function Empty({ title, message }: { title: string; message: string }) {
                 <ShieldCheck size={26} color={theme.primary} />
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{title}</Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 340 }}>{message}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 340 }}>{message}</Text>
         </View>
     );
 }

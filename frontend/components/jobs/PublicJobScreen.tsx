@@ -6,8 +6,9 @@
 // straight to this job (rememberPendingJob → usePendingJobRedirect in the root layout).
 // Signed-in visitors skip the teaser and open the job in the app.
 
+import { C } from '@/utils/looks';
 import jobsApi, { type PublicJob } from '@/api/jobsApi';
-import { BRAND_GRADIENT, useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { describeResponse } from '@/utils/apiFeedback';
 import { isServerOk } from '@/utils/serverResponse';
 import { useRouter } from 'expo-router';
@@ -44,13 +45,12 @@ export default function PublicJobScreen({ code }: { code: string }) {
         if (isWeb && job && typeof document !== 'undefined') document.title = t("{title} · {title2} | WaziPOS Jobs", { title: job.title, title2: job.entity.title });
     }, [job]);
 
-    const [g1, g2] = BRAND_GRADIENT;
     const type = job ? TYPE_META[job.employment_type] ?? TYPE_META.PERMANENT : null;
 
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ flexGrow: 1 }}>
             {/* Brand band */}
-            <View style={[{ paddingTop: 28, paddingBottom: 90, paddingHorizontal: 20, alignItems: 'center' }, isWeb ? ({ backgroundImage: `linear-gradient(135deg, ${theme.navy ?? '#0b1733'}, ${g1} 70%, ${g2})` } as any) : { backgroundColor: theme.navy ?? '#0b1733' }]}>
+            <View style={[{ paddingTop: 28, paddingBottom: 90, paddingHorizontal: 20, alignItems: 'center' }, isWeb ? ({ backgroundColor: theme.hero } as any) : { backgroundColor: theme.navy ?? C.ink }]}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' }}>
                         <Briefcase size={16} color="#fff" />
@@ -60,7 +60,7 @@ export default function PublicJobScreen({ code }: { code: string }) {
             </View>
 
             <View style={{ marginTop: -70, paddingHorizontal: 16, paddingBottom: 32, width: '100%', maxWidth: 620, alignSelf: 'center', gap: 16 }}>
-                <View style={{ backgroundColor: theme.panel, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20, gap: 16, shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
+                <View style={{ backgroundColor: theme.panel, borderRadius: 24, borderWidth: 1, borderColor: theme.border, padding: 20, gap: 16, shadowColor: C.ink, shadowOpacity: 0.12, shadowRadius: 30, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
                     {!job && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 40 }} /> : null}
                     {error ? (
                         <View style={{ alignItems: 'center', gap: 8, paddingVertical: 20 }}>
@@ -96,10 +96,10 @@ export default function PublicJobScreen({ code }: { code: string }) {
                                     <Lock size={16} color={theme.primary} />
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('See the full job and apply')}</Text>
                                 </View>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 19 }}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 19 }}>
                                     {t('Responsibilities, requirements, benefits and one-tap applying are for WaziPOS members. It\'s free — and you\'ll come right back to this job.')}
                                 </Text>
-                                <Pressable onPress={() => router.push('/(auth)/register' as any)} accessibilityRole="button" style={[{ height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, marginTop: 4, ...pointer }, isWeb ? ({ backgroundImage: `linear-gradient(120deg, ${g1}, ${g2})` } as any) : null]}>
+                                <Pressable onPress={() => router.push('/(auth)/register' as any)} accessibilityRole="button" style={[{ height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary, marginTop: 4, ...pointer }, isWeb ? ({ backgroundColor: theme.hero } as any) : null]}>
                                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Join WaziPOS — it\'s free')}</Text>
                                 </Pressable>
                                 <Pressable onPress={() => router.push('/(auth)/login' as any)} accessibilityRole="button" style={{ height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.panel, ...pointer }}>
@@ -117,7 +117,7 @@ export default function PublicJobScreen({ code }: { code: string }) {
                     </Pressable>
                 ) : null}
                 <Pressable onPress={() => router.push('/welcome' as any)} style={{ alignItems: 'center', ...pointer }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('What is WaziPOS? Shops, pharmacies, deliveries and jobs — in one app.')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('What is WaziPOS? Shops, pharmacies, deliveries and jobs — in one app.')}</Text>
                 </Pressable>
             </View>
         </ScrollView>

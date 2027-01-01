@@ -5,6 +5,7 @@
 // form: user accounts (forUser) or the business's own (lockedEntity). Saved
 // unverified; a WaziPOS admin verifies. Backend: agents/me AgentGet/SavePayoutAccount.
 
+import { C } from '@/utils/looks';
 import { agentMeApi } from '@/api/agentsApi';
 import type { PayoutAccount, PayoutAccountDetails } from '@/api/payoutAccountsApi';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/admin/kit';
@@ -85,15 +86,15 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
                 }
             >
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                         {target?.user
                             ? t('Needed before they can work as a stocktaker: their days worked are paid here.')
                             : t('The business\'s sales and settlements are paid here.')}{' '}{t('A WaziPOS admin verifies new accounts.')}
                     </Text>
                     {accounts === null ? <ActivityIndicator color={theme.primary} /> : null}
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
                     {accounts && accounts.length === 0 && !error ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No payout account yet.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('No payout account yet.')}</Text>
                     ) : null}
                     {(accounts ?? []).map((a) => (
                         <Pressable
@@ -101,10 +102,10 @@ export default function AgentPayoutAccountSheet({ target, onClose, onSaved }: { 
                             onPress={() => { setFormError(null); setEditing(a); }}
                             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: chipBg }}
                         >
-                            <Ionicons name={isActiveAccount(a) ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={isActiveAccount(a) ? '#10b981' : theme.textDark} />
+                            <Ionicons name={isActiveAccount(a) ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={isActiveAccount(a) ? C.strong : theme.textDark} />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{a.account_name}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{a.account_name}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {destinationOf(a)} · {isActiveAccount(a) ? t('Active') : t('Inactive')} · {a.is_verified ? t('Verified') : t('Awaiting verification')}
                                 </Text>
                             </View>

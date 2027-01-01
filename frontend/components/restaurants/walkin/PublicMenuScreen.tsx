@@ -142,7 +142,7 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }} numberOfLines={1}>{menu.restaurant.title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                         {[menu.table?.title, [menu.restaurant.building, menu.restaurant.road, menu.restaurant.town].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || tx('Order from your table')}
                     </Text>
                 </View>
@@ -151,7 +151,7 @@ export default function PublicMenuScreen({ entity, table }: { entity: string; ta
                 <ScrollView contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
                     <View style={{ gap: 4 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{following ? tx('Order sent') : tx('Thank you!')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {following ? tx('We’re on it{value}. This page updates as your order moves.', { value: table_title ? ` — it will come to ${table_title}` : '' }) : tx('Everything here is complete.')}
                         </Text>
                     </View>

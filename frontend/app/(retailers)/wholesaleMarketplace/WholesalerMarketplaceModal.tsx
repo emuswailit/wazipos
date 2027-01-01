@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { X } from 'lucide-react-native';
 import React from 'react';
@@ -100,7 +101,7 @@ export default function WholesalerMarketplaceModal({
                                 ? 'rgba(15,23,42,0.85)'
                                 : 'rgba(255,255,255,0.92)',
                             borderWidth: 1,
-                            borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+                            borderColor: isDarkMode ? C.nightLine : C.line,
                             shadowColor: '#000',
                             shadowOffset: { width: 0, height: 2 },
                             shadowOpacity: 0.15,

@@ -2,6 +2,7 @@
 //
 // How a sales return (customer brought stock back) is shown in lists and details.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, formatDateTime, textOr, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { SalesReturn } from './SalesReturnsList';
@@ -24,7 +25,7 @@ export const salesReturnsConfig: AdminListConfig<SalesReturn> = {
     keyOf: (r, i) => `${r.id || r.draft_id || 'ret'}-${i}`,
     titleOf: (r) => textOr(r.retailer_receipt_title, t("Unknown item")),
     subtitleOf: (r) => [r.customer_order_number ? `Order ${r.customer_order_number}` : '', textOr(r.justification, '')].filter(Boolean).join(' · ') || null,
-    avatarOf: () => ({ icon: 'return-up-back-outline', color: '#0ea5e9' }),
+    avatarOf: () => ({ icon: 'return-up-back-outline', color: C.strong }),
     badgesOf: (r) => (isUnsynced(r) ? [{ label: t('Not uploaded'), tone: 'info', icon: 'cloud-upload-outline' }] : []),
     metricOf: (r) => ({ value: returnQty(r).toLocaleString(), label: returnQty(r) === 1 ? 'unit' : 'units' }),
     metaOf: (r) => formatDate(r.created),

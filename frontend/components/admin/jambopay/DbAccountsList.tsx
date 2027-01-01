@@ -8,6 +8,7 @@
 // 5 minutes on the server); "Check live" asks JamboPay for one account now. Tapping a row shows its
 // last 20 pay-ins and 20 payouts as WaziPOS recorded them. No payouts, no PINs here.
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type DbAccount, type DbAccountActivity, type DbAccountsReport, type DbActivityItem } from '@/api/jambopayAccountsApi';
 import { EmptyState, FilterChips, SearchField, StatChip, useListTokens } from '@/components/common/listScreen';
 import { t } from '@/utils/i18n';
@@ -109,7 +110,7 @@ export default function DbAccountsList({ scope }: { scope: 'ENTITY' | 'USER' }) 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{intro}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginTop: 2 }}>{intro}</Text>
                 </View>
                 <Pressable onPress={load} disabled={loading} accessibilityLabel={t('Refresh')} style={{ padding: 8, borderRadius: 10, borderWidth: 1, borderColor: tk.border }}>
                     {loading ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="refresh" size={18} color={theme.primary} />}
@@ -118,20 +119,20 @@ export default function DbAccountsList({ scope }: { scope: 'ENTITY' | 'USER' }) 
 
             {/* Total balance */}
             <View style={[{ backgroundColor: theme.panel, borderRadius: 16, borderWidth: 1, borderColor: tk.cardBorder, padding: 16, gap: 8 }, tk.cardShadow]}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('TOTAL BALANCE')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('TOTAL BALANCE')}</Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 28 }}>{kes(report?.totals.current_balance)}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     <StatChip label="Book" value={kes(report?.totals.book_balance)} />
                     <StatChip label="Accounts" value={String(report?.totals.count ?? 0)} />
                     <StatChip label="With a balance" value={String(report?.totals.with_balance ?? 0)} />
-                    <StatChip label="Not listed at JamboPay" value={String(report?.totals.not_at_jambopay ?? 0)} color={report?.totals.not_at_jambopay ? '#f59e0b' : undefined} />
+                    <StatChip label="Not listed at JamboPay" value={String(report?.totals.not_at_jambopay ?? 0)} color={report?.totals.not_at_jambopay ? C.quiet : undefined} />
                 </View>
                 {filter !== 'ALL' || q ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('Shown: {count} accounts · {total} (book {book})', { count: rows.length, total: kes(shownTotal), book: kes(shownBook) })}
                     </Text>
                 ) : null}
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('Balances from JamboPay at {time}. "Check live" asks JamboPay for one account now.', { time: when(report?.balances_at) })}
                 </Text>
             </View>
@@ -204,24 +205,24 @@ function WaziposAccountsCard({ accounts, onSaved }: { accounts: DbAccount[]; onS
     };
     const row = (label: string, current: string, value: string, set: (v: string) => void) => (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>
                 {label} · {t('in use: {number}', { number: current || '—' })}
             </Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <TextInput
                     value={value}
                     onChangeText={(v) => set(v.replace(/[^0-9]/g, ''))}
                     placeholder={t('JamboPay account number')}
                     placeholderTextColor={theme.textDark}
                     keyboardType="number-pad"
-                    style={{ flex: 1, height: 40, borderRadius: 10, borderWidth: 1, borderColor: tk.border, paddingHorizontal: 12, color: theme.text, fontFamily: theme.font.medium, backgroundColor: tk.inputBg }}
+                    style={{ flex: 1, minWidth: 150, height: 40, borderRadius: 10, borderWidth: 1, borderColor: tk.border, paddingHorizontal: 12, color: theme.text, fontFamily: theme.font.medium, backgroundColor: tk.inputBg }}
                 />
                 <Pressable
                     onPress={() => void save()}
                     disabled={!value.trim() || busy}
                     style={{ paddingHorizontal: 14, height: 40, borderRadius: 10, justifyContent: 'center', backgroundColor: theme.primary, opacity: !value.trim() || busy ? 0.5 : 1 }}
                 >
-                    {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Use this account')}</Text>}
+                    {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{t('Use this account')}</Text>}
                 </Pressable>
             </View>
         </View>
@@ -229,7 +230,7 @@ function WaziposAccountsCard({ accounts, onSaved }: { accounts: DbAccount[]; onS
     return (
         <View style={[{ backgroundColor: theme.panel, borderRadius: 16, borderWidth: 1, borderColor: tk.cardBorder, padding: 16, gap: 12 }, tk.cardShadow]}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('WaziPOS account')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                 {t("Record an existing JamboPay account on the WaziPOS business, for WaziPOS's own charges (tokens, subscriptions). Buyers pay businesses directly. The account it replaces keeps its money at JamboPay.")}
             </Text>
             {row(t('COLLECTION ACCOUNT'), inUse('WaziPOS collection (in use)'), collection, setCollection)}
@@ -240,10 +241,10 @@ function WaziposAccountsCard({ accounts, onSaved }: { accounts: DbAccount[]; onS
 
 function Notice({ text, tone }: { text: string; tone: 'error' | 'info' }) {
     const { theme } = useListTokens();
-    const color = tone === 'error' ? '#f43f5e' : '#0ea5e9';
+    const color = tone === 'error' ? C.danger : C.strong;
     return (
         <View style={{ backgroundColor: `${color}18`, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
-            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
         </View>
     );
 }
@@ -252,7 +253,7 @@ function Pill({ text, color }: { text: string; color: string }) {
     const { theme } = useListTokens();
     return (
         <View style={{ backgroundColor: `${color}18`, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -261,13 +262,13 @@ function AccountCard({ a, live, onLive, onOpen }: { a: DbAccount; live?: { value
     const tk = useListTokens();
     const { theme } = tk;
     const who = a.entity?.title || a.vehicle || a.holder || a.account_name || '—';
-    const statusColor = a.status === 'ACTIVE' ? '#10b981' : a.status === 'DISCONNECTED' ? '#94a3b8' : '#f59e0b';
+    const statusColor = a.status === 'ACTIVE' ? C.strong : a.status === 'DISCONNECTED' ? C.subtle : C.quiet;
     return (
         <Pressable onPress={onOpen} style={[{ backgroundColor: theme.panel, borderRadius: 14, borderWidth: 1, borderColor: tk.cardBorder, padding: 14, gap: 8 }, tk.cardShadow]}>
             <View style={{ flexDirection: 'row', gap: 10 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{who}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 2 }}>
+                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>
                         {[a.account_number || t('No account number yet'), a.kind_label, a.holder && a.holder !== who ? a.holder : null, a.phone].filter(Boolean).join(' · ')}
                     </Text>
                 </View>
@@ -276,33 +277,33 @@ function AccountCard({ a, live, onLive, onOpen }: { a: DbAccount; live?: { value
                         <>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(a.balance.current)}</Text>
                             {a.balance.book !== a.balance.current ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('Book {amount}', { amount: kes(a.balance.book) })}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Book {amount}', { amount: kes(a.balance.book) })}</Text>
                             ) : null}
                         </>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{a.account_number ? t('Not at JamboPay') : '—'}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{a.account_number ? t('Not at JamboPay') : '—'}</Text>
                     )}
                 </View>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
                 <Pill text={a.status_label} color={statusColor} />
-                {a.wazipos ? <Pill text="WaziPOS" color="#7c3aed" /> : null}
+                {a.wazipos ? <Pill text="WaziPOS" color={C.strong} /> : null}
                 {a.roles.map((r) => (
-                    <Pill key={r} text={r} color="#2563eb" />
+                    <Pill key={r} text={r} color={C.strong} />
                 ))}
-                {a.balance && !a.balance.active ? <Pill text={t('Inactive at JamboPay')} color="#f43f5e" /> : null}
+                {a.balance && !a.balance.active ? <Pill text={t('Inactive at JamboPay')} color={C.danger} /> : null}
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 {a.account_number ? (
                     <Pressable onPress={onLive} disabled={live?.busy} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 30, borderRadius: 999, backgroundColor: `${theme.primary}12` }}>
                         {live?.busy ? <ActivityIndicator size="small" color={theme.primary} /> : <Ionicons name="pulse-outline" size={14} color={theme.primary} />}
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Check live')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Check live')}</Text>
                     </Pressable>
                 ) : null}
-                {live?.value !== undefined ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Live: {amount}', { amount: kes(live.value) })}</Text> : null}
-                {live?.error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{live.error}</Text> : null}
+                {live?.value !== undefined ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Live: {amount}', { amount: kes(live.value) })}</Text> : null}
+                {live?.error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{live.error}</Text> : null}
                 <View style={{ flex: 1 }} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Pay-ins & payouts')} ›</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Pay-ins & payouts')} ›</Text>
             </View>
         </Pressable>
     );
@@ -336,7 +337,7 @@ function ActivityModal({ account, onClose }: { account: DbAccount | null; onClos
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>
                                 {account?.entity?.title || account?.holder || account?.account_name || t('Account')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {[account?.account_number, account?.kind_label, account?.balance ? kes(account.balance.current) : null].filter(Boolean).join(' · ')}
                             </Text>
                         </View>
@@ -345,7 +346,7 @@ function ActivityModal({ account, onClose }: { account: DbAccount | null; onClos
                         </Pressable>
                     </View>
                     <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('The last 20 pay-ins and 20 payouts WaziPOS recorded for this account. Display only.')}
                         </Text>
                         {loading ? <ActivityIndicator color={theme.primary} /> : null}
@@ -353,8 +354,8 @@ function ActivityModal({ account, onClose }: { account: DbAccount | null; onClos
                         {data?.unread.length ? <Notice tone="info" text={t('Not readable just now: {value}', { value: data.unread.join(', ') })} /> : null}
                         {data ? (
                             <>
-                                <ActivitySection title={t('Pay-ins')} icon="arrow-down-circle-outline" color="#10b981" items={data.pay_ins} />
-                                <ActivitySection title={t('Payouts')} icon="arrow-up-circle-outline" color="#f43f5e" items={data.payouts} />
+                                <ActivitySection title={t('Pay-ins')} icon="arrow-down-circle-outline" color={C.strong} items={data.pay_ins} />
+                                <ActivitySection title={t('Payouts')} icon="arrow-up-circle-outline" color={C.danger} items={data.payouts} />
                             </>
                         ) : null}
                     </ScrollView>
@@ -372,20 +373,20 @@ function ActivitySection({ title, icon, color, items }: { title: string; icon: k
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name={icon} size={16} color={color} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>({items.length})</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>({items.length})</Text>
             </View>
-            {items.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('None recorded.')}</Text> : null}
+            {items.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('None recorded.')}</Text> : null}
             {items.map((x) => (
                 <View key={x.id} style={{ flexDirection: 'row', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: tk.rowBorder }}>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{x.what}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{x.what}</Text>
+                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[x.detail, x.reference, when(x.created)].filter(Boolean).join(' · ')}
                         </Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{x.amount !== null ? kes(x.amount) : '—'}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{x.status}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{x.amount !== null ? kes(x.amount) : '—'}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{x.status}</Text>
                     </View>
                 </View>
             ))}

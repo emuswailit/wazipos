@@ -3,6 +3,7 @@
 // Pay a food order by mobile money: STK push into the system till, then the
 // status is checked every few seconds until the PIN is entered (or it fails).
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, type FoodOrder } from '@/api/diningApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
@@ -76,7 +77,7 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
             <View className="items-center rounded-2xl p-4" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
                 <ActivityIndicator color={theme.primary} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t('Check your phone')}</Text>
-                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('Enter your mobile money PIN to pay {amount_due}. This updates by itself.', { amount_due: kes(order.amount_due) })}
                 </Text>
             </View>
@@ -88,9 +89,9 @@ export function FoodPayment({ order, onPaid }: { order: FoodOrder; onPaid: (o: F
             <View style={{ gap: 10 }}>
                 <CustomTextField label={t('Mobile money number')} value={phone} onChangeText={setPhone} placeholder="0712345678" keyboardType="phone-pad" />
                 {error ? (
-                    <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: 'rgba(244,63,94,0.10)' }}>
-                        <Ionicons name="alert-circle" size={15} color="#f43f5e" />
-                        <Text className="flex-1" style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>
+                    <View className="flex-row items-center rounded-xl px-3 py-2" style={{ gap: 6, backgroundColor: C.a(C.danger, 0.1) }}>
+                        <Ionicons name="alert-circle" size={15} color={C.danger} />
+                        <Text className="flex-1" style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text>
                     </View>
                 ) : null}
                 <SheetButton label={t('Pay {amount_due}', { amount_due: kes(order.amount_due) })} icon="phone-portrait-outline" loading={busy} loadingLabel={t('Sending prompt…')} disabled={phone.trim().length < 9} onPress={() => void pay()} />

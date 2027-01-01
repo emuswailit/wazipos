@@ -86,12 +86,12 @@ export default function TaxIdentityFields() {
                         autoCapitalize="characters"
                         maxLength={11}
                     />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 17 }}>
                         {t('Not registered? Pick "Informal" or leave it. No VAT is charged until you declare VAT registration and WaziPOS checks it (Tax screen, with your KRA PIN certificate).')}
                     </Text>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>{t('Not registered? Pick "Informal" or leave it.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 17 }}>{t('Not registered? Pick "Informal" or leave it.')}</Text>
             )}
         </View>
     );

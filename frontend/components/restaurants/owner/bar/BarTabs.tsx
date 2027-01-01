@@ -4,6 +4,7 @@
 // add a round, take payment (cash, or mobile money prompt to the guest's phone),
 // close when paid, or cancel an unpaid tab.
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, type BarTab } from '@/api/diningApi';
 import { AdminSheet, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -47,12 +48,12 @@ export function BarTabs({ bar, onAddRound }: { bar: BarData; onAddRound: (t: Bar
                         </View>
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t.customer_name || t.table || t.reference}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{reduce} drinks · opened {when}', { reduce: t.items.filter((i) => !i.is_void).reduce((s, i) => s + i.quantity, 0), when: when(t.created) })}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{reduce} drinks · opened {when}', { reduce: t.items.filter((i) => !i.is_void).reduce((s, i) => s + i.quantity, 0), when: when(t.created) })}
                             </Text>
                         </View>
                         <View className="items-end">
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(t.total)}</Text>
-                            <Text style={{ color: Number(t.due) > 0 ? '#d97706' : '#10b981', fontFamily: theme.font.bold, fontSize: 11 }}>{Number(t.due) > 0 ? tx('Due {due}', { due: kes(t.due) }) : tx('Paid')}</Text>
+                            <Text style={{ color: Number(t.due) > 0 ? C.quiet : C.strong, fontFamily: theme.font.bold, fontSize: 12.5 }}>{Number(t.due) > 0 ? tx('Due {due}', { due: kes(t.due) }) : tx('Paid')}</Text>
                         </View>
                     </Pressable>
                 ))}
@@ -142,12 +143,12 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                     {tab.items.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('Nothing on this tab yet.')}</Text> : null}
                     {tab.items.map((i) => (
                         <View key={i.id} className="flex-row items-center" style={{ gap: 8, opacity: i.is_void ? 0.45 : 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{i.quantity}×</Text>
-                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, textDecorationLine: i.is_void ? 'line-through' : 'none' }} numberOfLines={1}>{i.title}</Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(i.line_total)}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{i.quantity}×</Text>
+                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, textDecorationLine: i.is_void ? 'line-through' : 'none' }} numberOfLines={1}>{i.title}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(i.line_total)}</Text>
                             {!i.is_void && tab.status === 'OPEN' ? (
                                 <Pressable hitSlop={8} onPress={() => void act(`void-${i.id}`, 'VoidBarItem', { item: i.id, reason: tx("Voided at the bar") }, tx("Void {title}", { title: i.title }))}>
-                                    {busy === `void-${i.id}` ? <ActivityIndicator size="small" /> : <Ionicons name="close-circle-outline" size={19} color="#f43f5e" />}
+                                    {busy === `void-${i.id}` ? <ActivityIndicator size="small" /> : <Ionicons name="close-circle-outline" size={19} color={C.danger} />}
                                 </Pressable>
                             ) : null}
                         </View>
@@ -156,11 +157,11 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                         <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Total')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(tab.total)}</Text>
                     </View>
-                    {Number(tab.paid) > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Paid {paid}', { paid: kes(tab.paid) })}{due > 0 ? tx(' · due {due}', { due: kes(due) }) : ''}</Text> : null}
+                    {Number(tab.paid) > 0 ? <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Paid {paid}', { paid: kes(tab.paid) })}{due > 0 ? tx(' · due {due}', { due: kes(due) }) : ''}</Text> : null}
                 </View>
 
                 {tab.charged_to_room ? (
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {tx('On')} {tab.charged_to_room.room || tx('a room')}{tx('\'s bill ({value}) — paid at check-out', { value: tab.charged_to_room.guest || tab.charged_to_room.reference })}
                     </Text>
                 ) : null}
@@ -181,12 +182,12 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
 
                 {due > 0 && live.length ? (
                     <View style={{ gap: 8 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('TAKE PAYMENT · {due}', { due: kes(due) })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('TAKE PAYMENT · {due}', { due: kes(due) })}</Text>
                         <SheetButton label={tx('Cash / card received')} icon="cash-outline" loading={busy === 'cash'} loadingLabel={tx('Saving…')} onPress={() => void act('cash', 'PayBarTab', { order: tab.id }, tx("Cash for {reference}", { reference: tab.reference }))} />
                         {waitingRef ? (
                             <View className="flex-row items-center rounded-xl p-3" style={{ gap: 8, backgroundColor: `${theme.primary}0d` }}>
                                 <ActivityIndicator color={theme.primary} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Waiting for the guest\'s mobile money PIN…')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Waiting for the guest\'s mobile money PIN…')}</Text>
                             </View>
                         ) : !takesMobileMoney ? null : (
                             <View className="flex-row items-end" style={{ gap: 8 }}>
@@ -199,7 +200,7 @@ function TabSheet({ tab, bar, onClose, onAddRound }: { tab: BarTab; bar: BarData
                     </View>
                 ) : null}
 
-                {error ? <Text style={{ color: error.startsWith('Saved offline') ? '#d97706' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: error.startsWith('Saved offline') ? C.quiet : C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
 
                 {tab.status === 'OPEN' ? (
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>

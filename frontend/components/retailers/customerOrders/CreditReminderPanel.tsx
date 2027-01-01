@@ -6,6 +6,7 @@
 // the due date. Each SMS costs the business 1 token. The server decides who may send,
 // writes the text (shown here first) and allows sending it again after 10 minutes.
 
+import { C } from '@/utils/looks';
 import retailersApi, { type CreditReminderStatus } from '@/api/retailersApi';
 import { DateField } from '@/components/common/DateField';
 import { useAuth } from '@/context/AuthContext';
@@ -18,7 +19,7 @@ import { formatDate, toBool } from './CustomerOrdersWebView';
 import { storageService } from './storageService';
 import { t } from '@/utils/i18n';
 
-const OVERDUE = '#e11d48';
+
 
 /** Local calendar date as YYYY-MM-DD (the backend compares calendar dates too). */
 function todayISO(): string {
@@ -164,8 +165,8 @@ export function CreditReminderPanel({
     const nextReminderAt = lastReminderValid ? new Date(lastReminder!.getTime() + REMINDER_COOLDOWN_MS) : null;
     const inCooldown = !!nextReminderAt && nextReminderAt.getTime() > Date.now();
 
-    const border = overdue ? 'rgba(225,29,72,0.35)' : isDarkMode ? '#1e293b' : '#e2e8f0';
-    const bg = overdue ? (isDarkMode ? 'rgba(225,29,72,0.10)' : 'rgba(225,29,72,0.05)') : 'transparent';
+    const border = overdue ? C.a(C.danger, 0.35) : isDarkMode ? C.nightLine : C.line;
+    const bg = overdue ? (isDarkMode ? C.a(C.danger, 0.1) : C.a(C.danger, 0.05)) : 'transparent';
     const divider = isDarkMode ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.06)';
 
     const sendReminder = async () => {
@@ -261,7 +262,7 @@ export function CreditReminderPanel({
             value: hasDue
                 ? `${formatDate(dueISO)}${overdue ? ` · ${daysOverdue} day${daysOverdue === 1 ? '' : 's'} overdue` : dueToday ? ' · due today' : ''}`
                 : 'Not set',
-            color: overdue ? OVERDUE : dueToday ? '#d97706' : undefined,
+            color: overdue ? C.danger : dueToday ? C.quiet : undefined,
             trailing:
                 canEditDue && !editingDue ? (
                     <Pressable
@@ -277,7 +278,7 @@ export function CreditReminderPanel({
                         }}
                     >
                         <Ionicons name={hasDue ? 'create-outline' : 'add'} size={14} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
                             {hasDue ? t('Edit') : t('Set')}
                         </Text>
                     </Pressable>
@@ -289,10 +290,10 @@ export function CreditReminderPanel({
         <View className="rounded-2xl border mb-4 overflow-hidden" style={{ borderColor: border, backgroundColor: bg }}>
             {/* Title */}
             <View className="flex-row items-center gap-2 px-4 pt-3 pb-2">
-                <Ionicons name="time-outline" size={15} color={overdue ? OVERDUE : theme.textDark} />
+                <Ionicons name="time-outline" size={15} color={overdue ? C.danger : theme.textDark} />
                 <Text
                     className="uppercase flex-1"
-                    style={{ color: overdue ? OVERDUE : theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}
+                    style={{ color: overdue ? C.danger : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}
                 >
                     {overdue ? t('Overdue credit') : t('Credit sale')}
                 </Text>
@@ -307,11 +308,11 @@ export function CreditReminderPanel({
                     style={{ borderTopWidth: 1, borderTopColor: divider }}
                 >
                     <Ionicons name={r.icon} size={16} color={r.color && r.label === t('Due date') ? r.color : theme.textDark} />
-                    <Text className="ml-3 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text className="ml-3 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {r.label}
                     </Text>
                     <Text
-                        style={{ color: r.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13, maxWidth: '65%', textAlign: 'right' }}
+                        style={{ color: r.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14, maxWidth: '65%', textAlign: 'right' }}
                         numberOfLines={1}
                     >
                         {r.value}
@@ -321,7 +322,7 @@ export function CreditReminderPanel({
             ))}
 
             {!editingDue && dueError ? (
-                <Text className="px-4 pb-3" style={{ color: OVERDUE, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text className="px-4 pb-3" style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {dueError}
                 </Text>
             ) : null}
@@ -329,12 +330,12 @@ export function CreditReminderPanel({
             {/* Super admin: edit due date */}
             {editingDue && (
                 <View className="px-4 pb-3 pt-3" style={{ borderTopWidth: 1, borderTopColor: divider }}>
-                    <Text className="mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>
+                    <Text className="mb-1.5" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>
                         {t('NEW DUE DATE')}
                     </Text>
                     <DateField bare value={draftDue} onChangeText={setDraftDue} placeholder={t('Select due date')} disabled={savingDue} />
                     {dueError ? (
-                        <Text className="mt-2" style={{ color: OVERDUE, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text className="mt-2" style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {dueError}
                         </Text>
                     ) : null}
@@ -345,7 +346,7 @@ export function CreditReminderPanel({
                             className="flex-1 h-10 rounded-xl items-center justify-center border"
                             style={{ borderColor: divider, ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}) }}
                         >
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Cancel')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Cancel')}</Text>
                         </Pressable>
                         <Pressable
                             onPress={saveDue}
@@ -358,7 +359,7 @@ export function CreditReminderPanel({
                             }}
                         >
                             {savingDue ? <ActivityIndicator size="small" color="#fff" /> : null}
-                            <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {savingDue ? t('Saving…') : t('Save')}
                             </Text>
                         </Pressable>
@@ -370,9 +371,9 @@ export function CreditReminderPanel({
             {reminder?.allowed && !editingDue ? (
                 <View className="px-4 pb-4 pt-3" style={{ borderTopWidth: 1, borderTopColor: divider, gap: 10 }}>
                     {state.kind === 'sent' || inCooldown ? (
-                        <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(16,185,129,0.1)' }}>
-                            <Ionicons name="checkmark-circle" size={18} color="#10b981" />
-                            <Text className="flex-1" style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 13 }}>
+                        <View className="flex-row items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.strong, 0.1) }}>
+                            <Ionicons name="checkmark-circle" size={18} color={C.strong} />
+                            <Text className="flex-1" style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {state.kind === 'sent'
                                     ? t('Reminder accepted by the SMS service for {to} at {at}. It should arrive shortly.', { to: state.to, at: state.at })
                                     : t('Reminder accepted by the SMS service {lastReminder}. You can send it again after {nextReminderAt}.', { lastReminder: formatDateTime(lastReminder!), nextReminderAt: formatDateTime(nextReminderAt!) })}
@@ -388,7 +389,7 @@ export function CreditReminderPanel({
                                 className="rounded-xl flex-row items-center justify-center gap-2"
                                 style={{
                                     height: 48,
-                                    backgroundColor: overdue ? OVERDUE : '#d97706',
+                                    backgroundColor: overdue ? C.dangerFill : C.quietFill,
                                     opacity: reminder.problem || state.kind === 'sending' ? 0.55 : 1,
                                     ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : {}),
                                 }}
@@ -403,24 +404,24 @@ export function CreditReminderPanel({
                                 </Text>
                                 {state.kind !== 'sending' && Number(reminder.tokens) > 0 ? (
                                     <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: 'rgba(255,255,255,0.24)' }}>
-                                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 11 }}>
+                                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
                                             {Number(reminder.tokens) === 1 ? t('1 token') : t('{count} tokens', { count: reminder.tokens })}
                                         </Text>
                                     </View>
                                 ) : null}
                             </Pressable>
                             {state.kind === 'error' || reminder.problem ? (
-                                <Text style={{ color: OVERDUE, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {state.kind === 'error' ? state.message : reminder.problem}
                                 </Text>
                             ) : null}
                             {reminder.message ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                                     {t('The customer gets: “{message}”', { message: reminder.message })}
                                 </Text>
                             ) : null}
                             {lastReminderValid ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('Last reminder: {lastReminder}.', { lastReminder: formatDateTime(lastReminder!) })}
                                 </Text>
                             ) : null}

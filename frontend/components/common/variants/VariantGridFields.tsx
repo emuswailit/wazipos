@@ -26,7 +26,7 @@ function Pill({ label, active, onPress, hex }: { label: string; active: boolean;
     return (
         <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 32, borderRadius: 999, borderWidth: 1, borderColor: active ? theme.primary : border, backgroundColor: active ? `${theme.primary}14` : theme.panel }}>
             {hex !== undefined ? <View style={{ width: 13, height: 13, borderRadius: 7, borderWidth: 1, borderColor: border, backgroundColor: hex || '#ccc' }} /> : null}
-            <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -47,7 +47,7 @@ export default function VariantGridFields() {
     const combos = Math.max(1, sizes.length) * Math.max(1, colors.length);
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Sizes')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{t('Sizes')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {allSizes.map((s) => <Pill key={s} label={s} active={sizes.includes(s)} onPress={() => toggleSize(s)} />)}
             </View>
@@ -61,7 +61,7 @@ export default function VariantGridFields() {
                     setCustomSize('');
                 }}
             />
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Colours')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{t('Colours')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {[...COLOR_SWATCHES, ...colors.filter((c) => !COLOR_SWATCHES.some((s) => s.name === c.name))].map((c) => (
                     <Pill key={c.name} label={c.name} hex={c.hex} active={colors.some((x) => x.name === c.name)} onPress={() => toggleColor(c)} />
@@ -77,7 +77,7 @@ export default function VariantGridFields() {
                     setCustomColor('');
                 }}
             />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {sizes.length || colors.length ? t('{combos} size / colour combination{value} will be added (existing ones are kept).', { combos, value: combos === 1 ? '' : 's' }) : t('Pick sizes and / or colours — or add them later under Sizes & colours.')}
             </Text>
         </View>

@@ -3,6 +3,7 @@
 // Wide screens: stock adjustments table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, DateRangeFilter, type AdminFilters, type AdminListViewProps, type AdminStat } from '@/components/common/listScreen';
 import type { PageSize } from '@/components/common/PaginationBar';
 import React from 'react';
@@ -60,8 +61,8 @@ export function stockAdjustmentsListProps(p: StockAdjustmentsViewProps, variant:
     };
     const stats: AdminStat[] = [
         { label: t('Adjustments'), value: p.counts.all.toLocaleString() },
-        { label: t('Units in'), value: `+${p.counts.increments.toLocaleString()}`, color: p.counts.increments ? '#10b981' : undefined },
-        { label: t('Units out'), value: `−${p.counts.decrements.toLocaleString()}`, color: p.counts.decrements ? '#f43f5e' : undefined },
+        { label: t('Units in'), value: `+${p.counts.increments.toLocaleString()}`, color: p.counts.increments ? C.strong : undefined },
+        { label: t('Units out'), value: `−${p.counts.decrements.toLocaleString()}`, color: p.counts.decrements ? C.danger : undefined },
     ];
     return {
         variant,

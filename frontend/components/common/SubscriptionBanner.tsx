@@ -1,5 +1,6 @@
 // components/common/SubscriptionBanner.tsx
 
+import { C } from '@/utils/looks';
 import { SubscriptionFormModal } from '@/components/admin/subscriptions/SubscriptionFormModal';
 import { FloatingSheet } from '@/components/common/listScreen/AdminSheet';
 import { useAuth } from '@/context/AuthContext';
@@ -55,9 +56,9 @@ export function SubscriptionBanner() {
         setIsBottomSheetOpen(false);
         router.push("/(admin)/subscriptions" as any);
     };
-    const statusColor = isActive ? '#10b981' : '#ef4444';
-    const statusBg = isActive ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)';
-    const statusBorder = isActive ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)';
+    const statusColor = isActive ? C.strong : C.danger;
+    const statusBg = isActive ? C.a(C.strong, 0.08) : C.a(C.danger, 0.08);
+    const statusBorder = isActive ? C.a(C.strong, 0.2) : C.a(C.danger, 0.2);
 
     // ─────────────────────────────────────────────────────────────
     // INNER CONTENT COMPONENT (Used in Desktop Banner & Mobile Sheet)
@@ -85,13 +86,13 @@ export function SubscriptionBanner() {
                         <View
                             className="px-2 py-0.5 rounded border"
                             style={{
-                                backgroundColor: isActive ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                                backgroundColor: isActive ? C.a(C.strong, 0.1) : C.a(C.danger, 0.1),
                                 borderColor: statusBorder,
                             }}
                         >
                             <Text
                                 className="uppercase tracking-wider text-[10px] font-bold"
-                                style={{ color: isActive ? '#065f46' : '#991b1b', fontFamily: theme.font.bold }}
+                                style={{ color: isActive ? C.strong : C.danger, fontFamily: theme.font.bold }}
                             >
                                 {entityType.replace(/([A-Z])/g, ' $1').trim()}
                             </Text>
@@ -104,7 +105,7 @@ export function SubscriptionBanner() {
             <View
                 className={`flex-row items-center gap-3 ${isSheet ? 'gap-4 flex-wrap' : 'md:gap-6 md:flex-1 md:justify-center'}`}
             >
-                <Text className="font-bold text-[13px]" style={{ color: isActive ? '#065f46' : '#991b1b', fontFamily: theme.font.bold }}>
+                <Text className="font-bold text-[13px]" style={{ color: isActive ? C.strong : C.danger, fontFamily: theme.font.bold }}>
                     {isActive ? t('Active') : t('Expired')}
                 </Text>
                 <Text className="text-[13px]" style={{ color: theme.textDark, fontFamily: theme.font.medium }}>
@@ -153,7 +154,7 @@ export function SubscriptionBanner() {
                             setIsRenewModalVisible(true);
                         }}
                         className={`rounded-lg flex-row items-center shadow-sm ${isSheet ? 'px-6 py-2.5' : 'px-5 py-2'}`}
-                        style={{ backgroundColor: isActive ? theme.primary : '#ef4444' }}
+                        style={{ backgroundColor: isActive ? theme.primary : C.dangerFill }}
                     >
                         <Text className="text-xs uppercase tracking-wider font-bold text-white" style={{ fontFamily: theme.font.bold }}>
                             {t('Renew Now')}

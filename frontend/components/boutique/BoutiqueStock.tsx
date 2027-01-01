@@ -7,6 +7,7 @@
 // size / colour (each becomes its own stock line), sets prices (one for all or per size /
 // colour) and sees what's left. Selling is the normal till: "CHINOS — 32 / NAVY".
 
+import { C } from '@/utils/looks';
 import boutiqueApi, { COLOR_SWATCHES, draftId, errorText, isOk, kes, type BoutiqueProduct, type SizeScale, type VariantStock } from '@/api/boutiqueApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -70,7 +71,7 @@ export default function BoutiqueStock() {
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 980, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Sizes & colours')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('One item, many sizes and colours. Each size / colour has its own stock and price')}{tier.maker ? tx(' (a batch per size / colour)') : ''}{tx(', and sells like any product.')}
                 </Text>
                 <View className="flex-row" style={{ gap: 8, alignItems: 'center' }}>
@@ -89,7 +90,7 @@ export default function BoutiqueStock() {
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>{p.title}</Text>
                             <AdminBadgePill badge={{ label: tx('{in_stock} in stock', { in_stock: p.in_stock }), tone: p.in_stock ? 'success' : 'neutral' } as any} />
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {[p.sizes.length ? `Sizes ${p.sizes.join(', ')}` : null, p.colors.length ? p.colors.join(', ') : null].filter(Boolean).join(' · ') || tx('No sizes or colours yet')}
                         </Text>
                         <View className="flex-row flex-wrap" style={{ gap: 4 }}>
@@ -132,7 +133,7 @@ function NewItemSheet({ scales, onClose, onCreated }: { scales: SizeScale[]; onC
         <AdminSheet visible onClose={onClose} title={tx('New item')} icon="shirt-outline" width={520}>
             <View style={{ gap: 12 }}>
                 <CustomTextField label={tx('Item')} required value={title} onChangeText={setTitle} placeholder={tx('e.g. Men\'s slim-fit chinos')} />
-                <Text style={{ fontWeight: '600', fontSize: 12.5 }}>{tx('How is it sized?')}</Text>
+                <Text style={{ fontWeight: '600', fontSize: 13.5 }}>{tx('How is it sized?')}</Text>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     {(scales.length ? scales : [{ value: 'CLOTHING', label: tx('Clothing XS–XXXL'), sizes: [] }]).map((s) => (
                         <Chip key={s.value} label={s.label} active={scale === s.value} onPress={() => setScale(s.value)} />
@@ -198,18 +199,18 @@ function GridFrame({ product, cell }: { product: BoutiqueProduct; cell: (v: Vari
                     {colors.map((c) => (
                         <View key={c || 'none'} style={{ width: 112, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                             {c ? <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: border, backgroundColor: hex(c) }} /> : null}
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }} numberOfLines={1}>{c || tx('Colour')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{c || tx('Colour')}</Text>
                         </View>
                     ))}
                 </View>
                 {sizes.map((s) => (
                     <View key={s || 'none'} className="flex-row items-center" style={{ gap: 6 }}>
-                        <Text style={{ width: 64, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{s || tx('Size')}</Text>
+                        <Text style={{ width: 64, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s || tx('Size')}</Text>
                         {colors.map((c) => {
                             const v = at(s, c);
                             return (
                                 <View key={`${s}-${c}`} style={{ width: 112, minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: border, padding: 6, justifyContent: 'center', opacity: v ? 1 : 0.35 }}>
-                                    {v ? cell(v) : <Text style={{ color: theme.textDark, fontSize: 11 }}>—</Text>}
+                                    {v ? cell(v) : <Text style={{ color: theme.textDark, fontSize: 12.5 }}>—</Text>}
                                 </View>
                             );
                         })}
@@ -228,12 +229,12 @@ function StockGrid({ product }: { product: BoutiqueProduct }) {
                 product={product}
                 cell={(v) => (
                     <>
-                        <Text style={{ color: (v.in_stock ?? 0) > 0 ? theme.text : '#dc2626', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{value} left', { value: v.in_stock ?? 0 })}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{v.price ? kes(v.price) : tx('no price')}</Text>
+                        <Text style={{ color: (v.in_stock ?? 0) > 0 ? theme.text : C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{value} left', { value: v.in_stock ?? 0 })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{v.price ? kes(v.price) : tx('no price')}</Text>
                     </>
                 )}
             />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Each size / colour sells as its own line — at the till, in your online listing and in orders from your buyers.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Each size / colour sells as its own line — at the till, in your online listing and in orders from your buyers.')}</Text>
         </View>
     );
 }
@@ -261,7 +262,7 @@ function ReceiveGrid({ product, onDone }: { product: BoutiqueProduct; onDone: (p
     };
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tier.maker ? tx('How many of each did you make?') : tx('How many of each arrived?')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tier.maker ? tx('How many of each did you make?') : tx('How many of each arrived?')}</Text>
             <GridFrame
                 product={product}
                 cell={(v) => (
@@ -304,14 +305,14 @@ function PriceGrid({ product, onDone }: { product: BoutiqueProduct; onDone: (p: 
     return (
         <View style={{ gap: 10 }}>
             <CustomTextField label={tx('One price for every size and colour (KES)')} value={every} onChangeText={setEvery} keyboardType="decimal-pad" />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('…or set some on their own (e.g. XXL costs more):')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('…or set some on their own (e.g. XXL costs more):')}</Text>
             <GridFrame
                 product={product}
                 cell={(v) =>
                     (v.lines ?? 0) > 0 ? (
                         <CustomTextField value={per[v.id] ?? ''} onChangeText={(t) => setPer((p) => ({ ...p, [v.id]: t }))} keyboardType="decimal-pad" placeholder={v.price ? String(Number(v.price)) : 'price'} />
                     ) : (
-                        <Text style={{ color: theme.textDark, fontSize: 11 }}>{tx('not stocked')}</Text>
+                        <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{tx('not stocked')}</Text>
                     )
                 }
             />
@@ -363,7 +364,7 @@ function SizesEditor({ product, scales, onDone }: { product: BoutiqueProduct; sc
                     return (
                         <Pressable key={c.name} onPress={() => toggleColor(c)} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 34, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : theme.panel }}>
                             <View style={{ width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: border, backgroundColor: c.hex || '#ccc' }} />
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{c.name}</Text>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{c.name}</Text>
                         </Pressable>
                     );
                 })}

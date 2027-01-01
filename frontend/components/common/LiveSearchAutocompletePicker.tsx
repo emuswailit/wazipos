@@ -1,5 +1,6 @@
 // components/common/LiveSearchAutocompletePicker.tsx
 
+import { C } from '@/utils/looks';
 import { useField } from "formik";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -110,7 +111,7 @@ export default function LiveSearchAutocompletePicker({
 
     const baseDelimiter = isDarkMode ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.10)";
     const focusDelimiter = theme.primary;
-    const inputBorderColor = hasError ? "#ef4444" : focused || dropdownOpen ? focusDelimiter : baseDelimiter;
+    const inputBorderColor = hasError ? C.danger : focused || dropdownOpen ? focusDelimiter : baseDelimiter;
 
     return (
         <View
@@ -126,7 +127,7 @@ export default function LiveSearchAutocompletePicker({
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font?.bold,
-                        fontSize: 10,
+                        fontSize: 12,
                         letterSpacing: 0.5,
                         textTransform: "uppercase",
                         paddingHorizontal: 2,
@@ -150,10 +151,10 @@ export default function LiveSearchAutocompletePicker({
                     }}
                     value={search}
                     placeholder={placeholder}
-                    placeholderTextColor={isDarkMode ? "#64748b" : "#94a3b8"}
+                    placeholderTextColor={isDarkMode ? C.quiet : C.subtle}
                     multiline={false}
                     style={{
-                        backgroundColor: isDarkMode ? "rgba(148,163,184,0.08)" : "#f4f7fc",
+                        backgroundColor: isDarkMode ? "rgba(148,163,184,0.08)" : C.mist,
                         borderColor: inputBorderColor,
                         borderWidth: 1.5,
                         borderRadius: 12,
@@ -236,22 +237,18 @@ export default function LiveSearchAutocompletePicker({
                                             <Pressable
                                                 key={item.id}
                                                 onPress={() => handlePick(item.id, item.title)}
-                                                style={({ pressed }) => ({
-                                                    backgroundColor: pressed
-                                                        ? isDarkMode
-                                                            ? "rgba(148,163,184,0.08)"
-                                                            : "rgba(15,23,42,0.04)"
-                                                        : "transparent",
+                                                style={{
+                                                    backgroundColor: "transparent",
                                                     borderBottomColor: isLast ? "transparent" : baseDelimiter,
                                                     borderBottomWidth: isLast ? 0 : 1,
-                                                })}
+                                                }}
                                                 className="px-3 py-2.5"
                                             >
                                                 <Text
                                                     style={{
                                                         color: isSelected ? theme.primary : theme.text,
                                                         fontFamily: isSelected ? theme.font.bold : theme.font.medium,
-                                                        fontSize: 12,
+                                                        fontSize: 13,
                                                     }}
                                                     numberOfLines={1}
                                                 >
@@ -268,7 +265,7 @@ export default function LiveSearchAutocompletePicker({
             </View>
 
             {hasError && errorText && (
-                <Text style={{ color: "#ef4444", fontSize: 10, paddingHorizontal: 2, marginTop: 4 }}>
+                <Text style={{ color: C.danger, fontSize: 12, paddingHorizontal: 2, marginTop: 4 }}>
                     {errorText}
                 </Text>
             )}

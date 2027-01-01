@@ -61,7 +61,7 @@ export function PlacePickerSheet<T extends PlaceOption>({ visible, title, allLab
                         {!q.trim() ? row('__all', allLabel, !selectedId, () => onPick(null)) : null}
                         {filtered.map((o) => row(o.id, o.title, o.id === selectedId, () => onPick(o)))}
                         {!filtered.length ? (
-                            <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                            <Text className="text-center py-6" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                 {tx('Nothing matches “{q}”.', { q: q.trim() })}
                             </Text>
                         ) : null}

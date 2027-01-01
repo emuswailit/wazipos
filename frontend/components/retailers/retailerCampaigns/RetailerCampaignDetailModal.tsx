@@ -13,6 +13,7 @@
 // The quantity input blanks on focus and pushes live updates to the
 // parent on every keystroke, so totals recompute immediately.
 
+import { C } from '@/utils/looks';
 import type { UUID } from "@/campaigns/types";
 import { useAlert } from "@/components/common/AlertProvider";
 import { AdminBadgePill, AdminSheet, SheetButton, formatDate, useListTokens, useSheetIsWide } from "@/components/common/listScreen";
@@ -229,7 +230,7 @@ export default function RetailerCampaignDetailsModal({
                                 {invoice.savings > 0 ? (
                                     <>
                                         <TotalRow label={t('Subtotal ({units} units)', { units: invoice.units })} value={currency(invoice.subtotal)} muted />
-                                        <TotalRow label={t('Campaign savings')} value={`− ${currency(invoice.savings)}`} accent="#059669" />
+                                        <TotalRow label={t('Campaign savings')} value={`− ${currency(invoice.savings)}`} accent={C.strong} />
                                     </>
                                 ) : null}
                                 <TotalRow label={t('Total ({units} units)', { units: invoice.units })} value={currency(invoice.total)} emphasised />
@@ -255,7 +256,7 @@ export default function RetailerCampaignDetailsModal({
                 {isLoading || !campaign ? (
                     <View style={{ paddingVertical: 32, alignItems: "center", gap: 10 }}>
                         {error ? (
-                            <Text style={{ color: "#e11d48", fontFamily: theme.font.medium, fontSize: 13, textAlign: "center" }}>{error}</Text>
+                            <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14, textAlign: "center" }}>{error}</Text>
                         ) : (
                             <ActivityIndicator color={theme.primary} />
                         )}
@@ -271,32 +272,32 @@ export default function RetailerCampaignDetailsModal({
                         </View>
 
                         {campaign.description ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{campaign.description}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 19 }}>{campaign.description}</Text>
                         ) : null}
 
                         {alreadyOptedIn ? (
-                            <View style={{ flexDirection: "row", gap: 10, borderRadius: 16, padding: 12, backgroundColor: "rgba(16,185,129,0.10)" }}>
-                                <Ionicons name="checkmark-circle" size={18} color="#059669" style={{ marginTop: 1 }} />
+                            <View style={{ flexDirection: "row", gap: 10, borderRadius: 16, padding: 12, backgroundColor: C.a(C.strong, 0.1) }}>
+                                <Ionicons name="checkmark-circle" size={18} color={C.strong} style={{ marginTop: 1 }} />
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: "#059669", fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                         {t('You\'ve opted in')}{myAudience?.retailer_indent_number ? t(': indent {retailer_indent_number}', { retailer_indent_number: myAudience.retailer_indent_number }) : ""}
                                     </Text>
-                                    <Text style={{ color: "#059669", fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{t('Your wholesaler will confirm the indent shortly.')}</Text>
+                                    <Text style={{ color: C.strong, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 2 }}>{t('Your wholesaler will confirm the indent shortly.')}</Text>
                                 </View>
                             </View>
                         ) : !isPublished ? (
                             <View style={{ borderRadius: 16, padding: 12, backgroundColor: chipBg }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('This offer isn\'t open for opt-in right now.')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('This offer isn\'t open for opt-in right now.')}</Text>
                             </View>
                         ) : null}
 
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>
                                 {t('Products ({count})', { count: items.length })}
                             </Text>
                             {items.length === 0 ? (
                                 <View style={{ borderRadius: 16, padding: 16, alignItems: "center", backgroundColor: chipBg }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No items on this offer.')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('No items on this offer.')}</Text>
                                 </View>
                             ) : (
                                 <View style={{ borderRadius: 18, paddingHorizontal: 14, backgroundColor: chipBg }}>
@@ -495,7 +496,7 @@ function InvoiceLine({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 marginTop: 2,
                             }}
                         >
@@ -522,7 +523,7 @@ function InvoiceLine({
                     <Text
                         style={{
                             color: theme.textDark,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             marginTop: 2,
                         }}
                     >
@@ -547,13 +548,13 @@ function InvoiceLine({
                                 paddingHorizontal: 8,
                                 paddingVertical: 3,
                                 borderRadius: 6,
-                                backgroundColor: "#ea580c",
+                                backgroundColor: C.quietFill,
                             }}
                         >
                             <Text
                                 style={{
                                     color: "#ffffff",
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: "800",
                                     letterSpacing: 0.3,
                                 }}
@@ -568,13 +569,13 @@ function InvoiceLine({
                                 paddingHorizontal: 8,
                                 paddingVertical: 3,
                                 borderRadius: 6,
-                                backgroundColor: "#059669",
+                                backgroundColor: C.primary,
                             }}
                         >
                             <Text
                                 style={{
                                     color: "#ffffff",
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: "800",
                                     letterSpacing: 0.3,
                                 }}
@@ -587,7 +588,7 @@ function InvoiceLine({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 12,
+                                fontSize: 13,
                                 alignSelf: "center",
                                 textDecorationLine: "line-through",
                             }}
@@ -681,7 +682,7 @@ function InvoiceLine({
                     <Text
                         style={{
                             color: theme.textDark,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {t('limit {max}/retailer', { max })}
@@ -696,8 +697,8 @@ function InvoiceLine({
                     >
                         <Text
                             style={{
-                                color: theme.primary ?? "#2563eb",
-                                fontSize: 11,
+                                color: theme.primary ?? C.strong,
+                                fontSize: 12.5,
                                 fontWeight: "600",
                             }}
                         >
@@ -713,7 +714,7 @@ function InvoiceLine({
                     numberOfLines={2}
                     style={{
                         color: theme.textDark,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontStyle: "italic",
                         lineHeight: 15,
                         paddingLeft: 2,

@@ -10,6 +10,7 @@
 // `toast` works anywhere (screens, hooks, the API client) — <ToastHost /> is mounted
 // once in the root layout. Blocking decisions still use useAlert().
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { describeResponse, type FeedbackTone } from '@/utils/apiFeedback';
 import { AlertTriangle, CheckCircle2, Info, WifiOff, X, XCircle } from 'lucide-react-native';
@@ -148,7 +149,7 @@ function ToastCard({ item }: { item: ToastItem }) {
                     borderRadius: 16, borderWidth: 1,
                     backgroundColor: isDarkMode ? 'rgba(15,23,42,0.96)' : 'rgba(255,255,255,0.98)',
                     borderColor: isDarkMode ? 'rgba(148,163,184,0.18)' : 'rgba(15,23,42,0.06)',
-                    shadowColor: '#0b1733', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10,
+                    shadowColor: C.ink, shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 10,
                     ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(12px)', cursor: 'pointer' } as any) : null),
                 }}
             >
@@ -158,7 +159,7 @@ function ToastCard({ item }: { item: ToastItem }) {
                 <View style={{ flex: 1, minWidth: 0, paddingTop: 1 }}>
                     <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }} numberOfLines={2}>{item.title}</Text>
                     {item.message ? (
-                        <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, lineHeight: 17, color: theme.textMuted, marginTop: 2 }} numberOfLines={5}>
+                        <Text style={{ fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 17, color: theme.textMuted, marginTop: 2 }} numberOfLines={5}>
                             {item.message}
                         </Text>
                     ) : null}
@@ -171,7 +172,7 @@ function ToastCard({ item }: { item: ToastItem }) {
                             hitSlop={6}
                             style={{ alignSelf: 'flex-start', marginTop: 8 }}
                         >
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: theme.primary }}>{item.action.label}</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13.5, color: theme.primary }}>{item.action.label}</Text>
                         </Pressable>
                     ) : null}
                 </View>

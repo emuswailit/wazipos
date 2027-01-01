@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { Slot, Stack } from "expo-router";
 import { useState } from "react";
@@ -16,7 +17,7 @@ function HomeWebLayoutContainer() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
 
-    const workspaceBg = isDarkMode ? "#0f172a" : "#f8fafc";
+    const workspaceBg = isDarkMode ? C.nightPanel : C.mist;
 
     console.log("usee", user)
 

@@ -8,6 +8,7 @@
 //
 // Used by the inventory, stock-outs, and any other paginated list.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import React, { useState } from 'react';
 import {
@@ -63,7 +64,7 @@ export function PaginationBar({
     pageSizeOptions = PAGE_SIZE_OPTIONS,
 }: PaginationBarProps) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
 
     const onFirst = page <= 1;
     const onLast = page >= totalPages;
@@ -191,8 +192,8 @@ function PageSizeSelect({
     isDarkMode: boolean;
 }) {
     const [open, setOpen] = useState(false);
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const bg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const bg = isDarkMode ? C.nightPanel : C.mist;
 
     /* ---------- Web ---------- */
     if (Platform.OS === 'web') {
@@ -219,7 +220,7 @@ function PageSizeSelect({
                         paddingLeft: 8,
                         paddingRight: 8,
                         fontFamily: theme.font.medium,
-                        fontSize: 13,
+                        fontSize: 14,
                         borderRadius: 8,
                         borderColor,
                         backgroundColor: bg,

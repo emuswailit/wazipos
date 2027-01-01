@@ -6,6 +6,7 @@
 // — set stock to the count (a stock adjustment) or keep book stock. Nothing
 // changes until you decide. Backend: stocktakes/ (vendor endpoint).
 
+import { C } from '@/utils/looks';
 import { vendorStockTakesApi, STATUS_META, type CountLine, type StockTake } from '@/api/stockTakesApi';
 import { AdminListView, AdminSheet, DetailsDock, formatDate, SheetButton, useListTokens } from '@/components/admin/kit';
 import { stockTakesConfig } from '@/components/agents/AgentStockTakes';
@@ -82,8 +83,8 @@ export default function VendorStockTakes() {
                 onPressItem={setViewing}
                 stats={[
                     { label: tx('Stock takes'), value: rows.length.toLocaleString() },
-                    { label: tx('To review'), value: rows.filter((r) => r.status === 'SUBMITTED').length.toLocaleString(), color: '#8b5cf6' },
-                    { label: tx('Unpaid'), value: rows.filter((r) => !r.is_paid).length.toLocaleString(), color: '#f59e0b' },
+                    { label: tx('To review'), value: rows.filter((r) => r.status === 'SUBMITTED').length.toLocaleString(), color: C.strong },
+                    { label: tx('Unpaid'), value: rows.filter((r) => !r.is_paid).length.toLocaleString(), color: C.quiet },
                 ]}
                 page={1}
                 pageSize={100 as any}
@@ -147,7 +148,7 @@ function RequestSheet({ visible, onClose }: { visible: boolean; onClose: () => v
             }
         >
             <View style={{ gap: 10 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {tx('Stocktakers count every item on your premises blind, against your system stock. You get a report of what\'s short, over or not on your books, pay the agreed fee by mobile money, and decide what updates your stock.')}
                 </Text>
                 {field(date, setDate, tx("Preferred start date (YYYY-MM-DD, optional)"))}
@@ -239,7 +240,7 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
             <View style={{ gap: 14 }}>
                 {!st.is_paid ? (
                     <View style={{ gap: 6 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Pay for this stock take')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Pay for this stock take')}</Text>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <TextInput
                                 value={phone}
@@ -252,11 +253,11 @@ function VendorStockTakeDetails({ stockTake, onClose, onChanged }: { stockTake: 
                             <SheetButton label={tx('Pay {fee}', { fee: formatKES(st.fee) })} icon="phone-portrait-outline" loading={busy === 'pay'} onPress={() => void pay()} />
                         </View>
                         <SheetButton label={tx('Pay {number} tokens instead', { number: Number(st.fee || 0).toLocaleString('en-KE') })} variant="secondary" icon="wallet-outline" loading={busy === 'tokens'} onPress={() => void payTokens()} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('The count results can be applied to your stock once paid.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('The count results can be applied to your stock once paid.')}</Text>
                     </View>
                 ) : null}
                 {st.status === 'SCHEDULED' || st.status === 'COUNTING' ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {tx('Counting runs {starts_on} – {ends_on}. The full report is ready once the agent submits the count.', { starts_on: formatDate(st.starts_on), ends_on: formatDate(st.ends_on) })}
                     </Text>
                 ) : null}

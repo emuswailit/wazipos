@@ -9,6 +9,7 @@
 // after each confirmation: notifications 60 and 30 minutes before a dose, and
 // refill events in the phone's calendar.
 
+import { C } from '@/utils/looks';
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
 import { useAuth } from '@/context/AuthContext';
 import {
@@ -180,7 +181,7 @@ export default function MedicationScheduleScreen() {
                 <View className="flex-row items-center justify-between gap-3">
                     <View className="flex-1 pr-3">
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: theme.fontSize.lg }}>{tx('My medicines')}</Text>
-                        <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {medicines.length === 0
                                 ? tx('Medicines you buy on a prescription appear here.')
                                 : dueNow
@@ -189,7 +190,7 @@ export default function MedicationScheduleScreen() {
                         </Text>
                     </View>
                     <Pressable onPress={() => void load(true)} disabled={refreshing} className="px-3 py-1.5 rounded-full" style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.5 : 1 }}>
-                        <Text className="uppercase tracking-widest text-white" style={{ fontFamily: theme.font.bold, fontSize: 10 }}>
+                        <Text className="uppercase tracking-widest text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
                             {refreshing ? '...' : tx('Refresh')}
                         </Text>
                     </Pressable>
@@ -197,7 +198,7 @@ export default function MedicationScheduleScreen() {
                 {prescriptionId ? (
                     <Pressable onPress={() => router.setParams({ prescription: undefined } as any)} className="flex-row items-center mt-2">
                         <Ionicons name="funnel-outline" size={13} color={theme.primary} />
-                        <Text className="ml-1.5" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text className="ml-1.5" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
                             {tx('Showing one prescription · show all')}
                         </Text>
                     </Pressable>
@@ -210,18 +211,18 @@ export default function MedicationScheduleScreen() {
             >
                 {error ? (
                     <View className="rounded-xl p-3 mb-4" style={{ backgroundColor: theme.dangerSoft }}>
-                        <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text>
+                        <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{error}</Text>
                     </View>
                 ) : null}
 
                 {medicines.length === 0 && !error ? (
                     <View className="items-center rounded-xl border border-dashed p-8" style={{ borderColor: theme.border }}>
                         <Ionicons name="medkit-outline" size={40} color={theme.textSubtle} />
-                        <Text className="mt-3 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
+                        <Text className="mt-3 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>
                             {tx('No medicines yet. Once you pay for medicines on a prescription, your doses and reminders show up here.')}
                         </Text>
                         <Pressable onPress={() => router.push('/userPrescriptions' as any)} className="mt-4 px-5 py-2.5 rounded-xl" style={{ backgroundColor: theme.primary }}>
-                            <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {tx('My prescriptions')}
                             </Text>
                         </Pressable>
@@ -257,7 +258,7 @@ export default function MedicationScheduleScreen() {
                         ) : null}
                         {needsSetup ? (
                             <Pressable onPress={() => void turnOnReminders()} disabled={settingUp} className="self-start px-4 py-2 rounded-lg mt-1" style={{ backgroundColor: theme.primary, opacity: settingUp ? 0.6 : 1 }}>
-                                <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                     {settingUp ? tx('Setting up…') : tx('Turn on reminders')}
                                 </Text>
                             </Pressable>
@@ -280,7 +281,7 @@ export default function MedicationScheduleScreen() {
                     <View className="mt-3">
                         <SectionTitle text={tx('Doses')} />
                         {days.length === 0 ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No doses in the next two weeks.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No doses in the next two weeks.')}</Text>
                         ) : (
                             days.map((group) => (
                                 <View key={group.day} className="mb-4">
@@ -315,7 +316,7 @@ export default function MedicationScheduleScreen() {
 function SectionTitle({ text }: { text: string }) {
     const { theme } = useAuth();
     return (
-        <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+        <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
             {text}
         </Text>
     );
@@ -326,7 +327,7 @@ function StatusLine({ icon, ok, text }: { icon: keyof typeof Ionicons.glyphMap; 
     return (
         <View className="flex-row items-start">
             <Ionicons name={icon} size={16} color={ok ? theme.success : theme.textDark} />
-            <Text className="ml-2 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+            <Text className="ml-2 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                 {text}
             </Text>
         </View>
@@ -350,11 +351,11 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>
                 {med.title}
             </Text>
-            <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {[med.patient_name, dosing].filter(Boolean).join(' · ')}
             </Text>
             {med.instruction ? (
-                <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {med.instruction}
                 </Text>
             ) : null}
@@ -362,7 +363,7 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
             <View className="h-2 rounded-full mt-3 overflow-hidden" style={{ backgroundColor: theme.surfaceAlt }}>
                 <View style={{ width: `${Math.round(progress * 100)}%`, height: '100%', backgroundColor: theme.success }} />
             </View>
-            <Text className="mt-1.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{administered_doses} of {supplied_doses} doses taken', { administered_doses: med.administered_doses, supplied_doses: med.supplied_doses })}
+            <Text className="mt-1.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{administered_doses} of {supplied_doses} doses taken', { administered_doses: med.administered_doses, supplied_doses: med.supplied_doses })}
                 {finished ? '' : tx(' · {doses_left} left', { doses_left: med.doses_left })}
                 {runsOut && !finished ? tx(' · lasts until {runsOut}, {runsOut2}', { runsOut: shortDate(runsOut), runsOut2: formatTime(runsOut) }) : ''}
             </Text>
@@ -370,15 +371,15 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
             {med.is_long_term ? (
                 <View className="flex-row items-start mt-2">
                     <Ionicons name="calendar-outline" size={14} color={theme.primary} />
-                    <Text className="ml-1.5 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text className="ml-1.5 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {tx('Long-term medicine: check whether you have a follow-up appointment with your prescriber before it finishes.')}
                     </Text>
                 </View>
             ) : null}
 
             {med.is_partial ? (
-                <View className="rounded-lg p-2.5 mt-3" style={{ backgroundColor: urgent ? theme.dangerSoft : 'rgba(245,158,11,0.12)' }}>
-                    <Text style={{ color: urgent ? theme.danger : '#b45309', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                <View className="rounded-lg p-2.5 mt-3" style={{ backgroundColor: urgent ? theme.dangerSoft : C.a(C.quiet, 0.12) }}>
+                    <Text style={{ color: urgent ? theme.danger : C.quiet, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                         {left === null
                             ? tx('Partly bought')
                             : left < 0
@@ -388,13 +389,13 @@ function MedicineCard({ med, now, onBuyRest }: { med: Medicine; now: number; onB
                                     : tx('Runs out in {left} day{value}', { left, value: left === 1 ? '' : 's' })}
                         {tx(' · bought {bought_quantity} of {required_unit_quantity}', { bought_quantity: med.bought_quantity, required_unit_quantity: med.required_unit_quantity })}
                     </Text>
-                    <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {upcomingReminders.length
                             ? tx('Refill reminders: {map}.', { map: upcomingReminders.map((r) => shortDate(r.at)).join(', ') })
                             : tx('Buy the rest now so you don’t miss a dose.')}
                     </Text>
                     <Pressable onPress={onBuyRest} className="self-start px-3.5 py-2 rounded-lg mt-2" style={{ backgroundColor: theme.primary }}>
-                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {tx('Buy the remaining {balance_quantity}', { balance_quantity: med.balance_quantity })}
                         </Text>
                     </Pressable>
@@ -435,10 +436,10 @@ function DoseRow({
             <View className="flex-row items-center">
                 <Text style={{ width: 52, color: overdue ? theme.danger : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{formatTime(at)}</Text>
                 <View className="flex-1 min-w-0 pr-2">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={2}>
                         {med?.title ?? tx('Medicine')}
                     </Text>
-                    <Text style={{ color: overdue ? theme.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                    <Text style={{ color: overdue ? theme.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                         {[
                             med?.dose ? `Take ${med.dose}` : '',
                             med?.route_title,
@@ -453,22 +454,22 @@ function DoseRow({
                 ) : taken ? (
                     <Pressable onPress={() => onToggle(false)} accessibilityLabel={tx('Taken. Tap to undo')} hitSlop={8} className="flex-row items-center px-3 py-2 rounded-lg" style={{ backgroundColor: theme.successSoft }}>
                         <Ionicons name="checkmark-circle" size={16} color={theme.success} />
-                        <Text className="ml-1.5" style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text className="ml-1.5" style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {tx('Taken')}
                         </Text>
                     </Pressable>
                 ) : canConfirm ? (
                     <Pressable onPress={() => onToggle(true)} className="px-3.5 py-2 rounded-lg" style={{ backgroundColor: theme.primary }}>
-                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {tx('Confirm taken')}
                         </Text>
                     </Pressable>
                 ) : (
-                    <Text style={{ color: theme.textSubtle, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Upcoming')}</Text>
+                    <Text style={{ color: theme.textSubtle, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Upcoming')}</Text>
                 )}
             </View>
             {error ? (
-                <Text className="mt-1.5" style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text className="mt-1.5" style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {error}
                 </Text>
             ) : null}

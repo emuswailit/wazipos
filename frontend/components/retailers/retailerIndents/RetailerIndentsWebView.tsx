@@ -3,6 +3,7 @@
 // Wide screens: indents table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminListViewProps } from '@/components/common/listScreen';
 import type { PageSize } from '@/components/common/PaginationBar';
 import type { RetailerIndent } from '@/databases/types';
@@ -98,7 +99,7 @@ export function indentsListProps(p: RetailerIndentsViewProps, variant: 'mobile' 
         stats: [
             { label: t('Open'), value: c.open.toLocaleString() },
             { label: t('Open value'), value: formatKES(c.openValue) },
-            { label: t('Over budget'), value: c.overBudget.toLocaleString(), color: c.overBudget ? '#f43f5e' : undefined },
+            { label: t('Over budget'), value: c.overBudget.toLocaleString(), color: c.overBudget ? C.danger : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

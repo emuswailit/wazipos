@@ -10,6 +10,7 @@
 // - Web rows are plain DOM <div> so click always fires inside the portal
 // - Schema-safe validation: never crashes on missing field paths
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { Product } from '@/databases/types';
 import { useFormikContext } from 'formik';
@@ -240,14 +241,14 @@ export function ProductPickerAutocomplete({
         : controlledError;
 
     /* -------- Theme -------- */
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const thumbBg = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const dropdownBg = isDarkMode ? '#0f172a' : '#ffffff';
-    const dropdownBorder = isDarkMode ? '#334155' : '#cbd5e1';
-    const hoverBg = isDarkMode ? '#1e293b' : '#f1f5f9';
-    const placeholderColor = '#94a3b8';
-    const danger = '#ef4444';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
+    const thumbBg = isDarkMode ? C.nightLine : C.line;
+    const dropdownBg = isDarkMode ? C.nightPanel : '#ffffff';
+    const dropdownBorder = isDarkMode ? C.nightLine : C.line;
+    const hoverBg = isDarkMode ? C.nightLine : C.mist;
+    const placeholderColor = C.subtle;
+    const danger = C.danger;
     const selectedBg = `${theme.primary}15`;
 
     /* -------- State -------- */
@@ -759,7 +760,7 @@ export function ProductPickerAutocomplete({
                             <Text
                                 style={{
                                     color: theme.textDark,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                 }}
                             >
                                 ✕
@@ -769,7 +770,7 @@ export function ProductPickerAutocomplete({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             ▾
@@ -894,7 +895,7 @@ function ProductRow({
                     style={{
                         color: textColor,
                         fontFamily: boldFont,
-                        fontSize: 13,
+                        fontSize: 14,
                     }}
                 >
                     {title}
@@ -906,7 +907,7 @@ function ProductRow({
                         style={{
                             color: textDarkColor,
                             fontFamily: mediumFont,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {subtitle}
@@ -919,7 +920,7 @@ function ProductRow({
                     className="ml-2"
                     style={{
                         color: primary,
-                        fontSize: 13,
+                        fontSize: 14,
                     }}
                 >
                     ✓

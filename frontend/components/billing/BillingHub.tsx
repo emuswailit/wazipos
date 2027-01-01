@@ -6,6 +6,7 @@
 // what it would have cost). The last copy is kept on the device, so the screen
 // opens offline. WaziPOS admins also get the All wallets and Token payments tabs.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import billingApi, { type BillingStatus, type LedgerEntry, type TokenPack, type TokenPaymentRow, type TokenPaymentsPage, type TopUp, type WalletRow } from '@/api/billingApi';
 import { AdminSheet } from '@/components/common/listScreen';
@@ -194,7 +195,7 @@ function ReminderRow({ s, onChanged }: { s: BillingStatus; onChanged: () => void
     return (
         <PosCard style={{ gap: 8 }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Top-up reminder')}</Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                 {tx('WaziPOS emails your admins when tokens fall to this level, or when they last about {days} days at your recent pace, and sends an SMS when about a day is left.', { days: 3 })}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -204,7 +205,7 @@ function ReminderRow({ s, onChanged }: { s: BillingStatus; onChanged: () => void
                     keyboardType="number-pad"
                     style={{ flex: 1, maxWidth: 160, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9, color: theme.text, fontFamily: theme.font.medium, backgroundColor: theme.surface }}
                 />
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('tokens')}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('tokens')}</Text>
                 <SoftButton label={tx('Save')} onPress={() => void save()} disabled={!changed || busy} />
             </View>
         </PosCard>
@@ -229,31 +230,31 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
                 {/* Balance */}
                 <View style={{ flex: 1.1, borderRadius: 22, padding: 20, backgroundColor: theme.navy, gap: 10, overflow: 'hidden' }}>
                     <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 11.5, letterSpacing: 0.8 }}>{tx('TOKEN BALANCE')}</Text>
+                        <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.8 }}>{tx('TOKEN BALANCE')}</Text>
                         <StatusPill tone={info.tone} label={info.label} />
                     </View>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 44, lineHeight: 50 }}>{tokensText(s.balance)}</Text>
                         <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.medium, fontSize: 14, marginBottom: 8 }}>{tx('tokens · KES {balance}', { balance: fmt(s.balance) })}</Text>
                     </View>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{info.line}</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{info.line}</Text>
                     {s.is_admin && s.mode === 'TOKENS' && s.topups?.[0] && s.topups[0].days_left > 7 ? (
-                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text style={{ color: 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {tx('{n} tokens expire on {day}.', { n: fmt(s.topups[0].tokens), day: day(s.topups[0].expires_at) })}
                         </Text>
                     ) : null}
                     {s.is_admin && s.mode === 'TOKENS' && s.days_left != null && n(s.balance) > 0 ? (
-                        <Text style={{ color: s.is_low ? '#fbbf24' : 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                        <Text style={{ color: s.is_low ? C.quiet : 'rgba(255,255,255,0.7)', fontFamily: theme.font.bold, fontSize: 13.5 }}>
                             {tx('About {days} day{s} of sales left at your recent pace', { days: s.days_left, s: s.days_left === 1 ? '' : 's' })}
                         </Text>
                     ) : null}
                     {s.is_admin ? (
                         <Pressable onPress={onBuy} style={{ alignSelf: 'flex-start', marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 }}>
                             <Zap size={16} color={theme.navy} />
-                            <Text style={{ color: theme.navy, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Top up by M-Pesa / Airtel')}</Text>
+                            <Text style={{ color: theme.navy, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Top up by M-Pesa / Airtel')}</Text>
                         </Pressable>
                     ) : (
-                        <Text style={{ color: 'rgba(255,255,255,0.6)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Ask your business admin to top up.')}</Text>
+                        <Text style={{ color: 'rgba(255,255,255,0.6)', fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Ask your business admin to top up.')}</Text>
                     )}
                 </View>
 
@@ -267,13 +268,13 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
                     </View>
                     <View style={{ gap: 6 }}>
                         <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
-                            <Text style={{ flexShrink: 1, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Monthly ceiling')}</Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('{charged} / {cap} tokens', { charged: fmt(s.month.charged), cap: fmt(s.month.cap) })}</Text>
+                            <Text style={{ flexShrink: 1, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Monthly ceiling')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('{charged} / {cap} tokens', { charged: fmt(s.month.charged), cap: fmt(s.month.cap) })}</Text>
                         </View>
                         <View style={{ height: 8, borderRadius: 8, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
                             <View style={{ width: `${capPct}%`, height: 8, borderRadius: 8, backgroundColor: capPct >= 90 ? theme.success : theme.primary }} />
                         </View>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {tx('Past {cap} tokens, every order is free for the rest of the month.', { cap: fmt(s.month.cap) })}
                         </Text>
                     </View>
@@ -281,11 +282,11 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
                         <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: theme.border, paddingTop: 10 }}>
                             {s.month.by_meter.map((m) => (
                                 <View key={m.meter} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, flex: 1 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, flex: 1 }} numberOfLines={1}>
                                         {m.label} · {fmt(m.orders)}
                                     </Text>
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('KES {value} sold', { value: fmt(m.value) })}</Text>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5, minWidth: 60, textAlign: 'right' }}>{m.free_now ? tx('Free') : `${tokensText(free ? m.listed : m.charged)} t`}</Text>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('KES {value} sold', { value: fmt(m.value) })}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, minWidth: 60, textAlign: 'right' }}>{m.free_now ? tx('Free') : `${tokensText(free ? m.listed : m.charged)} t`}</Text>
                                 </View>
                             ))}
                         </View>
@@ -300,7 +301,7 @@ function Overview({ s, onBuy, onChanged }: { s: BillingStatus; onBuy: () => void
             <PosCard style={{ gap: 4 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginBottom: 6 }}>{tx('Latest activity')}</Text>
                 {s.recent.length ? s.recent.slice(0, 10).map((e) => <EntryRow key={e.id} e={e} />) : (
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No activity yet. Your first paid order shows up here.')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No activity yet. Your first paid order shows up here.')}</Text>
                 )}
             </PosCard>
         </View>
@@ -311,7 +312,7 @@ function Stat({ label, value }: { label: string; value: string }) {
     const { theme } = useAuth();
     return (
         <View style={{ flex: 1, backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 10, gap: 2 }}>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>{label}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }} numberOfLines={1}>{value}</Text>
         </View>
     );
@@ -323,8 +324,8 @@ function PriceRow({ label, price, note, free, starts }: { label: string; price: 
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border, gap: 10 }}>
             <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                     {price}
                     {note ? ` · ${note}` : ''}
                 </Text>
@@ -344,13 +345,13 @@ function PriceList({ s }: { s: BillingStatus }) {
                 <Sparkles size={16} color={theme.primary} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('How you are charged')}</Text>
             </View>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                 {tx('1 token = KES {token_kes}. Each paid order uses a small share of its value, between a minimum and a maximum. On approval you get {welcome_tokens} free welcome tokens, valid {welcome_days} days. Sales made offline are free.', { token_kes: s.pricing.token_kes, welcome_tokens: fmt(s.pricing.welcome_tokens), welcome_days: s.pricing.welcome_days })}
                 {n(s.pricing.welcome_service_limit) ? ` ${tx('Up to {n} welcome tokens can go to SMS, ID checks and WaziPOS AI.', { n: fmt(s.pricing.welcome_service_limit) })}` : ''}
             </Text>
             {/* Only what this kind of business is charged for (backend billing/pricing TYPE_METERS). */}
             {!meters.length ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                     {tx("{title}'s orders are not charged per order.", { title: s.entity.title })}
                 </Text>
             ) : null}
@@ -375,11 +376,11 @@ function PriceList({ s }: { s: BillingStatus }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {s.pricing.tiers.map((t) => (
                     <View key={t.from_orders} style={{ backgroundColor: theme.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11.5 }}>{t.label}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t.label}</Text>
                     </View>
                 ))}
                 <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Ceiling {monthly_cap} tokens/month', { monthly_cap: fmt(s.pricing.monthly_cap) })}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Ceiling {monthly_cap} tokens/month', { monthly_cap: fmt(s.pricing.monthly_cap) })}</Text>
                 </View>
             </View>
         </PosCard>
@@ -399,20 +400,20 @@ function EntryRow({ e }: { e: LedgerEntry }) {
                 {e.kind === 'BONUS' || e.kind === 'WELCOME' ? <Gift size={16} color={theme.success} /> : usage ? <Zap size={16} color={theme.textMuted} /> : <Coins size={16} color={theme.success} />}
             </View>
             <View style={{ flex: 1, gap: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                     {usage ? e.meter_label || tx('Order') : e.kind === 'SERVICE' ? e.meter_label || KIND_LABEL.SERVICE : KIND_LABEL[e.kind] || e.kind}
                     {usage && n(e.order_value) ? tx(' · KES {order_value}', { order_value: fmt(e.order_value) }) : ''}
                 </Text>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                     {when(e.created)}
                     {e.note ? ` · ${e.note}` : ''}
                 </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: t > 0 ? theme.success : free ? theme.textMuted : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                <Text style={{ color: t > 0 ? theme.success : free ? theme.textMuted : theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {free ? '0' : `${t > 0 ? '+' : ''}${tokensText(t)}`}
                 </Text>
-                {free && n(e.list_tokens) ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 10.5, textDecorationLine: 'line-through' }}>{tokensText(e.list_tokens)}</Text> : null}
+                {free && n(e.list_tokens) ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, textDecorationLine: 'line-through' }}>{tokensText(e.list_tokens)}</Text> : null}
             </View>
         </View>
     );
@@ -454,7 +455,7 @@ function History() {
             <Segmented options={[['ALL', 'Everything'], ['OUT', 'Orders'], ['IN', 'Top-ups']]} value={kind} onChange={setKind} />
             {error ? <InlineNotice message={error} /> : null}
             {rows.map((e) => <EntryRow key={e.id} e={e} />)}
-            {!loading && !rows.length && !error ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, paddingVertical: 20, textAlign: 'center' }}>{tx('Nothing here yet.')}</Text> : null}
+            {!loading && !rows.length && !error ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, paddingVertical: 20, textAlign: 'center' }}>{tx('Nothing here yet.')}</Text> : null}
             {loading ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 12 }} /> : more ? <SoftButton label={tx('Load more')} tone="neutral" onPress={() => void fetchPage(page + 1)} /> : null}
         </PosCard>
     );
@@ -655,12 +656,12 @@ function BuySheet({ visible, status, defaultPhone, onClose, onPaid }: { visible:
                                     setAmount(''); // a pack, not the typed amount
                                 }}
 style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, gap: 2 }}>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{p.label.toUpperCase()}</Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>
                                     {tx('KES {packPay}', { packPay: fmt(packPay(p)) })}
-                                    {packPay(p) !== n(p.kes) ? <Text style={{ color: theme.textMuted, fontSize: 12, textDecorationLine: 'line-through' }}>{tx('  KES {kes}', { kes: fmt(p.kes) })}</Text> : null}
+                                    {packPay(p) !== n(p.kes) ? <Text style={{ color: theme.textMuted, fontSize: 13, textDecorationLine: 'line-through' }}>{tx('  KES {kes}', { kes: fmt(p.kes) })}</Text> : null}
                                 </Text>
-                                <Text style={{ color: n(p.bonus) ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('{tokens} tokens', { tokens: fmt(p.tokens) })}{n(p.bonus) ? tx(' · +{bonus} free', { bonus: fmt(p.bonus) }) : ''}
+                                <Text style={{ color: n(p.bonus) ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('{tokens} tokens', { tokens: fmt(p.tokens) })}{n(p.bonus) ? tx(' · +{bonus} free', { bonus: fmt(p.bonus) }) : ''}
                                 </Text>
                             </Pressable>
                         );
@@ -669,7 +670,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
 
                 {/* Or any amount (KES 20.00 and up): its own field, tokens worked out as you type. */}
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('OR ENTER ANOTHER AMOUNT')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('OR ENTER ANOTHER AMOUNT')}</Text>
                     <View
                         style={{
                             height: 48,
@@ -699,18 +700,18 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                             style={{ flex: 1, height: '100%', color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}
                         />
                         {customKes ? (
-                            <Text style={{ color: customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text style={{ color: customKes < minK ? theme.danger : custom.bonus ? theme.success : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {customKes < minK ? tx('Min KES {minK}', { minK: minK.toFixed(2) }) : tx('= {tokens} tokens', { tokens: fmt(custom.tokens) })}
                             </Text>
                         ) : null}
                     </View>
                     {customKes >= minK && custom.bonus ? (
-                        <Text style={{ color: theme.success, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Includes +{bonus} free tokens', { bonus: fmt(custom.bonus) })}</Text>
+                        <Text style={{ color: theme.success, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Includes +{bonus} free tokens', { bonus: fmt(custom.bonus) })}</Text>
                     ) : null}
                 </View>
 
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('PAY FROM')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('PAY FROM')}</Text>
                     <TextInput
                         value={phone}
                         onChangeText={setPhone}
@@ -726,7 +727,7 @@ style={{ flexGrow: 1, flexBasis: 150, borderRadius: 16, padding: 12, borderWidth
                 {err ? <InlineNotice message={err} /> : null}
                 {stalled && topup ? <SoftButton label={tx('Check again')} onPress={() => void checkAgain()} /> : null}
 
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                     {tx('Use these tokens by {day}. What is left then expires. Older tokens are used first.', { day: day(new Date(Date.now() + (status.pricing.topup_days ?? 30) * 86400000).toISOString()) })}
                 </Text>
                 <PrimaryCTA
@@ -838,8 +839,8 @@ function AdminTokenPayments() {
 
     const t = data?.totals;
     const chip = (active: boolean) => ({ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: active ? theme.primary : theme.surfaceAlt });
-    const chipText = (active: boolean) => ({ color: active ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 });
-    const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 } as const;
+    const chipText = (active: boolean) => ({ color: active ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 });
+    const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 } as const;
 
     return (
         <View style={{ gap: 12 }}>
@@ -903,7 +904,7 @@ function AdminTokenPayments() {
                                     {p.payout_status ? (
                                         <StatusPill tone={PAYOUT_TONE[p.payout_status] ?? 'info'} label={p.payout_status_label ?? p.payout_status} />
                                     ) : (
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{p.status === 'SUCCESS' ? tx('Not queued') : '—'}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.status === 'SUCCESS' ? tx('Not queued') : '—'}</Text>
                                     )}
                                 </View>
                                 {p.payout_note ? <Text style={muted}>{p.payout_note}</Text> : null}
@@ -931,8 +932,8 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
     if (!value) return null;
     return (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Text style={{ width: 150, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
-            <Text selectable style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+            <Text style={{ width: 150, color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text selectable style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                 {value}
             </Text>
         </View>
@@ -979,7 +980,7 @@ function AdminWallets() {
                 <PosCard key={w.entity} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{w.title}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                             {w.entity_type.replace(/([A-Z])/g, ' $1').trim()} · {w.mode.toLowerCase()}{w.welcome_expires_at ? tx(' · welcome tokens until {day}', { day: day(w.welcome_expires_at) }) : ''} {tx('· {month_orders} orders this month', { month_orders: w.month_orders })}
                         </Text>
                     </View>

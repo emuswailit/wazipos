@@ -11,6 +11,7 @@
 // confirming it creates the user, then the rider, then the motorcycle, and opens the wallet.
 // Backend: employees/express.py, employees/id_photos.py, transport/utils/rider_*.py.
 
+import { C } from '@/utils/looks';
 import expressStaffApi, {
     errorText, isOk, jobLabel,
     type ExpressOnboarding, type ExpressOptions, type ExpressPhotos, type IdPhotoCheck,
@@ -40,9 +41,9 @@ const STEPS: { key: StepKey; label: string }[] = [
     { key: 'bike', label: 'Motorcycle' },
     { key: 'check', label: 'Check' },
 ];
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
-const RED = '#f43f5e';
+
+
+
 
 const today = () => {
     const d = new Date();
@@ -223,18 +224,18 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
             {/* where we are */}
             <View style={{ gap: 10 }}>
                 <View className="flex-row items-center" style={{ gap: 12 }}>
-                    <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: `${AMBER}1f` }}>
-                        <Ionicons name="bicycle-outline" size={24} color={AMBER} />
+                    <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: `${C.quiet}1f` }}>
+                        <Ionicons name="bicycle-outline" size={24} color={C.quiet} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Bodaboda rider')}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {fullName || tx('Under {title}', { title: opts.entity.title })}
                         </Text>
                     </View>
                     {onBack ? (
                         <Pressable onPress={onBack} hitSlop={10}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Someone else')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Someone else')}</Text>
                         </Pressable>
                     ) : null}
                 </View>
@@ -242,7 +243,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
                     {STEPS.map((s, i) => (
                         <Pressable key={s.key} disabled={i >= step || !!busy} onPress={() => go(i)} style={{ flex: 1, gap: 6 }} accessibilityLabel={tx('Step {value} of {count}', { value: i + 1, count: STEPS.length })}>
                             <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= step ? theme.primary : border }} />
-                            <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{tr(s.label)}</Text>
+                            <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tr(s.label)}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -266,10 +267,10 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
                             <Muted>{tx('Each check uses KES {cost} of your WaziPOS tokens.', { cost: Number(opts.iprs_cost) })}</Muted>
                         ) : null}
                         {iprs && checked ? (
-                            <View style={{ gap: 7, padding: 14, borderRadius: 14, backgroundColor: `${GREEN}14` }}>
+                            <View style={{ gap: 7, padding: 14, borderRadius: 14, backgroundColor: `${C.strong}14` }}>
                                 <View className="flex-row items-center" style={{ gap: 6 }}>
-                                    <Ionicons name="shield-checkmark" size={16} color={GREEN} />
-                                    <Text style={{ flex: 1, color: GREEN, fontFamily: theme.font.bold, fontSize: 13 }}>{checked.existing?.iprs_verified ? tx('Already verified on WaziPOS') : tx('Found in the national register')}</Text>
+                                    <Ionicons name="shield-checkmark" size={16} color={C.strong} />
+                                    <Text style={{ flex: 1, color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>{checked.existing?.iprs_verified ? tx('Already verified on WaziPOS') : tx('Found in the national register')}</Text>
                                 </View>
                                 <Row label={tx('Names')} value={checked.names || '—'} bold />
                                 <Row label={tx('Gender')} value={checked.gender || '—'} />
@@ -382,7 +383,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
                         ) : null}
                         <Pressable onPress={() => setMore((v) => !v)} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4 }}>
                             <Ionicons name={more ? 'chevron-up' : 'chevron-down'} size={15} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Dates, terms and roles')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Dates, terms and roles')}</Text>
                         </Pressable>
                         {more ? (
                             <View style={{ gap: 10 }}>
@@ -423,8 +424,8 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
                                 ...(bikeMode === 'NEW' ? [[tx('Logbook'), logbookName.trim(), 3]] : []),
                             ] as [string, string, number][]).map(([k, v, to], i) => (
                                 <Pressable key={k} onPress={() => go(to)} className="flex-row items-center px-3.5 py-3" style={{ gap: 10, borderTopWidth: i ? 1 : 0, borderColor: border, ...webPointer }}>
-                                    <Text style={{ width: 80, flexShrink: 0, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{k}</Text>
-                                    <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{v}</Text>
+                                    <Text style={{ width: 80, flexShrink: 0, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{k}</Text>
+                                    <Text numberOfLines={2} style={{ flex: 1, minWidth: 0, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{v}</Text>
                                     <Ionicons name="create-outline" size={15} color={theme.textDark} />
                                 </Pressable>
                             ))}
@@ -448,7 +449,7 @@ export function RiderForm({ opts, entityId, resume, onChanged, onSent, onBack }:
                     <SheetButton label={tx('Continue')} icon="arrow-forward" onPress={next} grow />
                 )}
             </View>
-            {current === 'check' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }}>{tx('Nothing is created until they read the code back to you.')}</Text> : null}
+            {current === 'check' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{tx('Nothing is created until they read the code back to you.')}</Text> : null}
         </View>
     );
 }
@@ -461,7 +462,7 @@ export function NumberCheck({ typed, check, reading, byEye, onByEye, onFixNumber
     const { theme } = useListTokens();
     if (!reading && !check) return null;
     const state = reading ? 'READING' : check!.status;
-    const color = state === 'MATCH' ? GREEN : state === 'MISMATCH' ? RED : state === 'READING' ? theme.primary : AMBER;
+    const color = state === 'MATCH' ? C.strong : state === 'MISMATCH' ? C.danger : state === 'READING' ? theme.primary : C.quiet;
     const title =
         state === 'READING' ? tx('Reading the number…')
             : state === 'MATCH' ? tx('The number matches: {typed}', { typed })
@@ -477,14 +478,14 @@ export function NumberCheck({ typed, check, reading, byEye, onByEye, onFixNumber
             <View className="flex-row" style={{ gap: 10 }}>
                 {state === 'READING' ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={state === 'MATCH' ? 'checkmark-circle' : state === 'MISMATCH' ? 'alert-circle' : 'eye-outline'} size={20} color={color} />}
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                    {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{text}</Text> : null}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
+                    {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{text}</Text> : null}
                 </View>
             </View>
             {state === 'MISMATCH' ? (
                 <>
                     <Pressable onPress={onFixNumber} hitSlop={6} className="self-start">
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Correct the typed number')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Correct the typed number')}</Text>
                     </Pressable>
                     <Tick value={byEye} onChange={onByEye} label={tx('I looked at the document myself: the number is {typed}', { typed })} />
                 </>
@@ -500,14 +501,14 @@ function Title({ title, text }: { title: string; text: string }) {
     return (
         <View style={{ gap: 3 }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18, letterSpacing: -0.2 }}>{title}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }
 
 function Muted({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{children}</Text>;
 }
 
 function Point({ icon, text }: { icon: IconName; text: string }) {
@@ -515,7 +516,7 @@ function Point({ icon, text }: { icon: IconName; text: string }) {
     return (
         <View className="flex-row items-center" style={{ gap: 10 }}>
             <Ionicons name={icon} size={18} color={theme.primary} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }
@@ -525,7 +526,7 @@ function Tick({ value, onChange, label }: { value: boolean; onChange: (v: boolea
     return (
         <Pressable onPress={() => onChange(!value)} accessibilityRole="checkbox" accessibilityState={{ checked: value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
             <Ionicons name={value ? 'checkbox' : 'square-outline'} size={24} color={value ? theme.primary : theme.textDark} />
-            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5, flex: 1 }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5, flex: 1 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -543,7 +544,7 @@ function Choice({ icon, title, text, on, disabled, onPress }: { icon: IconName; 
             <Ionicons name={icon} size={22} color={on ? theme.primary : theme.textDark} />
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{text}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
             </View>
             <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={21} color={on ? theme.primary : theme.textDark} />
         </Pressable>
@@ -571,14 +572,14 @@ export function Shot({ label, hint, icon, wide, value, existing, onChange }: {
                 onPress={shoot}
                 accessibilityRole="button"
                 accessibilityLabel={uri ? tx('Take {label} again', { label }) : label}
-                style={{ aspectRatio: aspect[0] / aspect[1], borderRadius: 16, borderWidth: 1.5, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? GREEN : border, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}0d`, ...webPointer }}
+                style={{ aspectRatio: aspect[0] / aspect[1], borderRadius: 16, borderWidth: 1.5, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? C.strong : border, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}0d`, ...webPointer }}
             >
                 {uri ? (
                     <>
                         <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode={wide ? 'contain' : 'cover'} />
                         <View className="flex-row items-center" style={{ position: 'absolute', right: 8, bottom: 8, gap: 4, paddingHorizontal: 9, height: 28, borderRadius: 14, backgroundColor: 'rgba(15,23,42,0.72)' }}>
                             <Ionicons name="camera-reverse-outline" size={14} color="#fff" />
-                            {wide ? <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Retake')}</Text> : null}
+                            {wide ? <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Retake')}</Text> : null}
                         </View>
                     </>
                 ) : (
@@ -586,17 +587,17 @@ export function Shot({ label, hint, icon, wide, value, existing, onChange }: {
                         <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}1a` }}>
                             <Ionicons name={icon} size={22} color={theme.primary} />
                         </View>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Take photo')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Take photo')}</Text>
                     </View>
                 )}
             </Pressable>
             <View className="flex-row items-center" style={{ gap: 6 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{label}</Text>
                 <Pressable onPress={gallery} hitSlop={10}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Gallery')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Gallery')}</Text>
                 </Pressable>
             </View>
-            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text> : null}
+            {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text> : null}
         </View>
     );
 }

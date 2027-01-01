@@ -90,13 +90,13 @@ function Body({ state, canManage }: { state: DenominationState; canManage: boole
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{r.name}</Text>
                             {!r.is_active ? <Chip label={tx('Inactive')} color={theme.textMuted} /> : null}
                         </View>
-                        {r.description ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{r.description}</Text> : null}
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                        {r.description ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14 }}>{r.description}</Text> : null}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                             {r.parishes} {r.parishes === 1 ? tx('parish') : tx('parishes')} {tx('· {members} members · {families} families', { members: r.members.toLocaleString(), families: r.families.toLocaleString() })}
                         </Text>
                         <View style={{ gap: 6 }}>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tx('Region admins')}</Text>
-                            {!r.admins.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{tx('None yet')}</Text> : null}
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{tx('Region admins')}</Text>
+                            {!r.admins.length ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14 }}>{tx('None yet')}</Text> : null}
                             {r.admins.map((a) => (
                                 <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                                     <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold }}>

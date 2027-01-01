@@ -5,6 +5,7 @@
 // writes the dispensing register (backend retailers/dispensing.py). Veterinary items show
 // their withdrawal periods so the cashier tells the buyer.
 
+import { C } from '@/utils/looks';
 import type { DispensingDetails } from '@/hooks/useCreateOrder';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useListTokens } from '@/components/common/listScreen';
@@ -24,7 +25,7 @@ export default function DispensingPanel({ items, value, onChange, entityType }: 
     const controlled = items.some((i) => i.supply_class === 'CONTROLLED');
     const vet = entityType === 'AgrovetRetailer';
     const set = (k: keyof DispensingDetails) => (t: string) => onChange({ ...value, [k]: t });
-    const tone = controlled ? '#dc2626' : '#d97706';
+    const tone = controlled ? C.danger : C.quiet;
     return (
         <View style={{ marginTop: 12, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: `${tone}55`, backgroundColor: theme.panel, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -35,10 +36,10 @@ export default function DispensingPanel({ items, value, onChange, entityType }: 
             </View>
             {items.map((i) => (
                 <View key={i.title} style={{ gap: 2 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
-                        {i.title} · <Text style={{ color: i.supply_class === 'CONTROLLED' ? '#dc2626' : '#d97706' }}>{i.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription only')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
+                        {i.title} · <Text style={{ color: i.supply_class === 'CONTROLLED' ? C.danger : C.quiet }}>{i.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription only')}</Text>
                     </Text>
-                    {i.withdrawal ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{withdrawal} — tell the buyer', { withdrawal: i.withdrawal })}</Text> : null}
+                    {i.withdrawal ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{withdrawal} — tell the buyer', { withdrawal: i.withdrawal })}</Text> : null}
                 </View>
             ))}
             <View style={{ height: 1, backgroundColor: border }} />
@@ -70,7 +71,7 @@ export default function DispensingPanel({ items, value, onChange, entityType }: 
                     </View>
                 </View>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {controlled ? tx('Every field is needed for controlled items.') : vet ? tx('A vet\'s name and registration number, or a prescription reference, is needed.') : tx('Recorded in your dispensing register.')}
             </Text>
         </View>

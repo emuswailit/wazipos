@@ -4,6 +4,7 @@
 // code. Entering it here (with the phone it was sent to) records their consent
 // to SMS and calls from WaziPOS vendors and their staff. No sign-in needed.
 
+import { C } from '@/utils/looks';
 import adminUsersApi from '@/api/adminUsersApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { useAuth } from '@/context/AuthContext';
@@ -43,7 +44,7 @@ export default function ConsentScreen() {
                     }}
                 >
                     <View className="w-14 h-14 rounded-2xl items-center justify-center" style={{ backgroundColor: `${theme.primary}14` }}>
-                        <Ionicons name={done ? 'shield-checkmark' : 'chatbubble-ellipses-outline'} size={28} color={done ? '#10b981' : theme.primary} />
+                        <Ionicons name={done ? 'shield-checkmark' : 'chatbubble-ellipses-outline'} size={28} color={done ? C.strong : theme.primary} />
                     </View>
 
                     {done ? (
@@ -93,9 +94,9 @@ export default function ConsentScreen() {
                                         transform={(t: string) => t.replace(/[^0-9]/g, '')}
                                     />
                                     {error ? (
-                                        <View className="flex-row items-center rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 8 }}>
-                                            <Ionicons name="alert-circle" size={16} color="#f43f5e" />
-                                            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text>
+                                        <View className="flex-row items-center rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1), gap: 8 }}>
+                                            <Ionicons name="alert-circle" size={16} color={C.danger} />
+                                            <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text>
                                         </View>
                                     ) : null}
                                     <Pressable
@@ -106,7 +107,7 @@ export default function ConsentScreen() {
                                     >
                                         {f.isSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 15 }}>{tx('I agree — confirm')}</Text>}
                                     </Pressable>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, textAlign: 'center' }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>
                                         {tx('Didn\'t ask to register? Ignore the SMS — nothing happens without this code.')}
                                     </Text>
                                 </View>

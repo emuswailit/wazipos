@@ -2,6 +2,7 @@
 
 // SHELVED 2026-12-30: original code, kept to restore
 // import CreditOffer from '@/components/credit/CreditOffer';
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { NoMobileMoneyNote } from '@/components/common/MobileMoneyGate';
 import {
@@ -44,8 +45,8 @@ export default function RecordPaymentModal({
 }: Props) {
     const { theme, isDarkMode, token } = useAuth();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
 
     const {
         sellerMobileMoney,
@@ -312,7 +313,7 @@ export default function RecordPaymentModal({
                     <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
                         {success ? (
                             <View className="flex-1 items-center justify-center py-8">
-                                <CheckCircle2 size={52} color="#10b981" />
+                                <CheckCircle2 size={52} color={C.strong} />
                                 <Text className="mt-4 text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                     {t('Payment Successful!')}
                                 </Text>
@@ -342,7 +343,7 @@ export default function RecordPaymentModal({
                             </View>
                         ) : failed ? (
                             <View className="flex-1 items-center justify-center py-4">
-                                <XCircle size={52} color="#f43f5e" />
+                                <XCircle size={52} color={C.danger} />
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                     {t('Payment Failed')}
                                 </Text>
@@ -351,7 +352,7 @@ export default function RecordPaymentModal({
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
                                             {t('Status')}
                                         </Text>
-                                        <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: '#f43f5e' }}>
+                                        <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: C.danger }}>
                                             {lastWsData?.status || t('FAILED')}
                                         </Text>
                                     </View>
@@ -375,7 +376,7 @@ export default function RecordPaymentModal({
                             </View>
                         ) : timedOut ? (
                             <View className="flex-1 items-center justify-center py-4">
-                                <AlertTriangle size={52} color="#f59e0b" />
+                                <AlertTriangle size={52} color={C.quiet} />
                                 <Text className="mt-4 text-base sm:text-lg font-bold" style={{ fontFamily: theme.font.bold, color: theme.text }}>
                                     {t('Request Timed Out')}
                                 </Text>
@@ -384,7 +385,7 @@ export default function RecordPaymentModal({
                                         <Text className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ fontFamily: theme.font.bold, color: theme.textDark }}>
                                             {t('Status')}
                                         </Text>
-                                        <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: '#f59e0b' }}>
+                                        <Text className="text-sm font-bold uppercase" style={{ fontFamily: theme.font.bold, color: C.quiet }}>
                                             {lastWsData?.status || t('PENDING')}
                                         </Text>
                                     </View>
@@ -415,7 +416,7 @@ export default function RecordPaymentModal({
                                 <Text className="mt-2 text-center text-[13px] px-4" style={{ fontFamily: theme.font.regular, color: theme.textDark }}>
                                     {t('Please enter your PIN to authorize the')} {lastWsData?.payment_method_title || t('mobile money')} {t('payment.')}
                                 </Text>
-                                <Text className="mt-4 text-center text-[11px] font-bold" style={{ fontFamily: theme.font.bold, color: '#f59e0b' }}>
+                                <Text className="mt-4 text-center text-[11px] font-bold" style={{ fontFamily: theme.font.bold, color: C.quiet }}>
                                     {t('Time remaining: {countdown}s', { countdown })}
                                 </Text>
                                 {paymentDescription && (
@@ -468,7 +469,7 @@ export default function RecordPaymentModal({
                                     </View>
                                 ) : (
                                     <>
-                                        <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
+                                        <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>
                                             {t('Settlement method')}
                                         </Text>
                                         {paymentMethods.map((m) => {
@@ -491,7 +492,7 @@ export default function RecordPaymentModal({
 
                                         {isMobileMoney ? (
                                             <View className="mt-3">
-                                                <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10 }}>
+                                                <Text className="uppercase tracking-widest mb-2" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>
                                                     {t('Mobile money phone number')}
                                                 </Text>
                                                 <View className="flex-row items-center rounded-xl border px-3 h-11" style={{ borderColor, backgroundColor: inputBg }}>
@@ -501,7 +502,7 @@ export default function RecordPaymentModal({
                                                         onChangeText={setMobileNumber}
                                                         editable={!loading}
                                                         placeholder="07XXXXXXXX"
-                                                        placeholderTextColor="#94a3b8"
+                                                        placeholderTextColor={C.subtle}
                                                         keyboardType="phone-pad"
                                                         autoCorrect={false}
                                                         className="flex-1 h-full ml-2 text-sm outline-none"
@@ -512,8 +513,8 @@ export default function RecordPaymentModal({
                                         ) : null}
 
                                         {errorMessage ? (
-                                            <View className="rounded-xl px-3 py-2.5 mt-3 border" style={{ backgroundColor: 'rgba(244,63,94,0.08)', borderColor: 'rgba(244,63,94,0.20)' }}>
-                                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>{errorMessage}</Text>
+                                            <View className="rounded-xl px-3 py-2.5 mt-3 border" style={{ backgroundColor: C.a(C.danger, 0.08), borderColor: C.a(C.danger, 0.2) }}>
+                                                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: theme.fontSize.xs }}>{errorMessage}</Text>
                                             </View>
                                         ) : null}
                                     </>

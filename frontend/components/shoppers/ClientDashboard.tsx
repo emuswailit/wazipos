@@ -3,6 +3,7 @@
 // A shopper's dashboard (orders, prescriptions, spend). Opened from the Shopping tab's
 // "My dashboard" button (app/(accounts)/myDashboard); the tab itself opens on nearby businesses.
 
+import { C } from '@/utils/looks';
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import retailersApi from '@/api/retailersApi';
 import { useAuth } from '@/context/AuthContext';
@@ -283,7 +284,7 @@ const StatCard: React.FC<{
                             numberOfLines={1}
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 letterSpacing: 0.5,
                                 textTransform: 'uppercase',
                                 color: theme.colors.textMuted,
@@ -296,7 +297,7 @@ const StatCard: React.FC<{
                             style={{
                                 marginTop: 2,
                                 fontFamily: theme.font.regular,
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: theme.colors.textMuted,
                                 opacity: 0.85,
                             }}
@@ -325,7 +326,7 @@ const StatCard: React.FC<{
                             marginLeft: 6,
                             marginBottom: 4,
                             fontFamily: theme.font.medium,
-                            fontSize: 10,
+                            fontSize: 12,
                             color: theme.colors.textMuted,
                         }}
                     >
@@ -345,7 +346,7 @@ const StatCard: React.FC<{
                             <Text
                                 style={{
                                     fontFamily: theme.font.bold,
-                                    fontSize: 8,
+                                    fontSize: 11,
                                     letterSpacing: 0.6,
                                     textTransform: 'uppercase',
                                     color: theme.colors.textMuted,
@@ -370,7 +371,7 @@ const StatCard: React.FC<{
                                 <Text
                                     style={{
                                         fontFamily: theme.font.bold,
-                                        fontSize: 8,
+                                        fontSize: 11,
                                         letterSpacing: 0.6,
                                         textTransform: 'uppercase',
                                         color: theme.colors.textMuted,
@@ -383,7 +384,7 @@ const StatCard: React.FC<{
                                     style={{
                                         marginTop: 1,
                                         fontFamily: theme.font.semibold,
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         color: theme.colors.text,
                                     }}
                                 >
@@ -409,14 +410,14 @@ const BreakdownRow: React.FC<{
 
     const colors =
         palette ??
-        ['#3b82f6', '#16a34a', '#f59e0b', '#dc2626', '#8b5cf6', '#0891b2'];
+        [C.strong, C.strong, C.quiet, C.danger, C.strong, C.strong];
 
     return (
         <View className="mt-3">
             <Text
                 style={{
                     fontFamily: theme.font.bold,
-                    fontSize: 9,
+                    fontSize: 11.5,
                     letterSpacing: 0.7,
                     textTransform: 'uppercase',
                     color: theme.colors.textMuted,
@@ -448,7 +449,7 @@ const BreakdownRow: React.FC<{
                             <Text
                                 style={{
                                     fontFamily: theme.font.semibold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: theme.colors.textMuted,
                                     textTransform: 'uppercase',
                                     letterSpacing: 0.4,
@@ -460,7 +461,7 @@ const BreakdownRow: React.FC<{
                                 style={{
                                     marginLeft: 5,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     color: theme.colors.text,
                                 }}
                             >
@@ -487,7 +488,7 @@ const RecentOrderRow: React.FC<{
                 numberOfLines={1}
                 style={{
                     fontFamily: theme.font.semibold,
-                    fontSize: 12,
+                    fontSize: 13,
                     color: theme.colors.text,
                 }}
             >
@@ -498,7 +499,7 @@ const RecentOrderRow: React.FC<{
                 style={{
                     marginTop: 2,
                     fontFamily: theme.font.mono,
-                    fontSize: 10,
+                    fontSize: 12,
                     color: theme.colors.textMuted,
                 }}
             >
@@ -509,7 +510,7 @@ const RecentOrderRow: React.FC<{
             <Text
                 style={{
                     fontFamily: theme.font.bold,
-                    fontSize: 12,
+                    fontSize: 13,
                     color: theme.colors.text,
                 }}
             >
@@ -519,7 +520,7 @@ const RecentOrderRow: React.FC<{
                 style={{
                     marginTop: 2,
                     fontFamily: theme.font.medium,
-                    fontSize: 9,
+                    fontSize: 11.5,
                     letterSpacing: 0.4,
                     color: theme.colors.textMuted,
                 }}
@@ -541,18 +542,18 @@ const RecentRxRow: React.FC<{
         accessibilityRole="button"
         accessibilityLabel={t('Open prescription for {patient_name}', { patient_name: row.patient_name })}
         className="py-3 flex-row items-center border-t"
-        style={({ pressed }) => ({
+        style={{
             borderTopColor: theme.colors.border,
-            opacity: pressed ? 0.6 : 1,
+            opacity: 1,
             ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null),
-        })}
+        }}
     >
         <View className="flex-1 pr-2">
             <Text
                 numberOfLines={1}
                 style={{
                     fontFamily: theme.font.semibold,
-                    fontSize: 12,
+                    fontSize: 13,
                     color: theme.colors.text,
                 }}
             >
@@ -563,7 +564,7 @@ const RecentRxRow: React.FC<{
                 style={{
                     marginTop: 2,
                     fontFamily: theme.font.regular,
-                    fontSize: 10,
+                    fontSize: 12,
                     color: theme.colors.textMuted,
                 }}
             >
@@ -574,7 +575,7 @@ const RecentRxRow: React.FC<{
             <Text
                 style={{
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                     letterSpacing: 0.4,
                     color: theme.colors.text,
                 }}
@@ -585,7 +586,7 @@ const RecentRxRow: React.FC<{
                 style={{
                     marginTop: 2,
                     fontFamily: theme.font.medium,
-                    fontSize: 9,
+                    fontSize: 11.5,
                     color: theme.colors.textMuted,
                 }}
             >
@@ -625,7 +626,7 @@ const SectionCard: React.FC<{
                 <Text
                     style={{
                         fontFamily: theme.font.bold,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: theme.colors.text,
                     }}
                 >
@@ -673,7 +674,7 @@ const PeriodSelector: React.FC<{
                                 fontFamily: active
                                     ? theme.font.bold
                                     : theme.font.medium,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 color: active ? theme.colors.text : theme.colors.textMuted,
                             }}
                         >
@@ -718,7 +719,7 @@ const EntityStrip: React.FC<{
                     className="flex-1"
                     style={{
                         fontFamily: theme.font.bold,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: theme.colors.text,
                     }}
                 >
@@ -727,7 +728,7 @@ const EntityStrip: React.FC<{
                 <Text
                     style={{
                         fontFamily: theme.font.bold,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: accent,
                     }}
                 >
@@ -739,7 +740,7 @@ const EntityStrip: React.FC<{
                     <Text
                         style={{
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: theme.colors.textMuted,
                         }}
                     >
@@ -759,7 +760,7 @@ const EntityStrip: React.FC<{
                             <Text
                                 style={{
                                     fontFamily: theme.font.semibold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     color: theme.colors.text,
                                 }}
                             >
@@ -806,7 +807,7 @@ const InventoryCard: React.FC<{
             <Text
                 style={{
                     fontFamily: theme.font.bold,
-                    fontSize: 9,
+                    fontSize: 11.5,
                     letterSpacing: 0.6,
                     textTransform: 'uppercase',
                     color: theme.colors.textMuted,
@@ -834,7 +835,7 @@ const InventoryCard: React.FC<{
                         marginLeft: 6,
                         marginBottom: 4,
                         fontFamily: theme.font.medium,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         color: theme.colors.textMuted,
                     }}
                 >
@@ -849,7 +850,7 @@ const InventoryCard: React.FC<{
                 <Text
                     style={{
                         fontFamily: theme.font.bold,
-                        fontSize: 9,
+                        fontSize: 11.5,
                         letterSpacing: 0.6,
                         textTransform: 'uppercase',
                         color: theme.colors.textMuted,
@@ -889,7 +890,7 @@ const InventoryCard: React.FC<{
                         numberOfLines={1}
                         style={{
                             fontFamily: theme.font.bold,
-                            fontSize: 13,
+                            fontSize: 14,
                             color: theme.colors.text,
                         }}
                     >
@@ -900,7 +901,7 @@ const InventoryCard: React.FC<{
                         style={{
                             marginTop: 2,
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: theme.colors.textMuted,
                         }}
                     >
@@ -1028,7 +1029,7 @@ export default function ClientDashboard({
         return (
             <View className="flex-1 items-center justify-center py-20" style={{ backgroundColor: theme.colors.background }}>
                 <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text style={{ marginTop: 12, fontFamily: theme.font.regular, fontSize: 12, color: theme.colors.textMuted }}>
+                <Text style={{ marginTop: 12, fontFamily: theme.font.regular, fontSize: 13, color: theme.colors.textMuted }}>
                     {t('Loading dashboard…')}
                 </Text>
             </View>
@@ -1041,7 +1042,7 @@ export default function ClientDashboard({
                 <Text style={{ fontFamily: theme.font.bold, fontSize: 15, color: theme.colors.text }}>
                     {t('Couldn\'t load dashboard')}
                 </Text>
-                <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: theme.font.regular, fontSize: 12, color: theme.colors.textMuted }}>
+                <Text style={{ marginTop: 6, textAlign: 'center', fontFamily: theme.font.regular, fontSize: 13, color: theme.colors.textMuted }}>
                     {fetchErrorMessage ?? t('Something went wrong.')}
                 </Text>
                 <TouchableOpacity
@@ -1051,7 +1052,7 @@ export default function ClientDashboard({
                     style={{ backgroundColor: theme.colors.primary, ...webPointer }}
                 >
                     <RefreshCw size={14} color="#fff" />
-                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 12, color: '#fff' }}>
+                    <Text style={{ marginLeft: 8, fontFamily: theme.font.bold, fontSize: 13, color: '#fff' }}>
                         {t('Retry')}
                     </Text>
                 </TouchableOpacity>
@@ -1123,7 +1124,7 @@ export default function ClientDashboard({
                         style={{
                             marginTop: 3,
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: theme.colors.textMuted,
                         }}
                     >{t('{totalAcross} records · updated {generated_at}', { totalAcross, generated_at: shortDate(data.generated_at) })}
@@ -1331,7 +1332,7 @@ export default function ClientDashboard({
                                     <Text
                                         style={{
                                             fontFamily: theme.font.bold,
-                                            fontSize: 9,
+                                            fontSize: 11.5,
                                             letterSpacing: 0.7,
                                             textTransform: 'uppercase',
                                             color: theme.colors.textMuted,
@@ -1355,7 +1356,7 @@ export default function ClientDashboard({
                                         style={{
                                             marginTop: 12,
                                             fontFamily: theme.font.bold,
-                                            fontSize: 9,
+                                            fontSize: 11.5,
                                             letterSpacing: 0.7,
                                             textTransform: 'uppercase',
                                             color: theme.colors.textMuted,

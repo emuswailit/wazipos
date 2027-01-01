@@ -78,7 +78,7 @@ export default function InsuranceOffer({ product, context, subjectLabel, locked,
         return (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 14, backgroundColor: `${theme.success}14` }}>
                 <ShieldCheck size={16} color={theme.success} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }} numberOfLines={2}>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={2}>
                     {offer.policy.status === 'INTEREST' ? tx('{name} pre-registered', { name: meta.name }) : tx('{name} · covered up to {cover}', { name: meta.name, cover: kes(offer.policy.cover) })}
                 </Text>
             </View>
@@ -105,10 +105,10 @@ export default function InsuranceOffer({ product, context, subjectLabel, locked,
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={2} style={{ color: variant === 'strip' ? theme.text : '#fff', fontFamily: theme.font.bold, fontSize: variant === 'strip' ? 13.5 : 15 }}>{title ?? HEADLINE[product](q)}</Text>
-                    <Text numberOfLines={2} style={{ color: variant === 'strip' ? theme.textMuted : 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 12, marginTop: 2 }}>{SUB[product](q)}</Text>
+                    <Text numberOfLines={2} style={{ color: variant === 'strip' ? theme.textMuted : 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{SUB[product](q)}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: variant === 'strip' ? meta.colors[0] : '#fff' }}>
-                    <Text style={{ color: variant === 'strip' ? '#fff' : meta.colors[0], fontFamily: theme.font.bold, fontSize: 12.5 }}>{offer.sales_enabled ? tx('Insure') : tx('Opt in')}</Text>
+                    <Text style={{ color: variant === 'strip' ? '#fff' : meta.colors[0], fontFamily: theme.font.bold, fontSize: 13.5 }}>{offer.sales_enabled ? tx('Insure') : tx('Opt in')}</Text>
                     <ChevronRight size={14} color={variant === 'strip' ? '#fff' : meta.colors[0]} strokeWidth={2.6} />
                 </View>
             </Pressable>

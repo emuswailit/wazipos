@@ -4,6 +4,7 @@
 // "Make payment" opens RecordPaymentModal restricted to online methods — the
 // requisitions flow does not allow recording offline payments.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, SheetButton, formatDateTime, textOr, useListTokens, useSheetIsWide } from '@/components/common/listScreen';
 import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
@@ -57,7 +58,7 @@ export function RetailerRequisitionsDetailsModal({ order, visible, onClose, onRe
                 ]}
                 stats={[
                     { label: t('Total'), value: `KES ${formatKES(total)}` },
-                    { label: paid ? t('Paid') : t('Balance due'), value: `KES ${formatKES(paid ? total : balance)}`, color: paid ? '#10b981' : balance > 0 ? '#f43f5e' : undefined },
+                    { label: paid ? t('Paid') : t('Balance due'), value: `KES ${formatKES(paid ? total : balance)}`, color: paid ? C.strong : balance > 0 ? C.danger : undefined },
                     { label: t('Items'), value: String(items.length) },
                 ]}
                 sections={[
@@ -85,7 +86,7 @@ export function RetailerRequisitionsDetailsModal({ order, visible, onClose, onRe
 function LineItems({ items }: { items: RetailerOrderItem[] }) {
     const { theme, chipBg } = useListTokens();
     if (items.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No items on this order.')}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 12 }}>{t('No items on this order.')}</Text>;
     }
     return (
         <View style={{ gap: 8 }}>
@@ -98,13 +99,13 @@ function LineItems({ items }: { items: RetailerOrderItem[] }) {
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                                 {item.product_title || t('Item')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                                 {t('Batch {value} · Expires {value2}', { value: item.batch || '—', value2: item.expiry_date || '—' })}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>×{qty.toLocaleString()}</Text>
-                            {bonus > 0 ? <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 11.5 }}>{t('+{bonus} free', { bonus: bonus.toLocaleString() })}</Text> : null}
+                            {bonus > 0 ? <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13 }}>{t('+{bonus} free', { bonus: bonus.toLocaleString() })}</Text> : null}
                         </View>
                     </View>
                 );
@@ -120,7 +121,7 @@ function Totals({ order }: { order: RetailerOrder }) {
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
             <TotalRow label={t('Items')} value={`KES ${formatKES(order.order_gross_price_total)}`} />
-            {discount > 0 ? <TotalRow label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
+            {discount > 0 ? <TotalRow label={t('Discounts')} value={`− KES ${formatKES(discount)}`} color={C.strong} /> : null}
             {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: 8, marginTop: 2, borderTopWidth: 1, borderTopColor: divider }}>
                 <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total')}</Text>
@@ -134,8 +135,8 @@ function TotalRow({ label, value, color }: { label: string; value: string; color
     const { theme } = useListTokens();
     return (
         <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }

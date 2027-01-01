@@ -3,6 +3,7 @@
 // Profile: the way to the person's own wallet and, for people with a part in it, to the wallet of the
 // business they are signed in to. Links only: balances and payouts are on those screens.
 
+import { C } from '@/utils/looks';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
@@ -33,7 +34,7 @@ export default function WalletLinks() {
                         <Row
                             first
                             icon="business-outline"
-                            color="#0f766e"
+                            color={C.strong}
                             title={t('Business wallet')}
                             subtitle={business.title || displayName(user?.entity_title) || undefined}
                             onPress={() => router.push('/businessWallet' as any)}

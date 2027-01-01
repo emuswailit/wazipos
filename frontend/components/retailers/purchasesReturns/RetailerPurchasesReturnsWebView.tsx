@@ -3,6 +3,7 @@
 // Wide screens: purchases returns table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, DateRangeFilter, type AdminListViewProps } from '@/components/common/listScreen';
 import type { PageSize } from '@/components/common/PaginationBar';
 import React from 'react';
@@ -77,8 +78,8 @@ export function purchasesReturnsListProps(p: RetailerPurchasesReturnsViewProps, 
         },
         stats: [
             { label: t('Returns'), value: p.counts.all.toLocaleString() },
-            { label: t('Awaiting'), value: s.PENDING.toLocaleString(), color: s.PENDING ? '#f59e0b' : undefined },
-            { label: t('Refunded'), value: formatKES(p.counts.refunded), color: p.counts.refunded ? '#10b981' : undefined },
+            { label: t('Awaiting'), value: s.PENDING.toLocaleString(), color: s.PENDING ? C.quiet : undefined },
+            { label: t('Refunded'), value: formatKES(p.counts.refunded), color: p.counts.refunded ? C.strong : undefined },
         ],
         toolbar: <DateRangeFilter from={p.dateFrom} to={p.dateTo} onFromChange={p.onDateFromChange} onToChange={p.onDateToChange} variant={variant} />,
         toolbarActive: !!p.dateFrom || !!p.dateTo,

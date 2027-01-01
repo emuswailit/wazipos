@@ -3,6 +3,7 @@
 // "What does this sacco do?": Savings, Matatu, Bodaboda. Tap one or more.
 // Used wherever a sacco is created (Start selling, WaziPOS admin) and in Sacco console → Settings.
 
+import { C } from '@/utils/looks';
 import { useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { Pressable } from '@/components/common/StablePressable';
 import { t as tx, tr } from '@/utils/i18n';
@@ -29,9 +30,9 @@ export function SaccoActivityPicker({ value, onChange, error, label, hint, disab
             <View style={{ gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {label ?? tx('What does this sacco do?')}
-                    <Text style={{ color: '#ef4444' }}> *</Text>
+                    <Text style={{ color: C.danger }}> *</Text>
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{hint ?? tx('Pick one or more. You can change this later.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{hint ?? tx('Pick one or more. You can change this later.')}</Text>
             </View>
             {SACCO_ACTIVITIES.map((a) => {
                 const on = value.includes(a.value);
@@ -52,7 +53,7 @@ export function SaccoActivityPicker({ value, onChange, error, label, hint, disab
                             paddingVertical: 10,
                             borderRadius: 16,
                             borderWidth: 1.5,
-                            borderColor: on ? a.color : error ? '#f43f5e' : border,
+                            borderColor: on ? a.color : error ? C.danger : border,
                             backgroundColor: on ? `${a.color}12` : theme.panel,
                             opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
                             ...webPointer,
@@ -63,13 +64,13 @@ export function SaccoActivityPicker({ value, onChange, error, label, hint, disab
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tr(a.title)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tr(a.hint)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(a.hint)}</Text>
                         </View>
                         <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? a.color : theme.textDark} />
                     </Pressable>
                 );
             })}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{tr(error)}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(error)}</Text> : null}
         </View>
     );
 }

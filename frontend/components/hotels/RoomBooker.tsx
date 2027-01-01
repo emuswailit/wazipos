@@ -6,6 +6,7 @@
 //   - hotel staff taking a walk-in or phone booking (mode "staff").
 // Mobile first: one column of room cards; wider screens get a grid.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { addDays, AMENITY_META, isoDate, nightsBetween, prettyDate, type HotelRoom, type HotelRooms, type RoomBooking } from '@/api/hotelApi';
 import { AdminSheet, FormRow, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
@@ -105,7 +106,7 @@ export default function RoomBooker({
     const free = rooms.filter((r) => r.is_free !== false);
     const stepper = (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('Guests')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.5, textTransform: 'uppercase' }}>{t('Guests')}</Text>
             <View className="flex-row items-center" style={{ gap: 10, height: 44 }}>
                 {(['remove', 'add'] as const).map((icon) => {
                     const next = guests + (icon === 'add' ? 1 : -1);
@@ -129,12 +130,12 @@ export default function RoomBooker({
                 {onBack ? (
                     <Pressable onPress={onBack} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4 }} accessibilityRole="button">
                         <Ionicons name="chevron-back" size={16} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{backLabel ?? t('Back')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{backLabel ?? t('Back')}</Text>
                     </Pressable>
                 ) : null}
                 <View style={{ gap: 2 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{mode === 'staff' ? t('New booking') : t('Stay at {value}', { value: data?.hotel.title ?? t('this hotel') })}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {datesOk ? t('{checkin} → {checkout} · {nights} night{value}', { checkin: prettyDate(checkin), checkout: prettyDate(checkout), nights, value: nights === 1 ? '' : 's' }) : t('Pick your dates')}
                     </Text>
                 </View>
@@ -148,7 +149,7 @@ export default function RoomBooker({
                     </FormRow>
                     {stepper}
                     {!datesOk ? (
-                        <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {checkin < today ? t('Check-in can\'t be in the past.') : t('Check-out must be after check-in.')}
                         </Text>
                     ) : null}
@@ -156,7 +157,7 @@ export default function RoomBooker({
                 )}
 
                 {loading && !data ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {fitting.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Room type or feature')} /> : null}
                 {fitting.length && !rooms.length ? (
                     <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 12 }}>{t('No rooms match “{q}”.', { q: q.trim() })}</Text>
@@ -167,7 +168,7 @@ export default function RoomBooker({
                     </Text>
                 ) : null}
                 {data && rooms.length && !free.length && !q.trim() ? (
-                    <Text style={{ color: '#d97706', fontFamily: theme.font.bold, fontSize: 13 }}>{t('Every room is taken for these dates. Try other dates.')}</Text>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Every room is taken for these dates. Try other dates.')}</Text>
                 ) : null}
 
                 <View className="flex-row flex-wrap" style={{ margin: -6, opacity: loading ? 0.6 : 1 }}>
@@ -187,22 +188,22 @@ export default function RoomBooker({
                                         <View className="flex-row items-start" style={{ gap: 8 }}>
                                             <View style={{ flex: 1 }}>
                                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>{r.title}</Text>
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                                     {[r.room_type, `Sleeps ${r.max_guests}`].filter(Boolean).join(' · ')}
                                                 </Text>
                                             </View>
                                             <View className="items-end">
                                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{kes(r.price)}</Text>
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('per night')}</Text>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('per night')}</Text>
                                             </View>
                                         </View>
-                                        {r.about ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={3}>{r.about}</Text> : null}
+                                        {r.about ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={3}>{r.about}</Text> : null}
                                         {r.amenities.length ? (
                                             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                                                 {r.amenities.map((a) => (
                                                     <View key={a} className="flex-row items-center rounded-full px-2.5 py-1" style={{ gap: 4, backgroundColor: chipBg }}>
                                                         <Ionicons name={AMENITY_META[a].icon as any} size={12} color={theme.textDark} />
-                                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(AMENITY_META[a].label)}</Text>
+                                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(AMENITY_META[a].label)}</Text>
                                                     </View>
                                                 ))}
                                             </View>
@@ -237,12 +238,12 @@ export default function RoomBooker({
                         <CustomTextField label={mode === 'guest' ? t('Phone') : t('Guest phone')} required value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" />
                     </FormRow>
                     <CustomTextField label={t('Requests')} value={notes} onChangeText={setNotes} placeholder={t('e.g. Late arrival, ground floor')} maxLength={300} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {mode === 'guest'
                             ? t('You can pay now with mobile money or at the hotel.{value}', { value: picked?.amenities.includes('free_cancellation') ? t(' Free cancellation before check-in.') : '' })
                             : t('The booking is confirmed straight away. Take payment now or at check-out.')}
                     </Text>
-                    {formError ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{formError}</Text> : null}
+                    {formError ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{formError}</Text> : null}
                 </View>
             </AdminSheet>
         </View>

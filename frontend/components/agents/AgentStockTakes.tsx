@@ -7,6 +7,7 @@
 // worked come from the days each stocktaker counted — correct them if needed.
 // Backend: stocktakes/ (agent endpoint).
 
+import { C } from '@/utils/looks';
 import { agentMeApi, type Onboarder } from '@/api/agentsApi';
 import { agentStockTakesApi, STATUS_META, type CountLine, type StockTake, type StockTakeBooking, type StockTakeKind } from '@/api/stockTakesApi';
 import {
@@ -196,7 +197,7 @@ export default function AgentStockTakes() {
                     onPressItem={setViewing}
                     stats={[
                         { label: tx('Stock takes'), value: rows.length.toLocaleString() },
-                        { label: tx('Counting'), value: rows.filter((r) => r.status === 'COUNTING').length.toLocaleString(), color: '#f59e0b' },
+                        { label: tx('Counting'), value: rows.filter((r) => r.status === 'COUNTING').length.toLocaleString(), color: C.quiet },
                         { label: tx('Unpaid'), value: rows.filter((r) => r.status !== 'CANCELLED' && !r.is_paid).length.toLocaleString() },
                         { label: tx('Fees booked'), value: formatKES(rows.filter((r) => r.status !== 'CANCELLED').reduce((s, r) => s + Number(r.fee || 0), 0)) },
                     ]}
@@ -352,7 +353,7 @@ function BookingSheet({
                                 <CustomTextField name="daily_rate" label={tx('Pay per person per day (KES)')} required keyboardType="decimal-pad" />
                             </FormRow>
                             {cost > 0 ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {tx('Stocktakers’ pay if every day is worked: {cost}', { cost: formatKES(cost) })}
                                 </Text>
                             ) : null}
@@ -453,12 +454,12 @@ function StockTakeDetails({ stockTake, onClose, onChanged, onEdit }: { stockTake
                 </View>
 
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Stocktakers')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Stocktakers')}</Text>
                     {st.stocktakers.map((s) => (
                         <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{s.name}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{days_worked} day(s) × {daily_rate} = {amount_due} ·', { days_worked: s.days_worked, daily_rate: formatKES(s.daily_rate), amount_due: formatKES(s.amount_due) })} {s.payout_status === 'PAID' ? tx('paid') : tx('owed')}
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s.name}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{days_worked} day(s) × {daily_rate} = {amount_due} ·', { days_worked: s.days_worked, daily_rate: formatKES(s.daily_rate), amount_due: formatKES(s.amount_due) })} {s.payout_status === 'PAID' ? tx('paid') : tx('owed')}
                                     {s.payout_account ? '' : tx(' · no payout account')}
                                 </Text>
                             </View>
@@ -478,7 +479,7 @@ function StockTakeDetails({ stockTake, onClose, onChanged, onEdit }: { stockTake
                 </View>
 
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Count')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Count')}</Text>
                     {full?.report ? (
                         <StockTakeReportView
                             report={full.report}
@@ -518,7 +519,7 @@ function PriceBandHint() {
     }, [entity]);
     if (!band) return null;
     return (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
             {tx('{skus} stock items: at most {tokens} tokens (KES {tokens}).', { skus: band.skus.toLocaleString(), tokens: band.tokens.toLocaleString() })}
         </Text>
     );

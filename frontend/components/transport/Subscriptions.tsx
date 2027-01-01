@@ -6,6 +6,7 @@
 // the sacco's collection wallet, each payment released with an OTP.
 // Backend: vehicle_utils.create_vehicle_sacco_subscription / update_…, vehicle_money.py.
 
+import { C } from '@/utils/looks';
 import transportApi, { isTrue, ksh, SCHEDULES, type Subscription } from '@/api/transportApi';
 import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -42,7 +43,7 @@ export default function Subscriptions() {
                                 ksh(periodAmount(s)),
                                 label(s.schedule),
                                 isTrue(s.per_crew) ? 'per crew member' : 'per vehicle',
-                                <Pill key="s" label={isTrue(s.is_active) ? t('Active') : t('Off')} color={isTrue(s.is_active) ? '#10b981' : '#64748b'} />,
+                                <Pill key="s" label={isTrue(s.is_active) ? t('Active') : t('Off')} color={isTrue(s.is_active) ? C.strong : C.quiet} />,
                                 'Edit',
                             ]}
                         />

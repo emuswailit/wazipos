@@ -4,6 +4,7 @@
 //
 // Owns data + filter state, dispatches to the Web or Mobile view.
 
+import { C } from '@/utils/looks';
 import { DetailsDock } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { CustomerOrder } from '@/databases/types';
@@ -103,7 +104,8 @@ function buildConfig(onRetryUpload: () => void, isUploading: boolean): AdminList
 import { InvoiceModal } from './InvoiceModal';
 import { useOrdersData } from './useOrdersData';
 
-
+
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 /* =========================================================
@@ -285,14 +287,14 @@ export default function CustomerOrdersList() {
         return (
             <View
                 className="flex-1 justify-center items-center"
-                style={{ backgroundColor: '#f8fafc' }}
+                style={{ backgroundColor: C.field }}
             >
-                <ActivityIndicator size="large" color="#007AFF" />
+                <ActivityIndicator size="large" color={C.strong} />
                 <Text
                     className="mt-3"
                     style={{
-                        color: '#64748b',
-                        fontSize: 12,
+                        color: C.quiet,
+                        fontSize: 13,
                         fontWeight: '600',
                     }}
                 >
@@ -352,7 +354,7 @@ export default function CustomerOrdersList() {
                     rowActions={(o) => [{ icon: 'document-text-outline', label: tx('Invoice'), onPress: () => onView(o), tone: 'primary' }]}
                     stats={[
                         { label: tx('Orders'), value: counts.total.toLocaleString() },
-                        { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
+                        { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? C.quiet : undefined },
                         { label: tx('Value shown'), value: `KES ${formatKES(totalValue)}` },
                     ]}
                     filters={{
@@ -397,9 +399,9 @@ function PendingUploadsBar({
     if (pending === 0 && !message) return null;
 
     const hasFailed = failed > 0;
-    const fg = hasFailed ? '#be123c' : '#b45309';
-    const bg = hasFailed ? 'rgba(244,63,94,0.08)' : 'rgba(245,158,11,0.08)';
-    const border = hasFailed ? 'rgba(244,63,94,0.3)' : 'rgba(245,158,11,0.3)';
+    const fg = hasFailed ? C.danger : C.quiet;
+    const bg = hasFailed ? C.a(C.danger, 0.08) : C.a(C.quiet, 0.08);
+    const border = hasFailed ? C.a(C.danger, 0.3) : C.a(C.quiet, 0.3);
 
     const summary =
         pending === 0
@@ -412,10 +414,10 @@ function PendingUploadsBar({
         <View className="px-4 py-2.5 border-b flex-row items-center gap-3 flex-wrap" style={{ backgroundColor: bg, borderBottomColor: border }}>
             <View className="flex-1 min-w-[180px]">
                 {summary ? (
-                    <Text style={{ color: fg, fontFamily: theme.font.bold, fontSize: 12 }}>{summary}</Text>
+                    <Text style={{ color: fg, fontFamily: theme.font.bold, fontSize: 13 }}>{summary}</Text>
                 ) : null}
                 {message ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: summary ? 2 : 0 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: summary ? 2 : 0 }}>
                         {message}
                     </Text>
                 ) : null}
@@ -434,7 +436,7 @@ function PendingUploadsBar({
                     }}
                 >
                     {isUploading ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="cloud-upload-outline" size={14} color="#fff" />}
-                    <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
+                    <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
                         {isUploading ? tx('Uploading…') : tx('Retry upload')}
                     </Text>
                 </Pressable>
@@ -468,16 +470,16 @@ function SyncNotice({
     const since = lastSynced ? ` since ${lastSynced}` : '';
     const notice = !isOnline
         ? {
-            bg: 'rgba(244,63,94,0.10)', fg: '#be123c', border: 'rgba(244,63,94,0.35)',
+            bg: C.a(C.danger, 0.1), fg: C.danger, border: C.a(C.danger, 0.35),
             text: tx('You\'re offline. These orders may have changed on the server{since}. They\'ll update automatically when you\'re back online.', { since }),
         }
         : authRejected
             ? {
-                bg: 'rgba(244,63,94,0.10)', fg: '#be123c', border: 'rgba(244,63,94,0.35)',
+                bg: C.a(C.danger, 0.1), fg: C.danger, border: C.a(C.danger, 0.35),
                 text: tx('Your session has expired, so orders can\'t sync. Log in again to see the latest orders.'),
             }
             : {
-                bg: 'rgba(245,158,11,0.10)', fg: '#b45309', border: 'rgba(245,158,11,0.35)',
+                bg: C.a(C.quiet, 0.1), fg: C.quiet, border: C.a(C.quiet, 0.35),
                 text: tx('Reconnecting… orders may be out of date{since}.', { since }),
             };
 
@@ -487,7 +489,7 @@ function SyncNotice({
             className="px-4 py-2.5 border-b"
             style={{ backgroundColor: notice.bg, borderBottomColor: notice.border }}
         >
-            <Text style={{ color: notice.fg, fontFamily: theme.font.bold, fontSize: 12 }}>{notice.text}</Text>
+            <Text style={{ color: notice.fg, fontFamily: theme.font.bold, fontSize: 13 }}>{notice.text}</Text>
         </View>
     );
 }

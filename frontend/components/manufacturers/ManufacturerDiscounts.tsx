@@ -6,6 +6,7 @@
 // Running discounts are applied by the server when distributors order.
 // Backend: manufacturers/staff GetDiscounts / SavePriceDiscount / SaveQuantityDiscount.
 
+import { C } from '@/utils/looks';
 import { manufacturerStaffApi, type Discount, type ManufacturerLot } from '@/api/manufacturersApi';
 import { AdminFormSheet, AdminListView, formatDate, FormRow, FormSection, SegmentedControl, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -21,7 +22,7 @@ import { useWindowDimensions, View } from 'react-native';
 import * as Yup from 'yup';
 
 import { errorText, ok } from './OrderDetailsSheet';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 type Kind = 'PRICE' | 'QUANTITY';
@@ -101,7 +102,7 @@ export default function ManufacturerDiscounts() {
                 onEditItem={(d) => setEditing(d)}
                 stats={[
                     { label: t('Discounts'), value: rows.length.toLocaleString() },
-                    { label: t('Running'), value: rows.filter((d) => d.running).length.toLocaleString(), color: '#10b981' },
+                    { label: t('Running'), value: rows.filter((d) => d.running).length.toLocaleString(), color: C.strong },
                 ]}
                 page={1}
                 pageSize={100 as any}

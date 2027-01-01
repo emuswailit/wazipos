@@ -5,6 +5,7 @@
 // screens, kept on the device for offline viewing. Live alerts when a pharmacy
 // digitizes, quotes or dispenses one; ?prescription=<id> opens its details.
 
+import { C } from '@/utils/looks';
 import retailerPrescriptionsApi from '@/api/retailerPrescriptionsApi';
 import { LiveAlertBanner, type LiveAlert } from '@/components/common/LiveAlertBanner';
 import { AdminListView, formatDate, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
@@ -130,7 +131,7 @@ export default function UserPrescriptionsList() {
                 title: t("Prescription digitized"),
                 message: t("{value} has read your prescription.{value2}", { value: prescription.digitized_by_entity_title || 'WaziPOS', value2: prescription.entity_title ? ` ${prescription.entity_title} will send its quotation.` : ' Send it to a pharmacy to get prices.' }),
                 icon: 'checkmark-done-circle',
-                color: '#10b981',
+                color: C.strong,
                 onPress: open,
             });
         } else if (event === 'prescription.dispensed') {
@@ -139,7 +140,7 @@ export default function UserPrescriptionsList() {
                 title: t("Prescription fully dispensed"),
                 message: t("You’ve bought every medicine on this prescription.{value}", { value: prescription.has_long_term_items ? ' It has long-term medicine: check whether you have a follow-up appointment with your prescriber.' : '' }),
                 icon: 'bag-check',
-                color: '#10b981',
+                color: C.strong,
                 onPress: open,
             });
         } else if (event === 'prescription.quoted') {
@@ -151,7 +152,7 @@ export default function UserPrescriptionsList() {
                     ? t("{entity_title} quoted {value} medicine{value2} for KES {value3}{value4}. Pay by mobile money. Tap to view.", { entity_title: latest.entity_title, value: latest.lines?.length ?? 0, value2: latest.lines?.length === 1 ? '' : 's', value3: Number(latest.order?.total || 0).toLocaleString(), value4: latest.pickup_required ? '. Collect in person at the pharmacy' : latest.delivery_available ? '. Choose delivery or collection when you pay' : '' })
                     : t("A pharmacy sent a quotation. Tap to view."),
                 icon: 'pricetags',
-                color: '#6366f1',
+                color: C.strong,
                 onPress: open,
             });
         }
@@ -226,8 +227,8 @@ export default function UserPrescriptionsList() {
                 onPressItem={setDetailsTarget}
                 stats={[
                     { label: t('Prescriptions'), value: String(list.items.length) },
-                    { label: t('Queuing'), value: String(queuing), color: '#f59e0b' },
-                    { label: t('To check'), value: String(toCheck), color: toCheck ? '#f43f5e' : undefined },
+                    { label: t('Queuing'), value: String(queuing), color: C.quiet },
+                    { label: t('To check'), value: String(toCheck), color: toCheck ? C.danger : undefined },
                 ]}
                 filters={{
                     options: [
@@ -261,7 +262,7 @@ export default function UserPrescriptionsList() {
                         title: t("Sent to the pharmacy"),
                         message: t("{value} has been notified. You’ll get an alert when its quotation arrives.", { value: fresh.entity_title || 'The pharmacy' }),
                         icon: 'return-up-forward-outline',
-                        color: '#6366f1',
+                        color: C.strong,
                     });
                 }}
             />

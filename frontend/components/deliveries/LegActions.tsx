@@ -9,6 +9,7 @@
 //     LOCAL / LAST_MILE -> "Delivered" (+ the buyer's delivery code)
 //   any open state -> "Failed"
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type LegStatus, type ShipmentLeg } from '@/api/deliveriesApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
 import React, { useState } from 'react';
@@ -85,7 +86,7 @@ export function LegActions({ leg, onChanged }: Props) {
                 </>
             )}
             <SheetButton label={t('Report a failed delivery')} variant="ghost" icon="alert-circle-outline" onPress={() => run('FAILED')} loading={busy === 'FAILED'} grow />
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

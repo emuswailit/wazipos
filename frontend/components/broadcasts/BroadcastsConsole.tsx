@@ -12,6 +12,7 @@
 // Followers get only the channels they agreed to, and can stop any time (app or email link).
 // Phone numbers and emails are never shown to the business.
 
+import { C } from '@/utils/looks';
 import broadcastsApi, {
     errorOf,
     isOk,
@@ -107,7 +108,7 @@ function Card({ children, style }: { children: React.ReactNode; style?: any }) {
 
 function Label({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{children}</Text>;
 }
 
 function channelsOf(b: Pick<Broadcast, 'send_push' | 'send_sms' | 'send_email'>) {
@@ -146,7 +147,7 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
                 <>
                     <View className="flex-row" style={{ gap: 8, flexWrap: 'wrap' }}>
                         <StatChip label={tx('Staff')} value={String(a!.staff)} />
-                        <StatChip label={tx('Followers')} value={String(a!.followers)} color="#e11d48" />
+                        <StatChip label={tx('Followers')} value={String(a!.followers)} color={C.danger} />
                         <StatChip label={tx('Allow app')} value={String(a!.followers_push)} />
                         <StatChip label={tx('Allow SMS')} value={String(a!.followers_sms)} />
                         <StatChip label={tx('Allow email')} value={String(a!.followers_email)} />
@@ -168,7 +169,7 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
                                     onPress={() => setFilter(f.key)}
                                     style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
                                 >
-                                    <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tr(f.label)}</Text>
+                                    <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tr(f.label)}</Text>
                                 </Pressable>
                             );
                         })}
@@ -196,14 +197,14 @@ function ListView({ home, error, loading, onRefresh, onNew, onOpen }: { home: Br
                                         <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{b.title}</Text>
                                         <StatusPill tone={meta.tone} label={meta.label} />
                                     </View>
-                                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         {b.audience_label} · {channelsOf(b)}
                                     </Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {time}
                                         {b.status === 'SENT' ? tx(' · reached {recipients_count}{value}', { recipients_count: b.recipients_count, value: b.read_count !== undefined ? `, read ${b.read_count}` : '' }) : ''}
                                     </Text>
-                                    {b.status === 'FAILED' && b.note ? <Text numberOfLines={2} style={{ color: '#e11d48', fontFamily: theme.font.medium, fontSize: 12 }}>{b.note}</Text> : null}
+                                    {b.status === 'FAILED' && b.note ? <Text numberOfLines={2} style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{b.note}</Text> : null}
                                 </View>
                             </Pressable>
                         );
@@ -361,7 +362,7 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
         <Shell>
             <Pressable onPress={onCancel} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Broadcasts')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Broadcasts')}</Text>
             </Pressable>
             <PosHeader icon={Megaphone} title={draft ? tx('Edit message') : tx('New message')} subtitle={tx('From {title}', { title: home.business.title })} />
             {error ? <InlineNotice message={error} /> : null}
@@ -399,8 +400,8 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                         <View key={p.sku} className="flex-row items-center" style={{ gap: 10, padding: 8, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                             {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{p.title}</Text>
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                             <Pressable onPress={() => setProducts((l) => l.filter((x) => x.sku !== p.sku))} hitSlop={8}>
                                 <Ionicons name="close-circle" size={20} color={theme.textDark} />
@@ -438,7 +439,7 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                 <ChoiceChips label={tx('Who gets it')} options={AUDIENCES} value={audience} onChange={setAudience} />
                 {audience === 'SELECTED' ? (
                     <View className="flex-row items-center" style={{ gap: 10 }}>
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                             {selected.length ? tx('{count} {value} picked', { count: selected.length, value: selected.length === 1 ? tx('person') : tx('people') }) : tx('Nobody picked yet')}
                         </Text>
                         <SoftButton label={tx('Pick people')} tone="neutral" onPress={() => setPickPeople(true)} />
@@ -450,12 +451,12 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                             {tx('Reaches {recipients}', { recipients: estimate.recipients })} {estimate.recipients === 1 ? tx('person') : tx('people')}
                             {estimate.recipients ? tx(' ({staff} staff, {followers} followers)', { staff: estimate.staff, followers: estimate.followers }) : ''}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {tx('Inbox {inbox} · App notifications {push} ({push_devices} with the app on a phone)', { inbox: estimate.inbox, push: estimate.push, push_devices: estimate.push_devices })}{sms ? tx(' · SMS {sms}', { sms: estimate.sms }) : ''}
                             {email ? tx(' · Email {email}', { email: estimate.email }) : ''}
                         </Text>
                         {sms && Number(estimate.sms_tokens) > 0 ? (
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                                 {tx('SMS cost: {sms_tokens} tokens ({sms} × {sms_parts} part{value})', { sms_tokens: Number(estimate.sms_tokens).toLocaleString(), sms: estimate.sms, sms_parts: estimate.sms_parts, value: estimate.sms_parts === 1 ? '' : 's' })}
                                 {home.tokens !== null ? tx(' · you have {tokens}', { tokens: Number(home.tokens).toLocaleString() }) : ''}
                             </Text>
@@ -474,16 +475,16 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                         <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{home.business.title[0]?.toUpperCase()}</Text>
                     </View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{home.business.title}</Text>
+                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{home.business.title}</Text>
                         <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title.trim() || tx('Your title')}</Text>
-                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{body.trim() || tx('Your description')}</Text>
+                        <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{body.trim() || tx('Your description')}</Text>
                     </View>
                     {previewImage ? <Image source={{ uri: previewImage }} style={{ width: 64, height: 64, borderRadius: 12 }} /> : null}
                 </View>
                 {sms && estimate?.sms_text ? (
                     <View style={{ gap: 4 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('SMS')}</Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, padding: 10, borderRadius: 12, backgroundColor: theme.background }}>{estimate.sms_text}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('SMS')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, padding: 10, borderRadius: 12, backgroundColor: theme.background }}>{estimate.sms_text}</Text>
                     </View>
                 ) : null}
             </Card>
@@ -515,7 +516,7 @@ function Composer({ home, draft, onDone, onCancel }: { home: BroadcastHome; draf
                                 ['Tomorrow 9 am', 'tomorrow9'],
                             ] as const).map(([label, v]) => (
                                 <Pressable key={label} onPress={() => preset(v as any)} style={{ paddingHorizontal: 12, height: 30, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: border }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{label}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
                                 </Pressable>
                             ))}
                         </View>
@@ -569,8 +570,8 @@ function ProductPicker({ visible, chosen, max, onClose, onAdd }: { visible: bool
                         >
                             {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{p.title}</Text>
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                             <Ionicons name={on ? 'checkmark-circle' : 'add-circle-outline'} size={22} color={theme.primary} />
                         </Pressable>
@@ -599,7 +600,7 @@ function PeoplePicker({ visible, selected, onClose, onChange }: { visible: boole
     const toggle = (id: string) => onChange(set.has(id) ? selected.filter((x) => x !== id) : [...selected, id]);
     const allShown = shown.length > 0 && shown.every((p) => set.has(p.id));
     const toggleAll = () => onChange(allShown ? selected.filter((id) => !shown.some((p) => p.id === id)) : Array.from(new Set([...selected, ...shown.map((p) => p.id)])));
-    const tag = (on: boolean, label: string) => (on ? <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11 }}>{label}</Text> : null);
+    const tag = (on: boolean, label: string) => (on ? <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{label}</Text> : null);
 
     return (
         <AdminSheet visible={visible} onClose={onClose} title={tx('Pick people')} subtitle={tx("{length} picked", { length: selected.length })} icon="people-outline" width={560} footer={<SheetButton label={tx('Done')} onPress={onClose} grow />}>
@@ -610,14 +611,14 @@ function PeoplePicker({ visible, selected, onClose, onChange }: { visible: boole
                         const on = k === kind;
                         return (
                             <Pressable key={k} onPress={() => setKind(k)} style={{ paddingHorizontal: 12, height: 30, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}>
-                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{k === 'ALL' ? tx('Everyone') : k === 'STAFF' ? tx('Staff') : tx('Followers')}</Text>
+                                <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{k === 'ALL' ? tx('Everyone') : k === 'STAFF' ? tx('Staff') : tx('Followers')}</Text>
                             </Pressable>
                         );
                     })}
                     <View style={{ flex: 1 }} />
                     {shown.length ? (
                         <Pressable onPress={toggleAll} hitSlop={8}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{allShown ? tx('Clear these') : tx('Pick all shown')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{allShown ? tx('Clear these') : tx('Pick all shown')}</Text>
                         </Pressable>
                     ) : null}
                 </View>
@@ -629,9 +630,9 @@ function PeoplePicker({ visible, selected, onClose, onChange }: { visible: boole
                         <Pressable key={p.id} onPress={() => toggle(p.id)} className="flex-row items-center" style={{ gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}0d` : 'transparent' }}>
                             <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? theme.primary : theme.textDark} />
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.name}</Text>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{p.name}</Text>
                                 <View className="flex-row" style={{ gap: 8 }}>
-                                    <Text style={{ color: p.reason === 'STAFF' ? theme.primary : '#e11d48', fontFamily: theme.font.semibold, fontSize: 11 }}>{p.reason === 'STAFF' ? tx('Staff') : tx('Follower')}</Text>
+                                    <Text style={{ color: p.reason === 'STAFF' ? theme.primary : C.danger, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{p.reason === 'STAFF' ? tx('Staff') : tx('Follower')}</Text>
                                     {tag(p.push, p.has_app ? 'App' : 'Inbox')}
                                     {tag(p.sms, 'SMS')}
                                     {tag(p.email, 'Email')}
@@ -695,7 +696,7 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
         <Shell refreshing={false} onRefresh={load}>
             <Pressable onPress={onBack} className="flex-row items-center" style={{ gap: 6, alignSelf: 'flex-start' }} hitSlop={8}>
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Broadcasts')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Broadcasts')}</Text>
             </Pressable>
             {error ? <InlineNotice message={error} /> : null}
             {!b && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
@@ -705,7 +706,7 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{b.title}</Text>
                         <StatusPill tone={STATUS_META[b.status].tone} label={tr(STATUS_META[b.status].label)} />
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {b.audience_label} · {channelsOf(b)}
                         {b.status === 'SCHEDULED' && b.scheduled_for ? tx(' · goes out {value}', { value: new Date(b.scheduled_for).toLocaleString() }) : ''}
                         {b.sent_at ? tx(' · sent {value}{value2}', { value: new Date(b.sent_at).toLocaleString(), value2: b.sent_by ? ` by ${b.sent_by}` : '' }) : ''}
@@ -722,7 +723,7 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                             {b.send_sms ? <StatChip label="SMS" value={String(b.sms_count)} /> : null}
                             {b.send_email ? <StatChip label={tx('Emails')} value={String(b.email_count)} /> : null}
                             {Number(b.tokens_charged) > 0 ? <StatChip label={tx('Tokens')} value={Number(b.tokens_charged).toLocaleString()} /> : null}
-                            {b.reported_count ? <StatChip label={tx('Reported')} value={String(b.reported_count)} color="#e11d48" /> : null}
+                            {b.reported_count ? <StatChip label={tx('Reported')} value={String(b.reported_count)} color={C.danger} /> : null}
                         </View>
                     ) : null}
                     {b.estimate ? (
@@ -738,11 +739,11 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                         {b.products.map((p) => (
                             <View key={p.sku} className="flex-row items-center" style={{ gap: 10, padding: 8, borderRadius: 12, borderWidth: 1, borderColor: border }}>
                                 {p.image ? <Image source={{ uri: p.image }} style={{ width: 44, height: 44, borderRadius: 8 }} /> : <Ionicons name="pricetag-outline" size={20} color={theme.primary} />}
-                                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{p.title}</Text>
-                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
+                                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{p.title}</Text>
+                                {p.price ? <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('KES {price}', { price: Number(p.price).toLocaleString() })}</Text> : null}
                             </View>
                         ))}
-                        {b.link_url ? <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Button:')} {b.link_label || tx('Open')} → {b.link_url}</Text> : null}
+                        {b.link_url ? <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Button:')} {b.link_label || tx('Open')} → {b.link_url}</Text> : null}
                     </Card>
 
                     <View className="flex-row" style={{ gap: 10, flexWrap: 'wrap' }}>
@@ -789,8 +790,8 @@ function Detail({ id, onBack, onEdit, onOpen }: { id: string; onBack: () => void
                             {deliveries.slice(0, 300).map((d, i) => (
                                 <View key={`${d.name}-${i}`} className="flex-row items-center" style={{ gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: border }}>
                                     <Ionicons name={d.read ? 'checkmark-done' : 'checkmark'} size={16} color={d.read ? theme.primary : theme.textDark} />
-                                    <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{d.name}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                    <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{d.name}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {[d.reason === 'STAFF' ? 'Staff' : 'Follower', d.push && 'App', d.sms && 'SMS', d.email && 'Email', d.reported && 'Reported'].filter(Boolean).join(' · ')}
                                     </Text>
                                 </View>

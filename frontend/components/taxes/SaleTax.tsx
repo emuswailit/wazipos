@@ -62,15 +62,15 @@ export default function SaleTax({ kind, order, tax: given }: { kind: SaleKind; o
     if (!t || !TAXES_ACTIVE) return null;
     const line = (left: string, right: string, bold?: boolean) => (
         <View key={left} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-            <Text style={{ flex: 1, color: bold ? theme.text : theme.textDark, fontFamily: bold ? theme.font.bold : theme.font.regular, fontSize: 12.5 }}>{left}</Text>
-            <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.medium, fontSize: 12.5 }}>{right}</Text>
+            <Text style={{ flex: 1, color: bold ? theme.text : theme.textDark, fontFamily: bold ? theme.font.bold : theme.font.regular, fontSize: 13.5 }}>{left}</Text>
+            <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.medium, fontSize: 13.5 }}>{right}</Text>
         </View>
     );
     return (
         <View style={{ gap: 6, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="receipt-outline" size={15} color={theme.primary} />
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Tax')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Tax')}</Text>
             </View>
             {t.seller_kra_pin ? line(tx("Seller KRA PIN"), t.seller_kra_pin) : null}
             {t.invoice_number ? line(tx("Tax invoice"), t.invoice_number) : null}
@@ -81,7 +81,7 @@ export default function SaleTax({ kind, order, tax: given }: { kind: SaleKind; o
                     {line(t.prices_include_vat ? tx("VAT included in the prices") : 'VAT', kes(t.tax_total), true)}
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>{t.status_line}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>{t.status_line}</Text>
             )}
         </View>
     );
@@ -93,5 +93,5 @@ export function BillTaxNote({ tax }: { tax?: BillTax | null }) {
     const text = tax.vat_registered
         ? tx('Includes VAT {rate}%: {tax_total}{value}', { rate: Number(tax.rate), tax_total: kes(tax.tax_total), value: tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : '' })
         : tx('No VAT: the seller is not VAT-registered{value}', { value: tax.seller_kra_pin ? ` · KRA PIN ${tax.seller_kra_pin}` : '' });
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>{text}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>{text}</Text>;
 }

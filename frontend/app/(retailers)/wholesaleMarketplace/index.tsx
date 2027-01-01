@@ -19,6 +19,7 @@
 //     web    → onClick (with stopPropagation)
 //     native → onStartShouldSetResponder + onResponderRelease
 
+import { C } from '@/utils/looks';
 import wholesalersApi from '@/api/wholesalersApi';
 import type { EntityItem } from '@/databases/types';
 import { useApi } from '@/hooks/useApi';
@@ -376,7 +377,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     const outOfStock = product.stock <= 0;
     const onIndent = (indentQuantity ?? 0) > 0;
     const isRow = layout === 'row';
-    const imageBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const imageBg = isDarkMode ? C.nightPanel : C.mist;
 
     const addButton = onAddPress ? (
         <View
@@ -406,9 +407,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 borderRadius: 18,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: onIndent ? '#16a34a' : theme.primary,
+                backgroundColor: onIndent ? C.primary : theme.primary,
                 borderWidth: 2,
-                borderColor: isDarkMode ? '#0f172a' : '#ffffff',
+                borderColor: isDarkMode ? C.nightLine : '#ffffff',
                 ...cardShadow('soft'),
                 ...webPointer,
             }}
@@ -426,7 +427,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         paddingHorizontal: 5,
                         backgroundColor: '#fff',
                         borderWidth: 1.5,
-                        borderColor: '#16a34a',
+                        borderColor: C.strong,
                         alignItems: 'center',
                         justifyContent: 'center',
                     }}
@@ -434,8 +435,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <Text
                         style={{
                             fontFamily: theme.font.bold,
-                            fontSize: 10,
-                            color: '#16a34a',
+                            fontSize: 12,
+                            color: C.strong,
                             lineHeight: 12,
                         }}
                     >
@@ -480,10 +481,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         paddingHorizontal: 6,
                         paddingVertical: 2,
                         borderRadius: 6,
-                        backgroundColor: '#dc2626',
+                        backgroundColor: C.dangerFill,
                     }}
                 >
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: '#fff', letterSpacing: 0.4 }}>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: '#fff', letterSpacing: 0.4 }}>
                         -{product.price_discount!.percent}%
                     </Text>
                 </View>
@@ -498,11 +499,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         paddingHorizontal: 6,
                         paddingVertical: 2,
                         borderRadius: 6,
-                        backgroundColor: '#16a34a',
+                        backgroundColor: C.primary,
                         maxWidth: '58%',
                     }}
                 >
-                    <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 9, color: '#fff', letterSpacing: 0.3 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 11.5, color: '#fff', letterSpacing: 0.3 }}>
                         {product.quantity_discount!.title.toUpperCase()}
                     </Text>
                 </View>
@@ -519,12 +520,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     style={{
                         fontFamily: theme.font.bold,
                         fontSize: 15,
-                        color: hasDiscount ? '#dc2626' : theme.primary,
+                        color: hasDiscount ? C.danger : theme.primary,
                     }}
                 >
                     {t('KES {price}', { price: product.price.toFixed(2) })}
                 </Text>
-                <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark, marginLeft: 3 }}>
+                <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.textDark, marginLeft: 3 }}>
                     /{product.unit}
                 </Text>
                 {hasDiscount && product.original_price > product.price && (
@@ -532,7 +533,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                         style={{
                             marginLeft: 6,
                             fontFamily: theme.font.regular,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             color: theme.textDark,
                             textDecorationLine: 'line-through',
                         }}
@@ -552,7 +553,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     numberOfLines={1}
                     style={{
                         fontFamily: theme.font.medium,
-                        fontSize: 10,
+                        fontSize: 12,
                         letterSpacing: 0.5,
                         textTransform: 'uppercase',
                         color: theme.textDark,
@@ -573,7 +574,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     {product.name}
                 </Text>
                 {hasQtyDiscount && isRow ? (
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 10, color: '#16a34a', marginTop: 3 }}>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: C.strong, marginTop: 3 }}>
                         {product.quantity_discount!.title.toUpperCase()}
                     </Text>
                 ) : null}
@@ -583,8 +584,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <Text
                     style={{
                         fontFamily: theme.font.regular,
-                        fontSize: 11,
-                        color: outOfStock ? '#dc2626' : theme.textDark,
+                        fontSize: 12.5,
+                        color: outOfStock ? C.danger : theme.textDark,
                         marginTop: 2,
                     }}
                 >

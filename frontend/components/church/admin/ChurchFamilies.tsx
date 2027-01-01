@@ -91,11 +91,11 @@ function FamiliesBody({ state, canEdit, canView }: { state: ChurchAdminState; ca
                     <Pressable key={f.id} onPress={() => setOpenId(f.id)} accessibilityRole="button" accessibilityLabel={f.name} style={pointer}>
                         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                             <View style={{ width: 54, alignItems: 'center' }}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{f.number}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{f.number}</Text>
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{f.name}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                     {[f.head, `${f.size} ${f.size === 1 ? 'person' : 'people'}`, f.area, f.cell_group?.name].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
@@ -244,7 +244,7 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
                 {!f && !error ? <ActivityIndicator color={theme.primary} /> : null}
                 {f ? (
                     <View style={{ gap: 10 }}>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {[f.cell_group ? `Cell: ${f.cell_group.name}` : null, f.joined_on ? `Joined ${fmtDate(f.joined_on)}` : null, f.parent_family ? `From ${f.parent_family.number} ${f.parent_family.name}` : null].filter(Boolean).join(' · ')}
                         </Text>
                         {f.notes ? <Text style={{ color: theme.text, fontFamily: theme.font.regular }}>{f.notes}</Text> : null}
@@ -252,7 +252,7 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
                             <Pressable key={m.id} onPress={() => setMemberId(m.id)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderColor: theme.border, ...pointer }}>
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5, opacity: m.status === 'ACTIVE' || m.status === 'VISITOR' ? 1 : 0.55 }}>{m.name}</Text>
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         {[m.role_label, m.age != null ? `${m.age} yrs` : null, m.phone].filter(Boolean).join(' · ')}
                                     </Text>
                                 </View>
@@ -261,7 +261,7 @@ function FamilySheet({ state, familyId, canEdit, onClose, onChanged }: { state: 
                             </Pressable>
                         ))}
                         {(f.branch_families ?? []).length ? (
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 6 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 6 }}>
                                 {tx('Families started by its children: {map}', { map: f.branch_families!.map((b) => `${b.number} ${b.name}`).join(', ') })}
                             </Text>
                         ) : null}

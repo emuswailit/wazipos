@@ -7,6 +7,7 @@
 // and filter state, owns pagination state, dispatches to the Web or
 // Mobile breakpoint, and mounts the details modal.
 
+import { C } from '@/utils/looks';
 import {
     PAGE_SIZE_OPTIONS,
     type PageSize,
@@ -292,8 +293,8 @@ const RetailerRequisitionsList: React.FC = () => {
             ]}
             stats={[
                 { label: tx('Requisitions'), value: counts.total.toLocaleString() },
-                { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
-                { label: tx('Balance due'), value: `KES ${formatKES(counts.visibleBalance)}`, color: counts.visibleBalance ? '#f43f5e' : undefined },
+                { label: tx('Not paid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? C.quiet : undefined },
+                { label: tx('Balance due'), value: `KES ${formatKES(counts.visibleBalance)}`, color: counts.visibleBalance ? C.danger : undefined },
             ]}
             filters={{
                 options: [

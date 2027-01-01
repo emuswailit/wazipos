@@ -17,6 +17,7 @@
 //
 // On native, the RN Modal is kept — it works there.
 
+import { C } from '@/utils/looks';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import { useShopperCart } from "@/context/ShopperCartContext";
@@ -158,8 +159,8 @@ export default function RetailerQuantityModal({
     const stock = getReceiptStock(product);
     const canSubmit = qty > 0 && qty <= stock;
 
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subtleBg = isDarkMode ? "#0f172a" : "#f1f5f9";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
 
     /* ── Handlers ─────────────────────────────────────────── */
 
@@ -243,10 +244,10 @@ export default function RetailerQuantityModal({
                         <Text
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 letterSpacing: 1,
                                 textTransform: "uppercase",
-                                color: isEditing ? "#16a34a" : theme.primary,
+                                color: isEditing ? C.strong : theme.primary,
                                 marginBottom: 2,
                             }}
                         >
@@ -338,7 +339,7 @@ export default function RetailerQuantityModal({
                     <Text
                         style={{
                             fontFamily: theme.font.bold,
-                            fontSize: 10,
+                            fontSize: 12,
                             letterSpacing: 0.6,
                             textTransform: "uppercase",
                             color: theme.textDark,
@@ -422,7 +423,7 @@ export default function RetailerQuantityModal({
                             marginTop: 6,
                             fontFamily: theme.font.regular,
                             fontSize: theme.fontSize.xs,
-                            color: qty > stock ? "#dc2626" : theme.textDark,
+                            color: qty > stock ? C.danger : theme.textDark,
                         }}
                     >
                         {qty > stock
@@ -452,14 +453,14 @@ export default function RetailerQuantityModal({
                                 borderRadius: 10,
                                 alignItems: "center",
                                 justifyContent: "center",
-                                backgroundColor: "rgba(220,38,38,0.1)",
+                                backgroundColor: C.a(C.danger, 0.1),
                                 borderWidth: 1,
-                                borderColor: "rgba(220,38,38,0.35)",
+                                borderColor: C.a(C.danger, 0.35),
                                 marginRight: 8,
                                 ...webPointer,
                             }}
                         >
-                            <Trash2 size={16} color="#dc2626" />
+                            <Trash2 size={16} color={C.danger} />
                         </View>
                     )}
 

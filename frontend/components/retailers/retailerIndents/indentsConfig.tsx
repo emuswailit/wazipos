@@ -3,6 +3,7 @@
 // How a retailer indent (a purchase plan built from wholesaler offers) is shown
 // in lists and details. Helpers are shared by the list views and the details sheet.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import type { RetailerIndent, RetailerIndentItem } from '@/databases/types';
 import React from 'react';
@@ -115,7 +116,7 @@ export const indentsConfig: AdminListConfig<RetailerIndent> = {
     keyOf: (i, idx) => `${indentKey(i) || 'indent'}-${idx}`,
     titleOf: indentTitle,
     subtitleOf: (i) => [textOr(i.entity_title, ''), campaignTitleOf(i)].filter(Boolean).join(' · ') || null,
-    avatarOf: (i) => ({ icon: 'document-text-outline', color: isOverBudget(i) ? '#f43f5e' : toBool(i.is_open) ? '#10b981' : '#64748b' }),
+    avatarOf: (i) => ({ icon: 'document-text-outline', color: isOverBudget(i) ? C.danger : toBool(i.is_open) ? C.strong : C.quiet }),
     badgesOf: indentBadges,
     metricOf: (i) => ({ value: formatKES(i.total_cost), label: t("{value} item{value2}", { value: indentItemCount(i), value2: indentItemCount(i) === 1 ? '' : 's' }) }),
     metaOf: (i) => formatDate(i.created),

@@ -3,6 +3,7 @@
 // Profile: the saccos the person belongs to, one tap from each one's page (utils/mySaccos).
 // Nothing at all for people who aren't in a sacco; `render` puts it in the profile's own section.
 
+import { C } from '@/utils/looks';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
@@ -23,7 +24,7 @@ export default function ProfileSaccosCard({ render }: { render: (body: React.Rea
                     key={s.id}
                     first={i === 0}
                     icon="people-outline"
-                    color="#10b981"
+                    color={C.strong}
                     title={s.title}
                     subtitle={s.my_roles.map((r) => t(SACCO_ROLE_LABEL[r])).join(' · ')}
                     onPress={() => router.push(`/mySacco?sacco=${s.id}` as any)}

@@ -7,6 +7,7 @@
 // Tabs: Devices (register, send an M-Pesa prompt, give free access, disconnect),
 // Router setup (the MikroTik manual) and TV payments (how the money works).
 
+import { C } from '@/utils/looks';
 import wifiApi, { DEVICE_KINDS, formatMac, isPrivateMac, lengthLabel, type WifiDevice, type WifiRouter, type WifiTariff } from '@/api/wifiApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, ChoiceChips, SearchField, SegmentedControl, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -97,17 +98,17 @@ function DevicesTab() {
             <ScrollView contentContainerStyle={{ padding: 14, paddingTop: 6, gap: 10, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                     <StatChip label={tx('Devices')} value={String(rows?.length ?? 0)} />
-                    <StatChip label={tx('Online now')} value={String(online)} color={online ? '#10b981' : undefined} />
+                    <StatChip label={tx('Online now')} value={String(online)} color={online ? C.strong : undefined} />
                     <View style={{ flex: 1 }} />
                     <SheetButton label={tx('Add a TV / device')} icon="add" onPress={() => setEdit('new')} />
                 </View>
                 <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, MAC or customer')} variant="mobile" />
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {rows && !rows.length ? (
                     <View className="rounded-2xl p-4" style={{ gap: 6, borderWidth: 1, borderColor: border, borderStyle: 'dashed' }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('No TVs yet')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                             {tx('Add a TV here, or guests add their own from the hotspot page on their phone ("Connect a Smart TV"). Set the router up first — see Router setup.')}
                         </Text>
                     </View>
@@ -116,12 +117,12 @@ function DevicesTab() {
                     const kind = DEVICE_KINDS.find((k) => k.value === d.kind);
                     return (
                         <Pressable key={d.id} onPress={() => setOpenId(d.id)} style={[{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }, cardShadow]}>
-                            <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: d.is_connected ? 'rgba(16,185,129,0.12)' : `${theme.primary}12` }}>
-                                <Ionicons name={(kind?.icon as any) ?? 'tv-outline'} size={21} color={d.is_connected ? '#10b981' : theme.primary} />
+                            <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: d.is_connected ? C.a(C.strong, 0.12) : `${theme.primary}12` }}>
+                                <Ionicons name={(kind?.icon as any) ?? 'tv-outline'} size={21} color={d.is_connected ? C.strong : theme.primary} />
                             </View>
                             <View style={{ flex: 1, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{d.label}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {[d.mac_address, d.customer_name, d.router_title].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
@@ -192,7 +193,7 @@ function DeviceForm({ device, routers, onClose, onSaved }: { device: WifiDevice 
                     hint={mac ? tx('Saved as {mac}', { mac }) : tx('On the TV: Settings → Network → About / Network status. Use the WiFi (wireless) MAC, not the cable one.')}
                 />
                 {mac && isPrivateMac(mac) ? (
-                    <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                         {tx('This looks like a private (random) address. Turn off "Private / random MAC" on the TV for this WiFi, then read it again.')}
                     </Text>
                 ) : null}
@@ -208,7 +209,7 @@ function DeviceForm({ device, routers, onClose, onSaved }: { device: WifiDevice 
                     </View>
                 </View>
                 <CustomTextField label={tx('Notes (optional)')} value={v.notes} onChangeText={(t) => set('notes', t)} />
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                 <SheetButton label={tx('Save')} icon="checkmark" loading={busy} disabled={!mac || v.label.trim().length < 2} onPress={() => void save()} />
             </View>
         </AdminSheet>
@@ -281,14 +282,14 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                     {d.router_title ? <AdminBadgePill badge={{ label: d.router_title, tone: 'neutral', icon: 'wifi-outline' }} /> : null}
                 </View>
                 {d.customer_name || d.customer_phone ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[d.customer_name, d.customer_phone].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{[d.customer_name, d.customer_phone].filter(Boolean).join(' · ')}</Text>
                 ) : null}
                 {d.last_payment ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('Last payment:')} {d.last_payment.tariff ?? tx('package')} · {kes(d.last_payment.amount)} · {d.last_payment.status.toLowerCase()} · {until(d.last_payment.created)}
                     </Text>
                 ) : null}
-                {d.notes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.notes}</Text> : null}
+                {d.notes ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{d.notes}</Text> : null}
 
                 <View className="rounded-2xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: border }}>
                     <SegmentedControl<'CHARGE' | 'GRANT'>
@@ -310,7 +311,7 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                         waiting ? (
                             <View className="flex-row items-center" style={{ gap: 8 }}>
                                 <ActivityIndicator color={theme.primary} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Waiting for the customer\'s PIN…')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Waiting for the customer\'s PIN…')}</Text>
                             </View>
                         ) : (
                             <>
@@ -332,7 +333,7 @@ function DeviceSheet({ device: d, tariffs, onClose, onChanged, onRemoved, onEdit
                     )}
                 </View>
 
-                {msg ? <Text style={{ color: msg.good ? '#10b981' : '#f43f5e', fontFamily: theme.font.semibold, fontSize: 13 }}>{msg.text}</Text> : null}
+                {msg ? <Text style={{ color: msg.good ? C.strong : C.danger, fontFamily: theme.font.semibold, fontSize: 14 }}>{msg.text}</Text> : null}
 
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     {d.is_connected ? (
@@ -372,14 +373,14 @@ function useManual() {
         </View>
     );
     const Code = ({ children }: { children: string }) => (
-        <View style={{ padding: 12, borderRadius: 12, backgroundColor: '#0b1220', borderWidth: 1, borderColor: border }}>
-            <Text selectable style={{ color: '#d1fae5', fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 12.5, lineHeight: 19 }}>{children}</Text>
+        <View style={{ padding: 12, borderRadius: 12, backgroundColor: C.ink, borderWidth: 1, borderColor: border }}>
+            <Text selectable style={{ color: C.pale, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13.5, lineHeight: 19 }}>{children}</Text>
         </View>
     );
     const Tip = ({ children, tone = 'info' }: { children: React.ReactNode; tone?: 'info' | 'warn' }) => (
-        <View className="flex-row rounded-xl p-3" style={{ gap: 8, backgroundColor: tone === 'warn' ? 'rgba(217,119,6,0.10)' : `${theme.primary}10` }}>
-            <Ionicons name={tone === 'warn' ? 'warning-outline' : 'information-circle-outline'} size={18} color={tone === 'warn' ? '#d97706' : theme.primary} />
-            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{children}</Text>
+        <View className="flex-row rounded-xl p-3" style={{ gap: 8, backgroundColor: tone === 'warn' ? C.a(C.quiet, 0.1) : `${theme.primary}10` }}>
+            <Ionicons name={tone === 'warn' ? 'warning-outline' : 'information-circle-outline'} size={18} color={tone === 'warn' ? C.quiet : theme.primary} />
+            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{children}</Text>
         </View>
     );
     return { H, P, B, Li, Code, Tip };

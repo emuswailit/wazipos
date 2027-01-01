@@ -10,6 +10,7 @@
 //   PharmacyDesk       the queue: open the pharmacy order for a prescription, then close
 //                      it with the payment method (mobile money number when needed)
 
+import { C } from '@/utils/looks';
 import hospitalApi, { errorOf, isOk, rows, type Prescription, type PrescriptionItem, type PrescriptionOrder } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { PrescriptionCamera, type PrescriptionPage } from '@/components/common/scanner/PrescriptionCamera';
@@ -265,7 +266,7 @@ export function PrescriptionSheet({
                             {rx.images.map((url, i) => (
                                 <Pressable key={url} onPress={() => void Linking.openURL(url)} className="flex-row items-center rounded-full px-3 py-1.5" style={{ backgroundColor: `${theme.primary}12`, gap: 5 }}>
                                     <Ionicons name="image-outline" size={13} color={theme.primary} />
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Photo {value}', { value: i + 1 })}</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Photo {value}', { value: i + 1 })}</Text>
                                 </Pressable>
                             ))}
                         </View>
@@ -292,7 +293,7 @@ export function PrescriptionSheet({
                                         key={it.id}
                                         first={i === 0}
                                         icon={fromAI ? 'sparkles' : 'medkit-outline'}
-                                        color={pending ? '#f59e0b' : '#f97316'}
+                                        color={pending ? C.quiet : C.quiet}
                                         title={it.title || it.product_title || tx('Drug')}
                                         subtitle={sub}
                                         right={
@@ -300,15 +301,15 @@ export function PrescriptionSheet({
                                                 {pending && canVerify ? (
                                                     <>
                                                         <Pressable onPress={() => startEdit(it)} hitSlop={8} accessibilityLabel={tx('Edit {title}', { title: it.title })}>
-                                                            <Ionicons name="create-outline" size={18} color={editing?.id === it.id ? '#f59e0b' : theme.primary} />
+                                                            <Ionicons name="create-outline" size={18} color={editing?.id === it.id ? C.quiet : theme.primary} />
                                                         </Pressable>
                                                         <Pressable onPress={() => void verify(it)} hitSlop={8} disabled={verifying === it.id} accessibilityLabel={tx('Verify {title}', { title: it.title })}>
-                                                            <Ionicons name="shield-checkmark-outline" size={18} color="#10b981" />
+                                                            <Ionicons name="shield-checkmark-outline" size={18} color={C.strong} />
                                                         </Pressable>
                                                     </>
                                                 ) : null}
                                                 <Pressable onPress={() => remove(it.id)} hitSlop={8} accessibilityLabel={tx('Remove {title}', { title: it.title })}>
-                                                    <Ionicons name="close-circle" size={18} color="#f43f5e" />
+                                                    <Ionicons name="close-circle" size={18} color={C.danger} />
                                                 </Pressable>
                                             </View>
                                         }
@@ -322,14 +323,14 @@ export function PrescriptionSheet({
                     {!reading && !scanning ? (
                         <SheetButton label={rx.images?.length ? tx('Scan the paper prescription again') : tx('Scan a paper prescription')} icon="scan-outline" variant="secondary" onPress={() => setCamera(true)} />
                     ) : null}
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 4 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, marginTop: 4 }}>
                         {editing ? tx('Editing: {value}', { value: editing.ai_written || editing.title }) : tx('Add a drug')}
                     </Text>
                     <CustomTextField label={tx('Drug (preparation)')} value={prepQ} onChangeText={(v) => { setPrepQ(v); setPrep(''); }} placeholder={tx('Search, e.g. Amoxicillin 500mg')} />
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {preps.map((p) => (
                             <Pressable key={p.id} onPress={() => { setPrep(p.id); setPrepQ(p.title); }} className="rounded-full px-3 py-1.5" style={{ backgroundColor: prep === p.id ? theme.primary : `${theme.primary}12` }}>
-                                <Text style={{ color: prep === p.id ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{p.title}</Text>
+                                <Text style={{ color: prep === p.id ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{p.title}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -352,13 +353,13 @@ export function PrescriptionCard({ rx, onPress }: { rx: Prescription; onPress?: 
     return (
         <Card onPress={onPress}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
-                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: '#f9731618' }}>
-                    <Ionicons name="medkit-outline" size={19} color="#f97316" />
+                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: C.a(C.quiet, 0.09) }}>
+                    <Ionicons name="medkit-outline" size={19} color={C.quiet} />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('{count} drug{value} ·', { count: rx.items.length, value: rx.items.length === 1 ? '' : 's' })} {rx.prescriber_name ?? tx('Prescriber')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {dateTime(rx.created)}
                         {rx.entity_sub_store_name ? ` · ${rx.entity_sub_store_name}` : ''}
                     </Text>
@@ -367,7 +368,7 @@ export function PrescriptionCard({ rx, onPress }: { rx: Prescription; onPress?: 
             </View>
             <ScanPills rx={rx} />
             {rx.items.slice(0, 4).map((it) => (
-                <Text key={it.id} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text key={it.id} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     • {it.title || it.product_title} — {[it.dose, it.frequency_title, it.days ? `${it.days}d` : null].filter(Boolean).join(' ')}
                 </Text>
             ))}
@@ -441,12 +442,12 @@ function PrescriptionLines({ rx }: { rx: Prescription }) {
     return (
         <View style={{ gap: 3 }}>
             {rx.items.map((it) => (
-                <Text key={it.id} style={{ color: it.is_verified === false ? '#b45309' : theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text key={it.id} style={{ color: it.is_verified === false ? C.quiet : theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     • {it.title || it.product_title} — {[it.dose, it.frequency_title, it.route_title, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}
                     {it.is_verified === false ? tx(' (scanned, not verified)') : ''}
                 </Text>
             ))}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {rx.prescriber_name ?? ''} · {dateTime(rx.created)}
             </Text>
         </View>

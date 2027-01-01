@@ -16,6 +16,7 @@
 // import { View } from 'react-native';
 // import { Card, cleanTime, DateRange, daysAgo, hhmm, IconButton, Muted, PickList, Pill, Row, Status, today, useFields, useLoad, useSubmit } from './ui';
 // END REPLACED
+import { C } from '@/utils/looks';
 import transportApi, { isTrue, ksh, personName, type Trip } from '@/api/transportApi';
 import { AdminSheet, EmptyState, SheetButton, StatChip } from '@/components/common/listScreen';
 import React, { useState } from 'react';
@@ -83,9 +84,9 @@ export default function Trips() {
                                     // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
                                     // sold !== null ? `${sold}${t.vehicle_seats ? ` / ${t.vehicle_seats}` : ''}` : '—',
                                     t.fare ? ksh(t.fare) : sold ? tx('{n} seats sold', { n: sold }) : '—',
-                                    <Pill key="s" label={isTrue(t.is_active) ? tx('Open') : tx('Closed')} color={isTrue(t.is_active) ? '#10b981' : '#64748b'} />,
+                                    <Pill key="s" label={isTrue(t.is_active) ? tx('Open') : tx('Closed')} color={isTrue(t.is_active) ? C.strong : C.quiet} />,
                                     isTrue(t.is_active) ? (
-                                        <IconButton key="c" icon="stop-circle-outline" label={busy === t.id ? tx('Closing…') : tx('Close')} color="#f43f5e" onPress={() => void close(t)} />
+                                        <IconButton key="c" icon="stop-circle-outline" label={busy === t.id ? tx('Closing…') : tx('Close')} color={C.danger} onPress={() => void close(t)} />
                                     ) : (
                                         ''
                                     ),
@@ -195,7 +196,7 @@ function TripSheet({ trip, onClose }: { trip: string; onClose: () => void }) {
                 <View style={{ gap: 10 }}>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {row.fare ? <StatChip label={tx('Fare')} value={ksh(row.fare)} /> : null}
-                        <StatChip label={tx('In the wallet')} value={ksh(data.takings.totals.cashless)} color="#10b981" />
+                        <StatChip label={tx('In the wallet')} value={ksh(data.takings.totals.cashless)} color={C.strong} />
                         <StatChip label={tx('Cash')} value={ksh(data.takings.totals.cash)} />
                     </View>
                     {data.takings.payments.length ? <FareList rows={data.takings.payments} /> : <Muted>{tx('No fares paid on this trip.')}</Muted>}

@@ -2,6 +2,7 @@
 // find it from the home page search, e.g. "eggs"), harvests in, and sales. Selling reuses the shops:
 // shop orders (delivery, escrow, payouts) and the point of sale at the farm gate.
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, type Produce } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -64,7 +65,7 @@ export default function ProduceTab() {
                             p.title,
                             `${Number(p.quantity).toLocaleString()} ${p.unit}`,
                             Number(p.unit_price) ? `${ksh(p.unit_price)} / ${p.unit}` : t("No price"),
-                            p.is_listed ? <Pill key="l" label={t('Listed')} color="#10b981" /> : <Pill key="l" label={t('Not listed')} color="#64748b" />,
+                            p.is_listed ? <Pill key="l" label={t('Listed')} color={C.strong} /> : <Pill key="l" label={t('Not listed')} color={C.quiet} />,
                             <View key="a" className="flex-row flex-wrap" style={{ gap: 10 }}>
                                 <IconButton icon={p.is_listed ? 'eye-off-outline' : 'megaphone-outline'} label={p.is_listed ? t('Unlist') : t('List')} onPress={() => void toggle(p)} />
                                 <IconButton icon="create-outline" label={t('Edit')} onPress={() => setSheet({ kind: 'edit', p })} />
@@ -87,7 +88,7 @@ export default function ProduceTab() {
                 {sales.data ? (
                     <>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <StatChip label={t('Sales')} value={ksh(sales.data.total)} color="#10b981" />
+                            <StatChip label={t('Sales')} value={ksh(sales.data.total)} color={C.strong} />
                             <StatChip label={t('Orders')} value={String(sales.data.orders)} />
                         </View>
                         {sales.data.by_produce.map((r: any) => (

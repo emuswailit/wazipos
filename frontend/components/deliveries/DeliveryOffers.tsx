@@ -5,6 +5,7 @@
 // distance). The first to accept is dispatched; offers lapse after a few minutes.
 // Pay is the leg's quote; the seller pays it into their WaziPOS wallet after delivery.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, MODE_LABELS, type DeliveryOffer } from '@/api/deliveriesApi';
 import { Button } from '@/components/common/Button';
 import { useListTokens } from '@/components/common/listScreen';
@@ -58,7 +59,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
     return (
         <View style={{ gap: 10 }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('New delivery jobs')}</Text>
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {offers.map((o) => (
                 <View key={o.id} className="rounded-2xl p-3" style={{ borderWidth: 1.5, borderColor: theme.primary, gap: 8, backgroundColor: theme.panel }}>
                     <View className="flex-row items-start gap-2">
@@ -67,7 +68,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
                                 {o.seller ?? tx('Seller')} → {o.drop_off}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {[
                                     `Order ${o.order_reference}`,
                                     MODE_LABELS[o.mode],
@@ -82,7 +83,7 @@ export default function DeliveryOffers({ onAccepted }: { onAccepted: () => void 
                         </View>
                         <View className="items-end">
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('KES {amount}', { amount: formatKES(o.amount) })}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{minutesLeft(o.expires_at)} {tx('min left')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{minutesLeft(o.expires_at)} {tx('min left')}</Text>
                         </View>
                     </View>
                     <View className="flex-row gap-2">

@@ -6,6 +6,7 @@
 //   Rules       points of the eligibility score, the pass mark, and savings that are never lent
 // The loans committee votes on its own tab in the member's Loans page, or here when an official sits on it.
 
+import { C } from '@/utils/looks';
 import React, { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
@@ -130,7 +131,7 @@ function Types({ sacco, canManage }: { sacco: string; canManage: boolean }) {
                         key={p.id}
                         first={i === 0}
                         icon={p.loan_type === 'FOSA' ? 'briefcase-outline' : 'cash-outline'}
-                        color="#6366f1"
+                        color={C.strong}
                         title={p.title}
                         subtitle={[tx('{rate}% a month · up to {months} months', { rate: Number(p.interest_rate), months: p.max_months }), p.savings_multiplier ? tx('{n} times savings', { n: Number(p.savings_multiplier) }) : null].filter(Boolean).join(' · ')}
                         onPress={canManage ? () => edit(p) : undefined}
@@ -154,7 +155,7 @@ function Types({ sacco, canManage }: { sacco: string; canManage: boolean }) {
                         </FormRow>
                         <CustomTextField label={tx('Description (optional)')} value={draft.description} onChangeText={(description) => set({ description })} />
                         <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Members can apply for it')}</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Members can apply for it')}</Text>
                             <Switch value={draft.is_active} onValueChange={(is_active) => set({ is_active })} trackColor={{ true: theme.primary, false: undefined }} />
                         </View>
                         {err ? <Banner text={err} tone="danger" /> : null}
@@ -194,7 +195,7 @@ function Rules({ sacco }: { sacco: string }) {
             setMsg({ tone: 'success', text: tx('Saved. New applications are scored with these rules.') });
         } else setMsg({ tone: 'danger', text: errorOf(res, tx('Try again.')) });
     };
-    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{text}</Text>;
+    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{text}</Text>;
     return (
         <>
             <Section title={tx('Eligibility score')} hint={tx('It advises the loans committee. It never rejects anyone.')}>
@@ -203,7 +204,7 @@ function Rules({ sacco }: { sacco: string }) {
                         data.can_change ? (
                             <View key={f.key} className="flex-row items-center" style={{ gap: 12 }}>
                                 <View style={{ flex: 1, gap: 1 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx(f.label)}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx(f.label)}</Text>
                                     {small(tx('Usual: {n}', { n: f.standard }))}
                                 </View>
                                 <View style={{ width: 90 }}>

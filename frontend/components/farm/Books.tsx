@@ -2,6 +2,7 @@
 // receipts), and the balance sheet at the year end (stock, livestock, equipment less depreciation,
 // money owed, plus cash, land and loans typed in).
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, type BalanceSheet } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -59,7 +60,7 @@ function Expenses() {
             {d ? (
                 <>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label={t('Total')} value={ksh(d.total)} color="#f43f5e" />
+                        <StatChip label={t('Total')} value={ksh(d.total)} color={C.danger} />
                         {Object.entries(d.by_category as Record<string, string>).map(([k, v]) => (
                             <StatChip key={k} label={k.toLowerCase()} value={ksh(v)} />
                         ))}
@@ -74,7 +75,7 @@ function Expenses() {
                                 `${x.category.toLowerCase()}${x.note ? `: ${x.note}` : ''}${x.payee ? ` (${x.payee})` : ''}`,
                                 x.project?.title ?? x.plot?.title ?? '—',
                                 ksh(x.amount),
-                                x.automatic ? <Pill key="a" label="auto" color="#64748b" /> : <IconButton key="r" icon="trash-outline" label="" color="#ef4444" onPress={() => remove(x.id)} />,
+                                x.automatic ? <Pill key="a" label="auto" color={C.quiet} /> : <IconButton key="r" icon="trash-outline" label="" color={C.danger} onPress={() => remove(x.id)} />,
                             ]}
                         />
                     ))}
@@ -122,12 +123,12 @@ function Balance() {
     const [adding, setAdding] = useState(false);
     const b = bs.data;
     const line = (label: string, value: string, note?: string, strong?: boolean) => (
-        <View key={`${label}-${note}`} style={{ paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: '#cbd5e133' }}>
+        <View key={`${label}-${note}`} style={{ paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.a(C.line, 0.2) }}>
             <View className="flex-row">
-                <Text style={{ flex: 1, color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{label}</Text>
-                <Text style={{ color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{value}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 14 }}>{label}</Text>
+                <Text style={{ color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 14 }}>{value}</Text>
             </View>
-            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{note}</Text> : null}
+            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{note}</Text> : null}
         </View>
     );
     return (
@@ -146,10 +147,10 @@ function Balance() {
             ) : (
                 <>
                     <Card title={t('Balance sheet · {farm}', { farm: b.farm })} sub={t('As at {as_of}. {note}', { as_of: b.as_of, note: b.note })}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, textTransform: 'uppercase' }}>{t('What the farm owns')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, textTransform: 'uppercase' }}>{t('What the farm owns')}</Text>
                         {b.assets.map((a) => line(`${a.group}: ${a.title}`, ksh(a.amount), a.note))}
                         {line(t("Total assets"), ksh(b.total_assets), undefined, true)}
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, textTransform: 'uppercase', marginTop: 8 }}>{t('What the farm owes')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, textTransform: 'uppercase', marginTop: 8 }}>{t('What the farm owes')}</Text>
                         {b.liabilities.map((a) => line(`${a.group}: ${a.title}`, ksh(a.amount), a.note))}
                         {!b.liabilities.length ? <Muted>{t('Nothing owed recorded.')}</Muted> : null}
                         {line(t("Total liabilities"), ksh(b.total_liabilities), undefined, true)}

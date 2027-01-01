@@ -4,6 +4,7 @@
 // phones, centred card on wide screens). Used by both the web table and the
 // phone cards: totals, credit reminder, details, items, Print and Make payment.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, SheetButton, useListTokens, useSheetIsWide, webPointer } from '@/components/common/listScreen';
 import RecordPaymentModal, { CUSTOMER_ORDER_PAYMENT_CONFIG } from '@/components/common/RecordPaymentModal';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
@@ -126,7 +127,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose, onRe
                     ...(pendingUpload ? [{ label: t('Waiting to upload'), tone: 'warning' as const, icon: 'cloud-upload-outline' as const }] : []),
                 ]}
                 stats={[
-                    { label: t('Total'), value: `KES ${formatKES(amount)}`, color: paid ? '#10b981' : '#f43f5e' },
+                    { label: t('Total'), value: `KES ${formatKES(amount)}`, color: paid ? C.strong : C.danger },
                     { label: t('Items'), value: String(itemCount) },
                     { label: t('Method'), value: order.selected_payment_method_title || '—' },
                 ]}
@@ -227,8 +228,8 @@ function PhoneLink({ phone }: { phone: string }) {
 function Notice({ text }: { text: string }) {
     const { theme } = useListTokens();
     return (
-        <View style={{ borderRadius: 14, padding: 12, backgroundColor: 'rgba(244,63,94,0.08)' }}>
-            <Text style={{ color: '#e11d48', fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+        <View style={{ borderRadius: 14, padding: 12, backgroundColor: C.a(C.danger, 0.08) }}>
+            <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }
@@ -236,7 +237,7 @@ function Notice({ text }: { text: string }) {
 function LineItems({ items }: { items: any[] }) {
     const { theme, chipBg } = useListTokens();
     if (items.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No item details available.')}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 12 }}>{t('No item details available.')}</Text>;
     }
     return (
         <View style={{ gap: 8 }}>
@@ -250,7 +251,7 @@ function LineItems({ items }: { items: any[] }) {
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                                 {it.title || it.receipt_details?.product_title || t('Product')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }}>{t('{qty} × KES {unit}', { qty: qty.toLocaleString(), unit: formatKES(unit) })}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>{t('{qty} × KES {unit}', { qty: qty.toLocaleString(), unit: formatKES(unit) })}
                             </Text>
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('KES {lineTotal}', { lineTotal: formatKES(lineTotal) })}</Text>
@@ -268,7 +269,7 @@ function Totals({ order, amount }: { order: CustomerOrder; amount: number }) {
     const shipping = num(o.shipping_cost);
     return (
         <View style={{ borderRadius: 16, padding: 14, gap: 6, backgroundColor: chipBg }}>
-            {discount > 0 ? <TotalRow label={t('Discount')} value={`− KES ${formatKES(discount)}`} color="#10b981" /> : null}
+            {discount > 0 ? <TotalRow label={t('Discount')} value={`− KES ${formatKES(discount)}`} color={C.strong} /> : null}
             {shipping > 0 ? <TotalRow label={t('Shipping')} value={`KES ${formatKES(shipping)}`} /> : null}
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingTop: discount > 0 || shipping > 0 ? 8 : 0, borderTopWidth: discount > 0 || shipping > 0 ? 1 : 0, borderTopColor: divider }}>
                 <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Total due')}</Text>
@@ -282,8 +283,8 @@ function TotalRow({ label, value, color }: { label: string; value: string; color
     const { theme } = useListTokens();
     return (
         <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between' }}>
-            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }

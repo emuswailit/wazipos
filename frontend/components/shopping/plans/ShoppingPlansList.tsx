@@ -9,6 +9,7 @@
 // shop (Adjacent Stores) → add products in the shop front, which saves into
 // the plan as you go.
 
+import { C } from '@/utils/looks';
 import { useAlert } from '@/components/common/AlertProvider';
 import { AdminAvatarTile, AdminDetailsSheet, AdminListView, DetailsDock, SheetButton, formatDate, useListTokens, webPointer, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
@@ -52,11 +53,11 @@ const config: AdminListConfig<ShoppingPlan> = {
     keyOf: (p) => p.id,
     titleOf: (p) => p.title,
     subtitleOf: (p) => [p.retailer_name || 'No shop yet', p.for_whom].filter(Boolean).join(' · '),
-    avatarOf: () => ({ icon: 'calendar-outline', color: '#8b5cf6' }),
+    avatarOf: () => ({ icon: 'calendar-outline', color: C.strong }),
     badgesOf: badges,
     metaOf: (p) => t("{length} item{value} · {value2} units · updated {value3}", { length: p.items.length, value: p.items.length === 1 ? '' : 's', value2: planUnits(p), value3: formatDate(p.updated) }),
     metaIcon: 'basket-outline',
-    metricOf: (p) => ({ value: kes(planTotal(p)), label: p.budget ? `of ${kes(p.budget)}` : 'planned', color: overBy(p) > 0 ? '#f43f5e' : undefined }),
+    metricOf: (p) => ({ value: kes(planTotal(p)), label: p.budget ? `of ${kes(p.budget)}` : 'planned', color: overBy(p) > 0 ? C.danger : undefined }),
     primaryColumn: { label: 'Plan', flex: 1.6 },
     columns: [
         { key: 'shop', label: 'Shop', flex: 1.3, render: (p) => p.retailer_name || '—' },
@@ -193,8 +194,8 @@ export default function ShoppingPlansList() {
                     stats={[
                         { label: t('Planned'), value: kes(total) },
                         { label: t('Budgets'), value: budgets ? kes(budgets) : '—' },
-                        { label: t('Over budget'), value: String(over), color: over ? '#f43f5e' : undefined },
-                        { label: t('Ready to pay'), value: String(ready), color: '#10b981' },
+                        { label: t('Over budget'), value: String(over), color: over ? C.danger : undefined },
+                        { label: t('Ready to pay'), value: String(ready), color: C.strong },
                     ]}
                     filters={{
                         options: [
@@ -241,12 +242,12 @@ function PlanDetailsSheet({ plan, userId, onClose, onEdit, onCopy, onDelete }: {
             icon="calendar-outline"
             title={plan.title}
             subtitle={[plan.retailer_name || 'No shop yet', plan.for_whom, plan.need_by ? `needed by ${formatDate(plan.need_by)}` : null].filter(Boolean).join(' · ')}
-            avatar={{ icon: 'calendar-outline', color: '#8b5cf6' }}
+            avatar={{ icon: 'calendar-outline', color: C.strong }}
             badges={badges(plan)}
             stats={[
-                { label: t('Total'), value: kes(total), color: o > 0 ? '#f43f5e' : undefined },
+                { label: t('Total'), value: kes(total), color: o > 0 ? C.danger : undefined },
                 { label: t('Budget'), value: plan.budget ? kes(plan.budget) : '—' },
-                { label: o > 0 ? t('Over') : t('Left'), value: plan.budget ? kes(Math.abs(o)) : '—', color: plan.budget ? (o > 0 ? '#f43f5e' : '#10b981') : undefined },
+                { label: o > 0 ? t('Over') : t('Left'), value: plan.budget ? kes(Math.abs(o)) : '—', color: plan.budget ? (o > 0 ? C.danger : C.strong) : undefined },
             ]}
             sections={[
                 ...(checking || checkNote
@@ -282,7 +283,7 @@ function ManageRow({ onEdit, onCopy, onDelete }: { onEdit: () => void; onCopy: (
     const items = [
         { label: t('Edit details'), hint: t('Name, budget, date'), icon: 'create-outline' as const, color: theme.text, onPress: onEdit },
         { label: t('Duplicate'), hint: t('e.g. for another child'), icon: 'copy-outline' as const, color: theme.text, onPress: onCopy },
-        { label: t('Delete plan'), hint: t('From this phone'), icon: 'trash-outline' as const, color: '#dc2626', onPress: onDelete },
+        { label: t('Delete plan'), hint: t('From this phone'), icon: 'trash-outline' as const, color: C.danger, onPress: onDelete },
     ];
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -296,10 +297,10 @@ function ManageRow({ onEdit, onCopy, onDelete }: { onEdit: () => void; onCopy: (
                 >
                     <Ionicons name={a.icon} size={18} color={a.color} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: a.color, fontFamily: theme.font.bold, fontSize: 13 }}>
+                        <Text numberOfLines={1} style={{ color: a.color, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {a.label}
                         </Text>
-                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
+                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                             {a.hint}
                         </Text>
                     </View>
@@ -311,7 +312,7 @@ function ManageRow({ onEdit, onCopy, onDelete }: { onEdit: () => void; onCopy: (
 
 function CheckNote({ text }: { text: string }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{text}</Text>;
+    return <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{text}</Text>;
 }
 
 /** The line's product photo (thumbnail first), as the cart shows it. */
@@ -323,22 +324,22 @@ const lineImage = (it: ShoppingPlan['items'][number]): string | undefined => {
 
 function PlanLines({ plan }: { plan: ShoppingPlan }) {
     const { theme, divider } = useListTokens();
-    if (!plan.items.length) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing yet. Open the plan in its shop and add products.')}</Text>;
+    if (!plan.items.length) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Nothing yet. Open the plan in its shop and add products.')}</Text>;
     return (
         <View style={{ gap: 8 }}>
             {plan.items.map((it, i) => (
                 <View key={`${it.retailer_receipt}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: i ? 8 : 0, borderTopWidth: i ? 1 : 0, borderTopColor: divider }}>
                     <AdminAvatarTile avatar={{ uri: lineImage(it), icon: 'cube-outline' }} title={it.title || it.receipt_details?.product_title || t('Product')} size={40} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {it.title || it.receipt_details?.product_title || t('Product')}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {lineQty(it)} × {kes(linePrice(it))}
                         </Text>
                         <PlanLineFlag check={plan.checks?.[String(it.retailer_receipt)]} quantity={lineQty(it)} />
                     </View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(lineQty(it) * linePrice(it))}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(lineQty(it) * linePrice(it))}</Text>
                 </View>
             ))}
         </View>

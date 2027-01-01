@@ -18,6 +18,7 @@
 //      directly — no extra request.
 //   3. Otherwise, `fetchSubCounties(countyId)` is called.
 
+import { C } from '@/utils/looks';
 import client from "@/api/client";
 import { Check, ChevronDown, Search, X } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
@@ -156,9 +157,9 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
 
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subtleBg = isDarkMode ? "#0f172a" : "#f1f5f9";
-    const rowDivider = isDarkMode ? "#1e293b" : "#f1f5f9";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
+    const rowDivider = isDarkMode ? C.nightLine : C.mist;
 
     const selected = options.find((o) => o.id === value);
 
@@ -220,7 +221,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
             <Text
                 style={{
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                     letterSpacing: 0.6,
                     textTransform: "uppercase",
                     color: theme.textDark,
@@ -284,7 +285,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                             fontFamily: selected
                                 ? theme.font.medium
                                 : theme.font.regular,
-                            fontSize: 13,
+                            fontSize: 14,
                             color: selected ? theme.text : theme.textDark,
                         }}
                     >
@@ -421,7 +422,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                     height: "100%",
                                     marginLeft: 8,
                                     fontFamily: theme.font.regular,
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     color: theme.text,
                                     ...webNoOutline,
                                 }}
@@ -462,7 +463,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                     style={{
                                         textAlign: "center",
                                         fontFamily: theme.font.regular,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         color: theme.textDark,
                                     }}
                                 >
@@ -510,7 +511,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                                                     fontFamily: active
                                                         ? theme.font.semibold
                                                         : theme.font.regular,
-                                                    fontSize: 13,
+                                                    fontSize: 14,
                                                     color: active
                                                         ? theme.primary
                                                         : theme.text,

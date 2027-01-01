@@ -104,7 +104,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
             <View style={{ width: '100%', maxWidth: 660, gap: 14 }}>
                 {onBack ? (
                     <Pressable onPress={onBack} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('‹ Your businesses')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('‹ Your businesses')}</Text>
                     </Pressable>
                 ) : null}
                 <View style={{ gap: 6 }}>
@@ -136,7 +136,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                         <Clock size={26} color={theme.primary} />
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('We\'re reviewing your business')}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                                 {tx('Most businesses are approved within one working day. You can keep adding stock meanwhile.')}
                             </Text>
                         </View>
@@ -154,7 +154,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                             readiness ? <ProfileStep readiness={readiness} onSaved={(r) => { setReadiness(r); void advance(); }} /> : <ActivityIndicator color={theme.primary} />
                         ) : step.key === 'business' ? (
                             state.business ? (
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                                     {step.done ? tx('{title} is set up with its location.', { title: state.business.title }) : tx('Set the business location from your businesses list (Business tab).')}
                                 </Text>
                             ) : readiness?.ready ? (
@@ -174,7 +174,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                             state.business && state.is_current ? <PayoutBlock title={state.business.title} entityId={state.business.id} onSaved={advance} /> : <InlineNotice tone="info" message={tx('Create your business first.')} />
                         ) : step.key === 'stock' ? (
                             <View style={{ gap: 10 }}>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                                     {step.done ? tx('You have {detail}. Add more any time.', { detail: step.detail }) : tx('Add what you sell so you can make your first sale on day one{value}. Scan barcodes or pick from the WaziPOS catalogue.', { value: step.required ? tx(' — at least one item is needed for approval') : '' })}
                                 </Text>
                                 {step.route ? <SoftButton label={step.done ? tx('Open inventory') : tx('Add stock now')} icon={Package} onPress={() => router.push(step.route as any)} disabled={!state.is_current} /> : null}
@@ -191,7 +191,7 @@ export default function SetupWizard({ onBack }: { onBack?: () => void }) {
                     </PosCard>
                 ) : status !== 'PENDING' ? (
                     <View style={{ gap: 8 }}>
-                        {state.missing.length && state.business ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{tx('Still to do: {missing}', { missing: state.missing.join(', ') })}</Text> : null}
+                        {state.missing.length && state.business ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>{tx('Still to do: {missing}', { missing: state.missing.join(', ') })}</Text> : null}
                         <PrimaryCTA label={status === 'REJECTED' ? tx('Submit again for approval') : tx('Submit for approval')} icon={Send} disabled={!state.can_submit || !isOnline} loading={submitting} onPress={() => void submit()} />
                     </View>
                 ) : null}
@@ -212,9 +212,9 @@ function StepCard({ step, index, open, onToggle, children }: { step: OnboardingS
                 <View style={{ flex: 1, gap: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                         {index}. {step.label}
-                        {!step.required ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>  {tx('· optional')}</Text> : null}
+                        {!step.required ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>  {tx('· optional')}</Text> : null}
                     </Text>
-                    {step.detail ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>{step.detail}</Text> : null}
+                    {step.detail ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{step.detail}</Text> : null}
                 </View>
                 {open ? <ChevronDown size={18} color={theme.textMuted} /> : <ChevronRight size={18} color={theme.textMuted} />}
             </Pressable>
@@ -260,14 +260,14 @@ function VerifyBlock({ kind, onDone }: { kind: 'email' | 'phone'; onDone: () => 
         if (!v.email) {
             return (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Add an email address to your profile — we send receipts, payouts and approval news there.')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Add an email address to your profile — we send receipts, payouts and approval news there.')}</Text>
                     <SoftButton label={tx('Open my profile')} onPress={() => router.push('/(tabs)/profile' as any)} />
                 </View>
             );
         }
         return (
             <View style={{ gap: 10 }}>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {v.email_verified
                         ? tx('{email} is confirmed.', { email: v.email })
                         : v.email_link_sent_at
@@ -290,10 +290,10 @@ function VerifyBlock({ kind, onDone }: { kind: 'email' | 'phone'; onDone: () => 
             {!v.phone ? (
                 <InlineNotice tone="info" message={tx('Add your phone in the ID / passport step first — we text the code to it.')} />
             ) : v.phone_verified ? (
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{phone} is confirmed.', { phone: v.phone })}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('{phone} is confirmed.', { phone: v.phone })}</Text>
             ) : (
                 <>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                         {v.phone_code_pending ? tx('Enter the code we texted to {phone}.', { phone: v.phone }) : tx('We\'ll text a code to {phone}.', { phone: v.phone })}
                     </Text>
                     {v.phone_code_pending ? (
@@ -353,7 +353,7 @@ function PayoutBlock({ title, entityId, onSaved }: { title: string; entityId: st
 
     return (
         <View style={{ gap: 10 }}>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                 {tx('Where your sales money is sent: M-Pesa number, till, paybill, bank or SACCO account. Buyers pay WaziPOS and we pay you out here.')}
             </Text>
             {accounts === null ? <ActivityIndicator color={theme.primary} /> : null}
@@ -361,8 +361,8 @@ function PayoutBlock({ title, entityId, onSaved }: { title: string; entityId: st
                 <Pressable key={a.id} onPress={() => setEditing(a)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: theme.surfaceAlt }}>
                     <Landmark size={18} color={theme.primary} />
                     <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{a.account_name}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{a.account_type} · {a.account_number}{a.business_number ? ` · ${a.business_number}` : ''}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{a.account_name}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{a.account_type} · {a.account_number}{a.business_number ? ` · ${a.business_number}` : ''}</Text>
                     </View>
                     {String(a.is_active) === 'true' ? <StatusPill tone="success" label={a.is_verified ? tx('Verified') : tx('Active')} /> : null}
                 </Pressable>

@@ -7,6 +7,7 @@
 // dispatch office (backend logistics/utils/duty.py). Companies with active, verified
 // riders who check in rate higher and are offered first.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk } from '@/api/deliveriesApi';
 import { Button } from '@/components/common/Button';
 import LocationNotice from '@/components/common/LocationNotice';
@@ -88,7 +89,7 @@ export default function DutyToggle() {
         }
     };
 
-    const color = duty.checked_in ? '#10b981' : theme.textDark;
+    const color = duty.checked_in ? C.strong : theme.textDark;
     const since = duty.since ? new Date(duty.since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
     return (
         <View style={{ gap: 8 }}>
@@ -98,13 +99,13 @@ export default function DutyToggle() {
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {duty.checked_in ? t('Checked in{value}', { value: since ? ` since ${since}` : '' }) : t('Checked out')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {duty.checked_in
                             ? t('Your location is shared while you work; deliveries near you are offered to you. {hm} today.', { hm: hm(duty.minutes_today) })
                             : t('Check in each day to get deliveries near you. Location must be on.')}
                     </Text>
                     {duty.companies.length ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }} numberOfLines={1}>
                             {t('For {companies}', { companies: duty.companies.join(', ') })}
                         </Text>
                     ) : null}
@@ -113,7 +114,7 @@ export default function DutyToggle() {
                     {duty.checked_in ? t('Check out') : t('Check in')}
                 </Button>
             </View>
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {problem ? <LocationNotice compact failure={problem} onRetry={() => void share()} /> : null}
         </View>
     );

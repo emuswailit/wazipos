@@ -10,6 +10,7 @@
 //   Visitors   visitor tickets for today: sign in / sign out
 // Route: /hospital (?tab=reception|queue|orders|pharmacy|wards|visitors).
 
+import { C } from '@/utils/looks';
 import hospitalApi, { errorOf, isOk, rows, type Admission, type DepartmentalVisit, type Patient, type Visit, type VisitorTicket } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -193,7 +194,7 @@ function Visitors() {
     };
     return (
         <>
-            <Hero eyebrow={tx('Visitors inside now')} title={String(inside.length)} subtitle={tx('{value} signed in today', { value: list?.length ?? 0 })} colors={['#0f766e', '#14b8a6']} />
+            <Hero eyebrow={tx('Visitors inside now')} title={String(inside.length)} subtitle={tx('{value} signed in today', { value: list?.length ?? 0 })} colors={[C.primary, C.primary]} />
             <SheetButton label={tx('Sign in a visitor')} icon="person-add-outline" onPress={() => setAdding(true)} />
             {!list ? <Loading /> : null}
             {list && !list.length ? <Empty icon="id-card-outline" title={tx('No visitors yet today')} /> : null}
@@ -211,7 +212,7 @@ function Visitors() {
                                     <Pill label={tx('Left')} />
                                 ) : (
                                     <Pressable onPress={() => out(t)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Sign out')}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Sign out')}</Text>
                                     </Pressable>
                                 )
                             }

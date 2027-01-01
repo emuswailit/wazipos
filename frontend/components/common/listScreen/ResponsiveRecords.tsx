@@ -53,7 +53,7 @@ export function ResponsiveRecords<T>({ rows, keyOf, columns, renderCard, onPress
                 {columns.map((c) => (
                     <Text
                         key={c.key}
-                        style={{ flex: c.flex ?? 1, textAlign: c.align ?? 'left', color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
+                        style={{ flex: c.flex ?? 1, textAlign: c.align ?? 'left', color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
                         numberOfLines={1}
                     >
                         {c.label}

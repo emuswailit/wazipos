@@ -79,8 +79,8 @@ export default function DenominationsDesk() {
                             <Chip label={tx("{parishes} parishes", { parishes: d.parishes })} color={theme.primary} />
                             {d.pending ? <Chip label={tx("{pending} waiting", { pending: d.pending })} color={theme.warning} /> : null}
                         </View>
-                        {d.description ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{d.description}</Text> : null}
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{d.heads?.length ? tx('Head: {heads}', { heads: d.heads.join(', ') }) : tx('No head appointed yet')}</Text>
+                        {d.description ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14 }}>{d.description}</Text> : null}
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{d.heads?.length ? tx('Head: {heads}', { heads: d.heads.join(', ') }) : tx('No head appointed yet')}</Text>
                         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                             <SoftButton label={tx('Edit / appoint head')} icon={Pencil} tone="neutral" onPress={() => setEditing(d)} />
                             <SoftButton label={tx('Open head office')} icon={Landmark} onPress={() => { pickDenomination(d.id); router.push('/denomination' as any); }} />

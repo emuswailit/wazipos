@@ -8,6 +8,7 @@
 // Returns ImagePicker-shaped assets: on web each carries a File (`file`), elsewhere a local uri — so
 // callers upload them the same way as picked images.
 
+import { C } from '@/utils/looks';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -123,7 +124,7 @@ export function PrescriptionCamera({
                     <RoundButton icon="close" label={tx('Close')} onPress={onClose} />
                     <View style={{ flex: 1 }}>
                         <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{title}</Text>
-                        <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>
+                        <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 13 }}>
                             {pages.length ? tx('{count} of {max} page{value}', { count: pages.length, max, value: max === 1 ? '' : 's' }) : tx('Fit the whole prescription inside the frame')}
                         </Text>
                     </View>
@@ -165,7 +166,7 @@ export function PrescriptionCamera({
                             {hasCamera !== false && permission.canAskAgain ? <Pill label={tx('Allow camera')} icon="camera" onPress={() => void requestPermission()} /> : null}
                         </View>
                     )}
-                    {error ? <Text style={{ color: '#fca5a5', marginTop: 12, textAlign: 'center' }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, marginTop: 12, textAlign: 'center' }}>{error}</Text> : null}
                 </View>
 
                 {/* Pages strip */}
@@ -212,7 +213,7 @@ export function PrescriptionCamera({
                         disabled={!pages.length}
                         accessibilityRole="button"
                         accessibilityLabel={tx('Done')}
-                        style={{ minWidth: 64, height: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pages.length ? '#22c55e' : 'rgba(255,255,255,0.2)' }}
+                        style={{ minWidth: 64, height: 48, paddingHorizontal: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pages.length ? C.primary : 'rgba(255,255,255,0.2)' }}
                     >
                         <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>{pages.length ? tx('Done ({count})', { count: pages.length }) : tx('Done')}</Text>
                     </Pressable>

@@ -131,10 +131,10 @@ function Approvals() {
                     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{r.entity.title}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {typeLabel(r.entity.entity_type)} · {[r.entity.building, r.entity.road, r.entity.town].filter(Boolean).join(', ') || tx('No address')}
                             </Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {r.approval.status === 'PENDING' ? tx('Submitted {date}', { date: date(r.approval.submitted_at) }) : tx('Created {date}', { date: date(r.created) })}
                                 {r.approval.submissions > 1 ? tx(' · submission {submissions}', { submissions: r.approval.submissions }) : ''}
                                 {r.decided_by ? tx(' · decided by {decided_by}', { decided_by: r.decided_by }) : ''}
@@ -148,11 +148,11 @@ function Approvals() {
 
                     {r.owner ? (
                         <View style={{ backgroundColor: theme.surfaceAlt, borderRadius: 14, padding: 10, gap: 3 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.owner.name || tx('Owner')}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{r.owner.name || tx('Owner')}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {r.owner.email || tx('no email')} {r.owner.email_verified ? '✓' : '✗'} · {r.owner.phone || tx('no phone')} {r.owner.phone_verified ? '✓' : '✗'}
                             </Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {r.owner.identifier_type === 'Passport' ? tx('Passport') : tx('ID')} {r.owner.identifier_number || '—'}
                             </Text>
                         </View>
@@ -162,7 +162,7 @@ function Approvals() {
                         {r.steps.map((s) => (
                             <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: s.done ? theme.successSoft : s.required ? theme.dangerSoft : theme.surfaceAlt }}>
                                 {s.done ? <Check size={12} color={theme.success} /> : <X size={12} color={s.required ? theme.danger : theme.textMuted} />}
-                                <Text style={{ color: s.done ? theme.success : s.required ? theme.danger : theme.textMuted, fontFamily: theme.font.bold, fontSize: 11 }}>
+                                <Text style={{ color: s.done ? theme.success : s.required ? theme.danger : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                                     {s.label}{s.key === 'stock' && s.count != null ? ` (${s.count})` : ''}
                                 </Text>
                             </View>
@@ -170,7 +170,7 @@ function Approvals() {
                     </View>
 
                     {r.payout ? (
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {tx('Paid to: {account_type} {account_number} · {account_name}', { account_type: r.payout.account_type, account_number: r.payout.account_number, account_name: r.payout.account_name })} {r.payout.is_verified ? tx('(verified)') : tx('(confirmed on approval)')}
                         </Text>
                     ) : null}
@@ -222,7 +222,7 @@ function RejectSheet({ row, onClose, onDone }: { row: ApprovalRow | null; onClos
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {QUICK.map((t) => (
                         <Pressable key={t} onPress={() => setReason(t)} style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: theme.surfaceAlt }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{t}</Text>
                         </Pressable>
                     ))}
                 </View>
@@ -277,7 +277,7 @@ function Signups() {
                         [tx("Waiting approval"), t.pending],
                     ].map(([label, v]) => (
                         <View key={label as string} style={{ flexGrow: 1, flexBasis: 140, backgroundColor: theme.panel, borderRadius: 16, borderWidth: 1, borderColor: theme.border, padding: 12 }}>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{Number(v ?? 0).toLocaleString()}</Text>
                         </View>
                     ))}
@@ -290,11 +290,11 @@ function Signups() {
                 <PosCard key={u.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{u.name || u.email || u.phone}</Text>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                             {u.email || tx('no email')} · {u.phone || tx('no phone')} {tx('· joined {date}', { date: date(u.joined) })}
                         </Text>
                         {u.businesses.length ? (
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }} numberOfLines={1}>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
                                 {u.businesses.map((b) => `${b.title} (${b.status.toLowerCase()})`).join(', ')}
                             </Text>
                         ) : null}
@@ -315,7 +315,7 @@ function Flag({ ok, label }: { ok: boolean; label: string }) {
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
             {ok ? <Check size={12} color={theme.success} /> : <X size={12} color={theme.textMuted} />}
-            <Text style={{ color: ok ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 11 }}>{label}</Text>
+            <Text style={{ color: ok ? theme.success : theme.textMuted, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
         </View>
     );
 }

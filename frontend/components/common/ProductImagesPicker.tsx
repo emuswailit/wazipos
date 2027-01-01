@@ -2,6 +2,7 @@
 //
 // Universal image picker for product visuals.
 
+import { C } from '@/utils/looks';
 import * as ImagePicker from 'expo-image-picker';
 import {
     Alert,
@@ -156,7 +157,7 @@ export default function ProductImagesPicker({
                 width: 80,
                 height: 80,
                 borderColor: theme.primary,
-                backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9',
+                backgroundColor: isDarkMode ? C.nightPanel : C.mist,
             }}
             className="rounded-xl border overflow-hidden relative"
         >
@@ -177,7 +178,7 @@ export default function ProductImagesPicker({
                     width: 22,
                     height: 22,
                     borderRadius: 11,
-                    backgroundColor: '#ef4444',
+                    backgroundColor: C.dangerFill,
                     alignItems: 'center',
                     justifyContent: 'center',
                     shadowColor: '#000',
@@ -190,7 +191,7 @@ export default function ProductImagesPicker({
                 <Text
                     style={{
                         color: '#ffffff',
-                        fontSize: 11,
+                        fontSize: 12.5,
                         fontWeight: '900',
                         lineHeight: 13,
                     }}
@@ -221,8 +222,8 @@ export default function ProductImagesPicker({
                     ? 'rgba(148,163,184,0.15)'
                     : 'rgba(15,23,42,0.06)',
                 backgroundColor: isDarkMode
-                    ? '#0f172a'
-                    : '#f1f5f9',
+                    ? C.nightPanel
+                    : C.mist,
                 overflow: 'hidden',
                 position: 'relative',
             }}
@@ -244,7 +245,7 @@ export default function ProductImagesPicker({
                     width: 20,
                     height: 20,
                     borderRadius: 10,
-                    backgroundColor: '#ef4444',
+                    backgroundColor: C.dangerFill,
                     alignItems: 'center',
                     justifyContent: 'center',
                     shadowColor: '#000',
@@ -257,7 +258,7 @@ export default function ProductImagesPicker({
                 <Text
                     style={{
                         color: '#ffffff',
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: '900',
                         lineHeight: 12,
                     }}
@@ -293,7 +294,7 @@ export default function ProductImagesPicker({
                     className="flex-1 border rounded-lg justify-center items-center flex-row bg-slate-500/5 active:opacity-70"
                 >
                     <Text
-                        style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11 }}
+                        style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}
                         className="uppercase tracking-wider"
                     >
                         {t('📁 Open Gallery')}
@@ -312,7 +313,7 @@ export default function ProductImagesPicker({
                 >
                     <Text
                         className="text-white uppercase tracking-wider"
-                        style={{ fontFamily: theme.font.bold, fontSize: 11 }}
+                        style={{ fontFamily: theme.font.bold, fontSize: 12.5 }}
                     >
                         {t('📸 Launch Camera')}
                     </Text>

@@ -7,6 +7,7 @@
 // Agents pass ownerOptions (the users they registered): the owner is then
 // picked from that list and is required.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import usersApi, { SearchUserResult } from '@/api/usersApi';
 import { AdminFormSheet, FormRow, FormSection } from '@/components/admin/kit';
@@ -425,7 +426,7 @@ export default function AdminEntityEditModal({ visible, onClose, isSubmittingRem
 function GpsButton({ latitude, longitude, busy, onPress, error }: { latitude: number | null; longitude: number | null; busy: boolean; onPress: () => void; error?: string }) {
     const { theme, chipBg } = useListTokens();
     const set = latitude !== null && latitude !== undefined;
-    const color = set ? '#10b981' : error ? '#f43f5e' : theme.primary;
+    const color = set ? C.strong : error ? C.danger : theme.primary;
     return (
         <View style={{ gap: 4 }}>
         <Pressable
@@ -440,9 +441,9 @@ function GpsButton({ latitude, longitude, busy, onPress, error }: { latitude: nu
                 borderRadius: 16,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
-                backgroundColor: set ? 'rgba(16,185,129,0.10)' : chipBg,
+                backgroundColor: set ? C.a(C.strong, 0.1) : chipBg,
                 borderWidth: error && !set ? 1 : 0,
-                borderColor: '#f43f5e',
+                borderColor: C.danger,
                 opacity: busy ? 0.7 : pressed ? 0.85 : 1,
                 ...webPointer,
             })}
@@ -451,15 +452,15 @@ function GpsButton({ latitude, longitude, busy, onPress, error }: { latitude: nu
                 {busy ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={set ? 'checkmark-circle' : 'locate-outline'} size={20} color={color} />}
             </View>
             <View className="flex-1 min-w-0">
-                <Text style={{ color: set ? '#10b981' : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                <Text style={{ color: set ? C.strong : theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {busy ? tx('Getting location…') : set ? tx('Business location set') : tx('Capture business location *')}
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                     {set ? tx('{latitude}, {longitude} · tap to recapture', { latitude: Number(latitude).toFixed(5), longitude: Number(longitude).toFixed(5) }) : tx('Stand at the premises, then tap — used for deliveries and "near me".')}
                 </Text>
             </View>
         </Pressable>
-        {error && !set ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+        {error && !set ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

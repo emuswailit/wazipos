@@ -10,6 +10,7 @@
 //   phone         added in the first step of setting up a business.
 // Hidden when nothing is missing.
 
+import { C } from '@/utils/looks';
 import sellerApi from '@/api/sellerOnboardingApi';
 import VerifyContactsCard from '@/components/auth/VerifyContactsCard';
 import { Button } from '@/components/common/Button';
@@ -60,12 +61,12 @@ export default function ProfileGapsCard() {
     );
 
     return (
-        <View style={{ padding: 16, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(245,158,11,0.45)', backgroundColor: 'rgba(245,158,11,0.07)' }}>
+        <View style={{ padding: 16, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: C.a(C.quiet, 0.45), backgroundColor: C.a(C.quiet, 0.07) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="person-circle-outline" size={26} color="#d97706" />
+                <Ionicons name="person-circle-outline" size={26} color={C.quiet} />
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{t('Complete your profile')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {profile.sketch
                             ? t('You signed up with just your email. Buyers, staff and WaziPOS need to know who runs a business.')
                             : t('A few details are missing from your profile.')}
@@ -74,8 +75,8 @@ export default function ProfileGapsCard() {
             </View>
             {profile.gaps.map((g) => (
                 <View key={g.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <Ionicons name="ellipse-outline" size={14} color="#d97706" />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Ionicons name="ellipse-outline" size={14} color={C.quiet} />
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {g.label}
                         {g.key === 'phone' ? t(' — you add it in the first step of setting up your business') : ''}
                     </Text>
@@ -88,10 +89,10 @@ export default function ProfileGapsCard() {
                         {input(middle, setMiddle, t("Middle name (optional)"))}
                         {input(last, setLast, 'Last name')}
                     </View>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('As on your ID. Verifying your ID later fills these from IPRS.')}
                     </Text>
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
                     <Button size="sm" fullWidth={false} icon="checkmark" loading={busy} onPress={() => void saveNames()}>
                         {t('Save name')}
                     </Button>

@@ -11,6 +11,7 @@
 // Each payout is released with the OTP JamboPay SMSes to the holder. JamboPay has no statement
 // API, so "Recent activity" is what WaziPOS recorded for the account.
 
+import { C } from '@/utils/looks';
 import payoutAccountsApi, { type PayoutAccount } from '@/api/payoutAccountsApi';
 import walletApi, { errorOf, isOk, jambopayRaw, type AccountActivity, type MyJambopayAccountDetails, type PayoutDestination } from '@/api/walletApi';
 import entitiesApi from '@/api/entitiesApi';
@@ -35,10 +36,10 @@ const when = (v: string | null | undefined) => {
 const pretty = (phone: string) => (/^254\d{9}$/.test(phone) ? `0${phone.slice(3, 6)} ${phone.slice(6, 9)} ${phone.slice(9)}` : phone);
 
 const STATUS: Record<string, { label: string; color: string }> = {
-    SUCCESS: { label: 'Done', color: '#10b981' },
-    PENDING: { label: 'Pending', color: '#f59e0b' },
-    AWAITING_OTP: { label: 'Awaiting OTP', color: '#8b5cf6' },
-    FAILED: { label: 'Failed', color: '#f43f5e' },
+    SUCCESS: { label: 'Done', get color() { return C.strong; } },
+    PENDING: { label: 'Pending', get color() { return C.quiet; } },
+    AWAITING_OTP: { label: 'Awaiting OTP', get color() { return C.strong; } },
+    FAILED: { label: 'Failed', get color() { return C.danger; } },
 };
 
 export default function MyJambopayAccountPage() {
@@ -93,16 +94,16 @@ export default function MyJambopayAccountPage() {
                 </Pressable>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{title}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {[acc?.account_number || number, data ? pretty(data.phone) : null, acc?.account_type].filter(Boolean).join(' · ')}
                     </Text>
                 </View>
             </View>
 
             {error ? (
-                <View accessibilityRole="alert" className="flex-row items-center rounded-2xl px-3.5 py-3" style={{ gap: 8, backgroundColor: 'rgba(244,63,94,0.10)' }}>
-                    <Ionicons name="alert-circle" size={16} color="#f43f5e" />
-                    <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text>
+                <View accessibilityRole="alert" className="flex-row items-center rounded-2xl px-3.5 py-3" style={{ gap: 8, backgroundColor: C.a(C.danger, 0.1) }}>
+                    <Ionicons name="alert-circle" size={16} color={C.danger} />
+                    <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text>
                 </View>
             ) : null}
             {!data && loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
@@ -184,7 +185,7 @@ function TopUpCard({ data, onChanged }: { data: MyJambopayAccountDetails; onChan
                     onPress={submit}
                 />
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                 {t('A prompt pops up on that phone; once the PIN is entered the money lands here in seconds.')}
             </Text>
         </Card>
@@ -209,10 +210,10 @@ function Card({ children, title, icon, right }: { children: React.ReactNode; tit
 
 function Note({ text, tone = 'info' }: { text: string; tone?: 'info' | 'error' | 'success' }) {
     const { theme } = useListTokens();
-    const color = tone === 'error' ? '#f43f5e' : tone === 'success' ? '#10b981' : '#0ea5e9';
+    const color = tone === 'error' ? C.danger : tone === 'success' ? C.strong : C.strong;
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: `${color}18` }}>
-            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
         </View>
     );
 }
@@ -221,7 +222,7 @@ function Pill({ text, color }: { text: string; color: string }) {
     const { theme } = useListTokens();
     return (
         <View className="rounded-full px-2 py-0.5" style={{ backgroundColor: `${color}1f` }}>
-            <Text numberOfLines={1} style={{ color, fontFamily: theme.font.semibold, fontSize: 11 }}>{text}</Text>
+            <Text numberOfLines={1} style={{ color, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -234,7 +235,7 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyJambopayAccountD
     return (
         <View className="rounded-2xl p-5" style={{ backgroundColor: theme.primary, gap: 8 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Text style={{ flex: 1, color: '#ffffffcc', fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                <Text style={{ flex: 1, color: '#ffffffcc', fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                     {b ? t('Available balance · live') : t('Balance')}
                 </Text>
                 <Pressable onPress={onRefresh} disabled={refreshing} accessibilityRole="button" accessibilityLabel={t('Refresh')} className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: '#ffffff26' }}>
@@ -244,11 +245,11 @@ function BalanceCard({ data, onRefresh, refreshing }: { data: MyJambopayAccountD
             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{kes(shown)}</Text>
             <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                 {book !== null && book !== undefined && book !== shown ? (
-                    <Text style={{ color: '#ffffffcc', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Book {amount}', { amount: kes(book) })}</Text>
+                    <Text style={{ color: '#ffffffcc', fontFamily: theme.font.medium, fontSize: 13 }}>{t('Book {amount}', { amount: kes(book) })}</Text>
                 ) : null}
-                <Text style={{ color: '#ffffffb3', fontFamily: theme.font.medium, fontSize: 12 }}>{t('checked {time}', { time: when(b?.checked_at || data.checked_at) })}</Text>
+                <Text style={{ color: '#ffffffb3', fontFamily: theme.font.medium, fontSize: 13 }}>{t('checked {time}', { time: when(b?.checked_at || data.checked_at) })}</Text>
             </View>
-            {data.balance_error ? <Text style={{ color: '#fecdd3', fontFamily: theme.font.medium, fontSize: 12 }}>{data.balance_error}</Text> : null}
+            {data.balance_error ? <Text style={{ color: C.a(C.danger, 0.1), fontFamily: theme.font.medium, fontSize: 13 }}>{data.balance_error}</Text> : null}
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 {data.role === 'WALLET' ? <WhitePill text={t('In WaziPOS')} /> : null}
                 {data.role === 'MANAGED' && data.role_label ? <WhitePill text={t(data.role_label)} /> : null}
@@ -263,7 +264,7 @@ function WhitePill({ text }: { text: string }) {
     const { theme } = useListTokens();
     return (
         <View className="rounded-full px-2.5 py-0.5" style={{ backgroundColor: '#ffffff26' }}>
-            <Text numberOfLines={1} style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 11 }}>{text}</Text>
+            <Text numberOfLines={1} style={{ color: '#fff', fontFamily: theme.font.semibold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -424,7 +425,7 @@ function PayoutCard({
     if (awaiting) {
         return (
             <Card title={t('Authorise the payout')} icon="lock-closed-outline">
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {t('{amount} to {value}. Enter the OTP JamboPay sent by SMS to {phone} to send it.', {
                         amount: kes(awaiting.amount),
                         value: awaiting.counterparty || awaiting.destination_number || '—',
@@ -512,7 +513,7 @@ function PayoutCard({
             {err ? <Note text={err} tone="error" /> : null}
             {raw ? <RawReply text={raw} /> : null}
             <SheetButton label={t('Continue')} icon="arrow-forward" loading={busy} loadingLabel={t('Preparing…')} onPress={submit} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                 {t('JamboPay will SMS an OTP to {phone}; it releases the payout.', { phone: pretty(data.phone) })}
             </Text>
         </Card>
@@ -525,8 +526,8 @@ function RawReply({ text }: { text: string }) {
     const { theme } = tk;
     return (
         <View className="rounded-xl p-3" style={{ gap: 4, backgroundColor: tk.chipBg, borderWidth: 1, borderColor: tk.cardBorder }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{t("JamboPay's reply")}</Text>
-            <Text selectable style={{ color: theme.text, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 11.5, lineHeight: 16 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{t("JamboPay's reply")}</Text>
+            <Text selectable style={{ color: theme.text, fontFamily: Platform.OS === 'web' ? 'monospace' : undefined, fontSize: 13, lineHeight: 16 }}>
                 {text}
             </Text>
         </View>
@@ -582,13 +583,13 @@ function PinCard({ data, onChanged }: { data: MyJambopayAccountDetails; onChange
                 <Ionicons
                     name={hasPin ? 'checkmark-circle' : hasPin === false ? 'alert-circle' : 'help-circle'}
                     size={18}
-                    color={hasPin ? '#10b981' : hasPin === false ? '#f59e0b' : theme.textDark}
+                    color={hasPin ? C.strong : hasPin === false ? C.quiet : theme.textDark}
                 />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                     {hasPin ? t('A PIN is set') : hasPin === false ? t('No PIN set yet') : t("JamboPay didn't say whether a PIN is set")}
                 </Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, lineHeight: 17 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 17 }}>
                 {t('One PIN covers every JamboPay account on {phone}. You use it at JamboPay; WaziPOS never stores it.', { phone: pretty(data.phone) })}
             </Text>
             {mode ? (
@@ -638,7 +639,7 @@ function ActivityCard({ data, onResume }: { data: MyJambopayAccountDetails; onRe
             />
             {data.activity_unread?.length ? <Note text={t('Some history could not be read just now. Pull to refresh later.')} tone="error" /> : null}
             {rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Nothing recorded for this account yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Nothing recorded for this account yet.')}</Text>
             ) : null}
             {rows.map((a, i) => {
                 const s = STATUS[a.status] ?? { label: a.status, color: theme.textDark };
@@ -646,24 +647,24 @@ function ActivityCard({ data, onResume }: { data: MyJambopayAccountDetails; onRe
                 const resumable = a.status === 'AWAITING_OTP' && (a.source === 'ACCOUNT' || a.source === 'WALLET') && data.can_pay_out;
                 return (
                     <View key={`${a.source}-${a.id}`} className="flex-row items-center" style={{ gap: 12, paddingTop: i ? 10 : 0, borderTopWidth: i ? 1 : 0, borderColor: tk.divider }}>
-                        <View className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: incoming ? '#10b9811a' : '#8b5cf61a' }}>
-                            <Ionicons name={incoming ? 'arrow-down' : 'arrow-up'} size={16} color={incoming ? '#10b981' : '#8b5cf6'} />
+                        <View className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: incoming ? C.a(C.strong, 0.1) : C.a(C.strong, 0.1) }}>
+                            <Ionicons name={incoming ? 'arrow-down' : 'arrow-up'} size={16} color={incoming ? C.strong : C.strong} />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                                 {[t(a.kind), a.counterparty].filter(Boolean).join(' · ')}
                             </Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                                 {[when(a.created), a.note].filter(Boolean).join(' · ')}
                             </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                            <Text style={{ color: incoming ? '#10b981' : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text style={{ color: incoming ? C.strong : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {a.amount === null ? '—' : `${incoming ? '+' : '−'}${kes(a.amount)}`}
                             </Text>
                             {resumable ? (
                                 <Pressable onPress={() => onResume(a)} accessibilityRole="button" className="web:hover:opacity-80">
-                                    <Pill text={t('Enter OTP')} color="#8b5cf6" />
+                                    <Pill text={t('Enter OTP')} color={C.strong} />
                                 </Pressable>
                             ) : (
                                 <Pill text={t(s.label)} color={s.color} />
@@ -672,7 +673,7 @@ function ActivityCard({ data, onResume }: { data: MyJambopayAccountDetails; onRe
                     </View>
                 );
             })}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>
                 {t('Shows what went through WaziPOS. JamboPay doesn\'t share a full statement.')}
             </Text>
         </Card>

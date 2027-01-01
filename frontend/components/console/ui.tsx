@@ -3,6 +3,7 @@
 // Touch building blocks for the console: big press targets (48 px and up), a numeric keypad,
 // sheets that slide over the till, toggles and chips. Colours come from the app theme.
 
+import { C } from '@/utils/looks';
 import { Delete, X } from 'lucide-react-native';
 import React from 'react';
 import { ActivityIndicator, Modal, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -89,7 +90,7 @@ export function BigButton({
                     {Icon ? <Icon size={22} color={fg} strokeWidth={2.3} /> : null}
                     <View style={{ alignItems: Icon ? 'flex-start' : 'center' }}>
                         <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 17, color: fg, letterSpacing: -0.2 }}>{label}</Text>
-                        {sublabel ? <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 12, color: fg, opacity: 0.85 }}>{sublabel}</Text> : null}
+                        {sublabel ? <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 13, color: fg, opacity: 0.85 }}>{sublabel}</Text> : null}
                     </View>
                 </>
             )}
@@ -109,7 +110,7 @@ export function Chip({ label, active, onPress, count }: { label: string; active?
         >
             <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: active ? '#fff' : theme.text }}>{label}</Text>
             {count != null ? (
-                <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: active ? 'rgba(255,255,255,0.7)' : theme.textMuted }}>{count}</Text>
+                <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: active ? 'rgba(255,255,255,0.7)' : theme.textMuted }}>{count}</Text>
             ) : null}
         </Tap>
     );
@@ -121,7 +122,7 @@ export function Toggle({ label, hint, value, onChange }: { label: string; hint?:
         <Tap onPress={() => onChange(!value)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 }}>
             <View style={{ flex: 1 }}>
                 <Text style={{ fontFamily: theme.font.semibold, fontSize: 15, color: theme.text }}>{label}</Text>
-                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.textMuted, marginTop: 2 }}>{hint}</Text> : null}
+                {hint ? <Text style={{ fontFamily: theme.font.regular, fontSize: 13.5, color: theme.textMuted, marginTop: 2 }}>{hint}</Text> : null}
             </View>
             <View style={{ width: 58, height: 34, borderRadius: 17, padding: 3, backgroundColor: value ? theme.success : theme.border, alignItems: value ? 'flex-end' : 'flex-start' }}>
                 <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#fff', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }} />
@@ -141,7 +142,7 @@ export function Segments<V extends string | number>({ options, value, onChange }
                     <Tap
                         key={String(o.value)}
                         onPress={() => onChange(o.value)}
-                        style={{ flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...(on ? { shadowColor: '#0b1733', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : null) }}
+                        style={{ flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...(on ? { shadowColor: C.ink, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } } : null) }}
                     >
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: on ? theme.primary : theme.textMuted }}>{o.label}</Text>
                     </Tap>
@@ -220,7 +221,7 @@ export function Sheet({
                     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 18, backgroundColor: theme.panel, borderBottomWidth: 1, borderBottomColor: theme.border }}>
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 21, color: theme.text, letterSpacing: -0.3 }}>{title}</Text>
-                            {subtitle ? <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted, marginTop: 2 }}>{subtitle}</Text> : null}
+                            {subtitle ? <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted, marginTop: 2 }}>{subtitle}</Text> : null}
                         </View>
                         <Tap onPress={onClose} accessibilityLabel={t('Close')} style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: theme.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
                             <X size={24} color={theme.text} />
@@ -238,12 +239,12 @@ export function Sheet({
 
 export function Label({ children }: { children: React.ReactNode }) {
     const { theme } = useAuth();
-    return <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.textMuted, letterSpacing: 1, textTransform: 'uppercase' }}>{children}</Text>;
+    return <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.textMuted, letterSpacing: 1, textTransform: 'uppercase' }}>{children}</Text>;
 }
 
 /** A stable soft colour for a product tile, from its name. */
 export function tileColor(name: string): string {
-    const palette = ['#2a6ff3', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9', '#f97316', '#14b8a6', '#6366f1', '#ef4444'];
+    const palette = [C.strong, C.strong, C.quiet, C.strong, C.strong, C.strong, C.quiet, C.strong, C.strong, C.danger];
     let h = 0;
     for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
     return palette[h % palette.length];

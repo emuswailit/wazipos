@@ -7,6 +7,7 @@
 //   Bills      open / overdue / paid bills with a "remind now" button. Bills go out on each
 //              customer's bill day and reminders before / on / after the due date by themselves.
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, num, type FarmBill, type FarmCustomer, type RoundStop } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -19,9 +20,9 @@ import { t } from '@/utils/i18n';
 type Seg = 'ROUND' | 'CUSTOMERS' | 'BILLS';
 const DAYS: [string, string][] = [['1', 'Mon'], ['2', 'Tue'], ['3', 'Wed'], ['4', 'Thu'], ['5', 'Fri'], ['6', 'Sat'], ['7', 'Sun']];
 const daysLabel = (d: string) => (d === '1234567' ? 'every day' : d === '123456' ? 'Mon–Sat' : d === '12345' ? 'weekdays' : DAYS.filter(([k]) => d.includes(k)).map(([, l]) => l).join(', '));
-const RED = '#ef4444';
-const AMBER = '#f59e0b';
-const GREEN = '#10b981';
+
+
+
 
 export default function Customers() {
     const [seg, setSeg] = useState<Seg>('ROUND');
@@ -65,10 +66,10 @@ export function Round() {
                 {d ? (
                     <>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                            <StatChip label={t('Stops left')} value={String(left)} color={left ? AMBER : GREEN} />
-                            {missed ? <StatChip label={t('Not delivered')} value={String(missed)} color={RED} /> : null}
+                            <StatChip label={t('Stops left')} value={String(left)} color={left ? C.quiet : C.strong} />
+                            {missed ? <StatChip label={t('Not delivered')} value={String(missed)} color={C.danger} /> : null}
                             {d.to_load.map((x) => (
-                                <StatChip key={x.produce} label={t('Load {produce}', { produce: x.produce })} value={t("{value} {unit} (store {value2})", { value: num(x.quantity), unit: x.unit, value2: num(x.in_store) })} color={Number(x.in_store) < Number(x.quantity) ? RED : undefined} />
+                                <StatChip key={x.produce} label={t('Load {produce}', { produce: x.produce })} value={t("{value} {unit} (store {value2})", { value: num(x.quantity), unit: x.unit, value2: num(x.in_store) })} color={Number(x.in_store) < Number(x.quantity) ? C.danger : undefined} />
                             ))}
                         </View>
                         {!d.stops.length ? <Muted>{t('No standing deliveries on this day. Add customers and their standing orders under Customers.')}</Muted> : null}
@@ -124,21 +125,21 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
                 },
             },
         ]);
-    const tint = stop.state === 'DELIVERED' ? GREEN : stop.state === 'MISSED' ? RED : c.held ? RED : c.days_overdue ? AMBER : undefined;
+    const tint = stop.state === 'DELIVERED' ? C.strong : stop.state === 'MISSED' ? C.danger : c.held ? C.danger : c.days_overdue ? C.quiet : undefined;
     const badge =
-        stop.state === 'DELIVERED' ? <Pill label={t('Delivered')} color={GREEN} /> : stop.state === 'MISSED' ? <Pill label={t('Not delivered')} color={RED} /> : paused ? <Pill label={t('Paused')} color="#64748b" /> : null;
+        stop.state === 'DELIVERED' ? <Pill label={t('Delivered')} color={C.strong} /> : stop.state === 'MISSED' ? <Pill label={t('Not delivered')} color={C.danger} /> : paused ? <Pill label={t('Paused')} color={C.quiet} /> : null;
     return (
         <Card tint={tint} title={c.name} sub={[c.route, c.address, c.phone].filter(Boolean).join(' · ')} right={badge}>
-            {c.held ? <Text style={{ color: RED, fontSize: 12.5 }}>{t('On hold: owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : c.days_overdue ? <Text style={{ color: AMBER, fontSize: 12.5 }}>{t('Owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : null}
-            {c.over_limit ? <Text style={{ color: AMBER, fontSize: 12.5 }}>{t('Over the credit limit.')}</Text> : null}
+            {c.held ? <Text style={{ color: C.danger, fontSize: 13.5 }}>{t('On hold: owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : c.days_overdue ? <Text style={{ color: C.quiet, fontSize: 13.5 }}>{t('Owes {owes}, {days_overdue} days overdue.', { owes: ksh(c.owes), days_overdue: c.days_overdue })}</Text> : null}
+            {c.over_limit ? <Text style={{ color: C.quiet, fontSize: 13.5 }}>{t('Over the credit limit.')}</Text> : null}
             {stop.items.map((i) => {
                 const carried = Number(i.carried_in) > 0;
                 return (
                     <View key={i.produce.id} style={{ gap: 4 }}>
                         <View className="flex-row items-center" style={{ gap: 8 }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{i.produce.title}</Text>
-                                <Text style={{ color: carried ? AMBER : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{i.produce.title}</Text>
+                                <Text style={{ color: carried ? C.quiet : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {t('Subscription {ordered} {unit}', { ordered: num(i.ordered), unit: i.produce.unit })}
                                     {carried ? t(' + {carried_in} owed from a missed day = {quantity} {unit}', { carried_in: num(i.carried_in), quantity: num(i.quantity), unit: i.produce.unit }) : ''} · {ksh(i.unit_price)}/{i.produce.unit}
                                 </Text>
@@ -151,7 +152,7 @@ function Stop({ stop, day, reasons, onDone }: { stop: RoundStop; day: string; re
                         </View>
                         {i.records.map((r: any) => (
                             <View key={r.id} className="flex-row items-center" style={{ gap: 8 }}>
-                                <Text style={{ flex: 1, color: r.status === 'MISSED' ? RED : GREEN, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                <Text style={{ flex: 1, color: r.status === 'MISSED' ? C.danger : C.strong, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                     {r.status === 'MISSED'
                                         ? t('Not delivered: {reason_label}{value}{value2}', { reason_label: r.reason_label, value: r.note ? ` (“${r.note}”)` : '', value2: Number(r.carry_forward) ? ` · ${num(r.carry_forward)} ${i.produce.unit} carried to the next round` : t(' · not carried') })
                                         : t('Delivered {quantity} {unit}{value}{value2}', { quantity: num(r.quantity), unit: i.produce.unit, value: Number(r.carry_forward) ? ` · ${num(r.carry_forward)} still owed` : '', value2: r.note ? ` (“${r.note}”)` : '' })}
@@ -270,8 +271,8 @@ function CustomerList() {
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         <StatChip label={t('Customers')} value={String(d.customers.length)} />
                         <StatChip label={t('Owed to the farm')} value={ksh(d.total_owed)} />
-                        <StatChip label={t('Overdue')} value={ksh(d.total_overdue)} color={Number(d.total_overdue) ? RED : GREEN} />
-                        <StatChip label={t('Defaulters')} value={String(d.defaulters)} color={d.defaulters ? RED : GREEN} />
+                        <StatChip label={t('Overdue')} value={ksh(d.total_overdue)} color={Number(d.total_overdue) ? C.danger : C.strong} />
+                        <StatChip label={t('Defaulters')} value={String(d.defaulters)} color={d.defaulters ? C.danger : C.strong} />
                     </View>
                     <Row head cells={['Customer', 'Standing order', 'Owes', 'Status']} flex={[1.4, 1.8, 0.9, 0.9]} />
                     {d.customers.map((c) => (
@@ -284,13 +285,13 @@ function CustomerList() {
                                 c.lines.map((l) => `${num(l.quantity)} ${l.produce.unit} ${l.produce.title} ${daysLabel(l.days)}`).join('; ') || '—',
                                 ksh(c.owes),
                                 c.held ? (
-                                    <Pill key="s" label={t('On hold')} color={RED} />
+                                    <Pill key="s" label={t('On hold')} color={C.danger} />
                                 ) : c.days_overdue ? (
-                                    <Pill key="s" label={t('{days_overdue}d overdue', { days_overdue: c.days_overdue })} color={AMBER} />
+                                    <Pill key="s" label={t('{days_overdue}d overdue', { days_overdue: c.days_overdue })} color={C.quiet} />
                                 ) : c.status !== 'ACTIVE' ? (
-                                    <Pill key="s" label={c.status_label} color="#64748b" />
+                                    <Pill key="s" label={c.status_label} color={C.quiet} />
                                 ) : (
-                                    <Pill key="s" label={t('Good')} color={GREEN} />
+                                    <Pill key="s" label={t('Good')} color={C.strong} />
                                 ),
                             ]}
                         />
@@ -340,10 +341,10 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
                 right={<IconButton icon="arrow-back" label={t('All customers')} onPress={onBack} />}
             >
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label={t('Owes')} value={ksh(x.owes)} color={Number(x.overdue) ? RED : undefined} />
-                    <StatChip label={t('Overdue')} value={x.days_overdue ? `${ksh(x.overdue)} · ${x.days_overdue}d` : '—'} color={x.days_overdue ? RED : GREEN} />
+                    <StatChip label={t('Owes')} value={ksh(x.owes)} color={Number(x.overdue) ? C.danger : undefined} />
+                    <StatChip label={t('Overdue')} value={x.days_overdue ? `${ksh(x.overdue)} · ${x.days_overdue}d` : '—'} color={x.days_overdue ? C.danger : C.strong} />
                     <StatChip label={t('Not billed yet')} value={ksh(x.unbilled)} />
-                    {Number(x.credit) ? <StatChip label={t('Credit')} value={ksh(x.credit)} color={GREEN} /> : null}
+                    {Number(x.credit) ? <StatChip label={t('Credit')} value={ksh(x.credit)} color={C.strong} /> : null}
                     <StatChip label={t('Next bill')} value={x.next_bill_on} />
                 </View>
                 <Muted>
@@ -388,13 +389,13 @@ function CustomerView({ id, onBack }: { id: string; onBack: () => void }) {
                                 : t("{value} of {value2} {unit}{value3}", { value: num(dl.quantity), value2: num(Number(dl.ordered) + Number(dl.carried_in)), unit: dl.produce.unit, value3: dl.note ? ` (“${dl.note}”)` : '' }),
                             dl.status === 'MISSED' ? '—' : ksh(dl.amount),
                             dl.billed ? (
-                                <Pill key="b" label="billed" color="#64748b" />
+                                <Pill key="b" label="billed" color={C.quiet} />
                             ) : (
                                 <IconButton
                                     key="r"
                                     icon="trash-outline"
                                     label=""
-                                    color={RED}
+                                    color={C.danger}
                                     onPress={() =>
                                         alert(t('Remove this delivery?'), t('The produce goes back to the store.'), [
                                             { text: t('Keep'), style: 'cancel' },
@@ -471,7 +472,7 @@ function CustomerSheet({ customer, kinds, onClose, onSaved }: { customer: FarmCu
             </FormRow>
             <FormSection title={t('Standing order')} hint={t('What they take and on which days. Leave the price empty to use the produce’s price.')}>
                 {lines.map((l, i) => (
-                    <View key={i} style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#cbd5e133' }}>
+                    <View key={i} style={{ gap: 6, paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: C.a(C.line, 0.2) }}>
                         <PickList label={t('Produce')} options={options} value={l.produce} onChange={(x: string) => setLine(i, 'produce', x)} />
                         <FormRow>
                             <CustomTextField label={t('Quantity each time')} keyboardType="decimal-pad" value={l.quantity} onChangeText={(x) => setLine(i, 'quantity', x)} />
@@ -489,7 +490,7 @@ function CustomerSheet({ customer, kinds, onClose, onSaved }: { customer: FarmCu
                                     />
                                 );
                             })}
-                            <IconButton icon="trash-outline" label={t('Remove')} color={RED} onPress={() => setLines((p) => p.filter((_, j) => j !== i))} />
+                            <IconButton icon="trash-outline" label={t('Remove')} color={C.danger} onPress={() => setLines((p) => p.filter((_, j) => j !== i))} />
                         </View>
                     </View>
                 ))}
@@ -583,16 +584,16 @@ function BillRow({ b, onChanged }: { b: FarmBill; onChanged: () => void }) {
                 },
             },
         ]);
-    const color = b.status === 'PAID' ? GREEN : b.status === 'VOID' ? '#64748b' : b.days_overdue ? RED : AMBER;
+    const color = b.status === 'PAID' ? C.strong : b.status === 'VOID' ? C.quiet : b.days_overdue ? C.danger : C.quiet;
     return (
-        <View style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#cbd5e133', gap: 4 }}>
+        <View style={{ paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.a(C.line, 0.2), gap: 4 }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {b.number} · {b.customer.name}
                 </Text>
                 <Pill label={b.days_overdue ? t('{days_overdue}d overdue', { days_overdue: b.days_overdue }) : b.status_label} color={color} />
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {b.period_from} → {b.period_to} · {ksh(b.amount)}
                 {Number(b.paid) ? t(' · paid {paid}', { paid: ksh(b.paid) }) : ''} {t('· due {due_on}', { due_on: b.due_on })}
                 {b.reminders_sent ? t(' · {reminders_sent} reminder{value}', { reminders_sent: b.reminders_sent, value: b.reminders_sent > 1 ? 's' : '' }) : ''}
@@ -626,7 +627,7 @@ function Bills() {
             />
             {d ? (
                 <>
-                    {status !== 'PAID' ? <StatChip label={t('Still to collect')} value={ksh(d.total_open)} color={Number(d.total_open) ? RED : GREEN} /> : null}
+                    {status !== 'PAID' ? <StatChip label={t('Still to collect')} value={ksh(d.total_open)} color={Number(d.total_open) ? C.danger : C.strong} /> : null}
                     {d.bills.map((b) => <BillRow key={b.id} b={b} onChanged={() => void list.reload()} />)}
                     {!d.bills.length ? <Muted>{status === 'OVERDUE' ? t('Nobody is overdue. 🎉') : t('No bills here.')}</Muted> : null}
                 </>

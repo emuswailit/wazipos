@@ -5,6 +5,7 @@
 // while the screen is open. The vehicle's owner also gets its wallet, payouts and sacco dues.
 // Wide screens put the trip and the pay numbers beside the fares; phones stack them.
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh, SLOT_LABEL, type BodaDue, type DeskVehicle } from '@/api/transportApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -87,7 +88,7 @@ export default function MatatuDesk({
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Owner')}</Text>
             {v.wallet.status === 'ACTIVE' ? (
                 <>
-                    {balance !== null ? <StatChip label={t('Wallet balance')} value={ksh(balance)} color="#10b981" /> : null}
+                    {balance !== null ? <StatChip label={t('Wallet balance')} value={ksh(balance)} color={C.strong} /> : null}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         <SheetButton label={t('Check balance')} variant="secondary" onPress={() => void act(t('Balance'), async () => setBalance((await transportApi.walletBalance(v.registration)).balance), () => undefined)} />
                         <SheetButton label={t('Pay out')} icon="arrow-up-outline" onPress={onPayout} />
@@ -104,12 +105,12 @@ export default function MatatuDesk({
             {(dues.data ?? []).map((d) => (
                 <View key={d.subscription} className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                     <View style={{ flex: 1, minWidth: 160 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{d.title}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{d.title}</Text>
                         <Muted>
                             {ksh(d.amount)} {String(d.schedule || '').toLowerCase()} · {d.paid_to ? t('paid to {paid_to}', { paid_to: d.paid_to }) : t('never paid')}
                         </Muted>
                     </View>
-                    {d.due ? <Pill label={t('Due')} color="#f59e0b" /> : <Pill label={t('Paid up')} color="#10b981" />}
+                    {d.due ? <Pill label={t('Due')} color={C.quiet} /> : <Pill label={t('Paid up')} color={C.strong} />}
                     <SheetButton label={t('Pay')} variant={d.due ? 'primary' : 'ghost'} onPress={() => onDue(d)} />
                 </View>
             ))}
@@ -121,7 +122,7 @@ export default function MatatuDesk({
             {trip ? (
                 <View style={{ gap: 8 }}>
                     <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                        <Pill label={t('Trip open')} color="#10b981" />
+                        <Pill label={t('Trip open')} color={C.strong} />
                         <Muted>{t('left {departure_date} {departure_time}', { departure_date: trip.departure_date, departure_time: trip.departure_time })}</Muted>
                     </View>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{tripTitle(trip)}</Text>
@@ -168,9 +169,9 @@ export default function MatatuDesk({
                     {now ? (
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {now.fare ? <StatChip label={t('Passengers paid')} value={now.seats ? `${now.passengers} / ${now.seats}` : String(now.passengers)} /> : null}
-                            <StatChip label={t('This trip')} value={ksh(now.total)} color="#10b981" />
-                            {now.pending ? <StatChip label={t('Waiting')} value={String(now.pending)} color="#f59e0b" /> : null}
-                            {now.to_check ? <StatChip label={t('Not the exact fare')} value={String(now.to_check)} color="#f43f5e" /> : null}
+                            <StatChip label={t('This trip')} value={ksh(now.total)} color={C.strong} />
+                            {now.pending ? <StatChip label={t('Waiting')} value={String(now.pending)} color={C.quiet} /> : null}
+                            {now.to_check ? <StatChip label={t('Not the exact fare')} value={String(now.to_check)} color={C.danger} /> : null}
                         </View>
                     ) : null}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>

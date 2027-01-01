@@ -7,6 +7,7 @@
 //   CollectFareSheet cash, or an M-Pesa prompt to the passenger's phone
 // Backend: transport/utils/trip_utils.py, matatu.py, payments/utils/offline_callback.py.
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh, type FareCheck, type FareKind, type FareRow, type PayDetails, type TripTerms } from '@/api/transportApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, AdminSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -32,9 +33,9 @@ const KIND_ICON: Record<FareKind, React.ComponentProps<typeof Ionicons>['name']>
 /** "2 passengers", "KSh 30 short", "2 passengers + KSh 50"; nothing when the trip had no fare. */
 export function checkText(c: FareCheck): { label: string; color: string } | null {
     if (c.status === 'NONE') return null;
-    if (c.status === 'UNDER') return { label: t('{amount} short', { amount: ksh(c.difference) }), color: '#f43f5e' };
+    if (c.status === 'UNDER') return { label: t('{amount} short', { amount: ksh(c.difference) }), color: C.danger };
     const people = c.passengers === 1 ? t('1 passenger') : t('{n} passengers', { n: c.passengers ?? 0 });
-    return c.status === 'OVER' ? { label: t('{people} + {amount} extra', { people, amount: ksh(c.difference) }), color: '#f59e0b' } : { label: people, color: '#10b981' };
+    return c.status === 'OVER' ? { label: t('{people} + {amount} extra', { people, amount: ksh(c.difference) }), color: C.quiet } : { label: people, color: C.strong };
 }
 
 /* ------------------------------------------------------------------ trip */
@@ -130,7 +131,7 @@ function BigNumber({ label, value, size = 26 }: { label: string; value: string; 
     const fits = Math.min(size, room / (value.length * 0.68));
     return (
         <View style={{ flexGrow: 1, flexBasis: Math.min(room, value.length * fits * 0.68), gap: 2 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
             <Text selectable style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: fits, letterSpacing: 0.5 }}>
                 {value}
             </Text>
@@ -146,8 +147,8 @@ export function PayPanel({ pay, registration, fare, sacco, note }: { note?: stri
     const [show, setShow] = useState(false);
     if (!pay.account)
         return (
-            <View className="rounded-xl p-3" style={{ backgroundColor: '#f59e0b1a', gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Cash only for now')}</Text>
+            <View className="rounded-xl p-3" style={{ backgroundColor: C.a(C.quiet, 0.1), gap: 2 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Cash only for now')}</Text>
                 {
                 // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
                 // <Muted>{t('{registration} has no wallet, so M-Pesa has nowhere to go. The vehicle’s owner opens it from their own crew desk.', { registration })}</Muted>
@@ -164,7 +165,7 @@ export function PayPanel({ pay, registration, fare, sacco, note }: { note?: stri
     );
     return (
         <View className="rounded-xl p-3" style={{ backgroundColor: `${theme.primary}12`, gap: 10 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{pay.paybill ? t('Lipa na M-Pesa') : t('Pay number')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{pay.paybill ? t('Lipa na M-Pesa') : t('Pay number')}</Text>
             {numbers()}
             {!pay.paybill ? <Muted>{t('The paybill number isn’t set on WaziPOS yet. Passengers can use this pay number in the WaziPOS app or on USSD.')}</Muted> : null}
             {pay.pays === 'SACCO' ? <Muted>{t('This account is {sacco}’s wallet: the vehicle has none of its own.', { sacco: sacco ?? t('the sacco') })}</Muted> : null}
@@ -192,16 +193,16 @@ export function FareList({ rows, showVehicle, onPress }: { rows: FareRow[]; show
                 const time = new Date(r.created).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 return (
                     <View key={r.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 9, borderTopWidth: i ? 1 : 0, borderTopColor: cardBorder }}>
-                        <Ionicons name={KIND_ICON[r.kind]} size={18} color={isPaid(r.status) ? '#10b981' : r.status === 'FAILED' ? '#f43f5e' : '#f59e0b'} />
+                        <Ionicons name={KIND_ICON[r.kind]} size={18} color={isPaid(r.status) ? C.strong : r.status === 'FAILED' ? C.danger : C.quiet} />
                         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {[showVehicle ? r.registration : null, kindLabel(r.kind), r.phone].filter(Boolean).join(' · ')}
                             </Text>
                             <Muted>{[time, r.kind === 'CASH' ? null : r.reference].filter(Boolean).join(' · ')}</Muted>
                         </View>
                         <View style={{ alignItems: 'flex-end', gap: 3 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{ksh(r.amount)}</Text>
-                            {r.status === 'FAILED' ? <Pill label={t('Not paid')} color="#f43f5e" /> : !isPaid(r.status) ? <Pill label={t('Waiting')} color="#f59e0b" /> : check ? <Pill label={check.label} color={check.color} /> : null}
+                            {r.status === 'FAILED' ? <Pill label={t('Not paid')} color={C.danger} /> : !isPaid(r.status) ? <Pill label={t('Waiting')} color={C.quiet} /> : check ? <Pill label={check.label} color={check.color} /> : null}
                         </View>
                         {onPress ? <SheetButton label={t('Assign')} variant="secondary" onPress={() => onPress(r)} /> : null}
                     </View>

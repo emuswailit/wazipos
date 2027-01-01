@@ -11,6 +11,7 @@
 //   (Pass `options` to override with your own list.)
 // - NativeWind layout, useAuth() colors.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useEntitiesSync } from '@/context/EntitiesSyncContext';
 import { EntityItem } from '@/databases/types';
@@ -147,8 +148,8 @@ export function EntitiesMultiselectPicker({
     const { theme, isDarkMode } = useAuth();
     const { allWholesalers, isEntitiesSyncing: isSyncing } = useEntitiesSync();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState('');
@@ -295,7 +296,7 @@ export function EntitiesMultiselectPicker({
                             className="text-white"
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 12,
+                                fontSize: 13,
                                 lineHeight: 14,
                             }}
                         >
@@ -321,7 +322,7 @@ export function EntitiesMultiselectPicker({
                             style={{
                                 color: theme.textDark,
                                 fontFamily: theme.font.medium,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             {item.sublabel}
@@ -409,7 +410,7 @@ export function EntitiesMultiselectPicker({
                             <Text
                                 className="text-[10px] ml-1"
                                 style={{
-                                    color: '#ef4444',
+                                    color: C.danger,
                                     fontFamily: theme.font.bold,
                                 }}
                             >
@@ -422,7 +423,7 @@ export function EntitiesMultiselectPicker({
                 <View
                     className="w-full rounded-xl border overflow-hidden"
                     style={{
-                        borderColor: fieldError ? '#ef4444' : borderColor,
+                        borderColor: fieldError ? C.danger : borderColor,
                         backgroundColor: theme.panel,
                     }}
                 >
@@ -436,7 +437,7 @@ export function EntitiesMultiselectPicker({
                             value={search}
                             onChangeText={setSearch}
                             placeholder={searchPlaceholder}
-                            placeholderTextColor="#94a3b8"
+                            placeholderTextColor={C.subtle}
                             autoCorrect={false}
                             autoCapitalize="none"
                             editable={!disabled}
@@ -483,7 +484,7 @@ export function EntitiesMultiselectPicker({
                                         style={{
                                             color: theme.primary,
                                             fontFamily: theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                         }}
                                     >
                                         {tx('Clear')}
@@ -498,7 +499,7 @@ export function EntitiesMultiselectPicker({
                     <Text
                         className="text-[10px] pl-1 mt-1"
                         style={{
-                            color: '#ef4444',
+                            color: C.danger,
                             fontFamily: theme.font.bold,
                         }}
                     >
@@ -540,7 +541,7 @@ export function EntitiesMultiselectPicker({
                         <Text
                             className="text-[10px] ml-1"
                             style={{
-                                color: '#ef4444',
+                                color: C.danger,
                                 fontFamily: theme.font.bold,
                             }}
                         >
@@ -555,7 +556,7 @@ export function EntitiesMultiselectPicker({
                 disabled={disabled}
                 className="w-full rounded-xl border px-3 min-h-[44px] flex-row items-center flex-wrap gap-1.5 py-2"
                 style={{
-                    borderColor: fieldError ? '#ef4444' : borderColor,
+                    borderColor: fieldError ? C.danger : borderColor,
                     backgroundColor: subBg,
                     opacity: disabled ? 0.55 : 1,
                 }}
@@ -563,7 +564,7 @@ export function EntitiesMultiselectPicker({
                 {selectedLabels.length === 0 ? (
                     <Text
                         style={{
-                            color: '#94a3b8',
+                            color: C.subtle,
                             fontFamily: theme.font.medium,
                             fontSize: theme.fontSize.sm,
                         }}
@@ -582,7 +583,7 @@ export function EntitiesMultiselectPicker({
                                 style={{
                                     color: theme.primary,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     maxWidth: 160,
                                 }}
                             >
@@ -600,7 +601,7 @@ export function EntitiesMultiselectPicker({
                                     <Text
                                         style={{
                                             color: theme.primary,
-                                            fontSize: 11,
+                                            fontSize: 12.5,
                                             lineHeight: 13,
                                         }}
                                     >
@@ -626,7 +627,7 @@ export function EntitiesMultiselectPicker({
                 <Text
                     className="text-[10px] pl-1 mt-1"
                     style={{
-                        color: '#ef4444',
+                        color: C.danger,
                         fontFamily: theme.font.bold,
                     }}
                 >
@@ -672,7 +673,7 @@ export function EntitiesMultiselectPicker({
                                 value={search}
                                 onChangeText={setSearch}
                                 placeholder={searchPlaceholder}
-                                placeholderTextColor="#94a3b8"
+                                placeholderTextColor={C.subtle}
                                 autoCorrect={false}
                                 autoCapitalize="none"
                                 autoFocus={Platform.OS === 'web'}
@@ -698,7 +699,7 @@ export function EntitiesMultiselectPicker({
                                     style={{
                                         color: theme.textDark,
                                         fontFamily: theme.font.medium,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                     }}
                                 >{tx('{count}/{maxSelected} selected', { count: value.length, maxSelected })}
                                 </Text>
@@ -727,7 +728,7 @@ export function EntitiesMultiselectPicker({
                                             style={{
                                                 color: theme.primary,
                                                 fontFamily: theme.font.bold,
-                                                fontSize: 10,
+                                                fontSize: 12,
                                             }}
                                         >
                                             {tx('Clear')}
@@ -744,7 +745,7 @@ export function EntitiesMultiselectPicker({
                                     className="uppercase tracking-wide text-white"
                                     style={{
                                         fontFamily: theme.font.bold,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                     }}
                                 >
                                     {tx('Done')}

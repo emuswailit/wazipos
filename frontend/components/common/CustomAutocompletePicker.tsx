@@ -1,5 +1,6 @@
 // components/common/CustomAutocompletePicker.tsx
 
+import { C } from '@/utils/looks';
 import { useField } from "formik";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -119,7 +120,7 @@ export default function CustomAutocompletePicker({
     const focusDelimiter = theme.primary;
 
     const inputBorderColor = hasError
-        ? "#ef4444"
+        ? C.danger
         : focused || dropdownOpen
             ? focusDelimiter
             : baseDelimiter;
@@ -140,7 +141,7 @@ export default function CustomAutocompletePicker({
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font?.bold,
-                        fontSize: 10,
+                        fontSize: 12,
                         letterSpacing: 0.5,
                         textTransform: "uppercase",
                         paddingHorizontal: 2,
@@ -167,12 +168,12 @@ export default function CustomAutocompletePicker({
                         loading ? loadingPlaceholder : placeholder
                     }
                     placeholderTextColor={
-                        isDarkMode ? "#64748b" : "#94a3b8"
+                        isDarkMode ? C.quiet : C.subtle
                     }
                     // ✅ Single line to match CustomTextField exactly
                     multiline={false}
                     style={{
-                        backgroundColor: isDarkMode ? "rgba(148,163,184,0.08)" : "#f4f7fc",
+                        backgroundColor: isDarkMode ? "rgba(148,163,184,0.08)" : C.mist,
                         borderColor: inputBorderColor,
                         borderWidth: 1.5,
                         borderRadius: 12,
@@ -265,20 +266,16 @@ export default function CustomAutocompletePicker({
                                                         item.title
                                                     )
                                                 }
-                                                style={({ pressed }) => ({
+                                                style={{
                                                     backgroundColor:
-                                                        pressed
-                                                            ? isDarkMode
-                                                                ? "rgba(148,163,184,0.08)"
-                                                                : "rgba(15,23,42,0.04)"
-                                                            : "transparent",
+                                                        "transparent",
                                                     borderBottomColor:
                                                         isLast
                                                             ? "transparent"
                                                             : baseDelimiter,
                                                     borderBottomWidth:
                                                         isLast ? 0 : 1,
-                                                })}
+                                                }}
                                                 className="px-3 py-2.5"
                                             >
                                                 <Text
@@ -293,7 +290,7 @@ export default function CustomAutocompletePicker({
                                                                     .bold
                                                                 : theme.font
                                                                     .medium,
-                                                        fontSize: 12, // Matched to input font
+                                                        fontSize: 13, // Matched to input font
                                                     }}
                                                     numberOfLines={1}
                                                 >
@@ -312,8 +309,8 @@ export default function CustomAutocompletePicker({
             {hasError && errorText && (
                 <Text
                     style={{
-                        color: "#ef4444",
-                        fontSize: 10, // Matched to CustomTextField error text
+                        color: C.danger,
+                        fontSize: 12, // Matched to CustomTextField error text
                         paddingHorizontal: 2,
                         marginTop: 4,
                     }}

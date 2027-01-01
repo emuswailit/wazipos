@@ -2,6 +2,7 @@
 //
 // Printable HTML invoice for a customer order (used by InvoiceModal's "Print PDF").
 
+import { C } from '@/utils/looks';
 import type { CustomerOrder } from '@/databases/types';
 import { escapeHtml } from '@/services/printHtml';
 import { isTrueFlag } from '@/utils/flags';
@@ -61,7 +62,7 @@ export function buildCustomerOrderInvoiceHtml(order: CustomerOrder, opts: { cust
   .muted { color: #64748b; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 2px solid #0f172a; padding-bottom: 12px; }
   .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 11px; letter-spacing: .5px;
-           background: ${paid ? '#d1fae5' : '#ffe4e6'}; color: ${paid ? '#047857' : '#be123c'}; }
+           background: ${paid ? C.soft : C.a(C.danger, 0.1)}; color: ${paid ? C.strong : C.danger}; }
   .grid { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0; }
   .kv { min-width: 200px; } .kv span { display: block; color: #64748b; font-size: 11px; } .kv b { font-size: 13px; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }

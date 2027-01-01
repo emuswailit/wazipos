@@ -5,6 +5,7 @@
 // account and trip. Unmatched paybill payments (the account number was no vehicle
 // wallet) can be mapped to a vehicle by registration. api/offlinePaymentsApi.ts.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import offlineApi, { errorOf, isOk, type OfflineFilters, type OfflinePage, type OfflinePayment } from '@/api/offlinePaymentsApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -16,9 +17,9 @@ import { Text, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
 const KIND_META: Record<OfflinePayment['kind'], { label: string; icon: IconName; color: string }> = {
-    PAYBILL: { label: 'Paybill', icon: 'phone-portrait-outline', color: '#10b981' },
-    CASH: { label: 'Cash', icon: 'cash-outline', color: '#f59e0b' },
-    OTHER: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', color: '#64748b' },
+    PAYBILL: { label: 'Paybill', icon: 'phone-portrait-outline', get color() { return C.strong; } },
+    CASH: { label: 'Cash', icon: 'cash-outline', get color() { return C.quiet; } },
+    OTHER: { label: 'Other', icon: 'ellipsis-horizontal-circle-outline', get color() { return C.quiet; } },
 };
 
 export default function OfflinePayments() {
@@ -108,13 +109,13 @@ export default function OfflinePayments() {
                                 key={p.id}
                                 first={i === 0}
                                 icon={m.icon}
-                                color={p.matched ? m.color : '#f59e0b'}
+                                color={p.matched ? m.color : C.quiet}
                                 title={p.vehicle ? `${p.vehicle.registration ?? 'Vehicle'} · ${p.vehicle.sacco ?? ''}` : p.sacco_wallet ? t('{value} · sacco wallet', { value: p.sacco_wallet.sacco ?? t('Sacco') }) : t('Unmatched — no vehicle')}
                                 subtitle={[p.reference, p.msisdn, p.collection_account ? `wallet ${p.collection_account}` : p.sacco_wallet ? `sacco wallet ${p.sacco_wallet.account_number}` : null, dateTime(p.created)].filter(Boolean).join(' · ')}
                                 onPress={() => setOpen(p)}
                                 right={
                                     <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(p.amount)}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(p.amount)}</Text>
                                         <Pill label={p.matched ? m.label : t('Map it')} tone={p.matched ? 'success' : 'warning'} />
                                     </View>
                                 }
@@ -126,7 +127,7 @@ export default function OfflinePayments() {
             {data && data.pages > 1 ? (
                 <View className="flex-row items-center" style={{ gap: 10 }}>
                     <SheetButton label={t('Previous')} variant="secondary" grow disabled={page <= 1} onPress={() => setPage((x) => Math.max(1, x - 1))} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {data.page} / {data.pages}
                     </Text>
                     <SheetButton label={t('Next')} variant="secondary" grow disabled={page >= data.pages} onPress={() => setPage((x) => Math.min(data.pages, x + 1))} />
@@ -169,9 +170,9 @@ function PaymentSheet({ payment: p, onClose, onMapped }: { payment: OfflinePayme
                 <KV label={t('Status')} value={p.status} />
                 {p.trip ? <KV label={t('Trip')} value={p.trip.slice(0, 8)} /> : null}
                 {p.recorded_by ? <KV label={t('Recorded by')} value={p.recorded_by} /> : null}
-                {p.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{p.description}</Text> : null}
+                {p.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{p.description}</Text> : null}
             </Card>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{p.matched ? t('Correct the vehicle') : t('Map to a vehicle')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{p.matched ? t('Correct the vehicle') : t('Map to a vehicle')}</Text>
             <CustomTextField label={t('Vehicle registration')} value={reg} onChangeText={setReg} autoCapitalize="characters" placeholder={t('e.g. KDA123A')} />
             <SheetButton label={p.matched ? t('Move to this vehicle') : t('Map payment')} icon="git-merge-outline" loading={busy} disabled={!reg.trim()} onPress={map} />
             <Banner text={t('Mapping only corrects the record. If the money went to the wrong wallet, move it in JamboPay too.')} tone="info" />

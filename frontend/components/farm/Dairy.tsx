@@ -2,6 +2,7 @@
 // check → calving, with the tasks each step sets), treatments with milk / meat withdrawal, and
 // milking: one sheet for the whole session, litres per cow, drops flagged.
 
+import { C } from '@/utils/looks';
 import farmsApi, { num, type Animal, type Input } from '@/api/farmsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, ChoiceChips, EmptyState, FormRow, FormSection, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -53,13 +54,13 @@ export default function Dairy() {
             {m ? (
                 <Card title={t('Milk, last 14 days')} sub={t('{cows_in_milk} in milk', { cows_in_milk: m.cows_in_milk })}>
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                        <StatChip label={t('Total')} value={`${num(m.total_litres, 0)} L`} color="#0ea5e9" />
+                        <StatChip label={t('Total')} value={`${num(m.total_litres, 0)} L`} color={C.strong} />
                         <StatChip label={t('Per cow per day')} value={m.litres_per_cow_day ? `${m.litres_per_cow_day} L` : '—'} />
                         {m.per_day.length ? <StatChip label={t('Yesterday / today')} value={`${num(m.per_day[m.per_day.length - 1].litres, 0)} L`} /> : null}
                     </View>
                     <Bars rows={m.per_day.map((d: any) => ({ label: d.day.slice(5), value: Number(d.litres) }))} />
                     {m.cows.filter((c: any) => c.drop).map((c: any) => (
-                        <Pill key={c.animal.id} label={`${c.animal.tag}: ${c.advice}`} color="#f59e0b" />
+                        <Pill key={c.animal.id} label={`${c.animal.tag}: ${c.advice}`} color={C.quiet} />
                     ))}
                 </Card>
             ) : null}
@@ -78,7 +79,7 @@ export default function Dairy() {
                                 `${a.breed || a.species.toLowerCase()}${a.age_months != null ? `, ${a.age_months} mo` : ''}`,
                                 a.expected_calving_on ? t("Due {expected_calving_on}", { expected_calving_on: a.expected_calving_on }) : a.breeding_label,
                                 a.in_milk ? t("In milk{value}", { value: a.days_in_milk != null ? ` · ${a.days_in_milk} d` : '' }) : '—',
-                                a.milk_withdrawal_until ? <Pill label={t('Milk held to {milk_withdrawal_until}', { milk_withdrawal_until: a.milk_withdrawal_until })} color="#ef4444" /> : '',
+                                a.milk_withdrawal_until ? <Pill label={t('Milk held to {milk_withdrawal_until}', { milk_withdrawal_until: a.milk_withdrawal_until })} color={C.danger} /> : '',
                             ]}
                         />
                     ))}
@@ -91,7 +92,7 @@ export default function Dairy() {
 }
 
 /** Simple bar chart (no chart library): one bar per day. */
-export function Bars({ rows, color = '#0ea5e9' }: { rows: { label: string; value: number }[]; color?: string }) {
+export function Bars({ rows, color = C.strong }: { rows: { label: string; value: number }[]; color?: string }) {
     const { theme } = useListTokens();
     const max = Math.max(1, ...rows.map((r) => r.value));
     if (!rows.length) return null;
@@ -100,7 +101,7 @@ export function Bars({ rows, color = '#0ea5e9' }: { rows: { label: string; value
             {rows.map((r) => (
                 <View key={r.label} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
                     <View style={{ width: '100%', height: Math.max(2, (r.value / max) * 70), backgroundColor: color, borderRadius: 4 }} />
-                    <Text style={{ color: theme.textDark, fontSize: 9, fontFamily: theme.font.medium }}>{r.label}</Text>
+                    <Text style={{ color: theme.textDark, fontSize: 11.5, fontFamily: theme.font.medium }}>{r.label}</Text>
                 </View>
             ))}
         </View>
@@ -121,13 +122,13 @@ function AnimalView({ id, onBack }: { id: string; onBack: () => void }) {
             <Card title={`${a.tag}${a.name ? ` · ${a.name}` : ''}`} sub={`${a.breed || a.species} · ${a.purpose.toLowerCase()} · ${a.sex === 'F' ? 'female' : 'male'}${a.age_months != null ? ` · ${a.age_months} months` : ''}`}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <StatChip label={t('Breeding')} value={a.breeding_label} />
-                    {a.expected_calving_on ? <StatChip label={t('Due')} value={a.expected_calving_on} color="#8b5cf6" /> : null}
+                    {a.expected_calving_on ? <StatChip label={t('Due')} value={a.expected_calving_on} color={C.strong} /> : null}
                     <StatChip label={t('Lactation')} value={String(a.lactation_number)} />
-                    {a.milk_avg_per_day ? <StatChip label={t('Milk / day (30 d)')} value={`${a.milk_avg_per_day} L`} color="#0ea5e9" /> : null}
+                    {a.milk_avg_per_day ? <StatChip label={t('Milk / day (30 d)')} value={`${a.milk_avg_per_day} L`} color={C.strong} /> : null}
                     {a.weight_kg ? <StatChip label={t('Weight')} value={t("{weight_kg} kg", { weight_kg: a.weight_kg })} /> : null}
                 </View>
-                {a.milk_withdrawal_until ? <Pill label={t('Milk not for sale until {milk_withdrawal_until}', { milk_withdrawal_until: a.milk_withdrawal_until })} color="#ef4444" /> : null}
-                {a.meat_withdrawal_until ? <Pill label={t('No slaughter until {meat_withdrawal_until}', { meat_withdrawal_until: a.meat_withdrawal_until })} color="#ef4444" /> : null}
+                {a.milk_withdrawal_until ? <Pill label={t('Milk not for sale until {milk_withdrawal_until}', { milk_withdrawal_until: a.milk_withdrawal_until })} color={C.danger} /> : null}
+                {a.meat_withdrawal_until ? <Pill label={t('No slaughter until {meat_withdrawal_until}', { meat_withdrawal_until: a.meat_withdrawal_until })} color={C.danger} /> : null}
                 {a.milk_30_days?.length ? <Bars rows={a.milk_30_days.map((d) => ({ label: d.day.slice(8), value: Number(d.litres) }))} /> : null}
             </Card>
             <Card title={t('Coming up')}>

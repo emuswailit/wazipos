@@ -9,6 +9,7 @@
 // Backend: transport_utils.get_entity_ticket_payments / get_entity_tickets /
 // get_entity_ticket_payment_settlements, get_vehicle_subscription_payments.
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh, personName } from '@/api/transportApi';
 // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
 // import { EmptyState, SegmentedControl, StatChip } from '@/components/common/listScreen';
@@ -24,7 +25,7 @@ import { t as tx } from '@/utils/i18n';
 // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
 // type Kind = 'payments' | 'tickets' | 'settlements' | 'dues';
 type Kind = 'vehicles' | 'payments' | 'tickets' | 'settlements' | 'dues';
-const STATUS_COLOR: Record<string, string> = { SUCCESS: '#10b981', SETTLED: '#10b981', PENDING: '#f59e0b', INITIATED: '#f59e0b', FAILED: '#f43f5e' };
+const STATUS_COLOR: Record<string, string> = { get SUCCESS() { return C.strong; }, get SETTLED() { return C.strong; }, get PENDING() { return C.quiet; }, get INITIATED() { return C.quiet; }, get FAILED() { return C.danger; } };
 
 export default function Takings() {
     // REPLACED 2026-12-31 (matatu flow): earlier code, kept for reference
@@ -85,7 +86,7 @@ export default function Takings() {
             <>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 <StatChip label={kind === 'tickets' ? tx('Tickets') : tx('Records')} value={String(totals.n)} />
-                {kind === 'payments' || kind === 'dues' ? <StatChip label={tx('Successful')} value={String(totals.okN)} color="#10b981" /> : null}
+                {kind === 'payments' || kind === 'dues' ? <StatChip label={tx('Successful')} value={String(totals.okN)} color={C.strong} /> : null}
                 <StatChip label={kind === 'tickets' ? tx('Fares') : tx('Total')} value={ksh(totals.sum)} />
             </View>
             <Status error={error} loading={loading && !data} />
@@ -103,7 +104,7 @@ export default function Takings() {
                                         p.vehicle_title || '—',
                                         [p.payment_method_title, p.telco].filter(Boolean).join(' · ') || '—',
                                         ksh(p.amount),
-                                        <Pill key="s" label={String(p.status || '—').toLowerCase()} color={STATUS_COLOR[p.status] ?? '#64748b'} />,
+                                        <Pill key="s" label={String(p.status || '—').toLowerCase()} color={STATUS_COLOR[p.status] ?? C.quiet} />,
                                     ]}
                                 />
                             ))}
@@ -143,7 +144,7 @@ export default function Takings() {
                                         p.sacco_subscription_title || '—',
                                         p.valid_from ? `${p.valid_from} → ${p.valid_to ?? ''}` : '—',
                                         ksh(p.amount),
-                                        <Pill key="s" label={String(p.status || '—').toLowerCase()} color={STATUS_COLOR[p.status] ?? '#64748b'} />,
+                                        <Pill key="s" label={String(p.status || '—').toLowerCase()} color={STATUS_COLOR[p.status] ?? C.quiet} />,
                                     ]}
                                 />
                             ))}

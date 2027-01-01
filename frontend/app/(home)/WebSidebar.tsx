@@ -1,5 +1,6 @@
 // components/navigation/WebSidebar.tsx
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import {
     SIDEBAR_NAV_MANIFEST,
@@ -17,7 +18,7 @@ import {
 } from 'react-native';
 import { t } from '@/utils/i18n';
 
-const INACTIVE_TEXT = '#94a3b8'; // slate-400
+ // slate-400
 
 export default function WebSidebar() {
     const { user, theme, isDarkMode, toggleTheme } = useAuth(); // assuming toggleTheme exists here
@@ -69,8 +70,8 @@ export default function WebSidebar() {
     return (
         <View
             style={{
-                backgroundColor: '#0b1329',
-                borderColor: '#1e293b',
+                backgroundColor: C.ink,
+                borderColor: C.ink,
             }}
             // Removed justify-between so the nav can fill the space naturally
             className="hidden md:flex flex-col w-72 h-full border-r p-6 shadow-xl"
@@ -98,7 +99,7 @@ export default function WebSidebar() {
 
                     <Text
                         style={{
-                            color: '#64748b',
+                            color: C.quiet,
                             fontFamily: theme.font.semibold,
                             fontSize: theme.fontSize.sm,
                             letterSpacing: 1.5,
@@ -113,7 +114,7 @@ export default function WebSidebar() {
                 {/* Role badge */}
                 <View
                     style={{
-                        backgroundColor: '#1e293b',
+                        backgroundColor: C.ink,
                         borderColor: theme.primary + '30',
                     }}
                     className="px-2.5 py-1 rounded-lg border"
@@ -150,7 +151,7 @@ export default function WebSidebar() {
 
                     const titleColor = isRouteActive
                         ? theme.primary
-                        : INACTIVE_TEXT;
+                        : C.subtle;
 
                     return (
                         <View key={link.title} className="mb-2">
@@ -198,7 +199,7 @@ export default function WebSidebar() {
                                         style={{
                                             color: isMenuOpen
                                                 ? theme.primary
-                                                : '#64748b',
+                                                : C.quiet,
                                             fontFamily:
                                                 theme.font.bold,
                                             fontSize:
@@ -253,7 +254,7 @@ export default function WebSidebar() {
                                                         style={{
                                                             color: isSubActive
                                                                 ? theme.primary
-                                                                : INACTIVE_TEXT,
+                                                                : C.subtle,
                                                             fontFamily:
                                                                 isSubActive
                                                                     ? theme

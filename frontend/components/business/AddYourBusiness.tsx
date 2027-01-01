@@ -4,6 +4,7 @@
 // what it takes, and one button that starts the setup checklist (SetupWizard).
 // Sketch profiles (email-only sign-ups) see "Complete your profile" first.
 
+import { C } from '@/utils/looks';
 import { Button } from '@/components/common/Button';
 import { useListTokens } from '@/components/common/listScreen';
 import { Pressable } from '@/components/common/StablePressable';
@@ -52,7 +53,7 @@ export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Have a pickup or lorry?')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{tx('Register it to be hired for house moves, goods, sand and stones.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 18 }}>{tx('Register it to be hired for house moves, goods, sand and stones.')}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                 </Pressable>
@@ -64,7 +65,7 @@ export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
                     </View>
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Have a matatu?')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{tx('Run it on your own or under a sacco. Passengers pay by phone into its own wallet.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 18 }}>{tx('Run it on your own or under a sacco. Passengers pay by phone into its own wallet.')}</Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                 </Pressable>
@@ -74,7 +75,7 @@ export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
                         <View key={p.title} style={{ flexGrow: 1, flexBasis: 260, padding: 16, gap: 6, borderRadius: 18, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                             <Ionicons name={p.icon} size={22} color={theme.primary} />
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(p.title)}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{tr(p.text)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 18 }}>{tr(p.text)}</Text>
                         </View>
                     ))}
                 </View>
@@ -83,8 +84,8 @@ export default function AddYourBusiness({ onStart }: { onStart: () => void }) {
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('What you\'ll need')}</Text>
                     {[tx("Your phone number (we text you a code)"), tx("Your business's name, kind and address"), tx("Its location, ideally taken on the premises"), tx("An account to receive your money")].map((t) => (
                         <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                            <Ionicons name="checkmark-circle-outline" size={16} color="#10b981" />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t}</Text>
+                            <Ionicons name="checkmark-circle-outline" size={16} color={C.strong} />
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t}</Text>
                         </View>
                     ))}
                     <Button variant="outline" icon="arrow-forward" onPress={onStart} style={{ marginTop: 6 }}>

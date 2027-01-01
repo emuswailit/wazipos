@@ -10,6 +10,7 @@
 // A changed PIN must then be put in .env and the services restarted; until then the old PIN is
 // never tried. Backend: payments/utils/escrow_pin_admin.py (POST /payments/admin/wallet-pin).
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type EscrowPinAction, type EscrowPinStatus, type PinAccount } from '@/api/jambopayAccountsApi';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
 import { useListTokens } from '@/components/common/listScreen';
@@ -18,17 +19,17 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-const RED = '#f43f5e';
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
+
+
+
 const STATE_COLOR: Record<EscrowPinStatus['state'], string> = {
-    ON: GREEN,
-    PAUSED: AMBER,
-    NO_PIN: AMBER,
-    REFUSED: RED,
-    OFF: '#94a3b8',
-    NO_ESCROW: RED,
-    INACTIVE: '#94a3b8',
+    get ON() { return C.strong; },
+    get PAUSED() { return C.quiet; },
+    get NO_PIN() { return C.quiet; },
+    get REFUSED() { return C.danger; },
+    get OFF() { return C.subtle; },
+    get NO_ESCROW() { return C.danger; },
+    get INACTIVE() { return C.subtle; },
 };
 const STATE_LABEL: Record<EscrowPinStatus['state'], string> = {
     ON: 'Automatic releases on',
@@ -116,14 +117,14 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
             accessibilityRole="button"
         >
             {busy === opts.key ? <ActivityIndicator size="small" color={opts.ghost ? theme.primary : '#fff'} /> : <Ionicons name={icon} size={15} color={opts.ghost ? theme.primary : '#fff'} />}
-            <Text style={{ color: opts.ghost ? theme.primary : '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: opts.ghost ? theme.primary : '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
 
     const row = (label: string, value: string, color?: string) => (
         <View className="flex-row" style={{ gap: 8 }}>
-            <Text style={{ width: 130, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
-            <Text style={{ flex: 1, color: color ?? theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }} selectable>
+            <Text style={{ width: 130, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text style={{ flex: 1, color: color ?? theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} selectable>
                 {value}
             </Text>
         </View>
@@ -139,11 +140,11 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{isCollection ? tx('Collection account PIN & automatic payouts') : tx('Escrow PIN & automatic releases')}</Text>
                 {s ? (
                     <View className="rounded-full px-2 py-1" style={{ backgroundColor: color + '1f' }}>
-                        <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx(STATE_LABEL[s.state])}</Text>
+                        <Text style={{ color, fontFamily: theme.font.bold, fontSize: 13 }}>{tx(STATE_LABEL[s.state])}</Text>
                     </View>
                 ) : null}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {isCollection
                     ? tx('While WaziPOS collects every payment into its collection account, the payouts to businesses\' and people\'s payout accounts go out by themselves with this PIN. The PIN is kept only in the server\'s .env file: it is never stored or shown here.')
                     : tx('Payouts the system makes due from the WaziPOS escrow (goods to sellers, delivery pay to riders and couriers) go out by themselves with this PIN. The PIN is kept only in the server\'s .env file: it is never stored or shown here.')}
@@ -153,14 +154,14 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
                 <ActivityIndicator color={theme.primary} />
             ) : (
                 <View style={{ gap: 5 }}>
-                    <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s.state_text}</Text>
+                    <Text style={{ color, fontFamily: theme.font.bold, fontSize: 13.5 }}>{s.state_text}</Text>
                     {row(isCollection ? tx('Collection account') : tx('Escrow account'), s.escrow_account || tx('Not recorded'))}
-                    {row(tx('Profile phone'), s.holder_phone || tx('Not set ({key})', { key: s.phone_key || (isCollection ? 'WAZIPOS_COLLECTION_PHONE' : 'WAZIPOS_SYSTEM_TILL_PHONE') }), s.holder_phone ? undefined : RED)}
-                    {row(tx('PIN in .env'), s.pin_loaded ? s.pin_description : tx('None'), s.pin_loaded ? undefined : AMBER)}
+                    {row(tx('Profile phone'), s.holder_phone || tx('Not set ({key})', { key: s.phone_key || (isCollection ? 'WAZIPOS_COLLECTION_PHONE' : 'WAZIPOS_SYSTEM_TILL_PHONE') }), s.holder_phone ? undefined : C.danger)}
+                    {row(tx('PIN in .env'), s.pin_loaded ? s.pin_description : tx('None'), s.pin_loaded ? undefined : C.quiet)}
                     {row(
                         tx('JamboPay says'),
                         s.pin_refused ? s.pin_refused : s.pin_accepted ? tx('PIN accepted') : s.pin_loaded ? tx('Not checked yet') : '—',
-                        s.pin_refused ? RED : s.pin_accepted ? GREEN : undefined,
+                        s.pin_refused ? C.danger : s.pin_accepted ? C.strong : undefined,
                     )}
                     {s.active === false ? null : row(tx('Waiting to release'), tx('{count} payout(s), {total}', { count: s.due_count, total: formatKES(s.due_total) }))}
                 </View>
@@ -182,7 +183,7 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
 
             {mode ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {mode === 'EscrowSetPin'
                             ? (isCollection ? tx('Give the collection account\'s profile its first PIN at JamboPay.') : tx('Give the escrow profile its first PIN at JamboPay.'))
                             : isCollection
@@ -194,7 +195,7 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
                         {field({ value: confirm, onChangeText: (t) => setConfirm(t.replace(/\D/g, '').slice(0, 4)), placeholder: tx('Same 4 digits'), accessibilityLabel: tx('Confirm PIN') })}
                     </View>
                     {confirm.length === 4 && confirm !== pin ? (
-                        <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx("The two PINs don't match")}</Text>
+                        <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx("The two PINs don't match")}</Text>
                     ) : null}
                     <View className="flex-row" style={{ gap: 8 }}>
                         {button(mode === 'EscrowSetPin' ? tx('Set PIN') : tx('Change PIN'), 'shield-checkmark-outline', () => void submitPin(), { key: mode, disabled: !pinOk })}
@@ -204,9 +205,9 @@ export default function EscrowPinCard({ account = 'ESCROW' }: { account?: PinAcc
             ) : null}
 
             {msg ? (
-                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: (msg.ok ? GREEN : RED) + '1a', gap: 3 }}>
-                    <Text style={{ color: msg.ok ? GREEN : RED, fontFamily: theme.font.bold, fontSize: 13 }}>{msg.text}</Text>
-                    {msg.note ? <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 12 }}>{msg.note}</Text> : null}
+                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: (msg.ok ? C.strong : C.danger) + '1a', gap: 3 }}>
+                    <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{msg.text}</Text>
+                    {msg.note ? <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{msg.note}</Text> : null}
                 </View>
             ) : null}
         </View>

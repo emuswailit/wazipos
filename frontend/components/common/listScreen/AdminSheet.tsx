@@ -5,6 +5,7 @@
 //   - Wider screens: centred card.
 // Sticky header (icon · title · subtitle · close), scrolling body, optional sticky footer.
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { isWeb, useListTokens, webPointer } from '@/components/common/listScreen/tokens';
 import { Ionicons } from '@expo/vector-icons';
@@ -222,7 +223,7 @@ function DockedPanel({
                         {tr(title)}
                     </Text>
                     {subtitle ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                             {tr(subtitle)}
                         </Text>
                     ) : null}
@@ -369,7 +370,7 @@ function ModalSheet({
                         <View onLayout={(e) => onTopLayout(e.nativeEvent.layout.height)}>
                         {!wide ? (
                             <View className="items-center pt-2.5 pb-1">
-                                <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: isDarkMode ? '#334155' : '#cbd5e1' }} />
+                                <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: isDarkMode ? C.nightLine : C.line }} />
                             </View>
                         ) : null}
 
@@ -385,7 +386,7 @@ function ModalSheet({
                                     {tr(title)}
                                 </Text>
                                 {subtitle ? (
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                                         {tr(subtitle)}
                                     </Text>
                                 ) : null}
@@ -481,9 +482,9 @@ export function SheetButton({
     const { theme, border } = useListTokens();
     // Narrow phones: smaller label and padding so the label fits the button.
     const { width: winW } = useWindowDimensions();
-    const fontSize = winW < 360 ? 12 : winW < 400 ? 13 : 14;
+    const fontSize = winW < 360 ? 13 : winW < 400 ? 15 : 15.5;
     const off = disabled || loading;
-    const bg = variant === 'primary' ? theme.primary : variant === 'danger' ? '#f43f5e' : variant === 'secondary' ? `${theme.primary}12` : 'transparent';
+    const bg = variant === 'primary' ? theme.primary : variant === 'danger' ? C.dangerFill : variant === 'secondary' ? `${theme.primary}12` : 'transparent';
     const fg = variant === 'primary' || variant === 'danger' ? '#fff' : variant === 'secondary' ? theme.primary : theme.text;
     const [pressed, setPressed] = useState(false);
     return (
@@ -503,8 +504,8 @@ export function SheetButton({
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 6,
-                height: 44,
-                minHeight: 44,
+                height: 48,
+                minHeight: 48,
                 paddingHorizontal: winW < 400 ? 12 : 20,
                 borderRadius: 16,
                 backgroundColor: bg,
@@ -513,13 +514,6 @@ export function SheetButton({
                 opacity: off ? 0.55 : pressed ? 0.85 : 1,
                 flexGrow: grow ? 1 : 0,
                 flexBasis: grow ? 0 : 'auto',
-                // Primary: brand cobalt -> sky on web, with a soft coloured glow everywhere.
-                ...(variant === 'primary' || variant === 'danger'
-                    ? {
-                        shadowColor: bg, shadowOpacity: off ? 0 : 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: off ? 0 : 4,
-                        ...(isWeb && variant === 'primary' ? ({ backgroundImage: `linear-gradient(120deg, ${theme.primary}, ${theme.accent})` } as any) : {}),
-                    }
-                    : {}),
                 ...webPointer,
             }}
         >

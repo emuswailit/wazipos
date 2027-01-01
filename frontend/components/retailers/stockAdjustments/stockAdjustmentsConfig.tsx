@@ -2,6 +2,7 @@
 //
 // How a stock adjustment is shown in the list (cards + table) and details.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, formatDateTime, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { StockAdjustment } from './StockAdjustmentsList';
@@ -13,7 +14,7 @@ const adjustmentQty = (a: StockAdjustment) => {
     return Number.isFinite(n) ? n : 0;
 };
 export const signedQty = (a: StockAdjustment) => `${isIncrement(a) ? '+' : '−'}${adjustmentQty(a).toLocaleString()}`;
-export const directionColor = (a: StockAdjustment) => (isIncrement(a) ? '#10b981' : '#f43f5e');
+export const directionColor = (a: StockAdjustment) => (isIncrement(a) ? C.strong : C.danger);
 
 const INTENT_LABELS: Record<string, string> = {
     WHOLESALER_RETURN: 'Wholesaler return',

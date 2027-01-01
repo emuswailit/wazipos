@@ -6,6 +6,7 @@
 //   • Add round  — when adding to an existing tab
 // Stock goes down at once (tots take a fraction of a bottle).
 
+import { C } from '@/utils/looks';
 import { errorText, type BarLine, type BarTab, type Drink, type SaleUnit } from '@/api/diningApi';
 import { SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -89,7 +90,7 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                 {target ? (
                     <View className="flex-row items-center rounded-2xl px-3 py-2.5" style={{ gap: 8, backgroundColor: `${theme.primary}12` }}>
                         <Ionicons name="receipt-outline" size={17} color={theme.primary} />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {t('Adding a round to {value}', { value: target.customer_name || target.table || target.reference })}
                         </Text>
                     </View>
@@ -104,20 +105,20 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                         return (
                             <View key={d.id} className="rounded-2xl p-3" style={{ width: `${100 / cols - 2}%` as any, flexGrow: 1, gap: 8, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, opacity: out ? 0.55 : 1, ...cardShadow }}>
                                 <View style={{ gap: 2 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>{d.title}</Text>
-                                    <Text style={{ color: d.is_low ? '#d97706' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={2}>{d.title}</Text>
+                                    <Text style={{ color: d.is_low ? C.quiet : theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                                         {stockLabel(d)}{d.kind === 'ITEM' ? '' : t(' · {volume_ml} ml', { volume_ml: d.volume_ml })}
                                     </Text>
                                 </View>
                                 <View style={{ gap: 6 }}>
                                     <Pressable disabled={out} onPress={() => add(d, 'BOTTLE')} className="flex-row items-center justify-between gap-3 rounded-xl px-2.5 h-9" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{d.kind === 'ITEM' ? t('Each') : t('Bottle')}</Text>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.bottle_price)}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{d.kind === 'ITEM' ? t('Each') : t('Bottle')}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{kes(d.bottle_price)}</Text>
                                     </Pressable>
                                     {d.sells_tots ? (
                                         <Pressable disabled={out} onPress={() => add(d, 'TOT')} className="flex-row items-center justify-between gap-3 rounded-xl px-2.5 h-9" style={{ borderWidth: 1.5, borderColor: theme.primary }}>
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Tot {tot_ml} ml', { tot_ml: d.tot_ml })}</Text>
-                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{kes(d.tot_price)}</Text>
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Tot {tot_ml} ml', { tot_ml: d.tot_ml })}</Text>
+                                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(d.tot_price)}</Text>
                                         </Pressable>
                                     ) : null}
                                 </View>
@@ -132,16 +133,16 @@ export function BarSell({ bar, target, onDone }: { bar: BarData; target: BarTab 
                     <ScrollView style={{ maxHeight: 120 }}>
                         {lines.map((l) => (
                             <View key={`${l.drink}:${l.unit}`} className="flex-row items-center py-1" style={{ gap: 8 }}>
-                                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
-                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 11 }}>{l.unit === 'TOT' ? t('tot {tot_ml} ml', { tot_ml: l.d.tot_ml }) : l.d.kind === 'ITEM' ? t('each') : t('bottle')}</Text>
+                                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>
+                                    {l.d.title} <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{l.unit === 'TOT' ? t('tot {tot_ml} ml', { tot_ml: l.d.tot_ml }) : l.d.kind === 'ITEM' ? t('each') : t('bottle')}</Text>
                                 </Text>
                                 <Stepper small value={l.quantity} onChange={(n) => setQty(`${l.drink}:${l.unit}`, n)} />
-                                <Text style={{ width: 82, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(l.price * l.quantity)}</Text>
+                                <Text style={{ width: 82, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(l.price * l.quantity)}</Text>
                             </View>
                         ))}
                     </ScrollView>
                     {!target ? <CustomTextField label={t('Guest / table (optional)')} value={guest} onChangeText={setGuest} placeholder={t('e.g. Table 4, Otieno')} /> : null}
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {target ? (
                             <SheetButton label={t('Add round · {total}', { total: kes(total) })} icon="add-circle-outline" loading={busy === 'round'} loadingLabel={t('Adding…')} onPress={() => void go('round')} grow />

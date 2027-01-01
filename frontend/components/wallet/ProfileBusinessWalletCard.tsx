@@ -16,6 +16,7 @@
 //   Saccos: members' payments go only into this wallet, and payouts are made in Sacco console → Money
 //     (from one fund, authorised by the chairperson and the secretary), so there is no payout form here.
 
+import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk, type BusinessPayout, type BusinessWallet, type WalletPerson } from '@/api/walletApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { Pressable } from '@/components/common/StablePressable';
@@ -25,21 +26,21 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
-const RED = '#f43f5e';
+
+
+
 
 const STATUS_COLOR: Record<string, string> = {
-    SUCCESS: GREEN,
-    PROCESSING: AMBER,
-    OTP_SENT: AMBER,
-    PENDING_MAKER: AMBER,
-    PENDING_CHECKER: AMBER,
-    PENDING_BIZ_ADMIN: AMBER,
-    PENDING_ADMIN: AMBER,
-    FAILED: RED,
-    REJECTED: RED,
-    CANCELLED: '#94a3b8',
+    get SUCCESS() { return C.strong; },
+    get PROCESSING() { return C.quiet; },
+    get OTP_SENT() { return C.quiet; },
+    get PENDING_MAKER() { return C.quiet; },
+    get PENDING_CHECKER() { return C.quiet; },
+    get PENDING_BIZ_ADMIN() { return C.quiet; },
+    get PENDING_ADMIN() { return C.quiet; },
+    get FAILED() { return C.danger; },
+    get REJECTED() { return C.danger; },
+    get CANCELLED() { return C.subtle; },
 };
 
 /** embedded: inside the Business wallet screen (the balance and reports are on its first tab). onChanged: after each action. */
@@ -82,8 +83,8 @@ export default function ProfileBusinessWalletCard({ theme, render, embedded, onC
     if (!data.can_manage && data.my_roles.length === 0) return null;
 
     const t = theme;
-    const label = (s: string) => <Text style={{ color: t.textDark, fontFamily: t.font.semibold, fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.4 }}>{s}</Text>;
-    const small = (s: string, color?: string) => <Text style={{ color: color || t.textDark, fontFamily: t.font.medium, fontSize: 12, lineHeight: 17 }}>{s}</Text>;
+    const label = (s: string) => <Text style={{ color: t.textDark, fontFamily: t.font.semibold, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.4 }}>{s}</Text>;
+    const small = (s: string, color?: string) => <Text style={{ color: color || t.textDark, fontFamily: t.font.medium, fontSize: 13, lineHeight: 17 }}>{s}</Text>;
     const input = (value: string, onChange: (v: string) => void, placeholder: string, keyboardType: any = 'default', secure = false) => (
         <TextInput
             value={value}
@@ -105,7 +106,7 @@ export default function ProfileBusinessWalletCard({ theme, render, embedded, onC
             style={{ backgroundColor: color, gap: 6, opacity: busy && busy !== key ? 0.6 : 1 }}
         >
             {busy === key ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name={icon} size={16} color="#fff" />}
-            <Text style={{ color: '#fff', fontFamily: t.font.bold, fontSize: 13 }}>{text}</Text>
+            <Text style={{ color: '#fff', fontFamily: t.font.bold, fontSize: 14 }}>{text}</Text>
         </Pressable>
     );
     const chips = (people: WalletPerson[], value: string, onPick: (id: string) => void, noneLabel?: string) => (
@@ -140,7 +141,7 @@ function ReportsLink({ theme: t }: { theme: any }) {
             style={{ gap: 8, backgroundColor: `${t.primary}12` }}
         >
             <Ionicons name="bar-chart-outline" size={16} color={t.primary} />
-            <Text style={{ flex: 1, color: t.primary, fontFamily: t.font.semibold, fontSize: 13 }}>{tx('Reports and activity')}</Text>
+            <Text style={{ flex: 1, color: t.primary, fontFamily: t.font.semibold, fontSize: 14 }}>{tx('Reports and activity')}</Text>
             <Ionicons name="chevron-forward" size={15} color={t.primary} />
         </Pressable>
     );
@@ -149,7 +150,7 @@ function ReportsLink({ theme: t }: { theme: any }) {
 function Chip({ theme: t, active, text, onPress }: { theme: any; active: boolean; text: string; onPress: () => void }) {
     return (
         <Pressable onPress={onPress} className="rounded-full px-3 py-1.5" style={{ backgroundColor: active ? t.primary : `${t.primary}12` }}>
-            <Text style={{ color: active ? '#fff' : t.text, fontFamily: t.font.semibold, fontSize: 12 }}>{text}</Text>
+            <Text style={{ color: active ? '#fff' : t.text, fontFamily: t.font.semibold, fontSize: 13 }}>{text}</Text>
         </Pressable>
     );
 }
@@ -189,9 +190,9 @@ function Setup({ data, theme: t, run, label, small, input, button }: Helpers) {
                     ? tx("The sacco's own collection wallet. Members can pay by phone only once it is open: their money goes straight into it, never into a WaziPOS account.")
                     : tx("Optional: open the business's own collection wallet so customer payments land straight in it. Without it, WaziPOS collects them and pays your payout account."),
             )}
-            {data.sacco_guide ? small(tx(data.sacco_guide), AMBER) : null}
+            {data.sacco_guide ? small(tx(data.sacco_guide), C.quiet) : null}
             {data.sacco_guide ? small(tx("Make the treasurer the sacco's owner in WaziPOS before opening it: the person who opens it holds it.")) : null}
-            {setup?.note ? small(setup.note, setup.status === 'FAILED' || disconnected ? RED : AMBER) : null}
+            {setup?.note ? small(setup.note, setup.status === 'FAILED' || disconnected ? C.danger : C.quiet) : null}
             {!canStart ? small(tx("Only the business owner{value} can open its collection account.", { value: data.owner?.name ? ` (${data.owner.name})` : '' })) : null}
 
             {awaitingCode && (isAdmin || isOwner) ? (
@@ -287,7 +288,7 @@ function OpenWallet({ data, embedded, theme: t, run, label, small, input, button
             }
         }
         const open = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN', 'PENDING_ADMIN', 'OTP_SENT'].includes(p.status);
-        if (open && (consent || isAdmin)) out.push(button(`no-${p.id}`, 'Reject', () => void run(`no-${p.id}`, () => walletApi.rejectBusinessPayout(p.id)), RED, 'close-circle-outline'));
+        if (open && (consent || isAdmin)) out.push(button(`no-${p.id}`, 'Reject', () => void run(`no-${p.id}`, () => walletApi.rejectBusinessPayout(p.id)), C.danger, 'close-circle-outline'));
         if (p.status === 'PROCESSING') out.push(button(`re-${p.id}`, 'Refresh', () => void run(`re-${p.id}`, () => walletApi.refreshBusinessPayout(p.id)), t.textDark, 'refresh-outline'));
         return out;
     };
@@ -295,8 +296,8 @@ function OpenWallet({ data, embedded, theme: t, run, label, small, input, button
     return (
         <>
             {embedded ? null : <View className="flex-row items-center" style={{ gap: 12 }}>
-                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${GREEN}18` }}>
-                    <Ionicons name="business-outline" size={20} color={GREEN} />
+                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: `${C.strong}18` }}>
+                    <Ionicons name="business-outline" size={20} color={C.strong} />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: t.text, fontFamily: t.font.bold, fontSize: 14 }}>{w.account_name}</Text>
@@ -342,10 +343,10 @@ function OpenWallet({ data, embedded, theme: t, run, label, small, input, button
                     {data.payouts.map((p) => (
                         <View key={p.id} className="rounded-xl p-3" style={{ gap: 6, backgroundColor: `${t.primary}08` }}>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
-                                <Text style={{ flex: 1, color: t.text, fontFamily: t.font.bold, fontSize: 13.5 }}>
+                                <Text style={{ flex: 1, color: t.text, fontFamily: t.font.bold, fontSize: 14.5 }}>
                                     {tx('KES {amount} → {value}', { amount: Number(p.amount).toLocaleString(), value: p.destination_name || p.destination_number })}
                                 </Text>
-                                <Text style={{ color: STATUS_COLOR[p.status] || t.textDark, fontFamily: t.font.semibold, fontSize: 12 }}>{p.status_label}</Text>
+                                <Text style={{ color: STATUS_COLOR[p.status] || t.textDark, fontFamily: t.font.semibold, fontSize: 13 }}>{p.status_label}</Text>
                             </View>
                             {small(
                                 [

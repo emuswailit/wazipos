@@ -11,6 +11,7 @@
 //     - under way                 -> move legs on (LegActions) or reassign;
 //     - waiting at the courier's office -> confirm collection with the buyer's code.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, MODE_LABELS, type DeliveryAgent, type OrderLink, type Shipment, type ShipmentLeg, type AllocatableAgent } from '@/api/deliveriesApi';
 import { SheetButton, formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,13 +40,13 @@ const LEG_TITLES: Record<string, string> = {
 };
 
 const LEG_STATUS: Record<string, { text: string; color: string; icon: React.ComponentProps<typeof Ionicons>['name'] }> = {
-    PENDING: { text: 'Not started', color: '#94a3b8', icon: 'ellipse-outline' },
-    ASSIGNED: { text: 'Assigned', color: '#3b82f6', icon: 'person-circle-outline' },
-    PICKED_UP: { text: 'Picked up', color: '#8b5cf6', icon: 'cube-outline' },
-    HANDED_OVER: { text: 'Handed over', color: '#10b981', icon: 'checkmark-circle' },
-    DELIVERED: { text: 'Delivered', color: '#10b981', icon: 'checkmark-circle' },
-    FAILED: { text: 'Failed', color: '#f43f5e', icon: 'close-circle' },
-    CANCELLED: { text: 'Cancelled', color: '#94a3b8', icon: 'remove-circle-outline' },
+    PENDING: { text: 'Not started', get color() { return C.subtle; }, icon: 'ellipse-outline' },
+    ASSIGNED: { text: 'Assigned', get color() { return C.strong; }, icon: 'person-circle-outline' },
+    PICKED_UP: { text: 'Picked up', get color() { return C.strong; }, icon: 'cube-outline' },
+    HANDED_OVER: { text: 'Handed over', get color() { return C.strong; }, icon: 'checkmark-circle' },
+    DELIVERED: { text: 'Delivered', get color() { return C.strong; }, icon: 'checkmark-circle' },
+    FAILED: { text: 'Failed', get color() { return C.danger; }, icon: 'close-circle' },
+    CANCELLED: { text: 'Cancelled', get color() { return C.subtle; }, icon: 'remove-circle-outline' },
 };
 
 interface Props {
@@ -97,11 +98,11 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading delivery…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Loading delivery…')}</Text>
             </View>
         );
     }
-    if (error) return <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>;
+    if (error) return <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text>;
     if (!shipment) return null;
 
     const firstPersonLeg = shipment.legs.find((l) => l.kind !== 'TRANSIT');
@@ -112,7 +113,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
                 <Ionicons name="navigate-circle-outline" size={18} color={theme.primary} />
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{STATUS_TEXT[shipment.status] ?? shipment.status}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {shipment.method === 'COURIER' ? t('By courier') : t('Direct delivery')} {t('· KES {total_cost}{value}', { total_cost: formatKES(shipment.total_cost), value: shipment.tracking_number ? ` · ${shipment.tracking_number}` : '' })}
                     </Text>
                 </View>
@@ -121,9 +122,9 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
             {/* The buyer's code: they give it to whoever hands the goods over. */}
             {!isSeller && shipment.delivery_code && shipment.status !== 'DELIVERED' ? (
                 <View className="rounded-xl px-3 py-2.5 items-center" style={{ backgroundColor: `${theme.primary}10` }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.6 }}>{t('YOUR DELIVERY CODE')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('YOUR DELIVERY CODE')}</Text>
                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: 6 }}>{shipment.delivery_code}</Text>
-                    <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text className="text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('Give it only when you have the goods in hand.')}
                     </Text>
                 </View>
@@ -151,7 +152,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
                         }}
                     />
                 ) : (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('Dispatch once the order is paid.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Dispatch once the order is paid.')}</Text>
                 )
             ) : null}
 
@@ -159,7 +160,7 @@ export function ShipmentTracker({ link, version, viewer, paid, onOrderChanged }:
             {isSeller && shipment.status === 'AWAITING_PICKUP' ? <CollectionConfirm shipmentId={shipment.id} onDone={changed} /> : null}
 
             {shipment.delivered_at ? (
-                <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Delivered · {delivered_at}', { delivered_at: formatDateTime(shipment.delivered_at) })}</Text>
+                <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Delivered · {delivered_at}', { delivered_at: formatDateTime(shipment.delivered_at) })}</Text>
             ) : null}
         </View>
     );
@@ -193,22 +194,22 @@ function LegRow({
             <View className="flex-row items-start gap-2">
                 <Ionicons name={st.icon} size={18} color={st.color} style={{ marginTop: 1 }} />
                 <View className="flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{LEG_TITLES[leg.kind] ?? leg.kind}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{LEG_TITLES[leg.kind] ?? leg.kind}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                         {[who, MODE_LABELS[leg.mode], `${Number(leg.distance_km).toLocaleString()} km`, where].filter(Boolean).join(' · ')}
                     </Text>
                     {leg.waybill_number ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Waybill {waybill_number}', { waybill_number: leg.waybill_number })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Waybill {waybill_number}', { waybill_number: leg.waybill_number })}</Text>
                     ) : null}
                 </View>
                 <View className="items-end">
-                    <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 11.5 }}>{st.text}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
+                    <Text style={{ color: st.color, fontFamily: theme.font.bold, fontSize: 13 }}>{st.text}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
                 </View>
             </View>
             {canAct || canReassign ? (
                 <Pressable onPress={() => setOpen((v) => !v)} hitSlop={6}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{open ? t('Hide actions') : t('Update this leg')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{open ? t('Hide actions') : t('Update this leg')}</Text>
                 </Pressable>
             ) : null}
             {open && canAct ? <LegActions leg={leg} onChanged={onChanged} /> : null}
@@ -322,8 +323,8 @@ export function AgentPicker({
             className="rounded-xl px-3 py-1.5 justify-center"
             style={{ opacity: disabled ? 0.55 : 1, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent' }}
         >
-            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{title}</Text>
-            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{note}</Text> : null}
+            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
+            {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{note}</Text> : null}
         </Pressable>
     );
 
@@ -331,19 +332,19 @@ export function AgentPicker({
         <View style={{ gap: 6 }}>
             {offices.length ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('DROP AT THE COURIER\'S OFFICE')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{t('DROP AT THE COURIER\'S OFFICE')}</Text>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                         {offices.map((o) => chip(o.id, office ? office === o.id : o.current, o.title, t("{value} km from you{value2}", { value: Number(o.distance_km).toLocaleString(), value2: o.recommended ? ' · recommended' : '' }), () => setOffice(o.id)))}
                     </View>
                 </>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>
                 {t('WHO TAKES IT · {value} PLANNED', { value: MODE_LABELS[leg.mode].toUpperCase() })}
             </Text>
             {rows === null ? (
                 <ActivityIndicator size="small" color={theme.primary} />
             ) : rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('No one can take this right now: none of your people or vehicles fit. Invite riders near you under Delivery team, or try again shortly.')}
                 </Text>
             ) : (
@@ -355,7 +356,7 @@ export function AgentPicker({
                         .filter((g) => g.list.length)
                         .map((g) => (
                             <View key={g.title} style={{ gap: 4 }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 10.5, letterSpacing: 0.4 }}>{g.title}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, letterSpacing: 0.4 }}>{g.title}</Text>
                                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                                     {g.list.map((r) => chip(r.key, pick === r.key, r.name, r.note, () => setPick(r.key), !r.ok))}
                                 </View>
@@ -364,7 +365,7 @@ export function AgentPicker({
                 </>
             )}
             <SheetButton label={actionLabel} icon="paper-plane-outline" onPress={submit} loading={busy} disabled={!pick} grow />
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }
@@ -400,7 +401,7 @@ function CollectionConfirm({ shipmentId, onDone }: { shipmentId: string; onDone:
                 style={{ height: 42, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.bold, fontSize: 14, letterSpacing: 4 }}
             />
             <SheetButton label={t('Confirm collected')} icon="checkmark-done" onPress={submit} loading={busy} disabled={code.trim().length < 6} grow />
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
         </View>
     );
 }

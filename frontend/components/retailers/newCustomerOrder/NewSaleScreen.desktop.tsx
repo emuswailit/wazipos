@@ -9,6 +9,7 @@
 //          one big button per payment method -> keypad (cash given + change, M-Pesa number);
 //   after  receipt on the USB printer, cash drawer opens, change shown in big type.
 
+import { C } from '@/utils/looks';
 import ApiErrorModal from '@/components/common/ApiErrorModal';
 import PaymentStatusModal from '@/components/common/PaymentStatusModal';
 import PendingSyncBanner from '@/components/common/PendingSyncBanner';
@@ -349,7 +350,7 @@ export default function NewSaleScreenDesktop() {
                         <Chip label={tx('In stock')} count={counts.stock} active={filter === 'stock'} onPress={() => setFilter('stock')} />
                         <Chip label={tx('Low / out')} count={counts.low} active={filter === 'low'} onPress={() => setFilter('low')} />
                         <View style={{ flex: 1 }} />
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>
                             {matches.length > MAX_TILES ? tx('First {MAX_TILES} of {count} · search to narrow', { MAX_TILES, count: matches.length }) : tx('{count} products', { count: matches.length })}
                         </Text>
                     </View>
@@ -379,7 +380,7 @@ export default function NewSaleScreenDesktop() {
                                 style={{
                                     width: 172, height: 178, borderRadius: 22, backgroundColor: theme.panel, borderWidth: inCart ? 2 : 1,
                                     borderColor: inCart ? theme.primary : theme.border, overflow: 'hidden',
-                                    shadowColor: '#0b1733', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
+                                    shadowColor: C.ink, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 },
                                 }}
                                 pressedStyle={{ backgroundColor: theme.primarySoft }}
                             >
@@ -402,7 +403,7 @@ export default function NewSaleScreenDesktop() {
                                     </Text>
                                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 6 }}>
                                         <Text style={{ flexShrink: 1, fontFamily: theme.font.bold, fontSize: 17, color: theme.text, letterSpacing: -0.3 }}>{kes(p.unit_selling_price)}</Text>
-                                        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 11.5, color: out ? theme.danger : stock <= 5 ? theme.warningDark : theme.textMuted, flexShrink: 1 }}>
+                                        <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 13, color: out ? theme.danger : stock <= 5 ? theme.warningDark : theme.textMuted, flexShrink: 1 }}>
                                             {out ? tx('Out') : tx('{stock} left', { stock })}
                                         </Text>
                                     </View>
@@ -421,7 +422,7 @@ export default function NewSaleScreenDesktop() {
                     </View>
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 19, color: theme.text }}>{tx('Current sale')}</Text>
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{itemCount} {itemCount === 1 ? tx('item') : tx('items')}{isRetryingPayment ? tx(' · payment to retry') : ''}</Text>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{itemCount} {itemCount === 1 ? tx('item') : tx('items')}{isRetryingPayment ? tx(' · payment to retry') : ''}</Text>
                     </View>
                     {canSeeOrders ? (
                         <Tap onPress={openOrders} accessibilityLabel={tx('View orders')} style={{ height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: theme.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -444,7 +445,7 @@ export default function NewSaleScreenDesktop() {
                         <View style={{ alignItems: 'center', paddingVertical: 70, gap: 10, paddingHorizontal: 30 }}>
                             <ShoppingCart size={46} color={theme.border} />
                             <Text style={{ fontFamily: theme.font.bold, fontSize: 17, color: theme.textMuted, textAlign: 'center' }}>{tx('Tap a product or scan a barcode')}</Text>
-                            <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted, textAlign: 'center' }}>{tx('Items appear here. Tap an item to change its unit, quantity or discount.')}</Text>
+                            <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted, textAlign: 'center' }}>{tx('Items appear here. Tap an item to change its unit, quantity or discount.')}</Text>
                         </View>
                     ) : null}
                     {cart.map((l) => {
@@ -466,7 +467,7 @@ export default function NewSaleScreenDesktop() {
                                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
                                     <View style={{ flex: 1 }}>
                                         <Text numberOfLines={2} style={{ fontFamily: theme.font.semibold, fontSize: 15.5, color: theme.text }}>{l.selectedProductTitle}</Text>
-                                        <Text style={{ fontFamily: theme.font.medium, fontSize: 12.5, color: over ? theme.danger : theme.textMuted, marginTop: 2 }}>
+                                        <Text style={{ fontFamily: theme.font.medium, fontSize: 13.5, color: over ? theme.danger : theme.textMuted, marginTop: 2 }}>
                                             {tx('KES {price}{value}{value2}', { price: kes(l.price), value: unit ? ` / ${unit}` : '', value2: Number(l.discount) > 0 ? `  ·  −${kes(l.discount)}` : '' })}
                                             {over ? tx('  ·  only {value}', { value: r ? stockLabel(r, 'unit') : avail }) : ''}
                                         </Text>
@@ -484,7 +485,7 @@ export default function NewSaleScreenDesktop() {
                                     <View style={{ flex: 1 }} />
                                     {unit ? (
                                         <View style={{ paddingHorizontal: 12, height: 34, borderRadius: 10, backgroundColor: theme.primarySoft, justifyContent: 'center' }}>
-                                            <Text style={{ fontFamily: theme.font.bold, fontSize: 12.5, color: theme.primary }}>{unit}</Text>
+                                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13.5, color: theme.primary }}>{unit}</Text>
                                         </View>
                                     ) : null}
                                 </View>
@@ -497,7 +498,7 @@ export default function NewSaleScreenDesktop() {
                     {regulatedItems?.length ? (
                         <Tap onPress={() => setDetailsOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: theme.warningSoft }}>
                             <AlertTriangle size={20} color={theme.warningDark} />
-                            <Text style={{ flex: 1, fontFamily: theme.font.semibold, fontSize: 13.5, color: theme.warningDark }}>{tx('{count} prescription item{value}: tap to fill the dispensing details', { count: regulatedItems.length, value: regulatedItems.length === 1 ? '' : 's' })}
+                            <Text style={{ flex: 1, fontFamily: theme.font.semibold, fontSize: 14.5, color: theme.warningDark }}>{tx('{count} prescription item{value}: tap to fill the dispensing details', { count: regulatedItems.length, value: regulatedItems.length === 1 ? '' : 's' })}
                             </Text>
                         </Tap>
                     ) : null}
@@ -534,7 +535,7 @@ export default function NewSaleScreenDesktop() {
                         </Text>
                     </Tap>
                     {isPaymentSyncing && !methods.length ? (
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted, textAlign: 'center' }}>{tx('Loading payment methods…')}</Text>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted, textAlign: 'center' }}>{tx('Loading payment methods…')}</Text>
                     ) : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
                         {methods.map((m: any) => {
@@ -794,7 +795,7 @@ function PaySheet({
                         value={paymentDetails?.dueDate}
                         onChange={(dueDate) => setDetail({ dueDate })}
                     />
-                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{tx('Due on {value}', { value: paymentDetails?.dueDate || '—' })}</Text>
+                    <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted }}>{tx('Due on {value}', { value: paymentDetails?.dueDate || '—' })}</Text>
                 </>
             ) : (
                 <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: theme.text }}>

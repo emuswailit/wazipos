@@ -3,6 +3,7 @@
 // The restaurant's menu: dishes with price, section, preparation time, photo
 // and an "available today" switch (unavailable dishes are hidden from customers).
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, type MenuItem } from '@/api/diningApi';
 import { AdminFormSheet, AdminListView, FormRow, FormSection, SheetButton, type AdminListConfig } from '@/components/common/listScreen';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -132,7 +133,7 @@ export default function RestaurantMenu() {
                 ]}
                 stats={[
                     { label: t('Dishes'), value: String(items.length) },
-                    { label: t('On the menu'), value: String(items.filter((i) => i.is_available).length), color: '#10b981' },
+                    { label: t('On the menu'), value: String(items.filter((i) => i.is_available).length), color: C.strong },
                     { label: t('Sections'), value: String(sections.length) },
                 ]}
                 filters={{

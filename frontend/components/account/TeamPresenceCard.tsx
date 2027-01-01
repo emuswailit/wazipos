@@ -13,6 +13,7 @@
 // (backend billing.services.can_work_offline); every other staff device works only online.
 // Hidden for everyone else (the API refuses them).
 
+import { C } from '@/utils/looks';
 import sessionsApi, { type TeamMemberPresence, type TeamPresence } from '@/api/sessionsApi';
 import { Button } from '@/components/common/Button';
 import { useListTokens } from '@/components/common/listScreen';
@@ -26,10 +27,10 @@ const REFRESH_MS = 60_000;
 const COLLAPSED = 6;
 
 const STATUS: Record<TeamMemberPresence['status'], { label: string; color: string }> = {
-    ONLINE: { label: 'Online', color: '#10b981' },
-    IDLE: { label: 'Idle', color: '#f59e0b' },
-    AWAY: { label: 'Away', color: '#6366f1' },
-    OFFLINE: { label: 'Offline', color: '#94a3b8' },
+    ONLINE: { label: 'Online', get color() { return C.strong; } },
+    IDLE: { label: 'Idle', get color() { return C.quiet; } },
+    AWAY: { label: 'Away', get color() { return C.strong; } },
+    OFFLINE: { label: 'Offline', get color() { return C.subtle; } },
 };
 
 export default function TeamPresenceCard({ style }: { style?: object }) {
@@ -80,7 +81,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                 <Ionicons name="people-outline" size={20} color={theme.primary} />
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('Team — who’s signed in')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{tx('{entity_title} · online = used the app in the last {online_minutes} min', { entity_title: team.entity_title, online_minutes: team.online_minutes })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 2 }}>{tx('{entity_title} · online = used the app in the last {online_minutes} min', { entity_title: team.entity_title, online_minutes: team.online_minutes })}
                     </Text>
                 </View>
                 <Button variant="ghost" size="sm" icon="refresh" fullWidth={false} loading={loading} onPress={() => void load()} accessibilityLabel={tx('Refresh')} />
@@ -91,7 +92,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                     team.counts[k] ? (
                         <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: `${STATUS[k].color}1f` }}>
                             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: STATUS[k].color }} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
                                 {team.counts[k]} {STATUS[k].label.toLowerCase()}
                             </Text>
                         </View>
@@ -112,23 +113,23 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                                 {p.name}
                                 {p.role ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>  · {p.role}</Text> : null}
                             </Text>
-                            <Text style={{ color: st.color, fontFamily: theme.font.semibold, fontSize: 12.5, marginTop: 2 }}>
+                            <Text style={{ color: st.color, fontFamily: theme.font.semibold, fontSize: 13.5, marginTop: 2 }}>
                                 {st.label} — <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{p.reason}</Text>
                             </Text>
                             {p.device || p.shift ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>
                                     {[p.device, p.shift?.text].filter(Boolean).join(' · ')}
                                 </Text>
                             ) : null}
                             {/* Work stuck on this person's device (backend authentication/utils/unsent_alerts.py). */}
                             {p.unsent?.total ? (
-                                <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12, marginTop: 2 }}>
+                                <Text style={{ color: theme.warning, fontFamily: theme.font.semibold, fontSize: 13, marginTop: 2 }}>
                                     {tx('Unsent on their device: {what}', { what: p.unsent.items.filter((i) => i.count > 0).map((i) => `${i.count} ${tx(i.label)}`).join(', ') })}
                                     {p.unsent.signed_in ? '' : tx(' (signed out: only they can send it, on that device)')}
                                 </Text>
                             ) : null}
                             {p.shop_device ? (
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12, marginTop: 2 }}>{tx('On the shop desktop')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13, marginTop: 2 }}>{tx('On the shop desktop')}</Text>
                             ) : p.session && p.source === 'DESKTOP' && p.has_device_id ? (
                                 <View style={{ flexDirection: 'row', marginTop: 4 }}>
                                     <Button variant="ghost" size="sm" icon="desktop-outline" fullWidth={false} loading={busy === p.session}
@@ -144,19 +145,19 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
 
             {/* Shop desktops: besides the admin's own device, the only ones that work offline. */}
             <View style={{ gap: 6 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Shop desktop')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Shop desktop')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {tx('Staff devices work online. When tokens run out they can only keep cash sales on the device until you buy more. Your own device and the shop desktop can also take cash sales offline or when tokens run out; those are sent once you’re online with tokens.')}
                 </Text>
                 {(team.shop_devices || []).length === 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {tx('None yet. Sign in on the shop’s computer with the WaziPOS desktop app, then choose “Make this the shop desktop” next to that person.')}
                     </Text>
                 ) : (
                     team.shop_devices.map((d) => (
                         <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="desktop-outline" size={16} color={theme.primary} />
-                            <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {d.label}{d.approved_by ? tx(' · approved by {name}', { name: d.approved_by }) : ''}
                             </Text>
                             <Button variant="ghost" size="sm" icon="close-circle-outline" fullWidth={false} loading={busy === d.id}
@@ -167,7 +168,7 @@ export default function TeamPresenceCard({ style }: { style?: object }) {
                     ))
                 )}
                 {note ? (
-                    <Text style={{ color: note.ok ? theme.success : theme.danger, fontFamily: theme.font.semibold, fontSize: 12 }}>{note.text}</Text>
+                    <Text style={{ color: note.ok ? theme.success : theme.danger, fontFamily: theme.font.semibold, fontSize: 13 }}>{note.text}</Text>
                 ) : null}
             </View>
 

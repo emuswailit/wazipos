@@ -127,7 +127,7 @@ export default function OrderFormContainer(
                                         pickupLabel={t('Retailer collects')}
                                     />
                                     {state.isOnline ? (
-                                        <Text style={{ color: props.theme.textMuted, fontFamily: props.theme.font?.regular, fontSize: 12, lineHeight: 17, marginTop: 10, marginBottom: 6 }}>
+                                        <Text style={{ color: props.theme.textMuted, fontFamily: props.theme.font?.regular, fontSize: 13, lineHeight: 17, marginTop: 10, marginBottom: 6 }}>
                                             {t('Payment is taken right after the order is created — mobile money prompts the retailer\'s phone; cash or credit is recorded.')}
                                         </Text>
                                     ) : null}

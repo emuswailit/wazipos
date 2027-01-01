@@ -12,7 +12,7 @@ import { t } from '@/utils/i18n';
 export function NoMobileMoneyNote() {
     const { theme } = useAuth();
     return (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
             {t("This business doesn't take mobile money through WaziPOS yet. Pay them directly.")}
         </Text>
     );

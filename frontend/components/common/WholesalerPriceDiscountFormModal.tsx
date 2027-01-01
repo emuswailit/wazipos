@@ -5,6 +5,7 @@
 // WholesaleInventoryPicker, ImagePickerField via FormikImagePicker)
 // can resolve useFormikContext().
 
+import { C } from '@/utils/looks';
 import type { UUID } from "@/campaigns/types";
 import { Button } from "@/components/common/Button";
 import { DateField } from "@/components/common/DateField";
@@ -263,8 +264,8 @@ function Field({
     hint?: string;
 }) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subBg = isDarkMode ? "#0f172a" : "#f8fafc";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
     const showError = touched && !!error;
 
     return (
@@ -272,7 +273,7 @@ function Field({
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: "600",
                     letterSpacing: 0.4,
                     textTransform: "uppercase",
@@ -285,7 +286,7 @@ function Field({
                 onChangeText={onChangeText}
                 onBlur={onBlur}
                 placeholder={placeholder}
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={C.subtle}
                 keyboardType={keyboardType}
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -293,20 +294,20 @@ function Field({
                     height: 40,
                     borderRadius: 10,
                     borderWidth: 1,
-                    borderColor: showError ? "#ef4444" : borderColor,
+                    borderColor: showError ? C.danger : borderColor,
                     backgroundColor: subBg,
                     paddingHorizontal: 12,
                     color: theme.text,
-                    fontSize: 13,
+                    fontSize: 14,
                     ...(Platform.OS === "web"
                         ? ({ outlineStyle: "none" } as any)
                         : null),
                 }}
             />
             {showError ? (
-                <Text style={{ color: "#ef4444", fontSize: 11 }}>{error}</Text>
+                <Text style={{ color: C.danger, fontSize: 12.5 }}>{error}</Text>
             ) : hint ? (
-                <Text style={{ color: theme.textDark, fontSize: 11 }}>
+                <Text style={{ color: theme.textDark, fontSize: 12.5 }}>
                     {hint}
                 </Text>
             ) : null}
@@ -326,14 +327,14 @@ function Toggle({
     disabled?: boolean;
 }) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
     const options: ("true" | "false")[] = ["true", "false"];
     return (
         <View style={{ gap: 4, opacity: disabled ? 0.55 : 1 }}>
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: "600",
                     letterSpacing: 0.4,
                     textTransform: "uppercase",
@@ -366,7 +367,7 @@ function Toggle({
                             <Text
                                 style={{
                                     color: active ? theme.primary : theme.text,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: "600",
                                 }}
                             >
@@ -388,7 +389,7 @@ function PreviewCard({ children }: { children: React.ReactNode }) {
                 borderRadius: 10,
                 borderWidth: 1,
                 borderColor: theme.border,
-                backgroundColor: isDarkMode ? "#1e293b" : "#f1f5f9",
+                backgroundColor: isDarkMode ? C.nightField : C.mist,
                 padding: 12,
                 gap: 6,
             }}
@@ -626,7 +627,7 @@ export function WholesalerPriceDiscountFormModal({
                                 ? tx('Edit price discount')
                                 : tx('New price discount')}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontSize: 13 }}>
                             {tx('Pick a receipt, set the offer, then choose a window.')}
                         </Text>
                     </View>
@@ -638,14 +639,14 @@ export function WholesalerPriceDiscountFormModal({
                                 paddingVertical: 10,
                                 borderRadius: 10,
                                 borderWidth: 1,
-                                borderColor: "#ef4444",
-                                backgroundColor: "rgba(239,68,68,0.08)",
+                                borderColor: C.danger,
+                                backgroundColor: C.a(C.danger, 0.08),
                             }}
                         >
                             <Text
                                 style={{
-                                    color: "#ef4444",
-                                    fontSize: 12,
+                                    color: C.danger,
+                                    fontSize: 13,
                                     fontWeight: "500",
                                 }}
                             >
@@ -781,7 +782,7 @@ export function WholesalerPriceDiscountFormModal({
                                 <Text
                                     style={{
                                         color: theme.textDark,
-                                        fontSize: 11,
+                                        fontSize: 12.5,
                                         fontWeight: "600",
                                         letterSpacing: 0.4,
                                     }}
@@ -791,7 +792,7 @@ export function WholesalerPriceDiscountFormModal({
                                 <Text
                                     style={{
                                         color: theme.text,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                     }}
                                 >
                                     {Number.isFinite(offerNum) &&

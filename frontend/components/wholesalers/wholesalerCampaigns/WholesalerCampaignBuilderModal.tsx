@@ -11,6 +11,7 @@
 // populates that item's suggested_quantity. When the audience empties,
 // every suggested_quantity resets to 0.
 
+import { C } from '@/utils/looks';
 import campaignsApi from "@/api/campaignsApi";
 import api from "@/api/wholesalersApi";
 import type { UUID } from "@/campaigns/types";
@@ -167,9 +168,9 @@ function InventoryCheckboxList({
     const { theme, isDarkMode } = useAuth();
     const { width } = useWindowDimensions();
     const [search, setSearch] = useState("");
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subBg = isDarkMode ? "#0f172a" : "#f8fafc";
-    const thumbBg = isDarkMode ? "#1e293b" : "#e2e8f0";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
+    const thumbBg = isDarkMode ? C.nightLine : C.line;
 
     const isNarrow = width < 640;
 
@@ -253,7 +254,7 @@ function InventoryCheckboxList({
                                 ? theme.primary
                                 : theme.textDark,
                             fontFamily: theme.font.bold,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >
                         {hasSuggested
@@ -280,7 +281,7 @@ function InventoryCheckboxList({
                             style={{
                                 color: theme.primary,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                             numberOfLines={1}
                         >
@@ -296,7 +297,7 @@ function InventoryCheckboxList({
                             <Text
                                 style={{
                                     color: theme.primary,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     lineHeight: 13,
                                 }}
                             >
@@ -322,7 +323,7 @@ function InventoryCheckboxList({
                             style={{
                                 color: theme.text,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             {tx('+ Price Discount')}
@@ -341,14 +342,14 @@ function InventoryCheckboxList({
                             paddingHorizontal: 8,
                             height: 28,
                             borderRadius: 6,
-                            backgroundColor: "rgba(16,185,129,0.15)",
+                            backgroundColor: C.a(C.strong, 0.15),
                         }}
                     >
                         <Text
                             style={{
-                                color: "#10b981",
+                                color: C.strong,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                             numberOfLines={1}
                         >
@@ -363,8 +364,8 @@ function InventoryCheckboxList({
                         >
                             <Text
                                 style={{
-                                    color: "#10b981",
-                                    fontSize: 11,
+                                    color: C.strong,
+                                    fontSize: 12.5,
                                     lineHeight: 13,
                                 }}
                             >
@@ -390,7 +391,7 @@ function InventoryCheckboxList({
                             style={{
                                 color: theme.text,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             {tx('+ Qty Discount')}
@@ -423,7 +424,7 @@ function InventoryCheckboxList({
                     value={search}
                     onChangeText={setSearch}
                     placeholder={tx('Search by product, barcode, batch…')}
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={C.subtle}
                     autoCorrect={false}
                     autoCapitalize="none"
                     editable={!disabled}
@@ -437,7 +438,7 @@ function InventoryCheckboxList({
                         paddingRight: 38,
                         color: theme.text,
                         fontFamily: theme.font.medium,
-                        fontSize: 13,
+                        fontSize: 14,
                         ...(Platform.OS === "web"
                             ? ({ outlineStyle: "none" } as any)
                             : null),
@@ -459,7 +460,7 @@ function InventoryCheckboxList({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >{tx('{size} of {count} selected', { size: selectedIds.size, count: inStock.length })}
                     </Text>
@@ -474,7 +475,7 @@ function InventoryCheckboxList({
                                 style={{
                                     color: theme.primary,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     letterSpacing: 0.5,
                                     textTransform: "uppercase",
                                     opacity:
@@ -495,7 +496,7 @@ function InventoryCheckboxList({
                                 style={{
                                     color: theme.textDark,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     letterSpacing: 0.5,
                                     textTransform: "uppercase",
                                     opacity:
@@ -518,7 +519,7 @@ function InventoryCheckboxList({
                         style={{
                             marginTop: 8,
                             color: theme.textDark,
-                            fontSize: 12,
+                            fontSize: 13,
                         }}
                     >
                         {tx('Loading inventory…')}
@@ -526,13 +527,13 @@ function InventoryCheckboxList({
                 </View>
             ) : inStock.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
-                    <Text style={{ color: theme.textDark, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontSize: 14 }}>
                         {tx('No inventory available')}
                     </Text>
                 </View>
             ) : filtered.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
-                    <Text style={{ color: theme.textDark, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontSize: 14 }}>
                         {tx('No inventory matches that search')}
                     </Text>
                 </View>
@@ -611,7 +612,7 @@ function InventoryCheckboxList({
                                                         color: "#ffffff",
                                                         fontFamily:
                                                             theme.font.bold,
-                                                        fontSize: 12,
+                                                        fontSize: 13,
                                                         lineHeight: 14,
                                                     }}
                                                 >
@@ -681,7 +682,7 @@ function InventoryCheckboxList({
                                                             fontFamily:
                                                                 theme.font
                                                                     .medium,
-                                                            fontSize: 11,
+                                                            fontSize: 12.5,
                                                         }}
                                                     >
                                                         {tx('Batch {batch}', { batch: item.batch })}
@@ -694,19 +695,19 @@ function InventoryCheckboxList({
                                                         borderRadius: 4,
                                                         backgroundColor:
                                                             lowStock
-                                                                ? "rgba(251,191,36,0.18)"
-                                                                : "rgba(16,185,129,0.15)",
+                                                                ? C.a(C.quiet, 0.18)
+                                                                : C.a(C.strong, 0.15),
                                                     }}
                                                 >
                                                     <Text
                                                         style={{
                                                             color: lowStock
-                                                                ? "#f59e0b"
-                                                                : "#10b981",
+                                                                ? C.quiet
+                                                                : C.strong,
                                                             fontFamily:
                                                                 theme.font
                                                                     .bold,
-                                                            fontSize: 10,
+                                                            fontSize: 12,
                                                         }}
                                                     >
                                                         {qty} {unit || "u"}
@@ -717,7 +718,7 @@ function InventoryCheckboxList({
                                                         color: theme.primary,
                                                         fontFamily:
                                                             theme.font.bold,
-                                                        fontSize: 11,
+                                                        fontSize: 12.5,
                                                     }}
                                                 >
                                                     {tx('KSh {price}', { price: price.toFixed(2) })}
@@ -760,8 +761,8 @@ function RetailerCheckboxList({
 }) {
     const { theme, isDarkMode } = useAuth();
     const [search, setSearch] = useState("");
-    const borderColor = isDarkMode ? "#334155" : "#e2e8f0";
-    const subBg = isDarkMode ? "#0f172a" : "#f8fafc";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const selectedSet = useMemo(() => new Set(value), [value]);
 
@@ -815,7 +816,7 @@ function RetailerCheckboxList({
                     value={search}
                     onChangeText={setSearch}
                     placeholder={tx('Search retailers by name, town, phone…')}
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={C.subtle}
                     autoCorrect={false}
                     autoCapitalize="none"
                     editable={!disabled}
@@ -829,7 +830,7 @@ function RetailerCheckboxList({
                         paddingRight: 38,
                         color: theme.text,
                         fontFamily: theme.font.medium,
-                        fontSize: 13,
+                        fontSize: 14,
                         ...(Platform.OS === "web"
                             ? ({ outlineStyle: "none" } as any)
                             : null),
@@ -851,7 +852,7 @@ function RetailerCheckboxList({
                         style={{
                             color: theme.textDark,
                             fontFamily: theme.font.medium,
-                            fontSize: 11,
+                            fontSize: 12.5,
                         }}
                     >{tx('{count} of {count2} selected', { count: value.length, count2: retailers.length })}
                     </Text>
@@ -866,7 +867,7 @@ function RetailerCheckboxList({
                                 style={{
                                     color: theme.primary,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     letterSpacing: 0.5,
                                     textTransform: "uppercase",
                                     opacity:
@@ -887,7 +888,7 @@ function RetailerCheckboxList({
                                 style={{
                                     color: theme.textDark,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     letterSpacing: 0.5,
                                     textTransform: "uppercase",
                                     opacity:
@@ -910,7 +911,7 @@ function RetailerCheckboxList({
                         style={{
                             marginTop: 8,
                             color: theme.textDark,
-                            fontSize: 12,
+                            fontSize: 13,
                         }}
                     >
                         {tx('Loading retailers…')}
@@ -918,13 +919,13 @@ function RetailerCheckboxList({
                 </View>
             ) : retailers.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
-                    <Text style={{ color: theme.textDark, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontSize: 14 }}>
                         {tx('No retailers available')}
                     </Text>
                 </View>
             ) : filtered.length === 0 ? (
                 <View style={{ padding: 32, alignItems: "center" }}>
-                    <Text style={{ color: theme.textDark, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontSize: 14 }}>
                         {tx('No retailers match that search')}
                     </Text>
                 </View>
@@ -978,7 +979,7 @@ function RetailerCheckboxList({
                                             style={{
                                                 color: "#ffffff",
                                                 fontFamily: theme.font.bold,
-                                                fontSize: 12,
+                                                fontSize: 13,
                                                 lineHeight: 14,
                                             }}
                                         >
@@ -1004,7 +1005,7 @@ function RetailerCheckboxList({
                                             style={{
                                                 color: theme.textDark,
                                                 fontFamily: theme.font.medium,
-                                                fontSize: 11,
+                                                fontSize: 12.5,
                                                 marginTop: 2,
                                             }}
                                         >
@@ -1041,7 +1042,7 @@ export default function WholesalerCampaignBuilderModal({
         useWholesalerReceiptsSync();
 
     const isWide = Platform.OS === "web" && width >= 900;
-    const surfaceMuted = isDarkMode ? "#1e293b" : "#f1f5f9";
+    const surfaceMuted = isDarkMode ? C.nightLine : C.mist;
 
     const narrowScrollRef = useRef<RNScrollView>(null);
     const formikRef = useRef<FormikProps<BuilderValues> | null>(null);
@@ -1571,7 +1572,7 @@ export default function WholesalerCampaignBuilderModal({
                                             style={{
                                                 color: theme.text,
                                                 fontFamily: theme.font.bold,
-                                                fontSize: 13,
+                                                fontSize: 14,
                                                 letterSpacing: 0.3,
                                             }}
                                         >
@@ -1612,7 +1613,7 @@ export default function WholesalerCampaignBuilderModal({
                                         <Text
                                             style={{
                                                 color: theme.textDark,
-                                                fontSize: 11,
+                                                fontSize: 12.5,
                                                 lineHeight: 16,
                                             }}
                                         >
@@ -1636,7 +1637,7 @@ export default function WholesalerCampaignBuilderModal({
                                         <Text
                                             style={{
                                                 color: theme.textDark,
-                                                fontSize: 12,
+                                                fontSize: 13,
                                             }}
                                         >
                                             {tx('Check the receipts you want. Attach optional price and quantity discounts per item.')}
@@ -1670,8 +1671,8 @@ export default function WholesalerCampaignBuilderModal({
                                         formik.errors.items ? (
                                         <Text
                                             style={{
-                                                color: "#ef4444",
-                                                fontSize: 12,
+                                                color: C.danger,
+                                                fontSize: 13,
                                             }}
                                         >
                                             {String(formik.errors.items)}
@@ -1695,7 +1696,7 @@ export default function WholesalerCampaignBuilderModal({
                                         <Text
                                             style={{
                                                 color: theme.textDark,
-                                                fontSize: 12,
+                                                fontSize: 13,
                                             }}
                                         >
                                             {expectedRetailerType
@@ -1724,8 +1725,8 @@ export default function WholesalerCampaignBuilderModal({
                                         formik.errors.retailer_ids ? (
                                         <Text
                                             style={{
-                                                color: "#ef4444",
-                                                fontSize: 12,
+                                                color: C.danger,
+                                                fontSize: 13,
                                             }}
                                         >
                                             {String(
@@ -1759,14 +1760,14 @@ export default function WholesalerCampaignBuilderModal({
                                         <Text
                                             style={{
                                                 color: theme.textDark,
-                                                fontSize: 12,
+                                                fontSize: 13,
                                             }}
                                         >{tx('{count} products', { count: items.length })}
                                         </Text>
                                         <Text
                                             style={{
                                                 color: theme.textDark,
-                                                fontSize: 12,
+                                                fontSize: 13,
                                             }}
                                         >{tx('{count} retailers', { count: retailerIds.length })}
                                         </Text>
@@ -1832,7 +1833,7 @@ export default function WholesalerCampaignBuilderModal({
                                             <Text
                                                 style={{
                                                     color: theme.textDark,
-                                                    fontSize: 12,
+                                                    fontSize: 13,
                                                 }}
                                             >
                                                 {tx('Pick products and discounts, then choose retailers.')}
@@ -1892,7 +1893,7 @@ export default function WholesalerCampaignBuilderModal({
                                                                 color: active
                                                                     ? theme.primary
                                                                     : theme.textDark,
-                                                                fontSize: 13,
+                                                                fontSize: 14,
                                                                 fontWeight:
                                                                     "600",
                                                             }}
@@ -2022,7 +2023,7 @@ function Stat({ label, value }: { label: string; value: string }) {
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: "600",
                     letterSpacing: 0.5,
                     textTransform: "uppercase",

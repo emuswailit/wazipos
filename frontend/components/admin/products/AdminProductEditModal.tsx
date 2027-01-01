@@ -2,6 +2,7 @@
 //
 // Create / edit a catalogue product (web + native — one form for every screen size).
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import drugsApi from '@/api/drugsApi';
 import { AdminFormSheet, FormPanel, FormRow, FormSection, useLookupOptions } from '@/components/admin/kit';
@@ -242,7 +243,7 @@ export default function AdminProductEditModal({ visible, onClose, isSubmittingRe
                         />
                         {/* VAT class: hidden while WaziPOS is silent on taxes (utils/taxes.ts); prices include VAT. */}
                         {TAXES_ACTIVE ? (
-                            <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? '#8b5cf6' : undefined}>
+                            <FormPanel tint={f.values.tax_code === 'B' || f.values.tax_code === 'E' ? C.strong : undefined}>
                                 <SelectDropdown
                                     name="tax_code"
                                     label={tx('VAT class')}

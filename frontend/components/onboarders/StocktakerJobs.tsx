@@ -6,6 +6,7 @@
 // your agent removes it so it can be counted again.
 // Backend: stocktakes/ (stocktaker endpoint) — checks the days on every request.
 
+import { C } from '@/utils/looks';
 import { stocktakerApi, STATUS_META, type CountItem, type StockTake } from '@/api/stockTakesApi';
 import { AdminSheet, formatDate, SearchField, SheetButton, useListTokens } from '@/components/admin/kit';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -51,18 +52,18 @@ export default function StocktakerJobs() {
         >
             <View style={{ gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{tx('Stock takes')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('Count each item on the shelf. You\'ll be paid for the days you count.')}
                 </Text>
             </View>
             {jobs === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {jobs && jobs.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 20 }}>{tx('No stock takes booked for you yet.')}</Text>
             ) : null}
             {(jobs ?? []).map((j) => {
                 const today = new Date().toISOString().slice(0, 10);
-                const state = j.access_open ? { t: 'Open today', c: '#10b981' } : j.status === 'SCHEDULED' && today < j.starts_on ? { t: tx("Opens {value}", { value: formatDate(j.starts_on) }), c: '#f59e0b' } : { t: STATUS_META[j.status].label, c: theme.textDark };
+                const state = j.access_open ? { t: 'Open today', c: C.strong } : j.status === 'SCHEDULED' && today < j.starts_on ? { t: tx("Opens {value}", { value: formatDate(j.starts_on) }), c: C.quiet } : { t: STATUS_META[j.status].label, c: theme.textDark };
                 const me = j.stocktakers[0];
                 return (
                     <Pressable
@@ -74,12 +75,12 @@ export default function StocktakerJobs() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="clipboard-outline" size={18} color={theme.primary} />
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{j.entity_title}</Text>
-                            <Text style={{ color: state.c, fontFamily: theme.font.bold, fontSize: 12 }}>{state.t}</Text>
+                            <Text style={{ color: state.c, fontFamily: theme.font.bold, fontSize: 13 }}>{state.t}</Text>
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{starts_on} – {ends_on} · agent {value}', { starts_on: formatDate(j.starts_on), ends_on: formatDate(j.ends_on), value: j.agent_name || '—' })}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{starts_on} – {ends_on} · agent {value}', { starts_on: formatDate(j.starts_on), ends_on: formatDate(j.ends_on), value: j.agent_name || '—' })}
                         </Text>
                         {me ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {me.days_worked ? tx('{days_worked} day(s) × KES {daily_rate} · {value}', { days_worked: me.days_worked, daily_rate: Number(me.daily_rate).toLocaleString(), value: me.payout_status === 'PAID' ? tx('paid') : tx('owed') }) : tx('KES {daily_rate} per day', { daily_rate: Number(me.daily_rate).toLocaleString() })}
                             </Text>
                         ) : null}
@@ -162,18 +163,18 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                     <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{tx('All stock takes')}</Text>
                 </Pressable>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{job.entity_title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{done} of {value} counted · tap an item and enter what\'s on the shelf', { done, value: items?.length ?? 0 })}
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{done} of {value} counted · tap an item and enter what\'s on the shelf', { done, value: items?.length ?? 0 })}
                 </Text>
                 <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search items…')} />
                 <Pressable
                     onPress={() => { setFound({ title: '', quantity: '', barcode: '', batch_number: '', price_seen: '', where_found: '', note: '' }); setFoundOpen(true); }}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#f43f5e88' }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: C.a(C.danger, 0.53) }}
                 >
-                    <Ionicons name="alert-circle-outline" size={18} color="#f43f5e" />
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Ionicons name="alert-circle-outline" size={18} color={C.danger} />
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                         {tx('Found something not on the list?')}{foundCount ? tx(' ({foundCount} recorded)', { foundCount }) : ''}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('No shop label, unknown item, other batch')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No shop label, unknown item, other batch')}</Text>
                 </Pressable>
             </View>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 6, maxWidth: 900, width: '100%', alignSelf: 'center' }}>
@@ -185,9 +186,9 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                         onPress={() => { setQty(''); setNote(''); setCounting(i); }}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: i.counted ? chipBg : theme.panel }}
                     >
-                        <Ionicons name={i.counted ? 'checkmark-circle' : i.kind === 'DRINK' ? 'wine-outline' : 'cube-outline'} size={18} color={i.counted ? '#10b981' : theme.textDark} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{i.title}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{i.counted ? tx('Counted') : i.unit}</Text>
+                        <Ionicons name={i.counted ? 'checkmark-circle' : i.kind === 'DRINK' ? 'wine-outline' : 'cube-outline'} size={18} color={i.counted ? C.strong : theme.textDark} />
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{i.title}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{i.counted ? tx('Counted') : i.unit}</Text>
                     </Pressable>
                 ))}
             </ScrollView>
@@ -222,7 +223,7 @@ function CountScreen({ job, onBack }: { job: StockTake; onBack: () => void }) {
                         placeholderTextColor={theme.textDark}
                         style={{ height: 42, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                     />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You can\'t change a count once saved; ask your agent if it needs redoing.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('You can\'t change a count once saved; ask your agent if it needs redoing.')}</Text>
                 </View>
             </AdminSheet>
             <AdminSheet

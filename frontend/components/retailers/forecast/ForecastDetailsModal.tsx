@@ -3,6 +3,7 @@
 // Forecast details on the shared details sheet: demand summary and profile,
 // daily forecast (bars with the P10–P90 band), offers and campaigns.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, AdminDetailsSheet, SheetButton, formatDate, textOr, useListTokens, useSheetIsWide, webPointer, type AdminBadge } from '@/components/common/listScreen';
 import type { RetailerForecastDailyRow, RetailerForecastNormalized } from '@/databases/types';
 import analyticsApi from '@/api/analyticsApi';
@@ -58,10 +59,10 @@ export function ForecastDetailsModal({ forecast, onClose, onViewOffers, onReques
             icon="trending-up-outline"
             title={textOr(f.product_title, t("Unknown product"))}
             subtitle={t('Forecast run {created} · {days_covered} day{value}', { created: formatDate(f.created), days_covered: f.days_covered, value: f.days_covered === 1 ? '' : 's' })}
-            avatar={{ icon: 'trending-up-outline', color: hasSupply ? '#10b981' : '#64748b' }}
+            avatar={{ icon: 'trending-up-outline', color: hasSupply ? C.strong : C.quiet }}
             badges={badges}
             stats={[
-                { label: f.required_quantity > 0 ? t('To order') : t('Covered'), value: units(f.required_quantity), color: f.required_quantity > 0 ? '#6366f1' : '#10b981' },
+                { label: f.required_quantity > 0 ? t('To order') : t('Covered'), value: units(f.required_quantity), color: f.required_quantity > 0 ? C.strong : C.strong },
                 { label: t('Forecast'), value: units(f.total_forecast) },
                 { label: t('In stock'), value: f.on_hand != null ? units(f.on_hand) : '—' },
             ]}
@@ -130,7 +131,7 @@ function DailyLoader({ f }: { f: RetailerForecastNormalized }) {
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [f.remote_id]);
-    if (loading) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Loading daily forecast…')}</Text>;
+    if (loading) return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Loading daily forecast…')}</Text>;
     return <DailyBars rows={rows} />;
 }
 
@@ -138,7 +139,7 @@ function Empty({ text }: { text: string }) {
     const { theme, chipBg } = useListTokens();
     return (
         <View style={{ borderRadius: 16, padding: 14, backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{text}</Text>
         </View>
     );
 }
@@ -160,24 +161,24 @@ function DailyBars({ rows }: { rows: RetailerForecastDailyRow[] }) {
                 const pt = Math.max(0, r.point_forecast / max) * 100;
                 return (
                     <View key={`${r.forecast_date}-${r.horizon_days}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                        <Text style={{ width: 56, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
+                        <Text style={{ width: 56, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                             {shortDay(r.forecast_date)}
                         </Text>
                         <View style={{ flex: 1, height: 10, borderRadius: 5, backgroundColor: divider, overflow: 'hidden' }}>
                             <View style={{ position: 'absolute', left: `${lo}%`, width: `${Math.max(0, hi - lo)}%`, top: 0, bottom: 0, backgroundColor: `${theme.primary}33` }} />
                             <View style={{ width: `${pt}%`, height: '100%', borderRadius: 5, backgroundColor: theme.primary }} />
                         </View>
-                        <Text style={{ width: 40, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{r.point_forecast.toFixed(1)}</Text>
+                        <Text style={{ width: 40, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.point_forecast.toFixed(1)}</Text>
                     </View>
                 );
             })}
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between', marginTop: 2 }}>
-                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                     {t('Units per day · band shows P10–P90{value}', { value: shown[0]?.model_name ? ` · ${shown[0].model_name}` : '' })}
                 </Text>
                 {rows.length > 7 ? (
                     <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={8} style={webPointer}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{expanded ? t('Show less') : t('Show all {count}', { count: rows.length })}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{expanded ? t('Show less') : t('Show all {count}', { count: rows.length })}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -215,7 +216,7 @@ function Offers({ f }: { f: RetailerForecastNormalized }) {
                 </View>
             ))}
             {f.wholesaler_offers.length > shown.length ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>{t('+{value} more in View offers', { value: f.wholesaler_offers.length - shown.length })}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 4 }}>{t('+{value} more in View offers', { value: f.wholesaler_offers.length - shown.length })}</Text>
             ) : null}
         </View>
     );

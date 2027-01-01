@@ -8,6 +8,7 @@
 //
 // One modal, three modes — driven by a `status` field in `values`.
 
+import { C } from '@/utils/looks';
 import type { WholesalerReturnRecord } from '@/api/wholesalersApi';
 import { useAuth } from '@/context/AuthContext';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -55,19 +56,19 @@ const STATUS_OPTIONS: StatusOption[] = [
         value: 'ACCEPTED',
         label: 'Accept',
         hint: 'Take the goods back into wholesaler inventory.',
-        tint: '#10b981',
+        get tint() { return C.strong; },
     },
     {
         value: 'REJECTED',
         label: 'Reject',
         hint: 'Close the return. No stock moves; reconcile later.',
-        tint: '#f43f5e',
+        get tint() { return C.danger; },
     },
     {
         value: 'CANCELLED',
         label: 'Cancel',
         hint: 'Reverse the retailer stock adjustment.',
-        tint: '#64748b',
+        get tint() { return C.quiet; },
     },
 ];
 
@@ -94,9 +95,9 @@ export function WholesalerReceiptReturnDecisionModal({
 }: WholesalerReceiptReturnDecisionModalProps) {
     const { theme, isDarkMode } = useAuth();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const inputBg = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const initialValues = useMemo<Record<string, string>>(
         () => ({
@@ -301,7 +302,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                 style={{
                                     color: theme.textDark,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                 }}
                             >
                                 {t('Status *')}
@@ -358,14 +359,14 @@ export function WholesalerReceiptReturnDecisionModal({
                                             setField('unit_price_refunded', v)
                                         }
                                         placeholder={t('Leave blank to use original')}
-                                        placeholderTextColor="#94a3b8"
+                                        placeholderTextColor={C.subtle}
                                         keyboardType="numeric"
                                         autoCorrect={false}
                                         className="rounded-lg border px-3 text-sm"
                                         style={{
                                             borderColor:
                                                 errors.unit_price_refunded
-                                                    ? '#f43f5e'
+                                                    ? C.danger
                                                     : borderColor,
                                             backgroundColor: inputBg,
                                             color: theme.text,
@@ -391,14 +392,14 @@ export function WholesalerReceiptReturnDecisionModal({
                                             )
                                         }
                                         placeholder="0 – 100"
-                                        placeholderTextColor="#94a3b8"
+                                        placeholderTextColor={C.subtle}
                                         keyboardType="numeric"
                                         autoCorrect={false}
                                         className="rounded-lg border px-3 text-sm"
                                         style={{
                                             borderColor:
                                                 errors.restocking_fee_percent
-                                                    ? '#f43f5e'
+                                                    ? C.danger
                                                     : borderColor,
                                             backgroundColor: inputBg,
                                             color: theme.text,
@@ -421,7 +422,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                             setField('notes', v)
                                         }
                                         placeholder={t('Optional note for the retailer…')}
-                                        placeholderTextColor="#94a3b8"
+                                        placeholderTextColor={C.subtle}
                                         multiline
                                         autoCorrect={false}
                                         className="rounded-lg border px-3 text-sm"
@@ -452,7 +453,7 @@ export function WholesalerReceiptReturnDecisionModal({
                                                 ? t('Why is this being rejected?')
                                                 : t('Why is this being cancelled?')
                                         }
-                                        placeholderTextColor="#94a3b8"
+                                        placeholderTextColor={C.subtle}
                                         multiline
                                         autoCorrect={false}
                                         className="rounded-lg border px-3 text-sm"
@@ -582,7 +583,7 @@ function FieldLabel({
             style={{
                 color: theme.textDark,
                 fontFamily: theme.font.bold,
-                fontSize: 10,
+                fontSize: 12,
             }}
         >
             {children}
@@ -601,9 +602,9 @@ function ErrorText({
         <Text
             className="mt-1"
             style={{
-                color: '#f43f5e',
+                color: C.danger,
                 fontFamily: theme.font.medium,
-                fontSize: 11,
+                fontSize: 12.5,
             }}
         >
             {children}

@@ -77,7 +77,7 @@ export default function TrialTokensSheet({ entity, onClose }: Props) {
     };
 
     const input = { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: theme.surfaceAlt, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 } as const;
-    const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 } as const;
+    const muted = { color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 } as const;
 
     return (
         <AdminSheet visible={!!entity} onClose={onClose} title={tx('Send trial tokens')} subtitle={entity?.title} icon="gift-outline" dismissible={!busy} width={460}>

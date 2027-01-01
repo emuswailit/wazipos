@@ -8,6 +8,7 @@
 //               with your stock, prices and wholesalers per medicine. Closing it starts the next scan.
 // Pharmacists and pharmaceutical technologists only: the screen asks the server first (CounterAccess).
 
+import { C } from '@/utils/looks';
 import client from '@/api/client';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
 import { PrescriptionCamera, type PrescriptionPage } from '@/components/common/scanner/PrescriptionCamera';
@@ -216,7 +217,7 @@ export default function ScanPrescription() {
     const deps = found?.dependants ?? [];
     const dobKnown = forWhom === 'SELF' ? !!found?.date_of_birth : !!deps.find((d) => d.id === dependant)?.date_of_birth;
     const label = (t: string) => (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t}</Text>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t}</Text>
     );
 
     return (
@@ -229,7 +230,7 @@ export default function ScanPrescription() {
                 {/* Header + steps */}
                 <View style={{ gap: 4 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Scan prescription')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {access.pharmacy}
                         {savedCount ? tx(' · {savedCount} received this session', { savedCount }) : ''}
                     </Text>
@@ -255,7 +256,7 @@ export default function ScanPrescription() {
                                 style={{ width: 96, height: 128, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: border, alignItems: 'center', justifyContent: 'center', gap: 4 }}
                             >
                                 <Ionicons name="camera-outline" size={22} color={theme.primary} />
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Rescan')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Rescan')}</Text>
                             </Pressable>
                         </ScrollView>
                     ) : (
@@ -265,7 +266,7 @@ export default function ScanPrescription() {
                         >
                             <Ionicons name="scan-outline" size={40} color={theme.primary} />
                             <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Tap to scan')}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Camera, gallery or scanned files · up to {MAX_PAGES} pages', { MAX_PAGES })}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Camera, gallery or scanned files · up to {MAX_PAGES} pages', { MAX_PAGES })}</Text>
                         </Pressable>
                     )}
                 </View>
@@ -291,7 +292,7 @@ export default function ScanPrescription() {
                                 </View>
                             ) : (
                                 <View style={{ gap: 8 }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                         {tx('New to WaziPOS — we’ll open an account on this number and SMS them.')}
                                     </Text>
                                     {field(first, setFirst, 'First name', { autoCapitalize: 'words' })}
@@ -328,7 +329,7 @@ export default function ScanPrescription() {
                                         ))}
                                         {!dependant ? (
                                             <>
-                                                {deps.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Or someone new:')}</Text> : null}
+                                                {deps.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Or someone new:')}</Text> : null}
                                                 {field(dFirst, setDFirst, tx("Patient first name"), { autoCapitalize: 'words' })}
                                                 {field(dLast, setDLast, tx("Patient last name"), { autoCapitalize: 'words' })}
                                                 <ChoiceChips label={tx('Gender')} options={GENDERS} value={dGender} onChange={setDGender} />
@@ -351,7 +352,7 @@ export default function ScanPrescription() {
                                     <Ionicons name={useAI ? 'sparkles' : 'create-outline'} size={20} color={theme.primary} />
                                     <View style={{ flex: 1 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{useAI ? tx('AI reads it for you') : tx('You’ll type it in')}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                             {useAI ? tx('You check and approve every medicine. Tap to type it yourself instead.') : tx('Tap to let the AI draft it.')}
                                         </Text>
                                     </View>
@@ -362,7 +363,7 @@ export default function ScanPrescription() {
                     </View>
                 ) : null}
 
-                {error ? <Text style={{ color: '#e11d48', fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{error}</Text> : null}
             </ScrollView>
 
             {/* Sticky action */}

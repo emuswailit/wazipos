@@ -8,6 +8,7 @@
 // With no open indent it points to the marketplace instead.
 // Mobile first: stacked with full-width buttons; side by side on wide screens.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, SheetButton, useListTokens } from '@/components/common/listScreen';
 import type { RetailerIndent } from '@/databases/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -39,7 +40,7 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
                 </View>
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('No open indent')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 1 }}>
                         {t('Add products from wholesalers to start one.')}
                     </Text>
                 </View>
@@ -53,13 +54,13 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
     const draft = isDraftIndent(indent);
     const over = isOverBudget(indent);
     const pct = budgetPct(indent);
-    const accent = over ? '#f43f5e' : theme.primary;
+    const accent = over ? C.danger : theme.primary;
 
     const summary = (
         <View className="flex-1 min-w-0" style={{ gap: 10 }}>
             <View className="flex-row items-center gap-2 flex-wrap">
-                <View className="w-2 h-2 rounded-full" style={{ backgroundColor: '#10b981' }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('OPEN INDENT')}</Text>
+                <View className="w-2 h-2 rounded-full" style={{ backgroundColor: C.primary }} />
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('OPEN INDENT')}</Text>
                 {draft ? <AdminBadgePill badge={{ label: t('Draft'), tone: 'warning', icon: 'cloud-upload-outline' }} /> : null}
                 {over ? <AdminBadgePill badge={{ label: t('Over budget'), tone: 'danger', icon: 'alert-circle' }} /> : null}
                 {pendingOpCount > 0 ? <AdminBadgePill badge={{ label: t('{pendingOpCount} waiting to upload', { pendingOpCount }), tone: 'warning' }} /> : null}
@@ -68,13 +69,13 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
             <View className="flex-row items-end justify-between gap-3 flex-wrap">
                 <View className="min-w-0 flex-shrink">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{formatKES(indent.total_cost)}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{t('{indentTitle} · {count} item{value} · {count2} wholesaler{value2}', { indentTitle: indentTitle(indent), count: items.length, value: items.length === 1 ? '' : 's', count2: groups.length, value2: groups.length === 1 ? '' : 's' })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>{t('{indentTitle} · {count} item{value} · {count2} wholesaler{value2}', { indentTitle: indentTitle(indent), count: items.length, value: items.length === 1 ? '' : 's', count2: groups.length, value2: groups.length === 1 ? '' : 's' })}
                     </Text>
                 </View>
                 {Number(indent.total_profit) > 0 ? (
                     <View className="items-end">
-                        <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(indent.total_profit)}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('est. profit')}</Text>
+                        <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(indent.total_profit)}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('est. profit')}</Text>
                     </View>
                 ) : null}
             </View>
@@ -84,7 +85,7 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
                     <View className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: divider }}>
                         <View style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%`, height: '100%', backgroundColor: accent, borderRadius: 999 }} />
                     </View>
-                    <Text style={{ color: over ? '#f43f5e' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('{value}% of {budget_amount} budget', { value: (pct ?? 0).toFixed(0), budget_amount: formatKES(indent.budget_amount) })}
+                    <Text style={{ color: over ? C.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('{value}% of {budget_amount} budget', { value: (pct ?? 0).toFixed(0), budget_amount: formatKES(indent.budget_amount) })}
                     </Text>
                 </View>
             ) : null}
@@ -94,13 +95,13 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
                     {groups.slice(0, 4).map((g) => (
                         <View key={g.key} className="flex-row items-center gap-1 px-2.5 py-1 rounded-full" style={{ backgroundColor: chipBg }}>
                             <Ionicons name="business-outline" size={11} color={theme.textDark} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11 }} numberOfLines={1}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
                                 {g.title} · {g.items.length}
                             </Text>
                         </View>
                     ))}
                     {groups.length > 4 ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, alignSelf: 'center' }}>{t('+{value} more', { value: groups.length - 4 })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, alignSelf: 'center' }}>{t('+{value} more', { value: groups.length - 4 })}</Text>
                     ) : null}
                 </View>
             ) : null}
@@ -117,7 +118,7 @@ export function OpenIndentCard({ indent, pendingOpCount, onAddProducts, onReview
     return (
         <View
             className={`rounded-2xl border p-4 ${wide ? 'flex-row items-center gap-5' : 'gap-4'}`}
-            style={{ backgroundColor: theme.panel, borderColor: over ? 'rgba(244,63,94,0.35)' : cardBorder, ...cardShadow }}
+            style={{ backgroundColor: theme.panel, borderColor: over ? C.a(C.danger, 0.35) : cardBorder, ...cardShadow }}
         >
             {summary}
             {actions}

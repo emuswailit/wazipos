@@ -9,6 +9,7 @@
 //     big scrollbars, the saved display size).
 // The screens are the app's own (same flows as the web), shown in the content area.
 
+import { C } from '@/utils/looks';
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { bestMatch } from '@/utils/navActive';
 import { useAudioPlayer } from 'expo-audio';
@@ -80,7 +81,7 @@ function useClock() {
 
 function RailButton({ icon: Icon, label, active, onPress, tint, danger }: { icon: any; label: string; active?: boolean; onPress: () => void; tint?: string; danger?: boolean }) {
     const { theme } = useAuth();
-    const color = danger ? '#fda4af' : active ? '#fff' : 'rgba(226,232,240,0.78)';
+    const color = danger ? C.danger : active ? '#fff' : 'rgba(226,232,240,0.78)';
     return (
         <Tap
             onPress={onPress}
@@ -93,7 +94,7 @@ function RailButton({ icon: Icon, label, active, onPress, tint, danger }: { icon
         >
             {active ? <View style={{ position: 'absolute', left: -10, top: 18, bottom: 18, width: 4, borderRadius: 2, backgroundColor: tint || theme.primaryLight }} /> : null}
             <Icon size={26} color={active && tint ? tint : color} strokeWidth={2.1} />
-            <Text numberOfLines={2} style={{ fontFamily: theme.font.semibold, fontSize: 11.5, color, textAlign: 'center', lineHeight: 14 }}>{label}</Text>
+            <Text numberOfLines={2} style={{ fontFamily: theme.font.semibold, fontSize: 13, color, textAlign: 'center', lineHeight: 14 }}>{label}</Text>
         </Tap>
     );
 }
@@ -202,7 +203,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
     return (
         <View style={{ flex: 1, flexDirection: 'row', backgroundColor: theme.background }}>
             {/* Rail */}
-            <View style={{ width: RAIL_WIDTH, backgroundColor: '#0b1733', alignItems: 'center', paddingTop: 16, paddingBottom: 12 }}>
+            <View style={{ width: RAIL_WIDTH, backgroundColor: C.ink, alignItems: 'center', paddingTop: 16, paddingBottom: 12 }}>
                 <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
                     <Image source={require('@/assets/images/wazipos_icon.png')} resizeMode="contain" style={{ width: 34, height: 34 }} />
                 </View>
@@ -219,7 +220,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                             }}
                         >
                             <sell.icon size={30} color={sellActive ? theme.primary : '#fff'} strokeWidth={2.2} />
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: sellActive ? theme.primary : '#fff' }}>{tx('Sell')}</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: sellActive ? theme.primary : '#fff' }}>{tx('Sell')}</Text>
                         </Tap>
                     ) : null}
                     {own.slice(0, 7).map((s) => (
@@ -257,7 +258,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                     </Tap>
                     <View style={{ flex: 1, minWidth: 0 }}>
                         {!showLauncher && here ? (
-                            <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 11.5, color: theme.textMuted, letterSpacing: 1, textTransform: 'uppercase' }}>{here.section}</Text>
+                            <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.textMuted, letterSpacing: 1, textTransform: 'uppercase' }}>{here.section}</Text>
                         ) : null}
                         <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 22, color: theme.text, letterSpacing: -0.4 }}>{title}</Text>
                     </View>
@@ -269,19 +270,19 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                         }}
                     >
                         {isOnline ? <Wifi size={17} color={theme.success} /> : <WifiOff size={17} color={theme.warningDark} />}
-                        <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: isOnline ? theme.successDark : theme.warningDark }}>{isOnline ? tx('Online') : tx('Offline · cash only')}</Text>
+                        <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: isOnline ? theme.successDark : theme.warningDark }}>{isOnline ? tx('Online') : tx('Offline · cash only')}</Text>
                     </View>
 
                     {settings.scanner && scannerSeen ? (
                         <View style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: theme.primarySoft }}>
                             <ScanLine size={17} color={theme.primary} />
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.primary }}>{tx('Scanner')}</Text>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.primary }}>{tx('Scanner')}</Text>
                         </View>
                     ) : null}
 
                     <View style={{ alignItems: 'flex-end' }}>
                         <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text, letterSpacing: -0.3 }}>{time}</Text>
-                        <Text style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>{date}</Text>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{date}</Text>
                     </View>
 
                     {bridge?.setFullScreen ? (
@@ -296,7 +297,7 @@ export default function ConsoleShell({ children, routeBlocked }: { children: Rea
                         </View>
                         <View style={{ flexShrink: 1 }}>
                             <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>{user?.name || tx('Signed in')}</Text>
-                            <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 12, color: theme.textMuted }}>{user?.entity_title || tx('WaziPOS')}</Text>
+                            <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.textMuted }}>{user?.entity_title || tx('WaziPOS')}</Text>
                         </View>
                     </View>
                 </View>

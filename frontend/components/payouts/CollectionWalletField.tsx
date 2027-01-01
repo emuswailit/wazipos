@@ -51,7 +51,7 @@ export default function CollectionWalletField({ zIndex = 31 }: { zIndex?: number
     const Note = ({ icon, text }: { icon: any; text: string }) => (
         <View className="flex-row items-start rounded-xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0f` }}>
             <Ionicons name={icon} size={18} color={theme.primary} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
         </View>
     );
 
@@ -61,8 +61,8 @@ export default function CollectionWalletField({ zIndex = 31 }: { zIndex?: number
                 <>
                     <View className="flex-row items-center" style={{ gap: 12 }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Open a collection wallet (optional)')}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('Open a collection wallet (optional)')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                                 {tx('Customers\' mobile-money payments land straight in the business\'s own JamboPay wallet. Without it, WaziPOS collects them and pays your payout account (orders being delivered always go through WaziPOS). You can also open it later from Profile → Business wallet.')}
                             </Text>
                         </View>

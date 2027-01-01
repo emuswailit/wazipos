@@ -6,6 +6,7 @@
 // or what was spoilt. Items marked "Sold to clients" can go on a client's bill
 // or be sold on their own (Sales).
 
+import { C } from '@/utils/looks';
 import salonsApi, { errorText, isOk, kes, type SalonProduct } from '@/api/salonsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, SearchField, SegmentedControl, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -58,8 +59,8 @@ export default function SalonStock() {
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <StatChip label={tx('Items')} value={String(rows.length)} />
                     <StatChip label={tx('Stock value')} value={kes(value)} />
-                    <StatChip label={tx('Running low')} value={String(low)} color={low ? '#d97706' : undefined} />
-                    <StatChip label={tx('Expiring ≤30 days')} value={String(rows.filter(soon).length)} color={rows.some(soon) ? '#ef4444' : undefined} />
+                    <StatChip label={tx('Running low')} value={String(low)} color={low ? C.quiet : undefined} />
+                    <StatChip label={tx('Expiring ≤30 days')} value={String(rows.filter(soon).length)} color={rows.some(soon) ? C.danger : undefined} />
                 </View>
                 <SearchField value={q} onChangeText={setQ} placeholder={tx('Search stock…')} />
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
@@ -70,7 +71,7 @@ export default function SalonStock() {
                         <Ionicons name="cube-outline" size={20} color={theme.primary} />
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={1}>{p.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {p.sells_retail ? `${kes(p.price)} / ${p.unit}` : tx('Used in services only')} {tx('· cost {cost}', { cost: kes(p.cost) })}
                             </Text>
                             <View className="flex-row flex-wrap" style={{ gap: 4 }}>
@@ -80,7 +81,7 @@ export default function SalonStock() {
                             </View>
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
-                            {Number(p.stock)} <Text style={{ fontSize: 12, color: theme.textDark }}>{p.unit}</Text>
+                            {Number(p.stock)} <Text style={{ fontSize: 13, color: theme.textDark }}>{p.unit}</Text>
                         </Text>
                     </Pressable>
                 ))}
@@ -191,7 +192,7 @@ function ProductSheet({ product, onClose, onSaved }: { product: SalonProduct | n
         <View className="flex-row items-center" style={{ gap: 10 }}>
             <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{label}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{hint}</Text> : null}
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text> : null}
             </View>
             <Switch value={v[k]} onValueChange={(x) => set(k, x)} />
         </View>

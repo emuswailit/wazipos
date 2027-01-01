@@ -9,6 +9,7 @@
 // and closes it. `closeIndent` reports failure without distinguishing "queued
 // for retry" from "rejected", so the raw message is shown either way.
 
+import { C } from '@/utils/looks';
 import { AdminAvatarTile, AdminBadgePill, AdminDetailsSheet, SheetButton, formatDate, textOr, useListTokens, useSheetIsWide, webPointer } from '@/components/common/listScreen';
 import { useRetailerIndentsSync } from '@/context/RetailerIndentsSyncContext';
 import type { RetailerIndent, RetailerIndentItem } from '@/databases/types';
@@ -149,11 +150,11 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
             icon="document-text-outline"
             title={indentTitle(indent)}
             subtitle={[textOr(indent.entity_title, ''), campaign].filter(Boolean).join(' · ') || null}
-            avatar={{ icon: 'document-text-outline', color: isOpen ? '#10b981' : '#64748b' }}
+            avatar={{ icon: 'document-text-outline', color: isOpen ? C.strong : C.quiet }}
             badges={indentBadges(indent)}
             stats={[
                 { label: tx('Total cost'), value: formatKES(indent.total_cost) },
-                { label: tx('Profit'), value: formatKES(indent.total_profit), color: Number(indent.total_profit) > 0 ? '#10b981' : undefined },
+                { label: tx('Profit'), value: formatKES(indent.total_profit), color: Number(indent.total_profit) > 0 ? C.strong : undefined },
                 { label: tx('Items'), value: items.length.toLocaleString() },
             ]}
             // What matters first: status, budget, then what will be ordered from
@@ -214,9 +215,9 @@ export function RetailerIndentDetailsModal({ visible, indent, onClose, onOpenEdi
 /* ------------------------------------------------------------------ */
 
 const TONES = {
-    danger: { fg: '#e11d48', bg: 'rgba(244,63,94,0.08)', icon: 'alert-circle' as const },
-    success: { fg: '#059669', bg: 'rgba(16,185,129,0.10)', icon: 'checkmark-circle' as const },
-    warning: { fg: '#b45309', bg: 'rgba(245,158,11,0.10)', icon: 'cloud-upload-outline' as const },
+    danger: { get fg() { return C.danger; }, get bg() { return C.a(C.danger, 0.08); }, icon: 'alert-circle' as const },
+    success: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); }, icon: 'checkmark-circle' as const },
+    warning: { get fg() { return C.quiet; }, get bg() { return C.a(C.quiet, 0.1); }, icon: 'cloud-upload-outline' as const },
 };
 
 function Notice({ tone, title, detail }: { tone: keyof typeof TONES; title: string; detail?: string }) {
@@ -226,8 +227,8 @@ function Notice({ tone, title, detail }: { tone: keyof typeof TONES; title: stri
         <View style={{ flexDirection: 'row', gap: 10, borderRadius: 16, padding: 12, backgroundColor: t.bg }}>
             <Ionicons name={t.icon} size={18} color={t.fg} style={{ marginTop: 1 }} />
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: t.fg, fontFamily: theme.font.bold, fontSize: 13 }}>{title}</Text>
-                {detail ? <Text style={{ color: t.fg, fontFamily: theme.font.medium, fontSize: 12, marginTop: 2, opacity: 0.9 }}>{detail}</Text> : null}
+                <Text style={{ color: t.fg, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
+                {detail ? <Text style={{ color: t.fg, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2, opacity: 0.9 }}>{detail}</Text> : null}
             </View>
         </View>
     );
@@ -236,9 +237,9 @@ function Notice({ tone, title, detail }: { tone: keyof typeof TONES; title: stri
 function ConfirmSubmit({ isDraft, itemCount, onCancel, onConfirm }: { isDraft: boolean; itemCount: number; onCancel: () => void; onConfirm: () => void }) {
     const { theme } = useListTokens();
     return (
-        <View style={{ borderRadius: 16, padding: 14, gap: 10, backgroundColor: 'rgba(244,63,94,0.08)', marginTop: 8 }}>
-            <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Submit {itemCount} item{value} as orders?', { itemCount: itemCount.toLocaleString(), value: itemCount === 1 ? '' : 's' })}</Text>
-            <Text style={{ color: '#be123c', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+        <View style={{ borderRadius: 16, padding: 14, gap: 10, backgroundColor: C.a(C.danger, 0.08), marginTop: 8 }}>
+            <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Submit {itemCount} item{value} as orders?', { itemCount: itemCount.toLocaleString(), value: itemCount === 1 ? '' : 's' })}</Text>
+            <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                 {isDraft
                     ? tx('The indent will be created on the server, its items uploaded, and the indent closed. This can take a moment when you are offline.')
                     : tx('Each item becomes an order with its wholesaler and the indent closes. You cannot edit it afterwards.')}
@@ -254,7 +255,7 @@ function ConfirmSubmit({ isDraft, itemCount, onCancel, onConfirm }: { isDraft: b
 function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | null }) {
     const { theme, chipBg, divider } = useListTokens();
     if (!hasBudgetSet(indent)) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No budget set for this indent.')}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No budget set for this indent.')}</Text>;
     }
     const used = Math.min(100, Math.max(0, pct ?? 0));
     const over = (pct ?? 0) >= 100;
@@ -263,14 +264,14 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
         <View style={{ borderRadius: 16, padding: 14, gap: 8, backgroundColor: chipBg }}>
             <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                    {formatKES(indent.total_cost)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('of {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
+                    {formatKES(indent.total_cost)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('of {budget_amount}', { budget_amount: formatKES(indent.budget_amount) })}</Text>
                 </Text>
-                <Text style={{ color: over ? '#f43f5e' : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{(pct ?? 0).toFixed(0)}%</Text>
+                <Text style={{ color: over ? C.danger : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{(pct ?? 0).toFixed(0)}%</Text>
             </View>
             <View style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: divider }}>
-                <View style={{ width: `${used}%`, height: '100%', borderRadius: 4, backgroundColor: over ? '#f43f5e' : theme.primary }} />
+                <View style={{ width: `${used}%`, height: '100%', borderRadius: 4, backgroundColor: over ? C.dangerFill : theme.primary }} />
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {enforced ? tx('Enforced: items over budget are blocked.') : tx('Not enforced: you are warned when over budget.')}
             </Text>
         </View>
@@ -281,7 +282,7 @@ function BudgetBlock({ indent, pct }: { indent: RetailerIndent; pct: number | nu
 function GroupedItems({ groups, isOpen, onEdit }: { groups: WholesalerGroup[]; isOpen: boolean; onEdit?: (item: RetailerIndentItem) => void }) {
     const { theme, cardBorder, divider } = useListTokens();
     if (groups.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{tx('No items on this indent.')}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 12 }}>{tx('No items on this indent.')}</Text>;
     }
     return (
         <View style={{ gap: 12 }}>
@@ -290,10 +291,10 @@ function GroupedItems({ groups, isOpen, onEdit }: { groups: WholesalerGroup[]; i
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: divider }}>
                         <Ionicons name="business-outline" size={15} color={theme.primary} />
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>
                                 {g.title}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('{count} item{value}', { count: g.items.length, value: g.items.length === 1 ? '' : 's' })}{isOpen ? tx(' · one order on submit') : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} item{value}', { count: g.items.length, value: g.items.length === 1 ? '' : 's' })}{isOpen ? tx(' · one order on submit') : ''}
                             </Text>
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(g.subtotal)}</Text>
@@ -329,8 +330,8 @@ function ItemRow({ item, last, onEdit }: { item: RetailerIndentItem; last: boole
             <AdminAvatarTile avatar={{ uri: thumb, icon: 'cube-outline' }} title={title} size={44} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 {/* Full title: no truncation */}
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, lineHeight: 18 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, lineHeight: 18 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {qty.toLocaleString()} × {unit !== null ? formatKES(unit) : '—'}
                     {it.unit_of_receipt ? ` / ${it.unit_of_receipt}` : ''}
                 </Text>
@@ -342,7 +343,7 @@ function ItemRow({ item, last, onEdit }: { item: RetailerIndentItem; last: boole
                 </View>
             </View>
             <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{formatKES(lineTotal)}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{formatKES(lineTotal)}</Text>
                 {onEdit ? <Ionicons name="create-outline" size={17} color={theme.primary} /> : null}
             </View>
         </>

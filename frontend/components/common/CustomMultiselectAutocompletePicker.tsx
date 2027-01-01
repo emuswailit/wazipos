@@ -34,6 +34,7 @@
 // measures itself and opens the dropdown UPWARD when there isn't room
 // below but there is above.
 
+import { C } from '@/utils/looks';
 import { useField } from "formik";
 import {
     useEffect,
@@ -496,7 +497,7 @@ export default function CustomMultiselectAutocompletePicker({
                         <Text
                             style={{
                                 color: theme.textDark,
-                                fontSize: 12,
+                                fontSize: 13,
                             }}
                             className="font-medium text-center"
                         >
@@ -519,19 +520,15 @@ export default function CustomMultiselectAutocompletePicker({
                                 onPressIn={() =>
                                     addOnce(item)
                                 }
-                                style={({ pressed }) => ({
+                                style={{
                                     backgroundColor:
-                                        pressed
-                                            ? isDarkMode
-                                                ? "rgba(148,163,184,0.08)"
-                                                : "rgba(15,23,42,0.04)"
-                                            : idx === highlight
+                                        idx === highlight
                                                 ? `${theme.primary}1f`
                                                 : "transparent",
                                     borderBottomColor:
                                         baseDelimiter,
                                     borderBottomWidth: 1,
-                                })}
+                                }}
                                 className="px-4 py-3"
                             >
                                 <Text
@@ -539,7 +536,7 @@ export default function CustomMultiselectAutocompletePicker({
                                         color: theme.text,
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 12,
+                                        fontSize: 13,
                                     }}
                                 >
                                     {item.title}
@@ -589,7 +586,7 @@ export default function CustomMultiselectAutocompletePicker({
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font?.bold,
-                        fontSize: 10,
+                        fontSize: 12,
                         letterSpacing: 0.6,
                         textTransform: "uppercase",
                         paddingHorizontal: 4,
@@ -606,10 +603,10 @@ export default function CustomMultiselectAutocompletePicker({
                 onPress={focusInput}
                 style={{
                     backgroundColor: isDarkMode
-                        ? "#0f172a"
+                        ? C.nightPanel
                         : theme.surface ?? theme.background,
                     borderColor: hasError
-                        ? "#ef4444"
+                        ? C.danger
                         : isFocused
                             ? focusDelimiter
                             : baseDelimiter,
@@ -646,7 +643,7 @@ export default function CustomMultiselectAutocompletePicker({
                             style={{
                                 color: theme.primary,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 letterSpacing: 0.3,
                             }}
                             numberOfLines={1}
@@ -669,7 +666,7 @@ export default function CustomMultiselectAutocompletePicker({
                                 style={{
                                     color: theme.primary,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     lineHeight: 12,
                                 }}
                             >
@@ -687,9 +684,9 @@ export default function CustomMultiselectAutocompletePicker({
                             flexBasis: 80,
                             minWidth: 80,
                             paddingHorizontal: 2,
-                            color: isDarkMode ? "#64748b" : "#94a3b8",
+                            color: isDarkMode ? C.quiet : C.subtle,
                             fontFamily: theme.font.medium,
-                            fontSize: 13,
+                            fontSize: 14,
                         }}
                         numberOfLines={1}
                     >
@@ -716,7 +713,7 @@ export default function CustomMultiselectAutocompletePicker({
                                 : placeholder
                     }
                     placeholderTextColor={
-                        isDarkMode ? "#64748b" : "#94a3b8"
+                        isDarkMode ? C.quiet : C.subtle
                     }
                     style={{
                         flexGrow: 1,
@@ -728,7 +725,7 @@ export default function CustomMultiselectAutocompletePicker({
                         paddingVertical: 0,
                         color: theme.text,
                         fontFamily: theme.font.medium,
-                        fontSize: 13,
+                        fontSize: 14,
                         borderWidth: 0,
                         backgroundColor: "transparent",
                         ...({ outlineStyle: "none" } as any),
@@ -769,8 +766,8 @@ export default function CustomMultiselectAutocompletePicker({
             {hasError && errorText && (
                 <Text
                     style={{
-                        color: "#ef4444",
-                        fontSize: 11,
+                        color: C.danger,
+                        fontSize: 12.5,
                         paddingHorizontal: 4,
                         marginTop: 4,
                     }}
@@ -860,7 +857,7 @@ function TouchPicker({
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
                             {label || t('Choose')}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 2 }}>{t('{count} selected · tap to select · scroll on the strip at the right', { count: selectedIds.length })}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>{t('{count} selected · tap to select · scroll on the strip at the right', { count: selectedIds.length })}
                         </Text>
                     </View>
                     {/* Search */}
@@ -873,7 +870,7 @@ function TouchPicker({
                                 borderRadius: 12,
                                 paddingHorizontal: 12,
                                 height: 42,
-                                backgroundColor: isDarkMode ? "#0f172a" : "#f1f5f9",
+                                backgroundColor: isDarkMode ? C.nightPanel : C.mist,
                             }}
                         >
                             <Ionicons name="search" size={16} color={theme.textDark} />
@@ -881,7 +878,7 @@ function TouchPicker({
                                 value={q}
                                 onChangeText={setQ}
                                 placeholder={t('Search')}
-                                placeholderTextColor={isDarkMode ? "#64748b" : "#94a3b8"}
+                                placeholderTextColor={isDarkMode ? C.quiet : C.subtle}
                                 style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 16, ...({ outlineStyle: "none" } as any) }}
                             />
                             <ClearInputButton value={q} onClear={() => setQ("")} size={12} />
@@ -919,7 +916,7 @@ function TouchPicker({
                                     <ActivityIndicator size="small" color={theme.primary} />
                                 </View>
                             ) : list.length === 0 ? (
-                                <Text style={{ padding: 20, textAlign: "center", color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                <Text style={{ padding: 20, textAlign: "center", color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                     {options.length === 0 ? emptyText : noMatchText}
                                 </Text>
                             ) : (
@@ -955,7 +952,7 @@ function TouchPicker({
                                                         height: 22,
                                                         borderRadius: 7,
                                                         borderWidth: 1.5,
-                                                        borderColor: on ? theme.primary : isDarkMode ? "#475569" : "#cbd5e1",
+                                                        borderColor: on ? theme.primary : isDarkMode ? C.nightLine : C.line,
                                                         backgroundColor: on ? theme.primary : "transparent",
                                                         alignItems: "center",
                                                         justifyContent: "center",

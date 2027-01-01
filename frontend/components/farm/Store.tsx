@@ -5,6 +5,7 @@
 //               shop front, paid by mobile money, delivered), then book the order into the store
 //   Equipment   issued to and returned by workers, repairs (an expense), retire
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, type Agrovet, type Equipment, type Input } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -75,7 +76,7 @@ function Inputs({ onBuy }: { onBuy: () => void }) {
                         cells={[
                             <View key="t" style={{ gap: 2 }}>
                                 <Text numberOfLines={1} style={{ fontWeight: '700' }}>{i.title}</Text>
-                                {i.low ? <Pill label={t('Low')} color="#f59e0b" /> : null}
+                                {i.low ? <Pill label={t('Low')} color={C.quiet} /> : null}
                             </View>,
                             `${Number(i.quantity).toLocaleString()} ${i.unit}`,
                             ksh(i.unit_cost),
@@ -200,18 +201,18 @@ function AgrovetCard({ a }: { a: Agrovet }) {
     const { theme } = useListTokens();
     const open = useOpenShop();
     return (
-        <View className="rounded-xl p-3" style={{ gap: 6, borderWidth: 1, borderColor: '#cbd5e155' }}>
+        <View className="rounded-xl p-3" style={{ gap: 6, borderWidth: 1, borderColor: C.a(C.line, 0.33) }}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{a.title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[a.distance_km != null ? `${a.distance_km} km` : null, a.town].filter(Boolean).join(' · ')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[a.distance_km != null ? `${a.distance_km} km` : null, a.town].filter(Boolean).join(' · ')}</Text>
                 </View>
                 <SheetButton label={t('Shop here')} icon="cart-outline" onPress={() => open(a)} />
             </View>
             {a.matches.items.map((m) => (
                 <View key={m.id} className="flex-row" style={{ gap: 8 }}>
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>{m.title}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{ksh(m.price)}</Text>
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>{m.title}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{ksh(m.price)}</Text>
                 </View>
             ))}
         </View>
@@ -258,7 +259,7 @@ function Agrovets() {
     return (
         <View style={{ gap: 12 }}>
             {restock.data?.items.length ? (
-                <Card title={t('Restock')} sub={t('Inputs at or below their reorder level, with the agrovets that have them.')} tint="#f59e0b">
+                <Card title={t('Restock')} sub={t('Inputs at or below their reorder level, with the agrovets that have them.')} tint={C.quiet}>
                     {restock.data.items.map((r) => (
                         <View key={r.input.id} style={{ gap: 6 }}>
                             <Text style={{ fontWeight: '700' }}>{t('{title}: {quantity} {unit} left', { title: r.input.title, quantity: r.input.quantity, unit: r.input.unit })}
@@ -291,7 +292,7 @@ function Agrovets() {
                                 {ksh(o.total)} · {o.status.toLowerCase()} · {o.items.map((i: any) => `${i.quantity} × ${i.title}`).join(', ')}
                             </Muted>
                         </View>
-                        {o.booked_into_store ? <Pill label={t('In the store')} color="#10b981" /> : null}
+                        {o.booked_into_store ? <Pill label={t('In the store')} color={C.strong} /> : null}
                         {o.can_book ? <SheetButton label={t('Book into store')} loading={booking === o.id} loadingLabel={t('Booking…')} onPress={() => void book(o.id)} /> : null}
                     </View>
                 ))}
@@ -326,7 +327,7 @@ function EquipmentList() {
                         flex={[1.6, 1, 1.2, 1.8]}
                         cells={[
                             `${x.title}${x.serial_number ? ` (${x.serial_number})` : ''}`,
-                            <Pill key="s" label={x.status_label} color={x.status === 'AVAILABLE' ? '#10b981' : x.status === 'ISSUED' ? '#0ea5e9' : x.status === 'REPAIR' ? '#f59e0b' : '#64748b'} />,
+                            <Pill key="s" label={x.status_label} color={x.status === 'AVAILABLE' ? C.strong : x.status === 'ISSUED' ? C.strong : x.status === 'REPAIR' ? C.quiet : C.quiet} />,
                             x.holder?.name ?? '—',
                             <View key="a" className="flex-row flex-wrap" style={{ gap: 10 }}>
                                 {x.status === 'AVAILABLE' ? <IconButton icon="person-add-outline" label={t('Issue')} onPress={() => setSheet({ kind: 'issue', x })} /> : null}

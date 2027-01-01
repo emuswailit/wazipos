@@ -8,6 +8,7 @@
 // AgentSetOnboarderActive (the same rule is checked there). Blacklisted onboarders
 // (their agent was blacklisted by an admin) can't be switched back on here.
 
+import { C } from '@/utils/looks';
 import { agentMeApi, agentUsersApi, onboarderMissing, type Onboarder } from '@/api/agentsApi';
 import type { AdminUser } from '@/api/adminUsersApi';
 import {
@@ -29,7 +30,7 @@ import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { errorText } from '@/utils/apiFeedback';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'ACTIVE' | 'INACTIVE';
@@ -218,7 +219,7 @@ export default function AgentOnboardersList() {
                     onPressItem={setViewing}
                     stats={[
                         { label: t('Onboarders'), value: rows.length.toLocaleString() },
-                        { label: t('Active'), value: active.toLocaleString(), color: '#10b981' },
+                        { label: t('Active'), value: active.toLocaleString(), color: C.strong },
                         { label: t('Stock takes'), value: rows.reduce((n, o) => n + o.stock_takes, 0).toLocaleString() },
                     ]}
                     filters={{
@@ -277,7 +278,7 @@ function PickUserSheet({
         >
             <ScrollView contentContainerStyle={{ gap: 8 }}>
                 {users.length === 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {t('No users to add. Register the person under My users first.')}
                     </Text>
                 ) : null}
@@ -291,10 +292,10 @@ function PickUserSheet({
                             onPress={() => onPick(u)}
                             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: border, backgroundColor: chipBg, opacity: ready ? 1 : 0.7 }}
                         >
-                            <Ionicons name={ready ? 'person-add-outline' : 'alert-circle-outline'} size={18} color={ready ? theme.primary : '#f59e0b'} />
+                            <Ionicons name={ready ? 'person-add-outline' : 'alert-circle-outline'} size={18} color={ready ? theme.primary : C.quiet} />
                             <View style={{ flex: 1, gap: 2 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{u.name}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{u.name}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {ready ? [u.phone, u.email].filter(Boolean).join(' · ') : t('Needs: {missing} — edit under My users', { missing: missing.join(', ') })}
                                 </Text>
                             </View>

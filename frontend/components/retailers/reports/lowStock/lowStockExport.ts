@@ -1,5 +1,6 @@
 // components/retailers/reports/lowStock/lowStockExport.ts
 
+import { C } from '@/utils/looks';
 import type { SheetSpec } from '@/components/common/Exportable';
 import type {
     LowStockOffer,
@@ -293,10 +294,10 @@ function esc(v: unknown): string {
 }
 
 const URGENCY_HEX: Record<string, string> = {
-    OUT: '#dc2626',
-    CRITICAL: '#ea580c',
-    WARNING: '#f59e0b',
-    SOON: '#0ea5e9',
+    get OUT() { return C.danger; },
+    get CRITICAL() { return C.quiet; },
+    get WARNING() { return C.quiet; },
+    get SOON() { return C.strong; },
 };
 
 export function buildLowStockHtml(
@@ -350,7 +351,7 @@ export function buildLowStockHtml(
                             <td class="num">${num(p.suggested_quantity)}</td>
                             <td class="num">${money(p.unit_cost)}</td>
                             <td class="num">${money(p.line_cost)}</td>
-                            <td class="num" style="color:${parseFloat(p.savings_on_line) > 0 ? '#10b981' : '#64748b'};">
+                            <td class="num" style="color:${parseFloat(p.savings_on_line) > 0 ? C.strong : C.quiet};">
                                 ${parseFloat(p.savings_on_line) > 0 ? money(p.savings_on_line) : '—'}
                             </td>
                             <td style="color:${URGENCY_HEX[p.urgency]}; font-weight: 600;">${p.urgency}</td>
@@ -384,7 +385,7 @@ export function buildLowStockHtml(
                 <td class="num">${daysCover(p.days_of_cover)}</td>
                 <td class="num">${money(p.line_cost)}</td>
                 <td>${bestOfferCell}</td>
-                <td class="num" style="color:${savings > 0 ? '#10b981' : '#64748b'}; font-weight: 600;">
+                <td class="num" style="color:${savings > 0 ? C.strong : C.quiet}; font-weight: 600;">
                     ${savings > 0 ? money(p.best_offer_savings_on_suggested) : '—'}
                 </td>
             </tr>`;
@@ -420,13 +421,13 @@ export function buildLowStockHtml(
                         <td>${esc(p.product_title)}</td>
                         <td>${esc(o.wholesaler_title)}</td>
                         <td class="num">${money(o.unit_price)}</td>
-                        <td class="num" style="color:${o.has_discount ? '#10b981' : '#0f172a'}; font-weight: ${o.has_discount ? '600' : '400'};">
+                        <td class="num" style="color:${o.has_discount ? C.strong : C.ink}; font-weight: ${o.has_discount ? '600' : '400'};">
                             ${money(o.effective_unit_price)}
                         </td>
                         <td class="num">${num(o.available_units)}</td>
                         <td class="num">${expiryLabel(o.days_to_expiry)}</td>
                         <td class="num">${o.covers_suggested ? 'Full' : 'Partial'}</td>
-                        <td class="num" style="color:${parseFloat(o.savings_on_suggested) > 0 ? '#10b981' : '#64748b'};">
+                        <td class="num" style="color:${parseFloat(o.savings_on_suggested) > 0 ? C.strong : C.quiet};">
                             ${parseFloat(o.savings_on_suggested) > 0 ? money(o.savings_on_suggested) : '—'}
                         </td>
                     </tr>`,

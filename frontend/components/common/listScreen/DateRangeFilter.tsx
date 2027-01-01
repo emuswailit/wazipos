@@ -26,11 +26,11 @@ export function DateRangeFilter({
     const mobile = variant === 'mobile';
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, width: mobile ? '100%' : 300 }}>
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
                 <DateField value={from} onChangeText={onFromChange} placeholder={t('From')} size="sm" bare />
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>–</Text>
-            <View style={{ flex: 1 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>–</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
                 <DateField value={to} onChangeText={onToChange} placeholder={t('To')} size="sm" bare />
             </View>
         </View>

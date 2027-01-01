@@ -79,14 +79,14 @@ export default function StaffBill({
 
             {adding === 'PRODUCT' ? (
                 <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
-                    {sellable.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No products in stock that are sold to clients.')}</Text> : null}
+                    {sellable.length === 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('No products in stock that are sold to clients.')}</Text> : null}
                     {sellable.map((p) => {
                         const n = qty[p.id] ?? 1;
                         return (
                             <View key={p.id} className="flex-row items-center" style={{ gap: 8 }}>
                                 <View style={{ flex: 1 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{p.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{price} / {unit} · {stock} left', { price: kes(p.price), unit: p.unit, stock: Number(p.stock) })}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={1}>{p.title}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{price} / {unit} · {stock} left', { price: kes(p.price), unit: p.unit, stock: Number(p.stock) })}</Text>
                                 </View>
                                 <Pressable onPress={() => setQty((q) => ({ ...q, [p.id]: Math.max(1, n - 1) }))} hitSlop={6}>
                                     <Ionicons name="remove-circle-outline" size={22} color={theme.textDark} />
@@ -105,7 +105,7 @@ export default function StaffBill({
                 <View className="rounded-2xl p-3" style={{ gap: 8, borderWidth: 1, borderColor: border }}>
                     {services.filter((s) => s.is_available).map((s) => (
                         <View key={s.id} className="flex-row items-center" style={{ gap: 8 }}>
-                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{s.title} · {kes(s.price)}</Text>
+                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{s.title} · {kes(s.price)}</Text>
                             <SheetButton label={tx('Add')} loading={busy === `s${s.id}`} loadingLabel="…" onPress={() => void run(`s${s.id}`, () => salonsApi.addServiceLine(invoice.id, s.id))} />
                         </View>
                     ))}

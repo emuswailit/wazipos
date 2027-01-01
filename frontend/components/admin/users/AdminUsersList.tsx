@@ -7,6 +7,7 @@
 // (authentication/agents/me). Their users always start on WAZIPOS: there is no
 // entity picker; creating a business for a user (My entities) moves them onto it.
 
+import { C } from '@/utils/looks';
 import { ConfigDetailsSheet, DetailsDock } from '@/components/common/listScreen';
 import adminUsersApi, { type AdminUser, type AdminUserDetails, type ConsentStatus, type PickedDocument, type UsersApi } from '@/api/adminUsersApi';
 import { agentUsersApi } from '@/api/agentsApi';
@@ -20,7 +21,7 @@ import { Alert, Platform, useWindowDimensions } from 'react-native';
 import AdminUserEditModal from './AdminUserEditModal';
 import { CONSENT_META, emailUnconfirmed, phoneUnconfirmed, usersConfig } from './usersConfig';
 import { errorText } from '@/utils/apiFeedback';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'LOCKED' | 'ACTIVE' | 'INACTIVE' | 'WITH_ID' | 'WITH_BUSINESS' | 'WITH_BIZ_ACCOUNT' | 'WITH_WALLET' | 'NO_WALLET' | 'PHONE_TODO' | 'EMAIL_TODO' | ConsentStatus;
@@ -290,10 +291,10 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                     ]}
                     stats={[
                         { label: t('Users'), value: users.length.toLocaleString() },
-                        { label: t('Active'), value: counts.active.toLocaleString(), color: '#10b981' },
-                        { label: t('Phone unconfirmed'), value: counts.phoneTodo.toLocaleString(), color: counts.phoneTodo ? '#f59e0b' : undefined },
-                        { label: t('Email unconfirmed'), value: counts.emailTodo.toLocaleString(), color: counts.emailTodo ? '#f59e0b' : undefined },
-                        { label: t('Awaiting code'), value: counts.pending.toLocaleString(), color: counts.pending ? '#f59e0b' : undefined },
+                        { label: t('Active'), value: counts.active.toLocaleString(), color: C.strong },
+                        { label: t('Phone unconfirmed'), value: counts.phoneTodo.toLocaleString(), color: counts.phoneTodo ? C.quiet : undefined },
+                        { label: t('Email unconfirmed'), value: counts.emailTodo.toLocaleString(), color: counts.emailTodo ? C.quiet : undefined },
+                        { label: t('Awaiting code'), value: counts.pending.toLocaleString(), color: counts.pending ? C.quiet : undefined },
                     ]}
                     filters={{
                         options: [

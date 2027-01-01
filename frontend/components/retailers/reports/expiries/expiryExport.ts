@@ -1,5 +1,6 @@
 // components/retailers/reports/expiries/expiryExport.ts
 
+import { C } from '@/utils/looks';
 import type { SheetSpec } from '@/components/common/Exportable';
 import type {
     ExpiryReceiptRow,
@@ -117,12 +118,12 @@ function num(v: string | number | null | undefined): string {
 }
 
 const BUCKET_HEX: Record<string, string> = {
-    EXPIRED: '#dc2626',
-    '0_7': '#ea580c',
-    '8_30': '#f59e0b',
-    '31_60': '#0ea5e9',
-    '61_90': '#10b981',
-    '91_PLUS': '#64748b',
+    get EXPIRED() { return C.danger; },
+    get '0_7'() { return C.quiet; },
+    get '8_30'() { return C.quiet; },
+    get '31_60'() { return C.strong; },
+    get '61_90'() { return C.strong; },
+    get '91_PLUS'() { return C.quiet; },
 };
 
 export function buildExpiryHtml(report: ExpiryReportData): string {
@@ -162,7 +163,7 @@ export function buildExpiryHtml(report: ExpiryReportData): string {
                 <td>${esc(r.product_title)}</td>
                 <td>${esc(r.batch || '—')}</td>
                 <td>${esc(r.expiry_date)}</td>
-                <td class="num" style="color: ${BUCKET_HEX[r.bucket] || '#64748b'}; font-weight: 600;">
+                <td class="num" style="color: ${BUCKET_HEX[r.bucket] || C.quiet}; font-weight: 600;">
                     ${r.days_until_expiry < 0 ? `${Math.abs(r.days_until_expiry)}d overdue` : `${r.days_until_expiry}d`}
                 </td>
                 <td class="num">${num(r.quantity)}</td>

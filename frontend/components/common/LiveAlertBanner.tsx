@@ -3,6 +3,7 @@
 // Floating banner for live events (e.g. "Prescription ready"). Tap to act,
 // ✕ to dismiss; hides itself after `autoHideMs`.
 
+import { C } from '@/utils/looks';
 import { useListTokens, webPointer } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect } from 'react';
@@ -51,7 +52,7 @@ export function LiveAlertBanner({ alert, onDismiss, autoHideMs = 10_000 }: { ale
                     backgroundColor: theme.panel,
                     borderWidth: 1,
                     borderColor: `${color}55`,
-                    shadowColor: '#0f172a',
+                    shadowColor: C.ink,
                     shadowOpacity: 0.18,
                     shadowRadius: 16,
                     shadowOffset: { width: 0, height: 6 },
@@ -66,7 +67,7 @@ export function LiveAlertBanner({ alert, onDismiss, autoHideMs = 10_000 }: { ale
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                         {alert.title}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }} numberOfLines={3}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 1 }} numberOfLines={3}>
                         {alert.message}
                     </Text>
                 </View>

@@ -2,11 +2,13 @@
 //
 // Round avatar showing a name's initials on a stable tint (same name -> same colour).
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import React from 'react';
 import { Text, View } from 'react-native';
 
-const TINTS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'];
+/** Two quiet shades of the look, so a list of people stays calm. */
+const tints = () => [C.strong, C.quiet];
 
 function initialsOf(name?: string | null): string {
     const words = String(name || '')
@@ -22,7 +24,7 @@ function tintOf(seed?: string | null): string {
     const s = String(seed || '');
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return TINTS[h % TINTS.length];
+    return tints()[h % 2];
 }
 
 export function InitialsAvatar({ name, size = 32 }: { name?: string | null; size?: number }) {

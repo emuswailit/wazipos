@@ -29,6 +29,7 @@
 //
 // Delete `PaymentErrorModal.tsx` — this replaces it.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { fieldErrors, prettyField } from '@/utils/apiFeedback';
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react-native';
@@ -153,7 +154,7 @@ export default function ApiResponseModal({
                     style={{
                         width: '100%', maxWidth: Math.min(460, width - 40), backgroundColor: theme.panel,
                         borderRadius: 24, borderWidth: 1, borderColor: theme.border, overflow: 'hidden',
-                        shadowColor: '#0b1733', shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
+                        shadowColor: C.ink, shadowOpacity: 0.25, shadowRadius: 40, shadowOffset: { width: 0, height: 20 }, elevation: 24,
                     }}
                 >
                     <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ padding: 22, paddingBottom: 8, alignItems: 'center' }}>
@@ -163,7 +164,7 @@ export default function ApiResponseModal({
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, textAlign: 'center', letterSpacing: -0.2 }}>
                             {title ?? (isError ? t('Request failed') : t('Success'))}
                         </Text>
-                        {subtitle ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.mono ?? theme.font.medium, fontSize: 12, marginTop: 4 }}>{subtitle}</Text> : null}
+                        {subtitle ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.mono ?? theme.font.medium, fontSize: 13, marginTop: 4 }}>{subtitle}</Text> : null}
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 }}>{message}</Text>
                         {list.length ? (
                             <View style={{ alignSelf: 'stretch', marginTop: 16, borderRadius: 16, backgroundColor: `${color}12`, padding: 14, gap: 10 }}>
@@ -171,8 +172,8 @@ export default function ApiResponseModal({
                                     <View key={`${e.field}-${i}`} style={{ flexDirection: 'row', gap: 8 }}>
                                         <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, marginTop: 7 }} />
                                         <View style={{ flex: 1 }}>
-                                            {e.field ? <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase' }}>{prettyField(e.field)}</Text> : null}
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{e.message}</Text>
+                                            {e.field ? <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase' }}>{prettyField(e.field)}</Text> : null}
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 19 }}>{e.message}</Text>
                                         </View>
                                     </View>
                                 ))}

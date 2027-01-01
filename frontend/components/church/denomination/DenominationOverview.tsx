@@ -54,7 +54,7 @@ export default function DenominationOverview() {
                                             <Card style={{ gap: 6, borderColor: alert ? theme.warning : theme.border }}>
                                                 <t.icon size={18} color={alert ? theme.warning : theme.primary} />
                                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t.value.toLocaleString()}</Text>
-                                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t.label}</Text>
+                                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t.label}</Text>
                                             </Card>
                                         </Pressable>
                                     </View>
@@ -78,12 +78,12 @@ export default function DenominationOverview() {
                                         <View style={{ flex: 1, minWidth: 0 }}>
                                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold }}>{r.name}</Text>
                                             {r.id ? (
-                                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }} numberOfLines={1}>
+                                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }} numberOfLines={1}>
                                                     {r.admins.length ? tx('Admin: {map}', { map: r.admins.map((a) => a.name).join(', ') }) : tx('No region admin yet')}
                                                 </Text>
                                             ) : null}
                                         </View>
-                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                             {r.parishes} {r.parishes === 1 ? tx('parish') : tx('parishes')} {tx('· {members} members · {families} families', { members: r.members.toLocaleString(), families: r.families.toLocaleString() })}
                                         </Text>
                                     </Pressable>

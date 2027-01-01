@@ -4,6 +4,7 @@
 // and — for delivery orders — live tracking with the delivery CODE they give
 // whoever hands the goods over (ShipmentTracker, buyer view).
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { FulfilmentPanel } from '@/components/fulfilment/FulfilmentPanel';
@@ -71,10 +72,10 @@ export default function MyOrders() {
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}
         >
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('My orders')}</Text>
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {orders === null ? <ActivityIndicator color={theme.primary} /> : null}
             {orders && orders.length === 0 && !error ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 24 }}>
                     {t('No orders yet.')}
                 </Text>
             ) : null}
@@ -90,7 +91,7 @@ export default function MyOrders() {
                             <Ionicons name={delivery ? 'bicycle-outline' : 'storefront-outline'} size={20} color={theme.primary} />
                             <View className="flex-1 min-w-0">
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{o.entity_title || t('Shop')}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[o.order_number || o.reference_number, o.created ? formatDateTime(o.created) : null].filter(Boolean).join(' · ')}
                                 </Text>
                                 <View className="flex-row flex-wrap gap-1.5 mt-1.5">
@@ -117,7 +118,7 @@ export default function MyOrders() {
                                     onOrderChanged={load}
                                 />
                             ) : (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                     {t('Collect this order from')} {o.entity_title || t('the shop')}.
                                 </Text>
                             )

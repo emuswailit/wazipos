@@ -3,6 +3,7 @@
 // One list design for both inventories (retailer stock receipts, wholesaler
 // receipts): cards on phones, a table on wide screens (shared AdminListView).
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, CellText, type AdminBadge, type AdminListConfig, useListTokens } from '@/components/common/listScreen';
 import { hintLabel, type ForecastHint, type ForecastHints } from './useForecastHints';
 import React from 'react';
@@ -41,12 +42,12 @@ function StockCell({ item }: { item: any }) {
     const color = healthColor(item);
     return (
         <View style={{ gap: 4, alignItems: 'flex-end' }}>
-            <Text style={{ color: qty > 0 ? theme.text : '#f43f5e', fontFamily: theme.font.bold, fontSize: 13 }}>
+            <Text style={{ color: qty > 0 ? theme.text : C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>
                 {whole.toLocaleString()}
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}> {String(item?.unit_of_receipt || 'units').toLowerCase()}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}> {String(item?.unit_of_receipt || 'units').toLowerCase()}</Text>
             </Text>
             {openParts ? (
-                <Text style={{ color: '#0ea5e9', fontFamily: theme.font.bold, fontSize: 10 }}>{openParts}</Text>
+                <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 12 }}>{openParts}</Text>
             ) : null}
             <View style={{ width: 64, height: 4, borderRadius: 2, backgroundColor: chipBg, overflow: 'hidden' }}>
                 <View style={{ width: `${Math.round(pct * 100)}%`, height: 4, backgroundColor: color }} />

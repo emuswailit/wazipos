@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { PreparationItem } from "./index";
 import { t } from '@/utils/i18n';
@@ -26,7 +27,7 @@ export default function PreparationsListSection({
         return (
             <ScrollView horizontal showsHorizontalScrollIndicator={true} contentContainerClassName="w-full">
                 <View style={{ backgroundColor: theme.panel }} className="flex-col rounded-2xl min-w-[950px] overflow-hidden w-full">
-                    <View style={{ backgroundColor: theme.background === "#f8fafc" ? "#f1f5f9" : "#0f172a" }} className="flex-row items-center px-6 py-4">
+                    <View style={{ backgroundColor: theme.background === "#f8fafc" ? C.mist : C.ink }} className="flex-row items-center px-6 py-4">
                         <Text style={{ color: theme.textDark }} className="w-[400px] font-black text-xs uppercase tracking-wider">{t('Preparation Title')}</Text>
                         <Text style={{ color: theme.textDark }} className="w-[140px] font-black text-xs uppercase tracking-wider px-2">{t('Formulation Form')}</Text>
                         <Text style={{ color: theme.textDark }} className="w-[200px] font-black text-xs uppercase tracking-wider px-2">{t('Active Ingredient Compounds')}</Text>

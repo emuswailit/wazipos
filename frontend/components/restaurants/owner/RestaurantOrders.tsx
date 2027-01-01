@@ -6,6 +6,7 @@
 // person from the Delivery section (paid + ready). Cash at the counter is
 // recorded here. Refreshes every 15 s.
 
+import { C } from '@/utils/looks';
 import { BillTaxNote } from '@/components/taxes/SaleTax';
 import diningApi, { errorText, isOk, SERVICE_META, STATUS_META, type FoodOrder } from '@/api/diningApi';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
@@ -159,9 +160,9 @@ export default function RestaurantOrders() {
                 onPressItem={(o) => setSelectedId(o.id)}
                 rowActions={(o) => [{ icon: 'open-outline', label: tx('Open order'), onPress: () => setSelectedId(o.id), tone: 'primary' }]}
                 stats={[
-                    { label: tx('New'), value: String(counts.RECEIVED), color: counts.RECEIVED ? '#3b82f6' : undefined },
+                    { label: tx('New'), value: String(counts.RECEIVED), color: counts.RECEIVED ? C.strong : undefined },
                     { label: tx('Preparing'), value: String(counts.PROCESSING) },
-                    { label: tx('Ready'), value: String(counts.READY), color: counts.READY ? '#10b981' : undefined },
+                    { label: tx('Ready'), value: String(counts.READY), color: counts.READY ? C.strong : undefined },
                     { label: tx('Bookings'), value: String(counts.BOOKINGS) },
                 ]}
                 filters={{
@@ -234,8 +235,8 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                     {order.charged_to_room ? null : <PaidPill order={order} />}
                 </View>
                 {order.charged_to_room ? (
-                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 8, backgroundColor: 'rgba(124,58,237,0.10)' }}>
-                        <Text className="flex-1" style={{ color: '#7c3aed', fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 8, backgroundColor: C.a(C.strong, 0.1) }}>
+                        <Text className="flex-1" style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {tx('On')} {order.charged_to_room.room || tx('a room')}{tx('\'s bill · {value} — paid at check-out', { value: order.charged_to_room.guest || order.charged_to_room.reference })}
                         </Text>
                         {s !== 'CANCELLED' ? (
@@ -260,7 +261,7 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                 {svc === 'DINE_IN' ? (
                     <View className="rounded-2xl p-3" style={{ backgroundColor: `${theme.primary}0d`, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Table for {party_size} · {when}', { party_size: order.party_size, when: when(order.reservation_at) })}</Text>
-                        {order.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Table {table}', { table: order.table })}</Text> : null}
+                        {order.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Table {table}', { table: order.table })}</Text> : null}
                     </View>
                 ) : null}
                 <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 5 }}>
@@ -269,26 +270,26 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                             <View key={k} className="flex-row" style={{ gap: 8 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{i.quantity}×</Text>
                                 <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{i.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{kes(i.line_total)}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{kes(i.line_total)}</Text>
                             </View>
                         ))
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No food ordered ahead — they\'ll order at the table.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No food ordered ahead — they\'ll order at the table.')}</Text>
                     )}
-                    {Number(order.shipping_cost) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Delivery {shipping_cost}', { shipping_cost: kes(order.shipping_cost) })}</Text> : null}
+                    {Number(order.shipping_cost) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Delivery {shipping_cost}', { shipping_cost: kes(order.shipping_cost) })}</Text> : null}
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, marginTop: 4 }}>{tx('Total {total}', { total: kes(order.total) })}</Text>
                     <BillTaxNote tax={(order as any).tax} />
                 </View>
                 {(order.custom_recipes ?? []).map((r) => (
-                    <View key={r.id} className="rounded-2xl p-3" style={{ gap: 3, backgroundColor: 'rgba(245,158,11,0.10)' }}>
-                        <Text style={{ color: '#b45309', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Custom: {title} × {servings}', { title: r.title, servings: r.servings })}</Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 18 }}>{r.instructions}</Text>
+                    <View key={r.id} className="rounded-2xl p-3" style={{ gap: 3, backgroundColor: C.a(C.quiet, 0.1) }}>
+                        <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Custom: {title} × {servings}', { title: r.title, servings: r.servings })}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 18 }}>{r.instructions}</Text>
                     </View>
                 ))}
                 {order.notes ? (
-                    <Text style={{ color: '#d97706', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Note: {notes}', { notes: order.notes })}</Text>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Note: {notes}', { notes: order.notes })}</Text>
                 ) : null}
-                {order.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Phone {customer_phone}', { customer_phone: order.customer_phone })}</Text> : null}
+                {order.customer_phone ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Phone {customer_phone}', { customer_phone: order.customer_phone })}</Text> : null}
 
                 {/* Next steps */}
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
@@ -307,16 +308,16 @@ function OrderSheet({ order, onClose, onChanged, onReload }: { order: FoodOrder 
                     <ChargeToRoom kind="food" id={order.id} onDone={() => onReload()} />
                 ) : null}
                 {svc === 'DELIVERY' && s === 'RECEIVED' && !order.is_paid ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Delivery orders start once the customer has paid.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Delivery orders start once the customer has paid.')}</Text>
                 ) : null}
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
 
                 {/* Delivery: pick the delivery person once paid + ready */}
                 {svc === 'DELIVERY' && order.has_delivery ? (
                     <View style={{ gap: 6 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{tx('DELIVERY')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{tx('DELIVERY')}</Text>
                         {s !== 'READY' && !order.shipment_status?.match(/CONFIRMED|IN_TRANSIT|DELIVERED/) ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Mark the food ready, then assign a delivery person here.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Mark the food ready, then assign a delivery person here.')}</Text>
                         ) : null}
                         <ShipmentTracker link={{ food_order: order.id }} version={`${order.status}|${order.shipment_status ?? ''}`} viewer="wholesaler" paid={order.is_paid && s === 'READY'} onOrderChanged={onReload} />
                     </View>

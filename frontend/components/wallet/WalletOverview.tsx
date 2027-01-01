@@ -25,9 +25,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { t as tt, tr } from '@/utils/i18n';
 
-const IN_COLOR = '#10b981';
-const OUT_COLOR = '#8b5cf6';
-
 const num = (v: string | number | null | undefined) => {
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
@@ -52,11 +49,11 @@ const dueText = (iso: string) => {
     return tt('Due {date}', { date: d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) });
 };
 
-export const ENTRY_STATUS: Record<WalletEntryStatus, { label: string; color: string }> = {
-    DONE: { label: 'Done', color: '#10b981' },
-    PENDING: { label: 'Pending', color: '#0ea5e9' },
-    NEEDS_OTP: { label: 'Needs your OTP', color: '#f59e0b' },
-    FAILED: { label: 'Failed', color: '#f43f5e' },
+export const ENTRY_STATUS: Record<WalletEntryStatus, { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+    DONE: { label: 'Done', icon: 'checkmark-circle' },
+    PENDING: { label: 'Pending', icon: 'time-outline' },
+    NEEDS_OTP: { label: 'Needs your OTP', icon: 'keypad-outline' },
+    FAILED: { label: 'Failed', icon: 'close-circle' },
 };
 
 const SOURCE_ICON: Record<WalletSource, keyof typeof Ionicons.glyphMap> = {
@@ -86,7 +83,7 @@ function Section({ title, icon, right, children }: { title: string; icon: keyof 
         <View className="rounded-2xl p-4" style={[{ backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder, gap: 14 }, t.cardShadow]}>
             <View className="flex-row items-center" style={{ gap: 8 }}>
                 <Ionicons name={icon} size={18} color={t.theme.primary} />
-                <Text numberOfLines={1} style={{ flex: 1, color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 15 }}>{title}</Text>
+                <Text numberOfLines={1} style={{ flex: 1, color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 18 }}>{title}</Text>
                 {right}
             </View>
             {children}
@@ -96,7 +93,7 @@ function Section({ title, icon, right, children }: { title: string; icon: keyof 
 
 function Muted({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 18 }}>{children}</Text>;
 }
 
 /* ------------------------------------------------------------------ summary hook */
@@ -131,7 +128,7 @@ export function WaitingStrip({ summary, business }: { summary: WalletSummary; bu
     const p = summary.pending;
     const tiles = [
         {
-            key: 'out', icon: 'hourglass-outline' as const, color: OUT_COLOR, label: tt('Going out'),
+            key: 'out', icon: 'hourglass-outline' as const, color: theme.textMuted, label: tt('Going out'),
             value: kes(p.out.amount),
             hint: p.out.needs_otp
                 ? business ? tt('{n} waiting for the owner', { n: p.out.needs_otp }) : tt('{n} need your OTP', { n: p.out.needs_otp })
@@ -139,11 +136,11 @@ export function WaitingStrip({ summary, business }: { summary: WalletSummary; bu
             warn: p.out.needs_otp > 0,
         },
         {
-            key: 'in', icon: 'download-outline' as const, color: IN_COLOR, label: business ? tt('Settlements due') : tt('On its way in'),
+            key: 'in', icon: 'download-outline' as const, color: theme.primary, label: business ? tt('Settlements due') : tt('On its way in'),
             value: kes(p.in.amount), hint: p.in.count ? tt('{n} payments', { n: p.in.count }) : tt('Nothing pending'), warn: false,
         },
         ...(num(p.held) > 0
-            ? [{ key: 'held', icon: 'lock-closed-outline' as const, color: '#0ea5e9', label: business ? tt('Held in escrow') : tt('Held until delivered'), value: kes(p.held), hint: business ? tt('Paid once orders are dispatched') : tt('Paid once the job is done'), warn: false }]
+            ? [{ key: 'held', icon: 'lock-closed-outline' as const, color: theme.textMuted, label: business ? tt('Held in escrow') : tt('Held until delivered'), value: kes(p.held), hint: business ? tt('Paid once orders are dispatched') : tt('Paid once the job is done'), warn: false }]
             : []),
     ];
     return (
@@ -152,14 +149,14 @@ export function WaitingStrip({ summary, business }: { summary: WalletSummary; bu
                 <View
                     key={x.key}
                     className="rounded-2xl px-3.5 py-3"
-                    style={{ flexGrow: 1, flexBasis: 150, backgroundColor: theme.panel, borderWidth: 1, borderColor: x.warn ? '#f59e0b' : t.cardBorder, gap: 2 }}
+                    style={{ flexGrow: 1, flexBasis: 150, backgroundColor: theme.panel, borderWidth: 1, borderColor: x.warn ? theme.primary : t.cardBorder, gap: 2 }}
                 >
                     <View className="flex-row items-center" style={{ gap: 6 }}>
                         <Ionicons name={x.icon} size={14} color={x.color} />
-                        <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{x.label}</Text>
+                        <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{x.label}</Text>
                     </View>
-                    <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{x.value}</Text>
-                    <Text numberOfLines={1} style={{ color: x.warn ? '#f59e0b' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{x.hint}</Text>
+                    <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{x.value}</Text>
+                    <Text numberOfLines={1} style={{ color: x.warn ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{x.hint}</Text>
                 </View>
             ))}
         </View>
@@ -172,9 +169,9 @@ function MonthTile({ label, color, now, before, lastMonth, goodWhenUp }: { label
     const t = useListTokens();
     const { theme } = t;
     return (
-        <View className="rounded-xl px-3.5 py-3" style={{ flexGrow: 1, flexBasis: 140, backgroundColor: `${color}0f`, gap: 4 }}>
-            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
-            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{kes(now)}</Text>
+        <View className="rounded-xl px-3.5 py-3" style={{ flexGrow: 1, flexBasis: 140, backgroundColor: theme.surfaceAlt, gap: 4 }}>
+            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{kes(now)}</Text>
             <ChangeLine now={now} before={before} lastMonth={lastMonth} goodWhenUp={goodWhenUp} />
         </View>
     );
@@ -183,14 +180,14 @@ function MonthTile({ label, color, now, before, lastMonth, goodWhenUp }: { label
 function ChangeLine({ now, before, lastMonth, goodWhenUp }: { now: number; before: number; lastMonth: string; goodWhenUp: boolean }) {
     const { theme } = useListTokens();
     if (!before) {
-        return <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{now ? tt('Nothing in {month}', { month: lastMonth }) : tt('No activity yet')}</Text>;
+        return <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{now ? tt('Nothing in {month}', { month: lastMonth }) : tt('No activity yet')}</Text>;
     }
     const pct = Math.round(((now - before) / before) * 100);
-    const color = pct === 0 ? theme.textDark : (pct > 0) === goodWhenUp ? '#10b981' : '#f43f5e';
+    const color = pct === 0 ? theme.textDark : (pct > 0) === goodWhenUp ? theme.primary : theme.danger;
     return (
         <View className="flex-row items-center" style={{ gap: 3 }}>
             <Ionicons name={pct === 0 ? 'remove' : pct > 0 ? 'arrow-up' : 'arrow-down'} size={12} color={color} />
-            <Text numberOfLines={1} style={{ flexShrink: 1, color, fontFamily: theme.font.semibold, fontSize: 11.5 }}>
+            <Text numberOfLines={1} style={{ flexShrink: 1, color, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                 {tt('{pct}% vs {month} ({amount})', { pct: Math.abs(pct), month: lastMonth, amount: kes(before) })}
             </Text>
         </View>
@@ -206,12 +203,12 @@ export function MonthCompare({ summary }: { summary: WalletSummary }) {
     return (
         <Section title={tt('{month} so far', { month: monthName(summary.this_month.month, true) })} icon="calendar-outline">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <MonthTile label={tt('Money in')} color={IN_COLOR} now={thisIn} before={lastIn} lastMonth={lastMonth} goodWhenUp />
-                <MonthTile label={tt('Money out')} color={OUT_COLOR} now={thisOut} before={lastOut} lastMonth={lastMonth} goodWhenUp={false} />
+                <MonthTile label={tt('Money in')} color={theme.primary} now={thisIn} before={lastIn} lastMonth={lastMonth} goodWhenUp />
+                <MonthTile label={tt('Money out')} color={theme.textMuted} now={thisOut} before={lastOut} lastMonth={lastMonth} goodWhenUp={false} />
             </View>
             <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
-                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Net this month')}</Text>
-                <Text style={{ color: net >= 0 ? IN_COLOR : '#f43f5e', fontFamily: theme.font.bold, fontSize: 14 }}>{kes(Math.abs(net), net >= 0 ? '+' : '−')}</Text>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{tt('Net this month')}</Text>
+                <Text style={{ color: net >= 0 ? theme.primary : theme.danger, fontFamily: theme.font.bold, fontSize: 16 }}>{kes(Math.abs(net), net >= 0 ? '+' : '−')}</Text>
             </View>
         </Section>
     );
@@ -233,8 +230,8 @@ export function InOutChart({ summary }: { summary: WalletSummary }) {
             icon="bar-chart-outline"
             right={
                 <View className="flex-row items-center" style={{ gap: 10 }}>
-                    <Legend color={IN_COLOR} label={tt('In')} />
-                    <Legend color={OUT_COLOR} label={tt('Out')} />
+                    <Legend color={theme.primary} label={tt('In')} />
+                    <Legend color={theme.textMuted} label={tt('Out')} />
                 </View>
             }
         >
@@ -244,10 +241,10 @@ export function InOutChart({ summary }: { summary: WalletSummary }) {
                     return (
                         <View key={m.month} style={{ flex: 1, alignItems: 'center', gap: 6 }} accessibilityLabel={tt('{month}: in {in}, out {out}', { month: monthName(m.month, true), in: kes(i), out: kes(o) })}>
                             <View style={{ height: H, flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
-                                <View style={{ width: 12, height: Math.max(i ? 3 : 0, (i / max) * H), borderRadius: 4, backgroundColor: IN_COLOR }} />
-                                <View style={{ width: 12, height: Math.max(o ? 3 : 0, (o / max) * H), borderRadius: 4, backgroundColor: OUT_COLOR }} />
+                                <View style={{ width: 12, height: Math.max(i ? 3 : 0, (i / max) * H), borderRadius: 4, backgroundColor: theme.primary }} />
+                                <View style={{ width: 12, height: Math.max(o ? 3 : 0, (o / max) * H), borderRadius: 4, backgroundColor: theme.textMuted }} />
                             </View>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{monthName(m.month)}</Text>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{monthName(m.month)}</Text>
                         </View>
                     );
                 })}
@@ -266,7 +263,7 @@ function Legend({ color, label }: { color: string; label: string }) {
     return (
         <View className="flex-row items-center" style={{ gap: 5 }}>
             <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{label}</Text>
         </View>
     );
 }
@@ -279,7 +276,7 @@ function SourceList({ title, color, now, before, lastMonth }: { title: string; c
     const prev = (k: WalletSource) => num(before.find((b) => b.source === k)?.amount);
     return (
         <View style={{ flexGrow: 1, flexBasis: 240, gap: 10 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' }}>{title}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 18 }}>{title}</Text>
             {now.length === 0 ? (
                 <Muted>{tt('Nothing yet')}</Muted>
             ) : (
@@ -290,13 +287,13 @@ function SourceList({ title, color, now, before, lastMonth }: { title: string; c
                         <View key={s.source} style={{ gap: 5 }}>
                             <View className="flex-row items-center" style={{ gap: 8 }}>
                                 <Ionicons name={SOURCE_ICON[s.source]} size={14} color={color} />
-                                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(s.label)}</Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(v)}</Text>
+                                <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 15 }}>{tr(s.label)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(v)}</Text>
                             </View>
                             <View style={{ height: 6, borderRadius: 3, backgroundColor: `${color}1a`, overflow: 'hidden' }}>
                                 <View style={{ width: `${Math.round((v / total) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: color }} />
                             </View>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14 }}>
                                 {tt('{month}: {amount}', { month: lastMonth, amount: kes(p) })}
                             </Text>
                         </View>
@@ -308,12 +305,13 @@ function SourceList({ title, color, now, before, lastMonth }: { title: string; c
 }
 
 export function SourceBreakdown({ summary }: { summary: WalletSummary }) {
+    const { theme } = useListTokens();
     const lastMonth = monthName(summary.last_month.month);
     return (
         <Section title={tt('Where it came from and went')} icon="pie-chart-outline">
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
-                <SourceList title={tt('Money in this month')} color={IN_COLOR} now={summary.sources.in.this} before={summary.sources.in.last} lastMonth={lastMonth} />
-                <SourceList title={tt('Money out this month')} color={OUT_COLOR} now={summary.sources.out.this} before={summary.sources.out.last} lastMonth={lastMonth} />
+                <SourceList title={tt('Money in this month')} color={theme.primary} now={summary.sources.in.this} before={summary.sources.in.last} lastMonth={lastMonth} />
+                <SourceList title={tt('Money out this month')} color={theme.textMuted} now={summary.sources.out.this} before={summary.sources.out.last} lastMonth={lastMonth} />
             </View>
         </Section>
     );
@@ -332,7 +330,7 @@ export function Upcoming({ summary, business }: { summary: WalletSummary; busine
         <Section
             title={tt('Coming up')}
             icon="time-outline"
-            right={items.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(total)}</Text> : null}
+            right={items.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{kes(total)}</Text> : null}
         >
             {items.length === 0 ? (
                 // SHELVED 2026-12-30: original code, kept to restore
@@ -341,9 +339,9 @@ export function Upcoming({ summary, business }: { summary: WalletSummary; busine
             ) : (
                 <>
                     {short_ ? (
-                        <View className="rounded-xl px-3 py-2.5 flex-row items-center" style={{ gap: 8, backgroundColor: '#f59e0b18' }}>
-                            <Ionicons name="alert-circle-outline" size={16} color="#f59e0b" />
-                            <Text style={{ flex: 1, color: '#b45309', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <View className="rounded-xl px-3 py-2.5 flex-row items-center" style={{ gap: 8, backgroundColor: theme.warningSoft }}>
+                            <Ionicons name="alert-circle-outline" size={16} color={theme.text} />
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>
                                 {tt('Your balance is {short} short of what is coming up. Load funds to stay on time.', { short: kes(total - num(summary.balance)) })}
                             </Text>
                         </View>
@@ -356,19 +354,19 @@ export function Upcoming({ summary, business }: { summary: WalletSummary; busine
                             className="flex-row items-center"
                             style={{ gap: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderColor: t.divider }}
                         >
-                            <View className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: `${u.overdue ? '#f43f5e' : theme.primary}14` }}>
-                                <Ionicons name={u.kind === 'CREDIT' ? 'card-outline' : 'people-outline'} size={16} color={u.overdue ? '#f43f5e' : theme.primary} />
+                            <View className="w-9 h-9 rounded-full items-center justify-center" style={{ backgroundColor: `${u.overdue ? theme.danger : theme.primary}14` }}>
+                                <Ionicons name={u.kind === 'CREDIT' ? 'card-outline' : 'people-outline'} size={16} color={u.overdue ? theme.danger : theme.primary} />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
-                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{u.title}</Text>
-                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                                <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 15.5 }}>{u.title}</Text>
+                                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5 }}>
                                     {u.detail}
                                     {u.auto ? ` · ${tt('auto from wallet')}` : ''}
                                 </Text>
                             </View>
                             <View style={{ alignItems: 'flex-end' }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{kes(u.amount)}</Text>
-                                <Text style={{ color: u.overdue ? '#f43f5e' : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{dueText(u.due_on)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{kes(u.amount)}</Text>
+                                <Text style={{ color: u.overdue ? theme.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{dueText(u.due_on)}</Text>
                             </View>
                         </Pressable>
                     ))}
@@ -490,16 +488,16 @@ export function Activity({
 
             {data ? (
                 <View className="flex-row flex-wrap rounded-xl px-3.5 py-2.5" style={{ gap: 16, backgroundColor: t.chipBg }}>
-                    <Text style={{ color: IN_COLOR, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tt('In {amount}', { amount: kes(data.totals.in) })}</Text>
-                    <Text style={{ color: OUT_COLOR, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tt('Out {amount}', { amount: kes(data.totals.out) })}</Text>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tt('In {amount}', { amount: kes(data.totals.in) })}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tt('Out {amount}', { amount: kes(data.totals.out) })}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                         {tt('Net {amount}', { amount: kes(Math.abs(num(data.totals.net)), num(data.totals.net) >= 0 ? '+' : '−') })}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('{n} entries', { n: total })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5 }}>{tt('{n} entries', { n: total })}</Text>
                 </View>
             ) : null}
 
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 14.5 }}>{error}</Text> : null}
 
             {data && data.items.length === 0 ? (
                 <Muted>{filtered ? tt('Nothing matches these filters.') : tt('Nothing yet. Load your wallet to get started.')}</Muted>
@@ -508,7 +506,7 @@ export function Activity({
             {data?.items.map((e, i) => {
                 const meta = ENTRY_STATUS[e.status];
                 const inbound = e.direction === 'IN';
-                const color = inbound ? IN_COLOR : OUT_COLOR;
+                const color = inbound ? theme.primary : theme.textMuted;
                 const when = new Date(e.at);
                 return (
                     <View key={e.id} className="flex-row items-center" style={{ gap: 12, paddingTop: i ? 12 : 0, borderTopWidth: i ? 1 : 0, borderColor: t.divider }}>
@@ -516,8 +514,8 @@ export function Activity({
                             <Ionicons name={SOURCE_ICON[e.source] ?? (inbound ? 'arrow-down' : 'arrow-up')} size={16} color={color} />
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tr(e.title)}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11.5 }}>
+                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 15.5 }}>{tr(e.title)}</Text>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5 }}>
                                 {when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} {when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                 {' · '}
                                 {tr(e.source_label)}
@@ -527,21 +525,24 @@ export function Activity({
                             {e.kind === 'WALLET' && e.transaction && (e.status === 'PENDING' || e.status === 'NEEDS_OTP') ? (
                                 <View className="flex-row" style={{ gap: 14, marginTop: 4 }}>
                                     <Pressable onPress={() => void act(e, 'refresh')} hitSlop={6} accessibilityRole="button">
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tt('Check status')}</Text>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 14 }}>{tt('Check status')}</Text>
                                     </Pressable>
                                     {e.status === 'NEEDS_OTP' ? (
                                         <Pressable onPress={() => void act(e, 'cancel')} hitSlop={6} accessibilityRole="button">
-                                            <Text style={{ color: '#f43f5e', fontFamily: theme.font.semibold, fontSize: 12 }}>{tt('Cancel')}</Text>
+                                            <Text style={{ color: theme.danger, fontFamily: theme.font.semibold, fontSize: 14 }}>{tt('Cancel')}</Text>
                                         </Pressable>
                                     ) : null}
                                 </View>
                             ) : null}
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
-                            <Text style={{ color: e.status === 'FAILED' ? theme.textDark : theme.text, fontFamily: theme.font.bold, fontSize: 13.5, textDecorationLine: e.status === 'FAILED' ? 'line-through' : 'none' }}>
+                            <Text style={{ color: e.status === 'FAILED' ? theme.textDark : theme.text, fontFamily: theme.font.bold, fontSize: 15.5, textDecorationLine: e.status === 'FAILED' ? 'line-through' : 'none' }}>
                                 {kes(e.amount, inbound ? '+' : '−')}
                             </Text>
-                            <Text style={{ color: meta.color, fontFamily: theme.font.medium, fontSize: 11 }}>{tt(meta.label)}</Text>
+                            <View className="flex-row items-center" style={{ gap: 4 }}>
+                                <Ionicons name={meta.icon} size={15} color={e.status === 'FAILED' ? theme.danger : theme.textDark} />
+                                <Text style={{ color: e.status === 'FAILED' ? theme.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 15 }}>{tt(meta.label)}</Text>
+                            </View>
                         </View>
                     </View>
                 );

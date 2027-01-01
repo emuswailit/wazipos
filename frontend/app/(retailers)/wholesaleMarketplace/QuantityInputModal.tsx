@@ -13,6 +13,7 @@
 // No `onSubmit` or `onRemove` props anymore — the modal owns its
 // mutation flow.
 
+import { C } from '@/utils/looks';
 import { useAuth } from '@/context/AuthContext';
 import { useIndentBridge } from '@/hooks/useIndentBridge';
 import { Minus, Package, Plus, Trash2, X } from 'lucide-react-native';
@@ -171,8 +172,8 @@ export default function QuantityInputModal({
     const qty = Math.max(0, Math.floor(Number(qtyText) || 0));
     const canSubmit = qty > 0 && !busy && !!product;
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subtleBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
 
     /* ── Handlers ──────────────────────────────────────────── */
 
@@ -330,11 +331,11 @@ export default function QuantityInputModal({
                             <Text
                                 style={{
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     letterSpacing: 1,
                                     textTransform: 'uppercase',
                                     color: isEditing
-                                        ? '#16a34a'
+                                        ? C.strong
                                         : theme.primary,
                                     marginBottom: 2,
                                 }}
@@ -463,7 +464,7 @@ export default function QuantityInputModal({
                             <Text
                                 style={{ flexShrink: 1,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     letterSpacing: 0.6,
                                     textTransform: 'uppercase',
                                     color: theme.textDark,
@@ -476,8 +477,8 @@ export default function QuantityInputModal({
                                     style={{
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 10,
-                                        color: '#f59e0b',
+                                        fontSize: 12,
+                                        color: C.quiet,
                                     }}
                                 >
                                     {tx('A new indent will be created')}
@@ -488,8 +489,8 @@ export default function QuantityInputModal({
                                     style={{
                                         fontFamily:
                                             theme.font.medium,
-                                        fontSize: 10,
-                                        color: '#f59e0b',
+                                        fontSize: 12,
+                                        color: C.quiet,
                                     }}
                                 >
                                     {tx('Draft indent')}
@@ -598,7 +599,7 @@ export default function QuantityInputModal({
                                         theme.font.regular,
                                     fontSize:
                                         theme.fontSize.xs,
-                                    color: '#dc2626',
+                                    color: C.danger,
                                 }}
                             >
                                 {errorText}
@@ -628,16 +629,16 @@ export default function QuantityInputModal({
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     backgroundColor:
-                                        'rgba(220,38,38,0.1)',
+                                        C.a(C.danger, 0.1),
                                     borderWidth: 1,
                                     borderColor:
-                                        'rgba(220,38,38,0.35)',
+                                        C.a(C.danger, 0.35),
                                     marginRight: 8,
                                     opacity: busy ? 0.5 : 1,
                                     ...webPointer,
                                 }}
                             >
-                                <Trash2 size={16} color="#dc2626" />
+                                <Trash2 size={16} color={C.danger} />
                             </TouchableOpacity>
                         )}
 

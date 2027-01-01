@@ -7,6 +7,7 @@
 // approximate fares" prices every missing pair from distance (marked "approx.").
 // Backend: transport/utils/office_fares.py.
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh, type FareGaps, type FareOffice, type OfficeFareRow } from '@/api/transportApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -93,13 +94,13 @@ export default function OfficeFares() {
 }
 
 function GapsCard({ gaps }: { gaps: FareGaps }) {
-    const tone = gaps.complete ? '#10b981' : '#f59e0b';
+    const tone = gaps.complete ? C.strong : C.quiet;
     return (
         <Card title={gaps.complete ? t('Every pair has a fare') : t('Fares incomplete')} sub={gaps.summary} tint={tone}>
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                <Pill label={t("{offices} offices", { offices: gaps.offices })} color="#0ea5e9" />
+                <Pill label={t("{offices} offices", { offices: gaps.offices })} color={C.strong} />
                 <Pill label={t('{priced} of {pairs} pairs priced', { priced: gaps.priced.toLocaleString(), pairs: gaps.pairs.toLocaleString() })} color={tone} />
-                {gaps.approximate ? <Pill label={t("{value} approximate", { value: gaps.approximate.toLocaleString() })} color="#a855f7" /> : null}
+                {gaps.approximate ? <Pill label={t("{value} approximate", { value: gaps.approximate.toLocaleString() })} color={C.strong} /> : null}
             </View>
             {gaps.missing.length ? (
                 <Muted>
@@ -181,13 +182,13 @@ function FaresSheet({ origin, onClose, onSaved }: { origin: FareOffice; onClose:
                 {rows.map((r) => (
                     <View key={r.destination} className="flex-row items-center" style={{ gap: 8, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: cardBorder }}>
                         <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{r.destination_title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>
+                            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{r.destination_title}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
                                 {r.county_title || ''}
                                 {r.fare ? t(' · now {fare}{value}', { fare: ksh(r.fare), value: r.fare_peak ? ` (peak ${ksh(r.fare_peak)})` : '' }) : t(' · no fare yet')}
                             </Text>
                         </View>
-                        {r.is_approximate ? <Pill label="approx." color="#a855f7" /> : null}
+                        {r.is_approximate ? <Pill label="approx." color={C.strong} /> : null}
                         <TextInput
                             style={input}
                             keyboardType="decimal-pad"

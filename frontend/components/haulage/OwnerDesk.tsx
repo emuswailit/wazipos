@@ -9,6 +9,7 @@
 // to work (WorkDesk) and do their jobs (WorkJob). Each step is saved on the server as it is
 // done, so closing the app loses nothing. Backend: haulage/services/owners.py.
 
+import { C } from '@/utils/looks';
 import haulageApi, { type MyHaulage } from '@/api/haulageApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -188,9 +189,9 @@ function Welcome({ matatu, top, onStart }: { matatu: boolean; top?: React.ReactN
         <Screen maxWidth={640}>
             {top}
             {matatu ? (
-                <Hero title="Run your matatu on WaziPOS" subtitle="On your own or under a sacco. Passengers pay by phone into the matatu's own wallet, and you see every fare." colors={['#1d4ed8', '#0ea5e9']} />
+                <Hero title="Run your matatu on WaziPOS" subtitle="On your own or under a sacco. Passengers pay by phone into the matatu's own wallet, and you see every fare." colors={[C.primary, C.primary]} />
             ) : (
-                <Hero title="Get hired with your pickup or lorry" subtitle="House moves, shop goods, sand and stones. Register once, then wait where you always park." colors={['#0f766e', '#0ea5e9']} />
+                <Hero title="Get hired with your pickup or lorry" subtitle="House moves, shop goods, sand and stones. Register once, then wait where you always park." colors={[C.primary, C.primary]} />
             )}
             <Section title="Have these ready">
                 <Card>
@@ -199,13 +200,13 @@ function Welcome({ matatu, top, onStart }: { matatu: boolean; top?: React.ReactN
                             <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: `${theme.primary}14` }}>
                                 <Ionicons name={n.icon} size={19} color={theme.primary} />
                             </View>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 19 }}>{tr(n.text)}</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 19 }}>{tr(n.text)}</Text>
                         </View>
                     ))}
                 </Card>
             </Section>
             <SheetButton label={matatu ? tx('Register my matatu') : tx('Register my vehicle')} icon="arrow-forward" onPress={onStart} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>{matatu ? tx('Registering is free. WaziPOS checks your ID and logbook before the matatu takes payments by phone.') : tx('Registering is free. WaziPOS checks your ID and logbook before customers see you.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>{matatu ? tx('Registering is free. WaziPOS checks your ID and logbook before the matatu takes payments by phone.') : tx('Registering is free. WaziPOS checks your ID and logbook before customers see you.')}</Text>
         </Screen>
     );
 }
@@ -223,7 +224,7 @@ function StepBar({ at, open, skip, onGo }: { at: number; open: number; skip: num
             {STEPS.map((s, i) => i === skip ? null : (
                 <Pressable key={s} disabled={i > open} onPress={() => onGo(i)} style={{ flex: 1, gap: 6, paddingVertical: 4 }} accessibilityLabel={tx('Step {value} of {count}', { value: i + 1, count: STEPS.length })}>
                     <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= at ? theme.primary : i < open ? `${theme.primary}66` : border }} />
-                    <Text numberOfLines={1} style={{ color: i === at ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(s)}</Text>
+                    <Text numberOfLines={1} style={{ color: i === at ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(s)}</Text>
                 </Pressable>
             ))}
         </View>
@@ -260,7 +261,7 @@ function Parking({ state, onSaved }: { state: MyHaulage; onSaved: (s: MyHaulage)
             <CustomTextField label={tx('Place')} required value={place} onChangeText={setPlace} autoCapitalize="words" maxLength={120} placeholder={tx('e.g. Gikomba market, Nairobi')} />
             <SheetButton label={at ? tx('Location added') : tx('I am there now: add my location')} icon={at ? 'checkmark-circle' : 'navigate-outline'} variant="secondary" loading={busy === 'find'} loadingLabel={tx('Locating…')} onPress={() => void find()} />
             {failure ? <LocationNotice compact failure={failure} onRetry={() => void find()} /> : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Adding your location is optional.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Adding your location is optional.')}</Text>
             {error ? <Banner tone="danger" text={error} /> : null}
             <SheetButton label={tx('Save and continue')} icon="arrow-forward" loading={busy === 'save'} loadingLabel={tx('Saving…')} onPress={() => void save()} />
         </View>
@@ -281,7 +282,7 @@ function Review({ state, onGo, onSent }: { state: MyHaulage; onGo: (n: number) =
     };
     const change = (n: number) => (
         <Pressable onPress={() => onGo(n)} hitSlop={10}>
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Change')}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Change')}</Text>
         </Pressable>
     );
     const head = (label: string, n: number | null) => (
@@ -402,7 +403,7 @@ function Registered({ state, matatu, onChange, onRefresh }: { state: MyHaulage; 
                     eyebrow={waiting ? tx('Sent {when}', { when: dateTime(state.submitted_at) }) : undefined}
                     title={waiting ? 'WaziPOS is checking your details' : 'You are approved'}
                     subtitle={waiting ? "We'll text you when it is done. You can close this page." : matatu ? 'Add your crew, start a trip, and passengers can pay by phone.' : 'Add your pickup or lorry with its logbook.'}
-                    colors={waiting ? ['#0369a1', '#0ea5e9'] : ['#047857', '#10b981']}
+                    colors={waiting ? [C.strong, C.strong] : [C.strong, C.strong]}
                 />
             )}
             {matatu ? <CrewOn state={state} onChange={onChange} /> : null}

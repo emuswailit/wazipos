@@ -25,12 +25,12 @@ function Line({ icon, title, text, action }: { icon: keyof typeof Ionicons.glyph
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: border }}>
             <Ionicons name={icon} size={20} color={theme.primary} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{title}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
             </View>
             {action ? (
                 <Pressable onPress={action.onPress} disabled={action.disabled} accessibilityRole="button" hitSlop={8} style={{ minHeight: 40, justifyContent: 'center', opacity: action.disabled ? 0.5 : 1 }}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{action.label}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{action.label}</Text>
                 </Pressable>
             ) : null}
         </View>
@@ -150,7 +150,7 @@ export function CrewOn({ state, onChange }: { state: MyHaulage; onChange: (s: My
             {state.crew_on.map((c) => (
                 <Card key={c.vehicle}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.registration}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{role} for {owner}', { role: tr(ROLE[c.role]), owner: c.owner })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{role} for {owner}', { role: tr(ROLE[c.role]), owner: c.owner })}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         <SheetButton label={tx('Open crew desk')} icon="bus-outline" onPress={() => router.push('/crewDesk' as any)} />
                         <SheetButton label={tx('Leave')} variant="ghost" onPress={() => void leave(c.vehicle)} />

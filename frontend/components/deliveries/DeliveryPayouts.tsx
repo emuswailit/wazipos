@@ -6,6 +6,7 @@
 // "Mark paid" with the payment reference. (Automatic transfers from the system
 // till can replace this once that payout API is confirmed.)
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type PayableLeg } from '@/api/deliveriesApi';
 import { SearchField, SheetButton, formatDateTime, matchesQuery, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -111,30 +112,30 @@ export default function DeliveryPayouts() {
                 <View className="flex-row items-end justify-between flex-wrap gap-2">
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('Delivery payouts')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {settled ? t('Already paid') : t('KES {reduce} owed to {count} payee{value}', { reduce: formatKES(groups.reduce((s, g) => s + g.total, 0)), count: groups.length, value: groups.length === 1 ? '' : 's' })}
                         </Text>
                     </View>
                     <View className="flex-row rounded-xl p-1" style={{ backgroundColor: chipBg }}>
                         {[false, true].map((v) => (
                             <Pressable key={String(v)} onPress={() => setSettled(v)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: settled === v ? theme.panel : 'transparent' }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{v ? t('Paid') : t('To pay')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{v ? t('Paid') : t('To pay')}</Text>
                             </Pressable>
                         ))}
                     </View>
                 </View>
 
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                 {legs === null ? <ActivityIndicator color={theme.primary} /> : null}
                 {legs && groups.length === 0 && !error ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 24 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 24 }}>
                         {settled ? t('No paid delivery earnings yet.') : t('Nothing owed right now.')}
                     </Text>
                 ) : null}
 
                 {groups.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={t('Rider or courier')} /> : null}
                 {groups.length && q.trim() && !groups.some((g) => matchesQuery(q, [g.payee, g.account?.number])) ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', paddingVertical: 12 }}>{t('No one matches “{q}”.', { q: q.trim() })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center', paddingVertical: 12 }}>{t('No one matches “{q}”.', { q: q.trim() })}</Text>
                 ) : null}
                 {groups.filter((g) => matchesQuery(q, [g.payee, g.account?.number])).map((g) => {
                     const ids = g.legs.map((l) => l.id);
@@ -149,7 +150,7 @@ export default function DeliveryPayouts() {
                                 ) : null}
                                 <View className="flex-1 min-w-0">
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{g.payee}</Text>
-                                    <Text style={{ color: g.account ? theme.textDark : '#f59e0b', fontFamily: theme.font.medium, fontSize: 12 }}>{accountLine(g.account)}</Text>
+                                    <Text style={{ color: g.account ? theme.textDark : C.quiet, fontFamily: theme.font.medium, fontSize: 13 }}>{accountLine(g.account)}</Text>
                                 </View>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('KES {total}', { total: formatKES(g.total) })}</Text>
                             </View>
@@ -164,12 +165,12 @@ export default function DeliveryPayouts() {
                                     {!settled ? (
                                         <Ionicons name={selected.has(leg.id) ? 'checkbox' : 'square-outline'} size={17} color={selected.has(leg.id) ? theme.primary : theme.textDark} />
                                     ) : null}
-                                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                                         {t('Order {value} · {replace} · {distance_km} km', { value: leg.order_reference ?? '—', replace: leg.kind.toLowerCase().replace('_', ' '), distance_km: Number(leg.distance_km).toLocaleString() })}
                                         {leg.completed_at ? t(' · done {completed_at}', { completed_at: formatDateTime(leg.completed_at) }) : ''}
                                         {settled && leg.pay_out_reference_number ? t(' · ref {pay_out_reference_number}', { pay_out_reference_number: leg.pay_out_reference_number }) : ''}
                                     </Text>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('KES {payout_amount}', { payout_amount: formatKES(leg.payout_amount) })}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('KES {payout_amount}', { payout_amount: formatKES(leg.payout_amount) })}</Text>
                                 </Pressable>
                             ))}
                         </View>
@@ -180,7 +181,7 @@ export default function DeliveryPayouts() {
             {/* Pinned: mark the selection paid */}
             {!settled && selected.size > 0 ? (
                 <View className="absolute left-0 right-0 bottom-0 px-4 pt-3 pb-4" style={{ backgroundColor: theme.panel, borderTopWidth: 1, borderTopColor: border, gap: 8 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('{size} selected · KES {selectedTotal}', { size: selected.size, selectedTotal: formatKES(selectedTotal) })}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('{size} selected · KES {selectedTotal}', { size: selected.size, selectedTotal: formatKES(selectedTotal) })}
                     </Text>
                     <TextInput
                         value={reference}
@@ -191,7 +192,7 @@ export default function DeliveryPayouts() {
                         style={{ height: 42, borderWidth: 1, borderColor: border, color: theme.text, fontFamily: theme.font.medium }}
                     />
                     <SheetButton label={t('Mark paid')} icon="checkmark-done" onPress={markPaid} loading={saving} disabled={!reference.trim()} grow />
-                    {message ? <Text style={{ color: message.ok ? '#10b981' : '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{message.text}</Text> : null}
+                    {message ? <Text style={{ color: message.ok ? C.strong : C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{message.text}</Text> : null}
                 </View>
             ) : null}
         </View>

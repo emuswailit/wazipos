@@ -4,6 +4,7 @@
 // for the whole restaurant, or for one table — scanning it opens the public
 // menu page with that table already picked. Print it, save it or share the link.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import qrMenuApi, { type MenuQrCode } from '@/api/qrMenuApi';
 import { AdminSheet, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -80,17 +81,17 @@ export default function MenuQrSheet({ visible, onClose, table }: { visible: bool
         <AdminSheet visible={visible} onClose={onClose} title={t('Menu QR code')} subtitle={table ? t('For {title}', { title: table.title }) : t('For the whole {noun}', { noun })} icon="qr-code-outline" width={460}>
             <View style={{ gap: 14, alignItems: 'center' }}>
                 {!qr && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 60 }} /> : null}
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{error}</Text> : null}
                 {qr ? (
                     <>
                         <View className="rounded-2xl p-3" style={{ backgroundColor: '#fff', borderWidth: 1, borderColor: border }}>
                             <Image source={{ uri: qr.image }} style={{ width: 240, height: 240 }} accessibilityLabel={t('QR code for {label}', { label: qr.label })} />
                         </View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16, textAlign: 'center' }}>{qr.label}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
                             {t('Guests scan this with their phone camera to see your food and drinks and order')}{table ? t(' from {title}', { title: table.title }) : ''} {t('— no app or account needed.')}
                         </Text>
-                        <Text selectable style={{ color: theme.primary, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center' }} onPress={() => void Linking.openURL(qr.url).catch(() => undefined)}>
+                        <Text selectable style={{ color: theme.primary, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }} onPress={() => void Linking.openURL(qr.url).catch(() => undefined)}>
                             {qr.url}
                         </Text>
                         <View style={{ gap: 8, alignSelf: 'stretch' }}>

@@ -10,6 +10,7 @@
 //   WalletHandover: the wallet's number belongs to the sacco; a new treasurer takes it over with a code
 // The server decides what each person may do (`can`, `can_request`, `can_set`, `can_start`).
 
+import { C } from '@/utils/looks';
 import saccoApi, { errorOf, isOk, KIND_META, type PlanKind, type SaccoPayout, type SaccoPerson, type SaccoWallet } from '@/api/saccoCommunityApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -61,7 +62,7 @@ export function MoneyConsole({ sacco }: { sacco: string }) {
 
     if (error && !w) return <Banner text={error} tone="danger" action={{ label: tx('Try again'), onPress: load }} />;
     if (!w) return <Loading />;
-    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{text}</Text>;
+    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{text}</Text>;
     return (
         <>
             {msg ? <Banner text={msg.text} tone={msg.tone} /> : null}
@@ -158,10 +159,10 @@ function Setup({ wallet: w }: { wallet: SaccoWallet }) {
             <Card>
                 {steps.map((s) => (
                     <View key={s.step} className="flex-row items-start" style={{ gap: 10 }}>
-                        <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={19} color={s.done ? '#10b981' : theme.textDark} />
+                        <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={19} color={s.done ? C.strong : theme.textDark} />
                         <View style={{ flex: 1, gap: 2 }}>
-                            <Text style={{ color: theme.text, fontFamily: s.done ? theme.font.medium : theme.font.bold, fontSize: 13 }}>{tx(s.step)}</Text>
-                            {!s.done && s.how ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{tx(s.how)}</Text> : null}
+                            <Text style={{ color: theme.text, fontFamily: s.done ? theme.font.medium : theme.font.bold, fontSize: 14 }}>{tx(s.step)}</Text>
+                            {!s.done && s.how ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{tx(s.how)}</Text> : null}
                         </View>
                     </View>
                 ))}
@@ -208,7 +209,7 @@ function RequestForm({ sacco, wallet, busy, act }: { sacco: string; wallet: Sacc
                 {!banks.length ? (
                     <Banner text={tx('The sacco has no saved bank account yet. Add it under Payout accounts.')} tone="warning" />
                 ) : !funds.length ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('There is nothing to pay out now.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('There is nothing to pay out now.')}</Text>
                 ) : (
                     <>
                         <ChoiceChips<PlanKind> label={tx('From which fund?')} options={funds.map((f) => ({ value: f.fund, label: `${f.label}: ${money(f.available)}` }))} value={fund?.fund ?? null} onChange={setPicked} />
@@ -246,8 +247,8 @@ function PayoutCard({ sacco, p, busy, act }: { sacco: string; p: SaccoPayout; bu
                 <KV key={s.step} label={tx(s.step)} value={`${s.done ? '✓ ' : ''}${s.person ?? tx('Nobody in office')}${s.done && s.at ? `, ${dateTime(s.at)}` : ''}`} />
             ))}
             {p.waiting_for.length ? <KV label={tx('Waiting for')} value={names(p.waiting_for)} strong /> : null}
-            {p.narration ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{p.narration}</Text> : null}
-            {p.note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{p.note}</Text> : null}
+            {p.narration ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{p.narration}</Text> : null}
+            {p.note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{p.note}</Text> : null}
             {can('approve') ? (
                 <SheetButton
                     label={tx('Authorise')}
@@ -322,8 +323,8 @@ export function WalletHandover({ sacco, wallet, onChanged }: { sacco: string; wa
                 {h.can_set ? (
                     <View className="flex-row items-center" style={{ gap: 12 }}>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('This number belongs to the sacco')}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, lineHeight: 16 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{tx('This number belongs to the sacco')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 16 }}>
                                 {tx('Turn on when the line is registered to the sacco, not to a person. The wallet can then pass to the next treasurer.')}
                             </Text>
                         </View>
@@ -331,7 +332,7 @@ export function WalletHandover({ sacco, wallet, onChanged }: { sacco: string; wa
                     </View>
                 ) : null}
                 {h.guide.map((g, i) => (
-                    <Text key={g} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                    <Text key={g} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                         {h.guide.length > 1 ? `${i + 1}. ` : ''}
                         {tx(g)}
                     </Text>

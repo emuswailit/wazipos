@@ -6,6 +6,7 @@
 //   My loans   what's left and when it's due; repay full or part, straight to the lender.
 //   Lending    a lender with existing loans sees its loan book and withdraws unused float.
 
+import { C } from '@/utils/looks';
 import creditApi, { type Facility, type FacilityStatus, type LenderBook, type LenderProfile, type Repayment } from '@/api/creditApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 // SHELVED 2026-12-30: original code, kept to restore
@@ -37,7 +38,7 @@ import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Tex
 import { t as tx } from '@/utils/i18n';
 
 type Tab = 'loans' | 'lending';
-const VIOLET = '#8b5cf6';
+
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
 const kes = (n: number) => `KES ${Math.round(Number(n || 0)).toLocaleString('en-KE')}`;
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -108,7 +109,7 @@ export default function CreditHub() {
                             const on = shown === k;
                             return (
                                 <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? theme.panel : 'transparent', ...pointer }}>
-                                    <Text style={{ color: on ? VIOLET : theme.textMuted, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+                                    <Text style={{ color: on ? C.strong : theme.textMuted, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
                                 </Pressable>
                             );
                         })}
@@ -123,10 +124,10 @@ export default function CreditHub() {
                 {shown === 'loans' ? (
                     <View style={{ gap: 12 }}>
                         {owing.length ? (
-                            <View style={{ padding: 18, borderRadius: 20, backgroundColor: VIOLET, gap: 4 }}>
-                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('You owe')}</Text>
+                            <View style={{ padding: 18, borderRadius: 20, backgroundColor: C.primary, gap: 4 }}>
+                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('You owe')}</Text>
                                 <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.6 }}>{kes(totalOwed)}</Text>
-                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                     {
                                     // SHELVED 2026-12-30: original code, kept to restore
                                     // {tx('Next due {day} · repaying on time raises your WaziScore and your limit', { day: day(owing.slice().sort((a, b) => a.due_date.localeCompare(b.due_date))[0].due_date) })}
@@ -136,7 +137,7 @@ export default function CreditHub() {
                             </View>
                         ) : null}
                         {loans.error ? <InlineNotice tone="danger" message={loans.error} /> : null}
-                        {loans.loading && !loans.items.length ? <ActivityIndicator color={VIOLET} style={{ marginTop: 40 }} /> : null}
+                        {loans.loading && !loans.items.length ? <ActivityIndicator color={C.strong} style={{ marginTop: 40 }} /> : null}
                         {!loans.loading && !loans.items.length ? (
                             // SHELVED 2026-12-30: original code, kept to restore
                             // <Empty title={tx('No loans')} message={tx('When you check out, look for “Lipa Baadaye · WaziPOS Credit” — a lender pays the seller and you repay later.')} />
@@ -177,18 +178,18 @@ function LoanCard({ f, onRepay, lenderView }: { f: Facility; onRepay?: () => voi
     return (
         <View style={{ borderRadius: 20, backgroundColor: theme.panel, borderWidth: 1, borderColor: f.status === 'OVERDUE' || f.status === 'DEFAULTED' ? theme.warning : theme.border, padding: 16, gap: 12 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: `${VIOLET}1a`, alignItems: 'center', justifyContent: 'center' }}>
-                    <Landmark size={19} color={VIOLET} />
+                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: `${C.strong}1a`, alignItems: 'center', justifyContent: 'center' }}>
+                    <Landmark size={19} color={C.strong} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{lenderView ? f.borrower : f.lender.name}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('{reference} · order {order_reference} at {value}', { reference: f.reference, order_reference: f.order_reference, value: f.seller ?? '—' })}
+                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('{reference} · order {order_reference} at {value}', { reference: f.reference, order_reference: f.order_reference, value: f.seller ?? '—' })}
                     </Text>
                 </View>
                 <StatusPill tone={st.tone} label={st.label} />
             </View>
             <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.surfaceAlt, overflow: 'hidden' }}>
-                <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: f.status === 'REPAID' ? theme.success : VIOLET }} />
+                <View style={{ width: `${pct * 100}%`, height: '100%', backgroundColor: f.status === 'REPAID' ? theme.success : C.primary }} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
                 <Mini label={tx('Borrowed')} value={kes(f.principal)} />
@@ -197,8 +198,8 @@ function LoanCard({ f, onRepay, lenderView }: { f: Facility; onRepay?: () => voi
                 <Mini label={open ? tx('Left') : tx('Closed')} value={open ? kes(f.outstanding) : f.repaid_at ? day(f.repaid_at) : '—'} />
                 <Mini label={tx('Due')} value={`${day(f.due_date)}${open ? ` · ${when}` : ''}`} />
             </View>
-            {f.late_fees ? <Text style={{ color: theme.warning, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Late fees so far: {late_fees}', { late_fees: kes(f.late_fees) })}</Text> : null}
-            {lenderView && f.borrower_phone ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Borrower phone {borrower_phone} · consent by', { borrower_phone: f.borrower_phone })} {f.consent_via === 'OTP' ? tx('SMS code') : tx('app')}</Text> : null}
+            {f.late_fees ? <Text style={{ color: theme.warning, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Late fees so far: {late_fees}', { late_fees: kes(f.late_fees) })}</Text> : null}
+            {lenderView && f.borrower_phone ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Borrower phone {borrower_phone} · consent by', { borrower_phone: f.borrower_phone })} {f.consent_via === 'OTP' ? tx('SMS code') : tx('app')}</Text> : null}
             {open && onRepay ? <SoftButton label={tx('Repay {outstanding}', { outstanding: kes(f.outstanding) })} icon={Smartphone} tone="navy" onPress={onRepay} /> : null}
         </View>
     );
@@ -257,10 +258,10 @@ function RepaySheet({ facility, onClose, onDone }: { facility: Facility | null; 
             {facility ? (
                 pending ? (
                     <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
-                        <Smartphone size={34} color={VIOLET} />
+                        <Smartphone size={34} color={C.strong} />
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Check your phone')}</Text>
                         <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, textAlign: 'center' }}>{tx('Enter your PIN to pay {amount} to {name}.', { amount: kes(pending.amount), name: facility.lender.name })}</Text>
-                        <ActivityIndicator color={VIOLET} />
+                        <ActivityIndicator color={C.strong} />
                         {error ? <InlineNotice tone="danger" message={error} /> : null}
                     </View>
                 ) : (
@@ -307,7 +308,7 @@ function Lending() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filter]);
 
-    if (profile === undefined) return error ? <InlineNotice tone="danger" message={error} /> : <ActivityIndicator color={VIOLET} />;
+    if (profile === undefined) return error ? <InlineNotice tone="danger" message={error} /> : <ActivityIndicator color={C.strong} />;
     // SHELVED 2026-12-30: original code, kept to restore
     // if (!profile || editing) return <LenderForm profile={profile} onSaved={() => { setEditing(false); void load(); }} onCancel={profile ? () => setEditing(false) : undefined} />;
     if (!profile) return <Empty title={tx('No loan book')} message={tx('This business has no WaziPOS Credit loans.')} />;
@@ -323,8 +324,8 @@ function Lending() {
             {!profile.wallet ? <InlineNotice tone="warning" message={tx('Add a JamboPay WALLET payout account — every repayment is paid straight into it.')} /> : null}
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-                <View style={{ flexGrow: 1, flexBasis: 260, padding: 18, borderRadius: 20, backgroundColor: VIOLET, gap: 6 }}>
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Lending float')}</Text>
+                <View style={{ flexGrow: 1, flexBasis: 260, padding: 18, borderRadius: 20, backgroundColor: C.primary, gap: 6 }}>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Lending float')}</Text>
                     <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 28 }}>{kes(profile.float_balance)}</Text>
                     {
                     // SHELVED 2026-12-30: original code, kept to restore
@@ -334,7 +335,7 @@ function Lending() {
                     //     <SoftButton label={tx('Withdraw')} icon={ArrowDownToLine} tone="neutral" onPress={() => setFloatSheet('withdraw')} style={{ flexGrow: 1 }} />
                     // END SHELVED
                     }
-                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Unused lending money you can take back')}</Text>
+                    <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Unused lending money you can take back')}</Text>
                     <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
                         <SoftButton label={tx('Withdraw')} icon={ArrowDownToLine} tone="neutral" onPress={() => setWithdrawing(true)} style={{ flexGrow: 1 }} />
                     </View>
@@ -363,8 +364,8 @@ function Lending() {
                 {(['', 'ACTIVE', 'OVERDUE', 'REPAID', 'DEFAULTED'] as (FacilityStatus | '')[]).map((s) => {
                     const on = filter === s;
                     return (
-                        <Pressable key={s || 'all'} onPress={() => setFilter(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? VIOLET : theme.border, backgroundColor: on ? `${VIOLET}14` : theme.panel, justifyContent: 'center', ...pointer }}>
-                            <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{s ? STATUS[s].label : tx('All')}</Text>
+                        <Pressable key={s || 'all'} onPress={() => setFilter(s)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? C.strong : theme.border, backgroundColor: on ? `${C.strong}14` : theme.panel, justifyContent: 'center', ...pointer }}>
+                            <Text style={{ color: on ? C.strong : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{s ? STATUS[s].label : tx('All')}</Text>
                         </Pressable>
                     );
                 })}
@@ -373,7 +374,7 @@ function Lending() {
             // SHELVED 2026-12-30: original code, kept to restore
             // {!book ? <ActivityIndicator color={VIOLET} /> : !book.facilities.length ? <Empty title={tx('No loans yet')} message={tx('When traders check out with WaziPOS Credit and pick you, their loans appear here.')} /> : null}
             }
-            {!book ? <ActivityIndicator color={VIOLET} /> : !book.facilities.length ? <Empty title={tx('No loans yet')} message={tx('Nothing to show here.')} /> : null}
+            {!book ? <ActivityIndicator color={C.strong} /> : !book.facilities.length ? <Empty title={tx('No loans yet')} message={tx('Nothing to show here.')} /> : null}
             {(book?.facilities ?? []).map((f) => (
                 <LoanCard key={f.id} f={f} lenderView />
             ))}
@@ -617,7 +618,7 @@ function Mini({ label, value }: { label: string; value: string }) {
     const { theme } = useAuth();
     return (
         <View>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
@@ -627,11 +628,11 @@ function Empty({ title, message }: { title: string; message: string }) {
     const { theme } = useAuth();
     return (
         <View style={{ alignItems: 'center', paddingVertical: 48, gap: 8 }}>
-            <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: `${VIOLET}1a`, alignItems: 'center', justifyContent: 'center' }}>
-                <HandCoins size={26} color={VIOLET} />
+            <View style={{ width: 60, height: 60, borderRadius: 20, backgroundColor: `${C.strong}1a`, alignItems: 'center', justifyContent: 'center' }}>
+                <HandCoins size={26} color={C.strong} />
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{title}</Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 360 }}>{message}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 360 }}>{message}</Text>
         </View>
     );
 }

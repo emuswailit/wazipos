@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -16,18 +17,18 @@ interface Props {
  */
 const TONES = {
     light: {
-        primary: { bg: "#e0edfb", fg: "#0056b3" },
-        success: { bg: "#dcfce7", fg: "#166534" },
-        warning: { bg: "#fef3c7", fg: "#92400e" },
-        danger: { bg: "#fee2e2", fg: "#991b1b" },
-        neutral: { bg: "#f1f5f9", fg: "#334155" },
+        primary: { get bg() { return C.field; }, get fg() { return C.strong; } },
+        success: { get bg() { return C.soft; }, get fg() { return C.strong; } },
+        warning: { get bg() { return C.field; }, get fg() { return C.quiet; } },
+        danger: { get bg() { return C.a(C.danger, 0.1); }, get fg() { return C.danger; } },
+        neutral: { get bg() { return C.field; }, get fg() { return C.quiet; } },
     },
     dark: {
-        primary: { bg: "#0b2545", fg: "#5b9cff" },
-        success: { bg: "#064e3b", fg: "#6ee7b7" },
-        warning: { bg: "#78350f", fg: "#fcd34d" },
-        danger: { bg: "#7f1d1d", fg: "#fca5a5" },
-        neutral: { bg: "#1e293b", fg: "#cbd5e1" },
+        primary: { get bg() { return C.field; }, get fg() { return C.strong; } },
+        success: { get bg() { return C.soft; }, get fg() { return C.strong; } },
+        warning: { get bg() { return C.field; }, get fg() { return C.quiet; } },
+        danger: { get bg() { return C.a(C.danger, 0.1); }, get fg() { return C.danger; } },
+        neutral: { get bg() { return C.field; }, get fg() { return C.quiet; } },
     },
 };
 
@@ -50,7 +51,7 @@ export function Badge({ children, tone = "neutral", className = "" }: Props) {
             <Text
                 style={{
                     color: fg,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: "600",
                     letterSpacing: 0.4,
                     textTransform: "uppercase",

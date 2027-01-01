@@ -5,6 +5,7 @@
 // phones, a table on wide screens; tapping a payment shows its details beside
 // the list (wide screens) or in a sheet (phones).
 
+import { C } from '@/utils/looks';
 import {
     AdminListView,
     AdminSheet,
@@ -81,7 +82,7 @@ const config: AdminListConfig<CustomerOrderPaymentItem> = {
     badgesOf: (p) => [STATUS_BADGE[statusGroup(p.status)]],
     metaOf: (p) => (p.created ? formatDateTime(p.created) : null),
     metaIcon: 'time-outline',
-    metricOf: (p) => ({ value: `KES ${formatKES(amountOf(p))}`, label: methodOf(p), color: statusGroup(p.status) === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: `KES ${formatKES(amountOf(p))}`, label: methodOf(p), color: statusGroup(p.status) === 'SUCCESS' ? C.strong : undefined }),
     primaryColumn: { label: 'Customer', flex: 1.7 },
     columns: [
         { key: 'order', label: 'Order', flex: 1.2, render: (p) => p.order_number || '—' },
@@ -157,9 +158,9 @@ export default function CustomerOrderPaymentsList() {
                 onPressItem={setOpen}
                 rowActions={(p) => [{ icon: 'eye-outline', label: t('View'), onPress: () => setOpen(p), tone: 'primary' }]}
                 stats={[
-                    { label: t('Today'), value: `KES ${formatKES(sums.today)}`, color: sums.today ? '#10b981' : undefined },
+                    { label: t('Today'), value: `KES ${formatKES(sums.today)}`, color: sums.today ? C.strong : undefined },
                     { label: t('Shown'), value: `KES ${formatKES(sums.shown)}` },
-                    { label: t('Pending'), value: `KES ${formatKES(sums.pending)}`, color: sums.pending ? '#f59e0b' : undefined },
+                    { label: t('Pending'), value: `KES ${formatKES(sums.pending)}`, color: sums.pending ? C.quiet : undefined },
                 ]}
                 filters={{
                     options: [
@@ -194,8 +195,8 @@ function PaymentSheet({ payment, onClose }: { payment: CustomerOrderPaymentItem 
     const row = (label: string, value?: string | number | null) =>
         value !== null && value !== undefined && value !== '' ? (
             <View key={label} className="flex-row justify-between gap-3 py-2" style={{ gap: 12, borderBottomWidth: 1, borderColor: border }}>
-                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-                <Text selectable className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{String(value)}</Text>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+                <Text selectable className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{String(value)}</Text>
             </View>
         ) : null;
     return (

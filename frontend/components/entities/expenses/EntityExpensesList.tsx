@@ -5,6 +5,7 @@
 // screens, kept on the device for offline viewing. Add / edit / delete need a
 // connection.
 
+import { C } from '@/utils/looks';
 import expensesApi, { type EntityExpense, type EntityExpenseCategory } from '@/api/expensesApi';
 import { apiError } from '@/api/deliveriesApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -52,7 +53,7 @@ const config: AdminListConfig<EntityExpense> = {
     avatarOf: () => ({ icon: 'receipt-outline' }),
     metaOf: (e) => (dayOf(e) ? formatDate(dayOf(e)) : null),
     metaIcon: 'calendar-outline',
-    metricOf: (e) => ({ value: kes(e.amount), label: 'spent', color: '#f43f5e' }),
+    metricOf: (e) => ({ value: kes(e.amount), label: 'spent', color: C.danger }),
     primaryColumn: { label: 'Category', flex: 1.4 },
     columns: [
         { key: 'note', label: 'Note', flex: 2, render: (e) => e.description || '—' },
@@ -165,7 +166,7 @@ export default function EntityExpensesList() {
                     ]}
                     stats={[
                         { label: t('Today'), value: kes(sum('TODAY')) },
-                        { label: t('This month'), value: kes(sum('MONTH')), color: '#f43f5e' },
+                        { label: t('This month'), value: kes(sum('MONTH')), color: C.danger },
                         { label: t('All time'), value: kes(sum('ALL')) },
                     ]}
                     filters={{

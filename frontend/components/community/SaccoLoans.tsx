@@ -7,6 +7,7 @@
 //   Who sits on the sacco's committees
 // Every application goes to the loans committee, whatever the system's score.
 
+import { C } from '@/utils/looks';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -131,7 +132,7 @@ export function LoansTab({ sacco, refreshed, onRepay, onChanged }: { sacco: Memb
                         <Section title={tx('Loan types')}>
                             <Card padded={false}>
                                 {types.data.products.map((p, i) => (
-                                    <Row key={p.id} first={i === 0} icon={p.loan_type === 'FOSA' ? 'briefcase-outline' : 'cash-outline'} color="#6366f1" title={p.title} subtitle={`${tx('{rate}% a month · up to {months} months', { rate: Number(p.interest_rate), months: p.max_months })}${p.description ? ` · ${p.description}` : ''}`} />
+                                    <Row key={p.id} first={i === 0} icon={p.loan_type === 'FOSA' ? 'briefcase-outline' : 'cash-outline'} color={C.strong} title={p.title} subtitle={`${tx('{rate}% a month · up to {months} months', { rate: Number(p.interest_rate), months: p.max_months })}${p.description ? ` · ${p.description}` : ''}`} />
                                 ))}
                             </Card>
                         </Section>
@@ -271,7 +272,7 @@ function Apply({ sacco, types, wallet, phone, onOpenWallet, onBack, onSent }: { 
         <>
             <Pressable onPress={() => (step > 1 ? setStep(step - 1) : onBack())} className="flex-row items-center self-start" style={{ gap: 4 }} hitSlop={10} accessibilityRole="button">
                 <Ionicons name="chevron-back" size={18} color={theme.primary} />
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{step > 1 ? tx('Back') : tx('All loans')}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{step > 1 ? tx('Back') : tx('All loans')}</Text>
             </Pressable>
             <View style={{ gap: 6 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19 }}>{step === 1 ? tx('The loan') : step === 2 ? tx('Your income and payment') : tx('Your guarantors')}</Text>
@@ -316,14 +317,14 @@ function Apply({ sacco, types, wallet, phone, onOpenWallet, onBack, onSent }: { 
                                 <CustomTextField label={tx('{name} guarantees (KES)', { name: b.name })} value={b.amount} onChangeText={(v) => setBackers(backers.map((x, j) => (j === i ? { ...x, amount: digits(v) } : x)))} keyboardType="number-pad" />
                             </View>
                             <Pressable onPress={() => setBackers(backers.filter((_, j) => j !== i))} hitSlop={10} accessibilityRole="button" accessibilityLabel={tx('Remove {name}', { name: b.name })} style={{ paddingBottom: 12 }}>
-                                <Ionicons name="close-circle-outline" size={22} color="#f43f5e" />
+                                <Ionicons name="close-circle-outline" size={22} color={C.danger} />
                             </Pressable>
                         </View>
                     ))}
                     <CustomTextField label={tx('Their membership or phone number')} value={q} onChangeText={setQ} placeholder="0712345678" />
                     <SheetButton label={tx('Add this member')} icon="person-add-outline" variant="secondary" loading={busy} loadingLabel={tx('Checking…')} disabled={q.trim().length < 4} onPress={() => void addBacker()} />
                     <KV label={tx('Asked so far')} value={tx('{asked} of {need}', { asked: money(asked), need: money(need) })} strong />
-                    {asked < need ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{tx('You can apply now and add guarantors later.')}</Text> : null}
+                    {asked < need ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{tx('You can apply now and add guarantors later.')}</Text> : null}
                 </Card>
             ) : null}
 

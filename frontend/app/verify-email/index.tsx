@@ -3,6 +3,7 @@
 // Public page opened from the confirmation email: /verify-email?u=<user id>&t=<token>.
 // Works signed in or not (see app/_layout.tsx public routes).
 
+import { C } from '@/utils/looks';
 import adminUsersApi from '@/api/adminUsersApi';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -38,7 +39,7 @@ export default function VerifyEmailScreen() {
     }, [u, t]);
 
     const ok = state.kind === 'ok';
-    const color = ok ? '#10b981' : state.kind === 'error' ? '#f43f5e' : theme.primary;
+    const color = ok ? C.strong : state.kind === 'error' ? C.danger : theme.primary;
     return (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: theme.background }}>
             <View style={{ width: '100%', maxWidth: 420, alignItems: 'center', gap: 14, padding: 24, borderRadius: 24, backgroundColor: theme.panel }}>

@@ -3,6 +3,7 @@
 // Wide screens: prescriptions table (shared list-screen kit).
 // Also exports the view contract + list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminListViewProps } from '@/components/common/listScreen';
 import React from 'react';
 
@@ -76,8 +77,8 @@ export function prescriptionsListProps(p: RetailerPrescriptionsViewProps, varian
         },
         stats: [
             { label: t('Prescriptions'), value: p.counts.total.toLocaleString() },
-            { label: t('Queued'), value: p.counts.queuing.toLocaleString(), color: p.counts.queuing ? '#f59e0b' : undefined },
-            { label: t('Needs verification'), value: p.counts.needsVerification.toLocaleString(), color: p.counts.needsVerification ? '#f59e0b' : undefined },
+            { label: t('Queued'), value: p.counts.queuing.toLocaleString(), color: p.counts.queuing ? C.quiet : undefined },
+            { label: t('Needs verification'), value: p.counts.needsVerification.toLocaleString(), color: p.counts.needsVerification ? C.quiet : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

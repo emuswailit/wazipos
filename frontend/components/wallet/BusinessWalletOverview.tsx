@@ -11,14 +11,14 @@
 
 import walletApi from '@/api/walletApi';
 import { useIsWide, useListTokens } from '@/components/common/listScreen';
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { t as tt } from '@/utils/i18n';
 
 import { Activity, InOutChart, MonthCompare, SourceBreakdown, Upcoming, WaitingStrip, kes, useWalletSummary } from './WalletOverview';
 import PayoutReminderCard from './PayoutReminderCard';
+import WalletHero from './WalletHero';
 
 /** embedded: inside the Business wallet screen, which has the title and scrolls. onPayouts: opens its Payouts tab. */
 export default function BusinessWalletOverview({ embedded, onPayouts }: { embedded?: boolean; onPayouts?: () => void } = {}) {
@@ -44,8 +44,8 @@ export default function BusinessWalletOverview({ embedded, onPayouts }: { embedd
     const body = (
         <>
             {embedded ? null : <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tt('Business wallet')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.black, fontSize: 30, letterSpacing: -0.6 }}>{tt('Business wallet')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15 }}>
                     {s?.entity?.title
                         ? tt('{business}: customer payments, settlements and payouts', { business: s.entity.title })
                         : tt('Customer payments, settlements and payouts')}
@@ -53,37 +53,21 @@ export default function BusinessWalletOverview({ embedded, onPayouts }: { embedd
             </View>}
 
             {overview.error ? (
-                <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: '#f43f5e18' }}>
-                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{overview.error}</Text>
+                <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: theme.dangerSoft }}>
+                    <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 14.5 }}>{overview.error}</Text>
                 </View>
             ) : null}
             {!s && overview.loading ? <ActivityIndicator color={theme.primary} style={{ marginTop: 24 }} /> : null}
 
             {s ? (
                 <>
-                    <View className="rounded-2xl p-5" style={{ backgroundColor: '#0f766e', gap: 10 }}>
-                        <View className="flex-row items-center justify-between gap-3">
-                            <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12.5 }}>{tt('Available balance')}</Text>
-                            <Pressable onPress={reload} hitSlop={8} disabled={overview.loading} accessibilityRole="button" accessibilityLabel={tt('Refresh')}>
-                                {overview.loading ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="refresh" size={18} color="#fff" />}
-                            </Pressable>
-                        </View>
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30 }}>{s.balance === null ? tt('Unavailable') : kes(s.balance)}</Text>
-                        <View className="flex-row flex-wrap items-center justify-between" style={{ gap: 10 }}>
-                            <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>
-                                {tt('Wallet {account_number}', { account_number: s.wallet.account_number })}
-                            </Text>
-                            <Pressable
-                                onPress={onPayouts}
-                                accessibilityRole="button"
-                                className="flex-row items-center rounded-lg px-3 py-2"
-                                style={{ gap: 6, backgroundColor: 'rgba(255,255,255,0.18)' }}
-                            >
-                                <Ionicons name="arrow-up-circle-outline" size={15} color="#fff" />
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tt('Payouts')}</Text>
-                            </Pressable>
-                        </View>
-                    </View>
+                    <WalletHero
+                        balance={s.balance}
+                        account={tt('Wallet {account_number}', { account_number: s.wallet.account_number })}
+                        onRefresh={reload}
+                        refreshing={overview.loading}
+                        main={{ label: tt('Payouts'), icon: 'arrow-up', onPress: onPayouts }}
+                    />
                     <WaitingStrip summary={s} business />
                     <PayoutReminderCard scope="BUSINESS" />
                     <Upcoming summary={s} business />

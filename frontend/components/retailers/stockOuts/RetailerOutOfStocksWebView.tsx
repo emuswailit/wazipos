@@ -4,6 +4,7 @@
 // Orders: compact header line, one table card with a toolbar, shared PaginationBar.
 // Pills, formatters and filter helpers are exported for the mobile view.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
@@ -55,10 +56,10 @@ export const STOCKOUT_FILTER_ICONS: Record<StockOutFilter, keyof typeof Ionicons
 
 export const STOCKOUT_FILTER_COLORS: Record<StockOutFilter, string | null> = {
     ALL: null, // theme primary
-    PENDING: '#f59e0b',
-    OFFERS: '#10b981',
-    SPECIAL: '#8b5cf6',
-    ORDERED: '#64748b',
+    get PENDING() { return C.quiet; },
+    get OFFERS() { return C.strong; },
+    get SPECIAL() { return C.strong; },
+    get ORDERED() { return C.quiet; },
 };
 
 function offerCount(item: RetailerOutOfStockNormalized): number {
@@ -142,9 +143,9 @@ function notifyNoOffers(productTitle: string) {
  * ======================================================= */
 
 const STATE_META: Record<StockOutState, { label: string; bg: string; fg: string }> = {
-    pending: { label: 'Waiting', bg: 'rgba(245,158,11,0.14)', fg: '#f59e0b' },
-    ordered: { label: 'Ordered', bg: 'rgba(100,116,139,0.15)', fg: '#64748b' },
-    draft: { label: 'Not uploaded', bg: 'rgba(59,130,246,0.14)', fg: '#3b82f6' },
+    pending: { label: 'Waiting', get bg() { return C.a(C.quiet, 0.14); }, get fg() { return C.quiet; } },
+    ordered: { label: 'Ordered', bg: 'rgba(100,116,139,0.15)', get fg() { return C.quiet; } },
+    draft: { label: 'Not uploaded', get bg() { return C.a(C.strong, 0.14); }, get fg() { return C.strong; } },
 };
 
 export function StateBadge({ item, size = 'md' }: { item: RetailerOutOfStockNormalized; size?: 'sm' | 'md' }) {
@@ -179,16 +180,16 @@ export function OffersChip({ item, onPress, size = 'md' }: { item: RetailerOutOf
             style={{
                 paddingHorizontal: size === 'sm' ? 8 : 10,
                 height: size === 'sm' ? 24 : 28,
-                backgroundColor: has ? 'rgba(16,185,129,0.12)' : isDarkMode ? 'rgba(148,163,184,0.10)' : 'rgba(148,163,184,0.14)',
+                backgroundColor: has ? C.a(C.strong, 0.12) : isDarkMode ? 'rgba(148,163,184,0.10)' : 'rgba(148,163,184,0.14)',
                 ...webPointer,
             }}
         >
-            <Ionicons name="pricetags-outline" size={size === 'sm' ? 11 : 12} color={has ? '#10b981' : theme.textDark} />
-            <Text style={{ color: has ? '#10b981' : theme.textDark, fontFamily: theme.font.bold, fontSize: size === 'sm' ? 11 : 12 }} numberOfLines={1}>
+            <Ionicons name="pricetags-outline" size={size === 'sm' ? 11 : 12} color={has ? C.strong : theme.textDark} />
+            <Text style={{ color: has ? C.strong : theme.textDark, fontFamily: theme.font.bold, fontSize: size === 'sm' ? 11 : 12 }} numberOfLines={1}>
                 {has ? t('{n} offer{value}', { n, value: n === 1 ? '' : 's' }) : t('No offers')}
             </Text>
             {has && best !== null ? (
-                <Text style={{ color: '#10b981', fontFamily: theme.font.medium, fontSize: size === 'sm' ? 10 : 11, opacity: 0.85 }} numberOfLines={1}>
+                <Text style={{ color: C.strong, fontFamily: theme.font.medium, fontSize: size === 'sm' ? 10 : 11, opacity: 0.85 }} numberOfLines={1}>
                     {t('· from {best}', { best: formatKES(best) })}
                 </Text>
             ) : null}
@@ -199,7 +200,7 @@ export function OffersChip({ item, onPress, size = 'md' }: { item: RetailerOutOf
 /** All / Waiting / Has offers / Special / Ordered chips with counts. */
 function StockOutFilterChips({ value, onChange, counts }: { value: StockOutFilter; onChange: (f: StockOutFilter) => void; counts: Record<StockOutFilter, number> }) {
     const { theme, isDarkMode } = useAuth();
-    const idleBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const idleBorder = isDarkMode ? C.nightLine : C.line;
     return (
         <View className="flex-row flex-wrap items-center gap-1.5">
             {STOCKOUT_FILTERS.map((f) => {
@@ -216,8 +217,8 @@ function StockOutFilterChips({ value, onChange, counts }: { value: StockOutFilte
                         style={{ borderColor: active ? color : idleBorder, backgroundColor: active ? `${color}14` : 'transparent', ...webPointer }}
                     >
                         <Ionicons name={tr(STOCKOUT_FILTER_ICONS[f])} size={13} color={active ? color : theme.textDark} />
-                        <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(STOCKOUT_FILTER_LABELS[f])}</Text>
-                        <Text style={{ color: active ? color : theme.textDark, fontFamily: theme.font.medium, fontSize: 11, opacity: 0.85 }}>{n}</Text>
+                        <Text style={{ color: active ? color : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(STOCKOUT_FILTER_LABELS[f])}</Text>
+                        <Text style={{ color: active ? color : theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, opacity: 0.85 }}>{n}</Text>
                     </Pressable>
                 );
             })}
@@ -226,7 +227,7 @@ function StockOutFilterChips({ value, onChange, counts }: { value: StockOutFilte
 }
 
 export function sourceDotColor(tone: SourceTone): string {
-    return tone === 'server' ? '#10b981' : tone === 'cache' ? '#f59e0b' : '#94a3b8';
+    return tone === 'server' ? C.strong : tone === 'cache' ? C.quiet : C.subtle;
 }
 
 /* =========================================================
@@ -297,9 +298,9 @@ export function RetailerOutOfStocksWebView({
     onPageSizeChange,
 }: WebProps) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const headerBg = isDarkMode ? '#0b1220' : '#f8fafc';
-    const inputBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const headerBg = isDarkMode ? C.nightPanel : C.mist;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
 
     const hasActiveFilter = activeFilter !== 'ALL' || query.trim() !== '';
     const clearFilters = () => {
@@ -317,7 +318,7 @@ export function RetailerOutOfStocksWebView({
                     </Text>
                     <View className="flex-row items-center gap-1.5">
                         <View className="w-2 h-2 rounded-full" style={{ backgroundColor: sourceDotColor(sourceTone) }} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {sourceLabel}
                             {lastSyncedTime ? ` · ${lastSyncedTime}` : ''}
                         </Text>
@@ -326,8 +327,8 @@ export function RetailerOutOfStocksWebView({
                     <View className="flex-1" />
 
                     <InlineStat label={t('Requests')} value={counts.total.toLocaleString()} />
-                    <InlineStat label={t('Waiting')} value={counts.pending.toLocaleString()} color={counts.pending > 0 ? '#f59e0b' : undefined} />
-                    <InlineStat label={t('With offers')} value={counts.withOffers.toLocaleString()} color={counts.withOffers > 0 ? '#10b981' : undefined} />
+                    <InlineStat label={t('Waiting')} value={counts.pending.toLocaleString()} color={counts.pending > 0 ? C.quiet : undefined} />
+                    <InlineStat label={t('With offers')} value={counts.withOffers.toLocaleString()} color={counts.withOffers > 0 ? C.strong : undefined} />
 
                     <Pressable
                         onPress={onOpenCreate}
@@ -337,7 +338,7 @@ export function RetailerOutOfStocksWebView({
                         style={{ borderColor: theme.primary, backgroundColor: `${theme.primary}12`, ...webPointer }}
                     >
                         <Ionicons name="add" size={15} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Add')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Add')}</Text>
                     </Pressable>
                     <Pressable
                         onPress={onRefresh}
@@ -348,7 +349,7 @@ export function RetailerOutOfStocksWebView({
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
-                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
                             {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
@@ -371,12 +372,12 @@ export function RetailerOutOfStocksWebView({
 
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
 
                         <View className="flex-1" />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {counts.visible.toLocaleString()} {counts.visible === 1 ? t('request') : t('requests')}
                         </Text>
                     </View>
@@ -408,7 +409,7 @@ export function RetailerOutOfStocksWebView({
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                                         {hasActiveFilter ? t('No matching requests') : t('No out-of-stocks yet')}
                                     </Text>
-                                    <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                    <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                         {hasActiveFilter ? t('Try a different search or filter.') : t('Record products customers asked for that you don’t have.')}
                                     </Text>
                                     <Pressable
@@ -416,7 +417,7 @@ export function RetailerOutOfStocksWebView({
                                         className="mt-4 px-4 h-9 rounded-xl items-center justify-center border"
                                         style={{ borderColor, ...webPointer }}
                                     >
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                                             {hasActiveFilter ? t('Clear filters') : t('Add out-of-stock')}
                                         </Text>
                                     </Pressable>
@@ -457,9 +458,9 @@ export function RetailerOutOfStocksWebView({
 function InlineStat({ label, value, color }: { label: string; value: string; color?: string }) {
     const { theme, isDarkMode } = useAuth();
     return (
-        <View className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9' }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+        <View className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: isDarkMode ? C.nightPanel : C.mist }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }
@@ -468,7 +469,7 @@ function HeaderCell({ flex, align = 'left', children }: { flex: number; align?: 
     const { theme } = useAuth();
     return (
         <Text
-            style={{ flex, textAlign: align, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
+            style={{ flex, textAlign: align, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
             numberOfLines={1}
         >
             {children}
@@ -484,7 +485,7 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
     const { theme, isDarkMode } = useAuth();
     const [hovered, setHovered] = useState(false);
 
-    const borderColor = isDarkMode ? '#1e293b' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.mist;
     const hoverBg = isDarkMode ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.025)';
     const isDraft = stockOutState(item) === 'draft';
 
@@ -505,18 +506,18 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
         >
             {/* Product — full title, wrapping as needed */}
             <View style={{ flex: COLS.product, paddingRight: 12 }} className="flex-row items-start gap-3">
-                <View className="w-9 h-9 rounded-xl overflow-hidden items-center justify-center" style={{ backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9' }}>
+                <View className="w-9 h-9 rounded-xl overflow-hidden items-center justify-center" style={{ backgroundColor: isDarkMode ? C.nightPanel : C.mist }}>
                     <ImageWithFallback uri={stockOutImageUrl(item)} width={36} height={36} fallback="📦" fallbackSize={15} borderRadius={10} />
                 </View>
                 <View className="flex-1 min-w-0">
                     <View className="flex-row items-center gap-1.5">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13, lineHeight: 18, flexShrink: 1 }}>{stockOutTitle(item)}</Text>
-                        {isDraft ? <Ionicons name="cloud-upload-outline" size={13} color="#3b82f6" /> : null}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 18, flexShrink: 1 }}>{stockOutTitle(item)}</Text>
+                        {isDraft ? <Ionicons name="cloud-upload-outline" size={13} color={C.strong} /> : null}
                     </View>
                     {item.is_special_order ? (
                         <View className="flex-row items-center gap-1 mt-1">
-                            <Ionicons name="star" size={11} color="#8b5cf6" />
-                            <Text style={{ color: '#8b5cf6', fontFamily: theme.font.bold, fontSize: 11 }}>{t('Special order')}</Text>
+                            <Ionicons name="star" size={11} color={C.strong} />
+                            <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Special order')}</Text>
                         </View>
                     ) : null}
                 </View>
@@ -524,18 +525,18 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
 
             {/* Customer */}
             <View style={{ flex: COLS.customer, paddingRight: 12 }}>
-                <Text style={{ color: item.customer_name ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                <Text style={{ color: item.customer_name ? theme.text : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                     {item.customer_name || t('Walk-in')}
                 </Text>
                 {item.customer_phone ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>
                         {item.customer_phone}
                     </Text>
                 ) : null}
             </View>
 
             {/* Needed */}
-            <Text style={{ flex: COLS.qty, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13, paddingRight: 12 }} numberOfLines={1}>
+            <Text style={{ flex: COLS.qty, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 14, paddingRight: 12 }} numberOfLines={1}>
                 {Number(item.required_quantity ?? 0).toLocaleString()}
             </Text>
 
@@ -550,7 +551,7 @@ function Row({ item, isFirst, onPress, onViewOffers }: { item: RetailerOutOfStoc
             </View>
 
             {/* Created */}
-            <Text style={{ flex: COLS.created, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, paddingRight: 12 }} numberOfLines={1}>
+            <Text style={{ flex: COLS.created, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, paddingRight: 12 }} numberOfLines={1}>
                 {formatDate(item.created)}
             </Text>
 

@@ -4,6 +4,7 @@
 // to pay (mobile money), see your pickup code, cancel while unpaid, and receive the
 // goods into your stock once collected. Backend: distributors/buy.
 
+import { C } from '@/utils/looks';
 import { wholesalerBuyApi, type WholesalerOrder } from '@/api/distributorsApi';
 import { AdminListView, DetailsDock, SegmentedControl } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -66,9 +67,9 @@ export default function WholesalerPurchases() {
                 onPressItem={setViewing}
                 stats={[
                     { label: t('Orders'), value: rows.length.toLocaleString() },
-                    { label: t('To pay'), value: formatKES(due), color: due ? '#f59e0b' : undefined },
-                    { label: t('Ready to collect'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: '#8b5cf6' },
-                    { label: t('To receive'), value: rows.filter((o) => o.status === 'COLLECTED').length.toLocaleString(), color: '#10b981' },
+                    { label: t('To pay'), value: formatKES(due), color: due ? C.quiet : undefined },
+                    { label: t('Ready to collect'), value: rows.filter((o) => o.status === 'READY').length.toLocaleString(), color: C.strong },
+                    { label: t('To receive'), value: rows.filter((o) => o.status === 'COLLECTED').length.toLocaleString(), color: C.strong },
                 ]}
                 page={1}
                 pageSize={100 as any}

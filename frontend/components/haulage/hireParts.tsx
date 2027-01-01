@@ -1,5 +1,6 @@
 // components/haulage/hireParts.tsx: pieces shared by the customer's and the owner's side of a hired pickup or lorry.
 
+import { C } from '@/utils/looks';
 import { hire, work, type Answer, type HaulJob, type HaulKind, type HaulMethod, type HaulRow, type HaulSize, type HaulStatus } from '@/api/haulageApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -79,7 +80,7 @@ export function KindTiles({ value, onChange }: { value: HaulKind | null; onChang
                         style={{ flexGrow: 1, flexBasis: 136, minHeight: 88, padding: 12, gap: 6, borderRadius: 18, borderWidth: 1.5, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}12` : 'transparent', ...webPointer }}
                     >
                         <MaterialCommunityIcons name={KIND[k].icon} size={28} color={on ? theme.primary : theme.textDark} />
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tr(KIND[k].label)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tr(KIND[k].label)}</Text>
                     </Pressable>
                 );
             })}
@@ -123,11 +124,11 @@ export function JobRow({ r, first, note, onPress }: { r: HaulRow; first: boolean
                     <Text numberOfLines={1} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tr(KIND[r.kind].label)}</Text>
                     {r.price ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{money(r.price)}</Text> : null}
                 </View>
-                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{[r.origin, r.destination].filter(Boolean).join('  →  ')}</Text>
+                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{[r.origin, r.destination].filter(Boolean).join('  →  ')}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                     <Pill label={STATUS[r.status].label} tone={STATUS[r.status].tone} />
                     <Pill label={whenLabel(r)} tone={urgent(r) ? 'warning' : 'neutral'} icon="time-outline" />
-                    {note ? <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{note}</Text> : null}
+                    {note ? <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{note}</Text> : null}
                 </View>
             </View>
         </Pressable>
@@ -146,8 +147,8 @@ export function LoadCard({ r }: { r: HaulJob }) {
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 21 }}>{r.what}</Text>
             {r.photos.length ? <Photos urls={r.photos} /> : null}
-            <Way icon="ellipse" color="#10b981" text={r.origin?.name ?? t('The owner chooses where to load')} />
-            <Way icon="flag" color="#f43f5e" text={r.destination.name} />
+            <Way icon="ellipse" color={C.strong} text={r.origin?.name ?? t('The owner chooses where to load')} />
+            <Way icon="flag" color={C.danger} text={r.destination.name} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 <Pill label={SIZE[r.size]} tone="info" />
                 {r.km ? <Pill label={t('{km} km', { km: r.km })} /> : null}
@@ -163,7 +164,7 @@ function Way({ icon, color, text }: { icon: 'ellipse' | 'flag'; color: string; t
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Ionicons name={icon} size={13} color={color} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{text}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{text}</Text>
         </View>
     );
 }
@@ -265,7 +266,7 @@ export function ReasonSheet({ visible, title, note, reasons, label, busy, error,
             {note ? <Banner tone="warning" text={note} /> : null}
             <Card padded={false}>
                 {reasons.map((r, i) => (
-                    <Row key={r} first={!i} title={tr(r)} onPress={() => setReason(r)} right={<Ionicons name={reason === r ? 'radio-button-on' : 'radio-button-off'} size={20} color={reason === r ? '#dc2626' : '#94a3b8'} />} />
+                    <Row key={r} first={!i} title={tr(r)} onPress={() => setReason(r)} right={<Ionicons name={reason === r ? 'radio-button-on' : 'radio-button-off'} size={20} color={reason === r ? C.danger : C.subtle} />} />
                 ))}
             </Card>
             {error ? <Banner tone="danger" text={error} /> : null}

@@ -6,6 +6,7 @@
 // The server decides who may do what (backend transport/access.py): the business's
 // owner / administrator or its {type}SuperAdmin; drivers and conductors use the crew desk.
 
+import { C } from '@/utils/looks';
 import transportApi, { ksh } from '@/api/transportApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -72,7 +73,7 @@ export default function TransportConsole() {
                             key={k}
                             onPress={() => go(k)}
                             className="rounded-full px-3.5 py-2"
-                            style={{ borderWidth: 1, borderColor: on ? theme.primary : '#cbd5e1', backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
+                            style={{ borderWidth: 1, borderColor: on ? theme.primary : C.line, backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
                         >
                             <Text style={{ color: on ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: width < 500 ? 12 : 13 }}>{label}</Text>
                         </Pressable>
@@ -118,9 +119,9 @@ function Overview({ go }: { go: (t: Tab) => void }) {
             <RefreshControl refreshing={false} />
             <Card title={tx('Today · {title}', { title: data.entity.title })} sub={data.today.date} right={<SheetButton label={tx('Refresh')} variant="ghost" onPress={() => void reload()} />}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label={tx('Takings')} value={ksh(data.today.takings)} color="#10b981" />
+                    <StatChip label={tx('Takings')} value={ksh(data.today.takings)} color={C.strong} />
                     <StatChip label={tx('Paid fares')} value={String(data.today.payments)} />
-                    <StatChip label={tx('Pending')} value={String(data.today.pending)} color={data.today.pending ? '#f59e0b' : undefined} />
+                    <StatChip label={tx('Pending')} value={String(data.today.pending)} color={data.today.pending ? C.quiet : undefined} />
                     <StatChip label={tx('Tickets')} value={String(data.today.tickets)} />
                     <StatChip label={tx('Trips')} value={String(data.today.trips)} />
                     <StatChip label={tx('Open trips')} value={String(c.open_trips)} />
@@ -143,7 +144,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
             // END REPLACED
             }
             {!c.vehicles && matatus ? (
-                <Card title={tx('Start here')} tint="#f59e0b" sub={tx('Four steps to paybill fares.')}>
+                <Card title={tx('Start here')} tint={C.quiet} sub={tx('Four steps to paybill fares.')}>
                     <Muted>{tx('1. Add crew through Team → Add a person. 2. Add each vehicle with its logbook and wallet holder: it gets its own wallet. 3. Put the conductor on the vehicle. 4. The conductor sets the trip and fare on their crew desk, and passengers pay. Saved routes are optional.')}</Muted>
                     <SheetButton label={tx('Add vehicles')} onPress={() => go('fleet')} />
                 </Card>
@@ -161,7 +162,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
                 )}
             </Card>
             {data.vehicles_without_wallet ? (
-                <Card title={tx('Vehicles without a wallet')} tint="#f43f5e" sub={tx('{vehicles_without_wallet} active vehicle(s) have no open wallet: their fares can\'t go straight to them.', { vehicles_without_wallet: data.vehicles_without_wallet })}>
+                <Card title={tx('Vehicles without a wallet')} tint={C.danger} sub={tx('{vehicles_without_wallet} active vehicle(s) have no open wallet: their fares can\'t go straight to them.', { vehicles_without_wallet: data.vehicles_without_wallet })}>
                     <SheetButton label={tx('Open their wallets')} variant="secondary" onPress={() => go('fleet')} />
                 </Card>
             ) : null}
@@ -173,7 +174,7 @@ function Tile({ title, value, onPress }: { title: string; value: string; onPress
     const t = useListTokens();
     return (
         <Pressable onPress={onPress} className="rounded-2xl p-4" style={[{ flexGrow: 1, flexBasis: 220, backgroundColor: t.theme.panel, borderWidth: 1, borderColor: t.cardBorder, gap: 4 }, t.cardShadow]}>
-            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.bold, fontSize: 12 }}>{title}</Text>
+            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.bold, fontSize: 13 }}>{title}</Text>
             <Text style={{ color: t.theme.text, fontFamily: t.theme.font.bold, fontSize: 16 }}>{value}</Text>
         </Pressable>
     );

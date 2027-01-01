@@ -8,6 +8,7 @@
 // Also how accounts first made with Google / Facebook (that sign-in was removed on
 // 2026-12-16) set their first password.
 
+import { C } from '@/utils/looks';
 import authService from '@/api/authApi';
 import LocalePickers from '@/components/common/LocalePicker';
 import AuthBrand from '@/components/auth/AuthBrand';
@@ -103,12 +104,12 @@ export default function PasswordResetScreen() {
                         <AuthBrand />
                         <View className="items-center" style={{ gap: 4 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                                {stage === 'done' ? <Ionicons name="checkmark-circle" size={20} color="#10b981" /> : null}
+                                {stage === 'done' ? <Ionicons name="checkmark-circle" size={20} color={C.strong} /> : null}
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>
                                     {stage === 'done' ? t('Password changed') : stage === 'code' ? t('Enter the code') : t('Forgot your password?')}
                                 </Text>
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 20, textAlign: 'center' }}>
                                 {stage === 'done'
                                     ? t('Sign in with your new password. For your safety, every device that was signed in has been signed out.')
                                     : stage === 'code'
@@ -116,7 +117,7 @@ export default function PasswordResetScreen() {
                                       : t("Enter your phone number or email and we'll send you a code to set a new password.")}
                             </Text>
                             {stage === 'ask' ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17, textAlign: 'center', opacity: 0.85 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17, textAlign: 'center', opacity: 0.85 }}>
                                     {t('Signed up with Google or Facebook? Use this to add a password.')}
                                 </Text>
                             ) : null}
@@ -136,7 +137,7 @@ export default function PasswordResetScreen() {
                                 autoComplete="username"
                             />
                             {identifier && !idOk ? (
-                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Enter a Kenyan phone number (e.g. 0712345678) or an email address.')}</Text>
+                                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Enter a Kenyan phone number (e.g. 0712345678) or an email address.')}</Text>
                             ) : null}
                             {note ? <InlineNotice tone={note.ok ? 'success' : 'danger'} message={note.text} /> : null}
                             <PrimaryCTA label={t('Send code')} icon={ArrowRight} onPress={() => void send()} loading={busy === 'send'} disabled={!!busy || !idOk} />
@@ -168,20 +169,20 @@ export default function PasswordResetScreen() {
                             />
                             <Pressable onPress={() => setShow((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
                                 <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(show ? 'Hide password' : 'Show password')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t(show ? 'Hide password' : 'Show password')}</Text>
                             </Pressable>
                             {password && password.length < 8 ? (
-                                <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Use at least 8 characters')}</Text>
+                                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Use at least 8 characters')}</Text>
                             ) : null}
                             <PrimaryCTA label={t('Set new password')} icon={Check} onPress={() => void reset()} loading={busy === 'reset'} disabled={!!busy || code.length !== 6 || password.length < 8} />
                             <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
                                 <Pressable onPress={() => void send()} disabled={!!busy || !!cooldown.left} hitSlop={8} style={{ opacity: busy || cooldown.left ? 0.5 : 1 }}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                                         {cooldown.left ? t('New code in {left}s', { left: cooldown.left }) : t('Send a new code')}
                                     </Text>
                                 </Pressable>
                                 <Pressable onPress={() => { setStage('ask'); setCode(''); setNote(null); }} hitSlop={8}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Use another number or email')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Use another number or email')}</Text>
                                 </Pressable>
                             </View>
                         </>
@@ -191,7 +192,7 @@ export default function PasswordResetScreen() {
 
                     {stage !== 'done' ? (
                         <Pressable onPress={() => router.replace('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                 {t('Remembered it?')} <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Sign in')}</Text>
                             </Text>
                         </Pressable>

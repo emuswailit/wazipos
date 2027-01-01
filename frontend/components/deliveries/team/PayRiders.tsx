@@ -6,6 +6,7 @@
 // picked. It is an ordinary business wallet payout: approvers first where set, then the owner
 // releases it with the code sent to their phone. Backend: payments/utils/delivery_pay.py.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type DeliveryPayBoard, type DeliveryPayee } from '@/api/deliveriesApi';
 import walletApi, { type BusinessPayout } from '@/api/walletApi';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -18,7 +19,7 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 
 const WAITING = ['PENDING_MAKER', 'PENDING_CHECKER', 'PENDING_BIZ_ADMIN'];
-const STATUS_COLOR: Partial<Record<BusinessPayout['status'], string>> = { SUCCESS: '#10b981', FAILED: '#f43f5e', REJECTED: '#f43f5e', CANCELLED: '#94a3b8', PROCESSING: '#3b82f6' };
+const STATUS_COLOR: Partial<Record<BusinessPayout['status'], string>> = { get SUCCESS() { return C.strong; }, get FAILED() { return C.danger; }, get REJECTED() { return C.danger; }, get CANCELLED() { return C.subtle; }, get PROCESSING() { return C.strong; } };
 
 export default function PayRiders() {
     const { theme, border, cardShadow } = useListTokens();
@@ -63,11 +64,11 @@ export default function PayRiders() {
         }
     };
 
-    if (!board) return error ? <Text style={{ margin: 16, color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />;
+    if (!board) return error ? <Text style={{ margin: 16, color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : <ActivityIndicator style={{ marginTop: 24 }} color={theme.primary} />;
 
     const isHolder = board.my_roles.includes('ADMINISTRATOR');
     const canPay = isHolder || board.my_roles.includes('MAKER') || board.my_roles.includes('BUSINESS_ADMINISTRATOR');
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 } as const;
     const card = { padding: 14, gap: 8, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, ...cardShadow } as const;
 
     const payee = (g: DeliveryPayee) => {
@@ -96,15 +97,15 @@ export default function PayRiders() {
                               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}
                           >
                               <Ionicons name={skipped[d.id] ? 'square-outline' : 'checkbox'} size={18} color={skipped[d.id] ? theme.textDark : theme.primary} />
-                              <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                              <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                   {tx('Order {reference}', { reference: d.order_reference })} · {new Date(d.done_at).toLocaleDateString()}
                               </Text>
-                              <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{formatKES(d.amount)}</Text>
+                              <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{formatKES(d.amount)}</Text>
                           </Pressable>
                       ))
                     : null}
                 {!g.wallet_ready ? (
-                    <Text style={{ color: '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('No open WaziPOS wallet yet. Ask them to open it, then pay.')}</Text>
+                    <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('No open WaziPOS wallet yet. Ask them to open it, then pay.')}</Text>
                 ) : picked.length && small ? (
                     <Text style={muted}>{tx('The least you can pay at once is {amount}. Pay it together with their next deliveries.', { amount: formatKES(board.min_payment) })}</Text>
                 ) : null}
@@ -138,11 +139,11 @@ export default function PayRiders() {
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(p.amount)}</Text>
-                        <Text style={{ color: STATUS_COLOR[p.status] ?? '#f59e0b', fontFamily: theme.font.bold, fontSize: 12 }}>{tx(p.status_label)}</Text>
+                        <Text style={{ color: STATUS_COLOR[p.status] ?? C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{tx(p.status_label)}</Text>
                     </View>
                 </View>
                 {waitingFor && !mustAgree && !(releasable && isHolder) ? <Text style={muted}>{tx('Waiting for {name}', { name: waitingFor })}</Text> : null}
-                {p.note && ['FAILED', 'REJECTED'].includes(p.status) ? <Text style={{ ...muted, color: '#f43f5e' }}>{p.note}</Text> : null}
+                {p.note && ['FAILED', 'REJECTED'].includes(p.status) ? <Text style={{ ...muted, color: C.danger }}>{p.note}</Text> : null}
                 {p.status === 'OTP_SENT' && isHolder ? (
                     <TextInput
                         value={otp[p.id] ?? ''}
@@ -192,16 +193,16 @@ export default function PayRiders() {
             <Text style={muted}>
                 {tx('Buyers pay you for the goods and the delivery together. Pay your riders and couriers from your business wallet into their WaziPOS wallets. Cents are rounded up to the next shilling.')}
             </Text>
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {!board.has_wallet ? (
-                <View style={{ ...card, borderColor: '#f59e0b66', backgroundColor: '#f59e0b14' }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Your business has no open wallet yet, so it cannot receive payments or pay riders. The owner opens it.')}</Text>
+                <View style={{ ...card, borderColor: C.a(C.quiet, 0.4), backgroundColor: C.a(C.quiet, 0.08) }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Your business has no open wallet yet, so it cannot receive payments or pay riders. The owner opens it.')}</Text>
                     <View style={{ flexDirection: 'row' }}>
                         <SheetButton label={tx('Open business wallet')} onPress={() => router.push('/businessWallet' as any)} />
                     </View>
                 </View>
             ) : null}
-            {board.payees.length === 0 ? <Text style={{ ...muted, fontSize: 13, paddingVertical: 12, textAlign: 'center' }}>{tx('You owe your riders nothing right now.')}</Text> : board.payees.map(payee)}
+            {board.payees.length === 0 ? <Text style={{ ...muted, fontSize: 14, paddingVertical: 12, textAlign: 'center' }}>{tx('You owe your riders nothing right now.')}</Text> : board.payees.map(payee)}
             {board.payments.length ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, marginTop: 6 }}>{tx('Payments')}</Text> : null}
             {board.payments.map(payment)}
         </ScrollView>

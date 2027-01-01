@@ -4,6 +4,7 @@
 // channel breakdowns, and the products sold (cards on phones, table on wide
 // screens; tap one for details). Kept on the device per period.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, FilterChips, type AdminListConfig } from '@/components/common/listScreen';
@@ -112,7 +113,7 @@ const config: AdminListConfig<ProductRow> = {
     badgesOf: (p) => (Number(p.returned_quantity) > 0 ? [{ label: t("{value} returned", { value: num(p.returned_quantity) }), tone: 'warning', icon: 'return-down-back-outline' }] : []),
     metaOf: (p) => t("In stock {value} · worth {value2}", { value: num(p.current_stock), value2: money(p.stock_value) }),
     metaIcon: 'layers-outline',
-    metricOf: (p) => ({ value: money(p.net_value), label: 'net', color: '#10b981' }),
+    metricOf: (p) => ({ value: money(p.net_value), label: 'net', color: C.strong }),
     primaryColumn: { label: 'Product', flex: 2 },
     columns: [
         { key: 'sold', label: 'Sold', flex: 0.7, align: 'right', render: (p) => num(p.sold_quantity) },
@@ -171,28 +172,28 @@ export default function DailySalesReport() {
                             ...(TAXES_ACTIVE ? [{ label: t('Tax'), value: money(k.tax_total) }] : []),
                             { label: t('Delivery charged'), value: money(k.shipping_total) },
                             { label: t('Returns ({returns_count})', { returns_count: k.returns_count }), value: `− ${money(k.returns_value)}`, sub: t("{value} units", { value: num(k.units_returned) }) },
-                            { label: t('Net after returns'), value: money(k.net_after_returns), color: '#10b981' },
+                            { label: t('Net after returns'), value: money(k.net_after_returns), color: C.strong },
                         ]}
                     />
                     <BreakdownCard
                         title={t('By payment method')}
                         icon="card-outline"
-                        accent="#3b82f6"
+                        accent={C.strong}
                         rows={shareRows(rep!.payment_breakdown, (p) => Number(p.net), (p) => ({ label: p.payment_method_title || t('Not set'), value: money(p.net), sub: t('{orders_count} orders · paid {paid}', { orders_count: p.orders_count, paid: money(p.paid) }) }))}
                     />
                     <BreakdownCard
                         title={t('Money collected')}
                         icon="wallet-outline"
-                        accent="#10b981"
+                        accent={C.strong}
                         rows={shareRows(rep!.collections_breakdown, (c) => Number(c.collected), (c) => ({ label: c.payment_method_title || t('Not set'), value: money(c.collected), sub: t("{transactions} payments", { transactions: c.transactions }) }))}
                     />
                     <BreakdownCard
                         title={t('Where orders came from')}
                         icon="git-branch-outline"
-                        accent="#8b5cf6"
+                        accent={C.strong}
                         rows={[
                             ...shareRows(rep!.origin_counts, (o) => Number(o.net), (o) => ({ label: titleCase(o.order_origin), value: money(o.net), sub: t("{orders_count} orders", { orders_count: o.orders_count }) })),
-                            ...shareRows(rep!.channel_counts, (c) => Number(c.net), (c) => ({ label: t("{value} channel", { value: titleCase(c.order_channel) }), value: money(c.net), sub: t("{orders_count} orders", { orders_count: c.orders_count }), color: '#0ea5e9' })),
+                            ...shareRows(rep!.channel_counts, (c) => Number(c.net), (c) => ({ label: t("{value} channel", { value: titleCase(c.order_channel) }), value: money(c.net), sub: t("{orders_count} orders", { orders_count: c.orders_count }), color: C.strong })),
                         ]}
                     />
                 </>
@@ -217,11 +218,11 @@ export default function DailySalesReport() {
                 onPressItem={setViewing}
                 header={header}
                 stats={[
-                    { label: t('Net sales'), value: money(k?.net_sales), color: '#10b981' },
+                    { label: t('Net sales'), value: money(k?.net_sales), color: C.strong },
                     { label: t('Orders'), value: num(k?.orders_count) },
                     { label: t('Units sold'), value: num(k?.units_sold) },
                     { label: t('Paid'), value: money(k?.paid_total) },
-                    { label: t('Balance due'), value: money(k?.balance_due_total), color: Number(k?.balance_due_total) > 0 ? '#f43f5e' : undefined },
+                    { label: t('Balance due'), value: money(k?.balance_due_total), color: Number(k?.balance_due_total) > 0 ? C.danger : undefined },
                 ]}
             />
         </DetailsDock>

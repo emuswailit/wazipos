@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
@@ -20,9 +21,9 @@ export default function OrdersDashboardScreen() {
     const isCurrentlyDarkMode = theme.surface !== "#f8fafc";
 
     // Style color matrix mapping
-    const masterTextColor = isCurrentlyDarkMode ? "#f8fafc" : "#0f172a";
-    const subtleBorderColor = isCurrentlyDarkMode ? "#334155" : "#e2e8f0";
-    const tableHeaderBg = isCurrentlyDarkMode ? "#1e293b" : "#f1f5f9";
+    const masterTextColor = isCurrentlyDarkMode ? C.nightText : C.ink;
+    const subtleBorderColor = isCurrentlyDarkMode ? C.nightLine : C.line;
+    const tableHeaderBg = isCurrentlyDarkMode ? C.nightLine : C.mist;
 
     const sampleOrders: OrderItem[] = [
         { id: "ORD-2026-091", clientName: "Alice Kamau", company: "Nairobi Retailers Ltd", date: "2026-07-24", totalAmount: "KES 45,200.00", paymentStatus: "Settled", itemsCount: 14 },
@@ -58,9 +59,9 @@ export default function OrdersDashboardScreen() {
 
             <View className="mb-6 max-w-md">
                 <TextInput
-                    style={{ backgroundColor: isCurrentlyDarkMode ? "#1e293b" : theme.surface, borderColor: subtleBorderColor, color: masterTextColor }}
+                    style={{ backgroundColor: isCurrentlyDarkMode ? C.nightField : theme.surface, borderColor: subtleBorderColor, color: masterTextColor }}
                     className="w-full rounded-xl px-4 h-[42px] border outline-none text-sm"
-                    placeholder={t('🔍 Filter by Order ID, client name, or enterprise...')} placeholderTextColor="#64748b"
+                    placeholder={t('🔍 Filter by Order ID, client name, or enterprise...')} placeholderTextColor={C.quiet}
                     value={searchQuery} onChangeText={setSearchQuery} autoCapitalize="none"
                 />
             </View>
@@ -108,7 +109,7 @@ export default function OrdersDashboardScreen() {
                         return (
                             <TouchableOpacity
                                 key={order.id} activeOpacity={0.8}
-                                style={{ backgroundColor: isCurrentlyDarkMode ? "#1e293b" : "#ffffff", borderColor: subtleBorderColor }}
+                                style={{ backgroundColor: isCurrentlyDarkMode ? C.nightField : "#ffffff", borderColor: subtleBorderColor }}
                                 className="w-full p-4 rounded-2xl border shadow-sm flex-col mb-3 items-start"
                             >
                                 <View className="flex-row justify-between gap-3 items-center w-full mb-3">

@@ -2,6 +2,7 @@
 //
 // How a subscription payment (mobile money charge) is shown in the admin list.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDateTime, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import type { SubscriptionPaymentNormalized } from '@/databases/types';
 
@@ -19,7 +20,7 @@ const STATUS: Record<string, AdminBadge> = {
 
 export const paymentBadge = (p: SubscriptionPaymentNormalized): AdminBadge => STATUS[p.status] ?? { label: p.status, tone: 'neutral' };
 
-const STATUS_COLOR: Record<string, string> = { SUCCESS: '#10b981', PENDING: '#f59e0b', FAILED: '#f43f5e', CANCELLED: '#64748b' };
+const STATUS_COLOR: Record<string, string> = { get SUCCESS() { return C.strong; }, get PENDING() { return C.quiet; }, get FAILED() { return C.danger; }, get CANCELLED() { return C.quiet; } };
 
 export const subscriptionPaymentsConfig: AdminListConfig<SubscriptionPaymentNormalized> = {
     title: 'Subscription payments',
@@ -30,9 +31,9 @@ export const subscriptionPaymentsConfig: AdminListConfig<SubscriptionPaymentNorm
     keyOf: (p, i) => `${p.id || 'payment'}-${i}`,
     titleOf: (p) => textOr(p.reference_number, 'Payment'),
     subtitleOf: (p) => [textOr(p.entity_title, ''), textOr(p.description, '')].filter(Boolean).join(' · ') || null,
-    avatarOf: (p) => ({ icon: 'receipt-outline', color: STATUS_COLOR[p.status] ?? '#64748b' }),
+    avatarOf: (p) => ({ icon: 'receipt-outline', color: STATUS_COLOR[p.status] ?? C.quiet }),
     badgesOf: (p) => [paymentBadge(p)],
-    metricOf: (p) => ({ value: formatKES(p.amount), label: 'amount', color: p.status === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: formatKES(p.amount), label: 'amount', color: p.status === 'SUCCESS' ? C.strong : undefined }),
     metaOf: (p) => formatDateTime(p.created),
     metaIcon: 'time-outline',
     primaryColumn: { label: 'Reference', flex: 2 },

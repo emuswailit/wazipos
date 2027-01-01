@@ -15,6 +15,7 @@
 // pair still missing (from distance). A national courier's card has a line
 // per office pair, so lines come a page at a time.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type Office, type OfficeCharge, type PriceListGaps, type RateCard, type RateCardLine, type RateCardLinesPage } from '@/api/deliveriesApi';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -113,7 +114,7 @@ export default function CourierRateCharts() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <View style={{ flex: 1, gap: 2 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Rate charts')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {t('Every charge from dispatch office to pickup office, by route and weight. Buyers are offered only routes your price list fully covers.')}
                         </Text>
                     </View>
@@ -123,7 +124,7 @@ export default function CourierRateCharts() {
                     <SheetButton label={t('New rate card')} icon="add" onPress={() => setEditingCard('new')} />
                 </View>
                 {gaps?.pairs ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{offices} offices with a location · {pairs} office pairs to price: every pair needs a price.', { offices: gaps.offices, pairs: gaps.pairs.toLocaleString() })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{offices} offices with a location · {pairs} office pairs to price: every pair needs a price.', { offices: gaps.offices, pairs: gaps.pairs.toLocaleString() })}
                         {isDemo ? t(' This demo business can fill missing pairs with approximate prices from distance.') : ''}
                     </Text>
                 ) : null}
@@ -137,7 +138,7 @@ export default function CourierRateCharts() {
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}{c.is_active ? '' : t(' (off)')}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {Number(c.value_percent) ? t('+{value_percent}% of goods\' value · ', { value_percent: Number(c.value_percent) }) : ''}{c.effective_from ? t('from {effective_from} · ', { effective_from: c.effective_from }) : ''}{t('{value} line(s)', { value: (c.lines_count ?? c.lines.length).toLocaleString() })}
                                 </Text>
                             </View>
@@ -146,11 +147,11 @@ export default function CourierRateCharts() {
                         </View>
                         {(pages[c.id]?.lines ?? c.lines).map((l) => (
                             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
-                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                     {place(l.origin_office_title, l.origin_county_title)} → {place(l.destination_office_title, l.destination_county_title)} · {band(l)}
                                     {l.lead_time_days != null ? t(' · {lead_time_days} day(s)', { lead_time_days: l.lead_time_days }) : ''}
                                 </Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                     {formatKES(l.price)}{!l.max_kg && Number(l.extra_per_kg) ? t(' + {extra_per_kg}/kg', { extra_per_kg: formatKES(l.extra_per_kg) }) : ''}
                                 </Text>
                                 <SheetButton label="" icon="create-outline" variant="ghost" onPress={() => setEditingLine({ card: c, line: l })} />
@@ -159,7 +160,7 @@ export default function CourierRateCharts() {
                         ))}
                         {(c.lines_count ?? 0) > c.lines.length ? (
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6 }}>
-                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {pages[c.id]
                                         ? t('Page {page} of {pages} · {count} lines', { page: pages[c.id].page, pages: pages[c.id].pages, count: pages[c.id].count.toLocaleString() })
                                         : t('Showing the first {count} of {value} lines', { count: c.lines.length, value: (c.lines_count ?? 0).toLocaleString() })}
@@ -171,13 +172,13 @@ export default function CourierRateCharts() {
                             </View>
                         ) : null}
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: border }}>
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Office charges')}</Text>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Office charges')}</Text>
                             <SheetButton label={t('Set office charges')} icon="add" variant="secondary" onPress={() => setEditingCharge({ card: c, charge: null })} />
                         </View>
                         {(c.office_charges ?? []).map((x) => (
                             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: border }}>
-                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{x.office_title}</Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{x.office_title}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                     {t('dispatch {dispatch_fee} · pickup {pickup_fee}', { dispatch_fee: formatKES(x.dispatch_fee), pickup_fee: formatKES(x.pickup_fee) })}
                                 </Text>
                                 <SheetButton label="" icon="create-outline" variant="ghost" onPress={() => setEditingCharge({ card: c, charge: x })} />
@@ -197,10 +198,10 @@ export default function CourierRateCharts() {
 /** What the price list still misses: those routes aren't offered to buyers. */
 function GapsPanel({ gaps }: { gaps: PriceListGaps }) {
     const { theme } = useListTokens();
-    const tone = gaps.complete ? '#10b981' : '#f59e0b';
+    const tone = gaps.complete ? C.strong : C.quiet;
     const list = (title: string, items: string[], more = 0) =>
         items.length ? (
-            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
                 <Text style={{ fontFamily: theme.font.bold }}>{title}: </Text>
                 {items.slice(0, 12).join(', ')}
                 {items.length > 12 || more > items.length ? t(' and {value} more', { value: Math.max(items.length, more) - Math.min(items.length, 12) }) : ''}
@@ -209,7 +210,7 @@ function GapsPanel({ gaps }: { gaps: PriceListGaps }) {
     return (
         <View style={{ padding: 12, gap: 6, borderRadius: 14, borderWidth: 1, borderColor: tone, backgroundColor: `${tone}14` }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{gaps.complete ? t('Price list complete') : t('Price list incomplete')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{gaps.summary}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{gaps.summary}</Text>
             {list(t("Offices without charges"), gaps.offices_without_charges)}
             {list(t("Routes without a price"), gaps.missing_routes.map((r) => `${r.from} → ${r.to}`), gaps.missing_routes_count)}
             {list(t("No \"and above\" weight band"), gaps.no_open_band)}

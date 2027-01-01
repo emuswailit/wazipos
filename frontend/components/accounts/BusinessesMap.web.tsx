@@ -2,6 +2,7 @@
 // Google Maps). Same loader settings as components/shoppers/CustomMapView.web so the
 // script is loaded once.
 
+import { C } from '@/utils/looks';
 import { GoogleMap, MarkerF, useJsApiLoader } from '@react-google-maps/api';
 import React, { useCallback } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -13,10 +14,10 @@ import { t } from '@/utils/i18n';
 const STATIC_MAP_LIBRARIES: any[] = [];
 
 const DARK_STYLE = [
-    { elementType: 'geometry', stylers: [{ color: '#13244d' }] },
-    { elementType: 'labels.text.fill', stylers: [{ color: '#a8b5d6' }] },
-    { elementType: 'labels.text.stroke', stylers: [{ color: '#0b1733' }] },
-    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#08122b' }] },
+    { elementType: 'geometry', stylers: [{ get color() { return C.ink; } }] },
+    { elementType: 'labels.text.fill', stylers: [{ get color() { return C.subtle; } }] },
+    { elementType: 'labels.text.stroke', stylers: [{ get color() { return C.ink; } }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ get color() { return C.ink; } }] },
 ];
 
 export default function BusinessesMap({ entities, selectedId, onSelect, height, isDarkMode }: BusinessesMapProps) {
@@ -33,8 +34,8 @@ export default function BusinessesMap({ entities, selectedId, onSelect, height, 
 
     if (loadError) {
         return (
-            <View style={{ height, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#eef3fd' }}>
-                <Text style={{ color: '#3c4a6b' }}>{t('The map could not load. Check your connection.')}</Text>
+            <View style={{ height, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.mist }}>
+                <Text style={{ color: C.quiet }}>{t('The map could not load. Check your connection.')}</Text>
             </View>
         );
     }

@@ -1,5 +1,6 @@
 // components/rides/rideParts.tsx: pieces shared by the passenger's and the rider's ride screens.
 
+import { C } from '@/utils/looks';
 import { fileUrl, passenger, rider, type LatLng, type Place, type ReportKind, type Ride, type RideMethod, type RideStatus, type TripRow } from '@/api/ridesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -52,7 +53,7 @@ export function RideLayout({ map, children }: { map: React.ReactNode; children: 
 
 export function Muted({ children, center }: { children: React.ReactNode; center?: boolean }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18, textAlign: center ? 'center' : 'left' }}>{children}</Text>;
 }
 
 export function Heading({ children, size = 19 }: { children: React.ReactNode; size?: number }) {
@@ -64,8 +65,8 @@ export function Heading({ children, size = 19 }: { children: React.ReactNode; si
 export function FromTo({ from, to, onFrom, onTo }: { from: string; to: string; onFrom?: () => void; onTo?: () => void }) {
     return (
         <Card padded={false}>
-            <Row first icon="ellipse" color="#10b981" title={t(from)} subtitle={t('Pickup')} onPress={onFrom} />
-            <Row icon="flag" color="#f43f5e" title={t(to)} subtitle={t('Destination')} onPress={onTo} />
+            <Row first icon="ellipse" color={C.strong} title={t(from)} subtitle={t('Pickup')} onPress={onFrom} />
+            <Row icon="flag" color={C.danger} title={t(to)} subtitle={t('Destination')} onPress={onTo} />
         </Card>
     );
 }
@@ -78,7 +79,7 @@ export function RoundAction({ icon, label, onPress, color }: { icon: IconName; l
             <View className="w-12 h-12 rounded-full items-center justify-center" style={{ backgroundColor: `${c}18` }}>
                 <Ionicons name={icon} size={21} color={c} />
             </View>
-            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{label}</Text>
+            <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -99,7 +100,7 @@ export function Stars({ value, onChange, size = 34 }: { value: number; onChange?
         <View className="flex-row justify-center" style={{ gap: 6 }}>
             {[1, 2, 3, 4, 5].map((n) => (
                 <Pressable key={n} disabled={!onChange} onPress={() => onChange?.(n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={t('{n} stars', { n })}>
-                    <Ionicons name={n <= value ? 'star' : 'star-outline'} size={size} color="#f59e0b" />
+                    <Ionicons name={n <= value ? 'star' : 'star-outline'} size={size} color={C.quiet} />
                 </Pressable>
             ))}
         </View>

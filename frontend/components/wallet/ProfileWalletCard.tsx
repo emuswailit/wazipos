@@ -5,6 +5,7 @@
 // the account already has every detail JamboPay needs. Otherwise the button
 // goes to My Wallet, which asks for the missing ID, date of birth or gender.
 
+import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk, type MyWallet } from '@/api/walletApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { Pressable } from '@/components/common/StablePressable';
@@ -93,11 +94,11 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                 <ActivityIndicator color={theme.primary} />
             ) : error && !data ? (
                 <Pressable onPress={load}>
-                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{error} Tap to retry.', { error })}</Text>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{error} Tap to retry.', { error })}</Text>
                 </Pressable>
             ) : data?.collect_all && !active ? (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                         {data.payout_accounts
                             ? t('WaziPOS pays what you are owed to your payout account ({count} saved).', { count: data.payout_accounts })
                             : t('Add a payout account (M-Pesa, Airtel Money, bank, till or paybill) so WaziPOS can pay you what you are owed.')}
@@ -121,9 +122,9 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                         <Ionicons name="wallet-outline" size={20} color={theme.primary} />
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Current balance')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Current balance')}</Text>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{money(data!.balance)}</Text>
-                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
+                        <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                             {t('Wallet {account_number}', { account_number: data!.wallet!.account_number })}
                             {data!.uses_as_payout_account ? t(' · your payout account') : ''}
                         </Text>
@@ -138,7 +139,7 @@ export default function ProfileWalletCard({ theme }: { theme: any }) {
                 </>
             ) : (
                 <>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                         {data?.wallet?.status === 'SUSPENDED'
                             ? t('Your wallet was suspended. Contact WaziPOS support.')
                             : t('You have no WaziPOS wallet yet. It is free and optional: load money by M-Pesa or Airtel Money and pay it out any time.')}
@@ -171,8 +172,8 @@ function PayOutButton({ theme, onPress }: { theme: any; onPress: () => void }) {
         >
             <Ionicons name="arrow-up-circle-outline" size={18} color={theme.primary} />
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Pay out')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('M-Pesa · Airtel Money · Bank · Till · Paybill')}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('Pay out')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('M-Pesa · Airtel Money · Bank · Till · Paybill')}</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
         </Pressable>

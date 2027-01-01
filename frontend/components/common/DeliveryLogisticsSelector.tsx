@@ -1,5 +1,6 @@
 // components/common/DeliveryLogisticsSelector.tsx
 
+import { C } from '@/utils/looks';
 import { EmployeePicker } from '@/components/common/EmployeePicker';
 import { useAuth } from '@/context/AuthContext';
 import { CheckCircle2, Search, X } from 'lucide-react-native';
@@ -72,8 +73,8 @@ export function DeliveryLogisticsSelector({
     const [pointSearch, setPointSearch] = useState("");
     const [showPointList, setShowPointList] = useState(false);
 
-    const borderColor = isDarkMode ? "#1e293b" : "#e8edf2";
-    const subtleBg = isDarkMode ? "#0f172a" : "#f1f5f9";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
 
     const isCourierBased = deliveryMethod === "DELIVERY" || deliveryMethod === "COURIER";
 
@@ -113,10 +114,10 @@ export function DeliveryLogisticsSelector({
                     {isRetailerDelivery && <CheckCircle2 size={12} color="#fff" />}
                 </View>
                 <View className="flex-1">
-                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.text }}>
+                    <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.text }}>
                         {tx('Fulfilled by Retailer Staff')}
                     </Text>
-                    <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark }}>
+                    <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.textDark }}>
                         {tx('Free delivery (No third-party courier)')}
                     </Text>
                 </View>
@@ -125,7 +126,7 @@ export function DeliveryLogisticsSelector({
             {/* 🟢 EMPLOYEE PICKER */}
             {isRetailerDelivery ? (
                 <View className="mt-2" style={{ zIndex: 1000 }}>
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
                         {tx('Assign Store Delivery Staff')}
                     </Text>
                     <EmployeePicker
@@ -139,7 +140,7 @@ export function DeliveryLogisticsSelector({
                 /* LOGISTICS UI (Hidden if Retailer is delivering) */
                 <View>
                     {/* STEP 1: Transporter */}
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
                         1. {deliveryMethod === "DELIVERY" ? tx('Select Transporter') : tx('Select Rider')}
                     </Text>
 
@@ -157,7 +158,7 @@ export function DeliveryLogisticsSelector({
                                 backgroundColor: `${theme.primary}10`,
                             }}
                         >
-                            <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.primary }}>
+                            <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.primary }}>
                                 {selectedCourierName || tx('Selected')}
                             </Text>
                             <TouchableOpacity
@@ -200,7 +201,7 @@ export function DeliveryLogisticsSelector({
                                         height: "100%",
                                         marginLeft: 8,
                                         fontFamily: theme.font.regular,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                         color: theme.text,
                                         ...webNoOutline,
                                     }}
@@ -230,14 +231,14 @@ export function DeliveryLogisticsSelector({
                                                         ...webPointer,
                                                     }}
                                                 >
-                                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: theme.text }}>
+                                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.text }}>
                                                         {getCourierName(c)}
                                                     </Text>
                                                 </TouchableOpacity>
                                             ))}
                                         </View>
                                     ) : (
-                                        <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark, marginTop: 8 }}>
+                                        <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textDark, marginTop: 8 }}>
                                             {courierSearch ? tx('No results matching "{courierSearch}"', { courierSearch }) : tx('No transporters available right now.')}
                                         </Text>
                                     )}
@@ -249,7 +250,7 @@ export function DeliveryLogisticsSelector({
                     {/* STEP 2: Drop-off Point (Only for DELIVERY) */}
                     {deliveryMethod === "DELIVERY" && selectedCourierId && (
                         <View style={{ marginTop: 16, zIndex: 900 }}>
-                            <Text style={{ fontFamily: theme.font.bold, fontSize: 10, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase", color: theme.textDark, marginBottom: 8 }}>
                                 {tx('2. Select Drop-off Point')}
                             </Text>
 
@@ -268,10 +269,10 @@ export function DeliveryLogisticsSelector({
                                     }}
                                 >
                                     <View style={{ flex: 1 }}>
-                                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.primary }}>
+                                        <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.primary }}>
                                             {getPointName(selectedCollectionPoint)}
                                         </Text>
-                                        <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.primary, opacity: 0.8, marginTop: 2 }}>
+                                        <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.primary, opacity: 0.8, marginTop: 2 }}>
                                             {getPointAddress(selectedCollectionPoint)}
                                         </Text>
                                     </View>
@@ -309,7 +310,7 @@ export function DeliveryLogisticsSelector({
                                                 height: "100%",
                                                 marginLeft: 8,
                                                 fontFamily: theme.font.regular,
-                                                fontSize: 13,
+                                                fontSize: 14,
                                                 color: theme.text,
                                                 ...webNoOutline,
                                             }}
@@ -339,17 +340,17 @@ export function DeliveryLogisticsSelector({
                                                                 ...webPointer,
                                                             }}
                                                         >
-                                                            <Text style={{ fontFamily: theme.font.semibold, fontSize: 13, color: theme.text }}>
+                                                            <Text style={{ fontFamily: theme.font.semibold, fontSize: 14, color: theme.text }}>
                                                                 {getPointName(p)}
                                                             </Text>
-                                                            <Text style={{ fontFamily: theme.font.regular, fontSize: 11, color: theme.textDark, marginTop: 2 }}>
+                                                            <Text style={{ fontFamily: theme.font.regular, fontSize: 12.5, color: theme.textDark, marginTop: 2 }}>
                                                                 {getPointAddress(p)}
                                                             </Text>
                                                         </TouchableOpacity>
                                                     ))}
                                                 </View>
                                             ) : (
-                                                <Text style={{ fontFamily: theme.font.regular, fontSize: 12, color: theme.textDark, marginTop: 8 }}>
+                                                <Text style={{ fontFamily: theme.font.regular, fontSize: 13, color: theme.textDark, marginTop: 8 }}>
                                                     {pointSearch ? tx('No points matching "{pointSearch}"', { pointSearch }) : tx('No collection points available for this transporter.')}
                                                 </Text>
                                             )}

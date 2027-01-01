@@ -20,8 +20,8 @@ export function StatChip({ label, value, color }: { label: string; value: string
     const { theme, chipBg } = useListTokens();
     return (
         <View className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg" style={{ backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t(label)}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t(label)}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }
@@ -86,14 +86,14 @@ export function SegmentedControl<K extends string>({
                         onPress={() => onChange(o.key)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
-                        className={`items-center justify-center ${isMobile ? 'flex-1 h-9 rounded-xl' : 'px-3.5 h-7 rounded-lg'}`}
+                        className={`items-center justify-center ${isMobile ? 'flex-1 h-10 rounded-xl' : 'px-3.5 h-9 rounded-lg'}`}
                         style={{
                             backgroundColor: active ? theme.panel : 'transparent',
                             ...(active ? (isWeb ? ({ boxShadow: '0 1px 2px rgba(15,23,42,0.08)' } as any) : { elevation: 1 }) : {}),
                             ...webPointer,
                         }}
                     >
-                        <Text style={{ color: active ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: isMobile ? 13 : 12 }}>
+                        <Text style={{ color: active ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: isMobile ? 15 : 14 }}>
                             {t(o.label)}
                         </Text>
                     </Pressable>
@@ -136,17 +136,17 @@ export function FilterChips<K extends string>({
                         onPress={() => onChange(o.key)}
                         accessibilityRole="button"
                         accessibilityState={{ selected: active }}
-                        className="flex-row items-center gap-1.5 px-3 h-8 rounded-full border"
+                        className="flex-row items-center gap-1.5 px-3.5 h-10 rounded-full border"
                         style={{
                             borderColor: active ? theme.primary : border,
-                            backgroundColor: active ? `${theme.primary}12` : 'transparent',
+                            backgroundColor: active ? theme.primary : theme.panel,
                             ...webPointer,
                         }}
                     >
-                        {o.icon ? <Ionicons name={o.icon} size={13} color={active ? theme.primary : theme.textDark} /> : null}
-                        <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t(o.label)}</Text>
+                        {o.icon ? <Ionicons name={o.icon} size={15} color={active ? '#fff' : theme.textDark} /> : null}
+                        <Text style={{ color: active ? '#fff' : theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{t(o.label)}</Text>
                         {o.count !== undefined ? (
-                            <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{o.count}</Text>
+                            <Text style={{ color: active ? '#fff' : theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{o.count}</Text>
                         ) : null}
                     </Pressable>
                 );
@@ -183,7 +183,7 @@ export function EmptyState({
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{t(title)}</Text>
             {message ? (
-                <Text className="mt-1 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text className="mt-1 text-center" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {t(message)}
                 </Text>
             ) : null}
@@ -193,7 +193,7 @@ export function EmptyState({
                     className="mt-4 px-5 h-10 rounded-full items-center justify-center"
                     style={{ backgroundColor: theme.primary, ...webPointer }}
                 >
-                    <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
+                    <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
                         {t(actionLabel)}
                     </Text>
                 </Pressable>

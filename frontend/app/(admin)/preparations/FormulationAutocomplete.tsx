@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import formulationsApi from "@/api/drugs/formulationsApi";
 import useApi from "@/hooks/useApi";
 import { useEffect, useMemo, useState } from "react";
@@ -64,14 +65,14 @@ export default function FormulationAutocomplete({
                 }}
                 value={search}
                 placeholder={getFormulationsApi.loading ? t('Loading metrics...') : t('Pick formulation medium...')}
-                placeholderTextColor="#64748b"
+                placeholderTextColor={C.quiet}
                 // 🌟 UPDATED: Uses theme.primary color matrix instead of structural gray borders
-                style={{ backgroundColor: theme.background, borderColor: hasError ? "#ef4444" : theme.primary, color: theme.text }}
+                style={{ backgroundColor: theme.background, borderColor: hasError ? C.danger : theme.primary, color: theme.text }}
                 className="w-full rounded-xl px-4 h-[42px] border text-sm font-medium outline-none"
             />
             {open && (
                 <View
-                    style={{ backgroundColor: isDarkMode ? "#0f172a" : "#ffffff", borderColor: theme.primary, zIndex: 9999 }}
+                    style={{ backgroundColor: isDarkMode ? C.nightPanel : "#ffffff", borderColor: theme.primary, zIndex: 9999 }}
                     className="absolute top-[68px] left-0 right-0 border rounded-xl shadow-lg max-h-[150px] overflow-hidden bg-white dark:bg-slate-900"
                 >
                     <ScrollView keyboardShouldPersistTaps="handled" nestedScrollEnabled={true}>
@@ -88,7 +89,7 @@ export default function FormulationAutocomplete({
                                         setSearch(item.title);
                                         setOpen(false);
                                     }}
-                                    style={({ pressed }) => ({ backgroundColor: pressed ? (isDarkMode ? "#1e293b" : "#f1f5f9") : "transparent" })}
+                                    style={{ backgroundColor: "transparent" }}
                                     className="px-4 py-3 border-b border-slate-700/5"
                                 >
                                     <Text style={{ color: selectedValue === item.id ? theme.primary : theme.text }} className={`text-xs ${selectedValue === item.id ? 'font-black' : 'font-medium'}`}>

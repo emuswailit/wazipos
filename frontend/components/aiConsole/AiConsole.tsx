@@ -10,6 +10,7 @@
 //   Tokens     the person's own balance; "Buy tokens" (BuyTokensSheet) by mobile money from any
 //              number, or from their WaziPOS wallet.
 
+import { C } from '@/utils/looks';
 import aiConsoleApi, { type ChatView, type ConsoleFile, type ConsoleHome, type ConsoleTier, type ConsoleTurn, type Payer, type PickedFile } from '@/api/aiConsoleApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SegmentedControl, SheetButton, StatChip, useListTokens } from '@/components/common/listScreen';
@@ -24,10 +25,10 @@ import { t } from '@/utils/i18n';
 import BuyTokensSheet from './BuyTokensSheet';
 import { imageUri, saveFile } from './files';
 
-const VIOLET = '#7c3aed';
-const RED = '#f43f5e';
-const GOLD = '#f5b301';
-const GREEN = '#10b981';
+
+
+
+
 const n = (v: string | number | null | undefined) => Number(v ?? 0) || 0;
 const tokens = (v: string | number) => n(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
@@ -65,12 +66,12 @@ export default function AiConsole() {
             keyboardShouldPersistTaps="handled"
         >
             <View className="flex-row items-center" style={{ gap: 10, flexWrap: 'wrap' }}>
-                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: VIOLET, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name="sparkles" size={21} color="#fff" />
                 </View>
                 <View style={{ flex: 1, minWidth: 200 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 20 }}>{t('WaziPOS AI')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('Ask anything, attach files, search the web, analyse data and make documents. Pay per answer in tokens.')}
                     </Text>
                 </View>
@@ -80,7 +81,7 @@ export default function AiConsole() {
             <Status error={home.error} loading={home.loading && !h} />
             {h ? (
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label={t('My tokens')} value={tokens(h.balance)} color={n(h.balance) > 0 ? GREEN : RED} />
+                    <StatChip label={t('My tokens')} value={tokens(h.balance)} color={n(h.balance) > 0 ? C.strong : C.danger} />
                     {h.business ? <StatChip label={h.business.title} value={tokens(h.business.balance)} /> : null}
                     {h.expiry?.expires_at ? <StatChip label={t('Expire {day}', { day: new Date(h.expiry.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })} value={tokens(h.expiry.tokens ?? 0)} /> : null}
                     <StatChip label={t('Spent today')} value={`${tokens(h.spent_today)} / ${tokens(h.daily_cap)}`} />
@@ -131,12 +132,12 @@ function Chats({ home, chatId, onOpen, onChanged }: { home: ConsoleHome; chatId:
                 <Pressable
                     key={c.id}
                     onPress={() => onOpen(c.id)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.id === chatId ? VIOLET : border, backgroundColor: c.id === chatId ? `${VIOLET}12` : 'transparent' }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: c.id === chatId ? C.strong : border, backgroundColor: c.id === chatId ? `${C.strong}12` : 'transparent' }}
                 >
-                    <Ionicons name="chatbubble-ellipses-outline" size={16} color={c.id === chatId ? VIOLET : theme.textDark} />
+                    <Ionicons name="chatbubble-ellipses-outline" size={16} color={c.id === chatId ? C.strong : theme.textDark} />
                     <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{c.title}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>
+                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{c.title}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                             {t('{turns} answers · {tokens} tokens · {when}', { turns: c.turns, tokens: tokens(c.tokens_charged), when: when(c.updated) })}
                         </Text>
                     </View>
@@ -255,7 +256,7 @@ function Conversation({
                     <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                         {SUGGESTIONS.map((s) => (
                             <Pressable key={s} onPress={() => setText(t(s))} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: border }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>{t(s)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{t(s)}</Text>
                             </Pressable>
                         ))}
                     </View>
@@ -267,23 +268,23 @@ function Conversation({
             {view?.long ? <Muted>{t('This chat is getting long, so each answer costs more. Start a new chat for a fresh topic.')}</Muted> : null}
             {error ? (
                 <View style={{ gap: 6 }}>
-                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text>
                     {needTokens ? <SheetButton label={t('Buy tokens')} icon="flash-outline" variant="secondary" onPress={onBuy} /> : null}
                 </View>
             ) : null}
 
             <View style={{ gap: 8, borderTopWidth: turns.length ? 1 : 0, borderColor: border, paddingTop: turns.length ? 10 : 0 }}>
                 <SegmentedControl<ConsoleTier> value={tier} onChange={setTier} options={home.tiers.map((x) => ({ key: x.value, label: t(x.label) }))} />
-                {tierInfo ? <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>{t(tierInfo.hint)}</Text> : null}
+                {tierInfo ? <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t(tierInfo.hint)}</Text> : null}
                 {home.business ? (
                     <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{t('Pay with')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('Pay with')}</Text>
                         {(['USER', 'ENTITY'] as Payer[]).map((p) => {
                             const on = payer === p;
                             const label = p === 'USER' ? t('My tokens ({n})', { n: tokens(home.balance) }) : t('{title} tokens ({n})', { title: home.business!.title, n: tokens(home.business!.balance) });
                             return (
-                                <Pressable key={p} onPress={() => setPayer(p)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: on ? VIOLET : border, backgroundColor: on ? `${VIOLET}12` : 'transparent' }}>
-                                    <Text style={{ color: on ? VIOLET : theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{label}</Text>
+                                <Pressable key={p} onPress={() => setPayer(p)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5, borderColor: on ? C.strong : border, backgroundColor: on ? `${C.strong}12` : 'transparent' }}>
+                                    <Text style={{ color: on ? C.strong : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
                                 </Pressable>
                             );
                         })}
@@ -292,10 +293,10 @@ function Conversation({
                 {files.length ? (
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                         {files.map((f) => (
-                            <View key={f.key} className="flex-row items-center" style={{ gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: f.status === 'FAILED' ? RED : border }}>
-                                {f.status === 'UPLOADING' ? <ActivityIndicator size="small" color={VIOLET} /> : <Ionicons name={f.status === 'FAILED' ? 'alert-circle' : 'document-attach-outline'} size={14} color={f.status === 'FAILED' ? RED : VIOLET} />}
-                                <Text numberOfLines={1} style={{ maxWidth: 180, color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>{f.name}</Text>
-                                {f.error ? <Text style={{ color: RED, fontSize: 11, fontFamily: theme.font.medium }}>{f.error}</Text> : null}
+                            <View key={f.key} className="flex-row items-center" style={{ gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1, borderColor: f.status === 'FAILED' ? C.danger : border }}>
+                                {f.status === 'UPLOADING' ? <ActivityIndicator size="small" color={C.strong} /> : <Ionicons name={f.status === 'FAILED' ? 'alert-circle' : 'document-attach-outline'} size={14} color={f.status === 'FAILED' ? C.danger : C.strong} />}
+                                <Text numberOfLines={1} style={{ maxWidth: 180, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{f.name}</Text>
+                                {f.error ? <Text style={{ color: C.danger, fontSize: 12.5, fontFamily: theme.font.medium }}>{f.error}</Text> : null}
                                 <Pressable onPress={() => setFiles((all) => all.filter((x) => x.key !== f.key))} hitSlop={6} accessibilityLabel={t('Remove file')}>
                                     <Ionicons name="close" size={14} color={theme.textDark} />
                                 </Pressable>
@@ -319,7 +320,7 @@ function Conversation({
                     />
                     <SheetButton label={t('Send')} icon="send" loading={sending} loadingLabel={t('Sending…')} disabled={pending || uploading || (!text.trim() && !ready.length)} onPress={() => send()} />
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 10.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                     {t('Images, PDF, Word, Excel, PowerPoint, CSV and text files up to {mb} MB. You pay for what each answer uses; the cost shows under it.', { mb: home.limits.max_file_mb })}
                 </Text>
             </View>
@@ -354,42 +355,42 @@ function TurnView({ turn, onChanged, onBuy }: { turn: ConsoleTurn; onChanged: ()
                         {turn.files.map((f) => (
                             <View key={f.id} className="flex-row items-center" style={{ gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: chipBg }}>
                                 <Ionicons name={f.kind === 'IMAGE' ? 'image-outline' : 'document-outline'} size={12} color={theme.textDark} />
-                                <Text numberOfLines={1} style={{ maxWidth: 160, color: theme.text, fontFamily: theme.font.medium, fontSize: 11 }}>{f.name}</Text>
+                                <Text numberOfLines={1} style={{ maxWidth: 160, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{f.name}</Text>
                             </View>
                         ))}
                     </View>
                 ) : null}
-                <View style={{ backgroundColor: VIOLET, borderRadius: 14, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8 }}>
+                <View style={{ backgroundColor: C.primary, borderRadius: 14, borderBottomRightRadius: 4, paddingHorizontal: 12, paddingVertical: 8 }}>
                     <Text selectable style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 14 }}>{turn.question}</Text>
                 </View>
             </View>
             <View style={{ alignSelf: 'stretch', backgroundColor: chipBg, borderRadius: 14, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 10, gap: 6 }}>
                 {turn.activity.length ? (
                     <Pressable onPress={() => setShowSteps((v) => !v)} className="flex-row items-center" style={{ gap: 6 }}>
-                        {pending ? <ActivityIndicator size="small" color={VIOLET} /> : <Ionicons name="construct-outline" size={13} color={theme.textDark} />}
-                        <Text numberOfLines={showSteps ? undefined : 1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        {pending ? <ActivityIndicator size="small" color={C.strong} /> : <Ionicons name="construct-outline" size={13} color={theme.textDark} />}
+                        <Text numberOfLines={showSteps ? undefined : 1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {showSteps ? turn.activity.join('\n') : turn.activity[turn.activity.length - 1]}
                         </Text>
                         {turn.activity.length > 1 ? <Ionicons name={showSteps ? 'chevron-up' : 'chevron-down'} size={13} color={theme.textDark} /> : null}
                     </Pressable>
                 ) : null}
                 {turn.status === 'FAILED' ? (
-                    <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 13 }}>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {turn.error || t('No answer — try again.')} {t('(not charged)')}
                     </Text>
                 ) : turn.status === 'CANCELLED' ? (
                     <View className="flex-row items-center" style={{ gap: 6 }}>
                         <Ionicons name="stop-circle-outline" size={15} color={theme.textDark} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t(turn.error || 'Stopped by you')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t(turn.error || 'Stopped by you')}</Text>
                     </View>
                 ) : up ? (
-                    <View style={{ gap: 10, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: GOLD, backgroundColor: `${GOLD}14` }}>
+                    <View style={{ gap: 10, padding: 12, borderRadius: 12, borderWidth: 1.5, borderColor: C.quiet, backgroundColor: `${C.quiet}14` }}>
                         <View className="flex-row items-center" style={{ gap: 8 }}>
-                            <Ionicons name="rocket-outline" size={18} color={VIOLET} />
+                            <Ionicons name="rocket-outline" size={18} color={C.strong} />
                             <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Use the stronger {to} model?', { to: t(up.to_label) })}</Text>
                         </View>
-                        {up.reason ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>{up.reason}</Text> : null}
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        {up.reason ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}>{up.reason}</Text> : null}
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {t('It can cost up to {need} tokens for this answer ({used} used so far). You only pay for what it actually uses.', { need: tokens(up.need), used: tokens(up.used) })}
                         </Text>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
@@ -402,8 +403,8 @@ function TurnView({ turn, onChanged, onBuy }: { turn: ConsoleTurn; onChanged: ()
                     <Markdown text={turn.answer} />
                 ) : pending ? (
                     <View className="flex-row items-center" style={{ gap: 8 }}>
-                        <ActivityIndicator size="small" color={VIOLET} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Thinking…')}</Text>
+                        <ActivityIndicator size="small" color={C.strong} />
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Thinking…')}</Text>
                     </View>
                 ) : null}
                 {pending ? (
@@ -412,15 +413,15 @@ function TurnView({ turn, onChanged, onBuy }: { turn: ConsoleTurn; onChanged: ()
                         disabled={!!busy || turn.stopping}
                         className="flex-row items-center self-start"
                         accessibilityLabel={t('Stop')}
-                        style={{ gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: RED }}
+                        style={{ gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: C.danger }}
                     >
-                        {busy === 'STOP' || turn.stopping ? <ActivityIndicator size="small" color={RED} /> : <Ionicons name="stop" size={12} color={RED} />}
-                        <Text style={{ color: RED, fontFamily: theme.font.semibold, fontSize: 12 }}>{turn.stopping ? t('Stopping…') : t('Stop')}</Text>
+                        {busy === 'STOP' || turn.stopping ? <ActivityIndicator size="small" color={C.danger} /> : <Ionicons name="stop" size={12} color={C.danger} />}
+                        <Text style={{ color: C.danger, fontFamily: theme.font.semibold, fontSize: 13 }}>{turn.stopping ? t('Stopping…') : t('Stop')}</Text>
                     </Pressable>
                 ) : null}
                 {actionError ? (
                     <View style={{ gap: 6 }}>
-                        <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 12.5 }}>{actionError.message}</Text>
+                        <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{actionError.message}</Text>
                         {actionError.needTokens ? <SheetButton label={t('Buy tokens')} icon="flash-outline" variant="secondary" onPress={onBuy} /> : null}
                     </View>
                 ) : null}
@@ -433,12 +434,12 @@ function TurnView({ turn, onChanged, onBuy }: { turn: ConsoleTurn; onChanged: ()
                 ) : null}
             </View>
             {turn.status === 'CANCELLED' && Number(turn.tokens_charged) > 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 10.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                     {t('{tokens} tokens for the work done before it stopped', { tokens: tokens(turn.tokens_charged) })}
                 </Text>
             ) : null}
             {turn.status === 'DONE' ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 10.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>
                     {t('{tokens} tokens', { tokens: tokens(turn.tokens_charged) })} · {t(turn.tier === 'ECONOMY' ? 'Economy' : turn.tier === 'ADVANCED' ? 'Advanced' : 'Standard')}
                     {turn.payer === 'ENTITY' ? ` · ${t('business tokens')}` : ''}
                     {turn.web_searches ? ` · ${t('{n} web searches', { n: turn.web_searches })}` : ''} · {when(turn.finished_at)}
@@ -473,9 +474,9 @@ function Output({ file }: { file: ConsoleFile }) {
         <View style={{ gap: 6 }}>
             {isImage && uri ? <Image source={{ uri }} resizeMode="contain" style={{ width: '100%', maxWidth: 640, aspectRatio: 1.5, borderRadius: 10, backgroundColor: '#fff' }} /> : null}
             <Pressable onPress={save} disabled={busy} className="flex-row items-center self-start" style={{ gap: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: border }}>
-                {busy ? <ActivityIndicator size="small" color={VIOLET} /> : <Ionicons name="download-outline" size={16} color={VIOLET} />}
-                <Text numberOfLines={1} style={{ maxWidth: 260, color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{file.name}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>{file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB` : ''}</Text>
+                {busy ? <ActivityIndicator size="small" color={C.strong} /> : <Ionicons name="download-outline" size={16} color={C.strong} />}
+                <Text numberOfLines={1} style={{ maxWidth: 260, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{file.name}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>{file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB` : ''}</Text>
             </Pressable>
         </View>
     );
@@ -498,7 +499,7 @@ export function Markdown({ text }: { text: string }) {
             i += 1;
             out.push(
                 <ScrollView key={`c${i}`} horizontal style={{ borderRadius: 8, borderWidth: 1, borderColor: border, backgroundColor: theme.background }} contentContainerStyle={{ padding: 10 }}>
-                    <Text selectable style={{ color: theme.text, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 12.5 }}>{code.join('\n')}</Text>
+                    <Text selectable style={{ color: theme.text, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13.5 }}>{code.join('\n')}</Text>
                 </ScrollView>,
             );
             continue;
@@ -511,7 +512,7 @@ export function Markdown({ text }: { text: string }) {
         if (/^\s*\|/.test(line)) {
             if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;
             out.push(
-                <Text key={`t${i}`} selectable style={{ color: theme.text, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 12 }}>
+                <Text key={`t${i}`} selectable style={{ color: theme.text, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13 }}>
                     {line.trim()}
                 </Text>,
             );
@@ -550,7 +551,7 @@ function inline(s: string, theme: any): React.ReactNode[] {
         }
         if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
             return (
-                <Text key={k} style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 13, backgroundColor: 'rgba(124,58,237,0.08)' }}>
+                <Text key={k} style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 14, backgroundColor: C.a(C.strong, 0.08) }}>
                     {part.slice(1, -1)}
                 </Text>
             );
@@ -558,7 +559,7 @@ function inline(s: string, theme: any): React.ReactNode[] {
         const link = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
         if (link && /^https?:\/\//.test(link[2])) {
             return (
-                <Text key={k} style={{ color: VIOLET, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(link[2])}>
+                <Text key={k} style={{ color: C.strong, textDecorationLine: 'underline' }} onPress={() => void Linking.openURL(link[2])}>
                     {link[1]}
                 </Text>
             );

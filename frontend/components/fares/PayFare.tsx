@@ -10,6 +10,7 @@
 // money goes straight into the vehicle's wallet. Recent fares below; tap one to pay that
 // vehicle again.
 
+import { C } from '@/utils/looks';
 import faresApi, { errorOf, isOk, type FareMethod, type FarePayment, type FareVehicle } from '@/api/faresApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -138,7 +139,7 @@ export default function PayFare() {
 
     return (
         <Screen title={t('Pay fare')} subtitle={t('Matatu, boda and tuktuk')} onBack={router.canGoBack() ? () => router.back() : undefined} refreshing={loadingFares && !!fares} onRefresh={loadFares}>
-            <Hero eyebrow={t('Matatu · Boda · Tuktuk')} title={t('Pay your fare')} subtitle={t('Type the pay number shown in the vehicle. The money goes straight to the vehicle\'s wallet.')} colors={['#10b981', '#22b8f0']} />
+            <Hero eyebrow={t('Matatu · Boda · Tuktuk')} title={t('Pay your fare')} subtitle={t('Type the pay number shown in the vehicle. The money goes straight to the vehicle\'s wallet.')} colors={[C.primary, C.primary]} />
 
             {done ? (
                 <Banner
@@ -172,7 +173,7 @@ export default function PayFare() {
                     //         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text>
                     // END REPLACED
                     }
-                    <Row first icon={vehicle.mode !== 'AMOUNT' ? 'bus-outline' : 'bicycle-outline'} title={vehicle.vehicle.registration} subtitle={[vehicle.vehicle.sacco, vehicle.route].filter(Boolean).join(' · ') || null} color="#10b981" />
+                    <Row first icon={vehicle.mode !== 'AMOUNT' ? 'bus-outline' : 'bicycle-outline'} title={vehicle.vehicle.registration} subtitle={[vehicle.vehicle.sacco, vehicle.route].filter(Boolean).join(' · ') || null} color={C.strong} />
 
                     {!vehicle.takes_payments ? (
                         <Banner tone="warning" text={t('This vehicle has no wallet yet, so it can\'t be paid by phone. Pay the conductor or rider in cash.')} />
@@ -180,7 +181,7 @@ export default function PayFare() {
                     {vehicle.mode === 'TRIP' ? <Banner tone="info" text={t('{fare} for each passenger', { fare: money(vehicle.fare ?? 0) })} /> : null}
                     {vehicle.mode !== 'AMOUNT' ? (
                         <>
-                            {vehicle.mode === 'ROUTE' ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Where are you going?')}</Text> : null}
+                            {vehicle.mode === 'ROUTE' ? <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('Where are you going?')}</Text> : null}
                             <View style={{ gap: 8 }}>
                                 {vehicle.destinations.map((d) => (
                                     <Pressable key={d.id} onPress={() => setDestination(d.id)} className="flex-row items-center rounded-2xl px-4 py-3" style={chip(destination === d.id)}>
@@ -189,7 +190,7 @@ export default function PayFare() {
                                     </Pressable>
                                 ))}
                             </View>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Seats')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t('Seats')}</Text>
                             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                                 {SEATS.map((n) => (
                                     <Pressable key={n} onPress={() => setSeats(n)} className="rounded-2xl px-5 py-2.5" style={chip(seats === n)}>
@@ -265,7 +266,7 @@ export default function PayFare() {
                                     key={f.id ?? i}
                                     first={i === 0}
                                     icon={f.seats ? 'bus-outline' : 'bicycle-outline'}
-                                    color="#10b981"
+                                    color={C.strong}
                                     title={`${f.registration ?? 'Vehicle'} · ${money(f.amount)}`}
                                     subtitle={[f.sacco, f.seats ? `${f.seats} seat${f.seats > 1 ? 's' : ''}` : null, f.method === 'WALLET' ? 'Wallet' : 'Mobile money', f.created ? new Date(f.created).toLocaleString() : null].filter(Boolean).join(' · ')}
                                     right={<Pill label={s.label} tone={s.tone} />}

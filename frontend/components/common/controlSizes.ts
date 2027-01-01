@@ -37,19 +37,19 @@ const WIDE_MIN = 760;
 export function controlSizesFor(width: number): ControlSizes {
     if (width >= WIDE_MIN) {
         return {
-            scale: 'wide', height: 40, smallHeight: 34, largeHeight: 46, radius: 12, padX: 14,
-            icon: 16, label: 14, input: Platform.OS === 'web' ? 14 : 16, title: 22, subtitle: 13, iconOnly: false,
+            scale: 'wide', height: 40, smallHeight: 34, largeHeight: 46, radius: 14, padX: 16,
+            icon: 16, label: 15, input: Platform.OS === 'web' ? 14 : 16, title: 22, subtitle: 14, iconOnly: false,
         };
     }
     if (width < COMPACT_MAX) {
         return {
             scale: 'compact', height: 42, smallHeight: 36, largeHeight: 48, radius: 12, padX: 12,
-            icon: 17, label: 14, input: 16, title: 18, subtitle: 12, iconOnly: true,
+            icon: 17, label: 15, input: 16, title: 18, subtitle: 13, iconOnly: true,
         };
     }
     return {
-        scale: 'phone', height: 46, smallHeight: 38, largeHeight: 52, radius: 14, padX: 14,
-        icon: 18, label: 15, input: 16, title: 20, subtitle: 13, iconOnly: false,
+        scale: 'phone', height: 46, smallHeight: 38, largeHeight: 52, radius: 16, padX: 16,
+        icon: 18, label: 15, input: 16, title: 20, subtitle: 14, iconOnly: false,
     };
 }
 

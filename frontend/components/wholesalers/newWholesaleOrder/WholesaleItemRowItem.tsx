@@ -178,7 +178,7 @@ export default function WholesaleItemRowItem({
             {/* Number · product picker · scan · remove */}
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
                 <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 8 }}>
-                    <Text style={{ fontFamily: theme.font.bold, fontSize: 12, color: theme.primary }}>{index + 1}</Text>
+                    <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.primary }}>{index + 1}</Text>
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <WholesaleInventoryPicker
@@ -206,7 +206,7 @@ export default function WholesaleItemRowItem({
                         value={((row as any).unit_code || (row.sale_unit === 'PART' ? rungChoices[0]?.code : stockCode) || stockCode || '') as string}
                         onChange={setRung}
                     />
-                    <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {partsNote ?? stockLabel(receipt)}
                     </Text>
                 </View>
@@ -215,7 +215,7 @@ export default function WholesaleItemRowItem({
             {rungChoices.length <= 1 && canPart ? (
                 <View style={{ gap: 6 }}>
                     <Segmented<SaleUnit> options={[['FULL', t("Whole units")], ['PART', t("By the {part}", { part })]]} value={(row.sale_unit || 'FULL') as SaleUnit} onChange={setSaleUnit} />
-                    <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: partsNote ? theme.danger : theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {partsNote ?? `${stockLabel(receipt)}${inParts ? ` · quantity in ${plural(part, 2)}` : ''}`}
                     </Text>
                 </View>
@@ -254,7 +254,7 @@ export default function WholesaleItemRowItem({
             </View>
 
             {row.selectedReceipt && Number.isFinite(stock) ? (
-                <Text style={{ fontFamily: theme.font.medium, fontSize: 11.5, color: stockTone === 'danger' ? theme.danger : stockTone === 'warning' ? theme.warning : theme.textMuted }}>
+                <Text style={{ fontFamily: theme.font.medium, fontSize: 13, color: stockTone === 'danger' ? theme.danger : stockTone === 'warning' ? theme.warning : theme.textMuted }}>
                     {overStock ? t('Only {stock} in stock', { stock }) : `${stock} ${inParts ? plural(part, 2) : 'in stock'}`}
                 </Text>
             ) : null}

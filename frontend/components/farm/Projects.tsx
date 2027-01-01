@@ -1,6 +1,7 @@
 // components/farm/Projects.tsx — each batch, herd year or season as a project: from buying the
 // day-old chicks to the last sale. Its profit and loss runs live; closing it freezes the statement.
 
+import { C } from '@/utils/looks';
 import farmsApi, { ksh, num, type Project, type Statement } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -11,7 +12,7 @@ import { Text, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
 const KINDS = ['BROILERS', 'LAYERS', 'KIENYEJI', 'DAIRY', 'BEEF', 'PIGS', 'GOATS', 'CROP', 'HORTICULTURE', 'FISH', 'BEES', 'OTHER'].map((k) => ({ value: k, label: k.charAt(0) + k.slice(1).toLowerCase() }));
-const STATUS_COLOR: Record<string, string> = { ACTIVE: '#10b981', PLANNED: '#0ea5e9', CLOSED: '#64748b' };
+const STATUS_COLOR: Record<string, string> = { get ACTIVE() { return C.strong; }, get PLANNED() { return C.strong; }, get CLOSED() { return C.quiet; } };
 
 export default function Projects() {
     const list = useLoad(() => farmsApi.projects());
@@ -41,7 +42,7 @@ export default function Projects() {
                                 <Pill key="s" label={p.status.toLowerCase()} color={STATUS_COLOR[p.status]} />,
                                 ksh(p.revenue),
                                 ksh(p.costs),
-                                <Text key="p" style={{ fontWeight: '700', color: Number(p.net_profit) >= 0 ? '#10b981' : '#ef4444' }}>{ksh(p.net_profit)}</Text>,
+                                <Text key="p" style={{ fontWeight: '700', color: Number(p.net_profit) >= 0 ? C.strong : C.danger }}>{ksh(p.net_profit)}</Text>,
                             ]}
                         />
                     ))}
@@ -110,9 +111,9 @@ export function StatementView({ st }: { st: Statement }) {
     const { theme } = useListTokens();
     const p = st.project;
     const line = (label: string, value: string, strong?: boolean, color?: string) => (
-        <View key={label} className="flex-row" style={{ paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: '#cbd5e133' }}>
-            <Text style={{ flex: 1, color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 13 }}>{value}</Text>
+        <View key={label} className="flex-row" style={{ paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.a(C.line, 0.2) }}>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 14 }}>{value}</Text>
         </View>
     );
     const c = st.costs;
@@ -121,9 +122,9 @@ export function StatementView({ st }: { st: Statement }) {
         <>
             <Card title={`${p.title}`} sub={t('{kind_label} · {from} → {to} ({days} days){value}', { kind_label: p.kind_label, from: st.period.from, to: st.period.to, days: st.period.days, value: st.frozen ? t(' · closed: statement frozen') : '' })}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                    <StatChip label={t('Sales')} value={ksh(st.revenue.total)} color="#10b981" />
-                    <StatChip label={t('Costs')} value={ksh(c.total)} color="#f43f5e" />
-                    <StatChip label={t('Net profit')} value={ksh(st.net_profit)} color={Number(st.net_profit) >= 0 ? '#10b981' : '#ef4444'} />
+                    <StatChip label={t('Sales')} value={ksh(st.revenue.total)} color={C.strong} />
+                    <StatChip label={t('Costs')} value={ksh(c.total)} color={C.danger} />
+                    <StatChip label={t('Net profit')} value={ksh(st.net_profit)} color={Number(st.net_profit) >= 0 ? C.strong : C.danger} />
                     {st.margin_pct ? <StatChip label={t('Margin')} value={`${st.margin_pct}%`} /> : null}
                     {st.return_on_cost_pct ? <StatChip label={t('Return on cost')} value={`${st.return_on_cost_pct}%`} /> : null}
                 </View>
@@ -131,7 +132,7 @@ export function StatementView({ st }: { st: Statement }) {
                 {Number(st.unsold_produce_value) ? <Muted>{t('Unsold produce still in store: {unsold_produce_value} (not in the profit until sold).', { unsold_produce_value: ksh(st.unsold_produce_value) })}</Muted> : null}
             </Card>
             <Card title={t('Profit and loss')}>
-                {line('Sales', ksh(st.revenue.total), true, '#10b981')}
+                {line('Sales', ksh(st.revenue.total), true, C.strong)}
                 {st.revenue.by_produce.map((r) => line(`   ${r.produce} (${r.quantity} ${r.unit})`, ksh(r.amount)))}
                 {Number(c.chicks) ? line(t("Day-old chicks"), `− ${ksh(c.chicks)}`) : null}
                 {Number(c.animals_bought) ? line(t("Animals bought"), `− ${ksh(c.animals_bought)}`) : null}
@@ -141,7 +142,7 @@ export function StatementView({ st }: { st: Statement }) {
                 {line('Labour', `− ${ksh(c.labour)}`)}
                 {line(t("Other expenses"), `− ${ksh(c.expenses)}`)}
                 {Object.entries(c.expenses_by_category).map(([k, v]) => line(`   ${k.toLowerCase()}`, `− ${ksh(v)}`))}
-                {line('Net profit', ksh(st.net_profit), true, Number(st.net_profit) >= 0 ? '#10b981' : '#ef4444')}
+                {line('Net profit', ksh(st.net_profit), true, Number(st.net_profit) >= 0 ? C.strong : C.danger)}
             </Card>
             {Object.keys(pr).length ? (
                 <Card title={t('What it produced')}>

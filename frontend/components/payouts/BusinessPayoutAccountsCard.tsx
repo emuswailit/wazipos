@@ -133,19 +133,19 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
             {accounts === null && !loadError ? (
                 <ActivityIndicator color={theme.primary} />
             ) : loadError ? (
-                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12.5 }}>{loadError}</Text>
+                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{loadError}</Text>
             ) : (
                 <>
                     {accounts!.length > 0 && !hasActive ? (
                         <View className="flex-row items-center rounded-xl" style={{ gap: 8, padding: 10, backgroundColor: theme.warningSoft }}>
                             <Ionicons name="warning-outline" size={16} color={theme.warning} />
-                            <Text style={{ flex: 1, color: theme.warning, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                            <Text style={{ flex: 1, color: theme.warning, fontFamily: theme.font.semibold, fontSize: 13 }}>
                                 {t('No active account: activate one so {title} can be paid out.', { title: business.title })}
                             </Text>
                         </View>
                     ) : null}
                     {accounts!.length === 0 ? (
-                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {t('No payout account yet. Add the mobile number, till, paybill or bank account {title}\'s money is paid out to.', { title: business.title })}
                         </Text>
                     ) : null}
@@ -164,10 +164,10 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                                         <Ionicons name={(meta?.icon as any) ?? 'wallet-outline'} size={18} color={meta?.color ?? theme.primary} />
                                     </View>
                                     <View style={{ flex: 1, minWidth: 0 }}>
-                                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                                        <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                             {a.account_name}
                                         </Text>
-                                        <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                        <Text numberOfLines={1} style={{ color: muted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                             {meta?.label ?? a.account_type} · {destinationOf(a)}
                                         </Text>
                                     </View>
@@ -199,9 +199,9 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
                         accessibilityRole="button"
                     >
                         <Ionicons name="add-circle-outline" size={17} color={theme.primary} />
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Add payout account')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Add payout account')}</Text>
                     </Pressable>
-                    <Text style={{ color: muted, fontFamily: theme.font.regular, fontSize: 11.5, lineHeight: 16 }}>
+                    <Text style={{ color: muted, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 16 }}>
                         {t('One account is active at a time; activating another switches the current one off. WaziPOS checks new or changed accounts before paying out to them.')}
                     </Text>
                 </>
@@ -225,7 +225,7 @@ export default function BusinessPayoutAccountsCard({ theme, render }: { theme: a
 function Badge({ text, color, theme }: { text: string; color: string; theme: any }) {
     return (
         <View className="rounded-full" style={{ paddingHorizontal: 8, paddingVertical: 3, backgroundColor: `${color}1f` }}>
-            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 11 }}>{text}</Text>
+            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{text}</Text>
         </View>
     );
 }
@@ -240,7 +240,7 @@ function SmallButton({ label, icon, color, theme, onPress }: { label: string; ic
             accessibilityLabel={label}
         >
             <Ionicons name={icon} size={14} color={color} />
-            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 12 }}>{label}</Text>
+            <Text style={{ color, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
         </Pressable>
     );
 }

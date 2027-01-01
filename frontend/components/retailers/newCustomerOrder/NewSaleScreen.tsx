@@ -9,7 +9,7 @@ import { UniversalScannerModal } from '@/components/common/UniversalScannerModal
 import { FulfillmentControls, FulfillmentModal, saveButtonStyle } from '@/components/retailers/newCustomerOrder/FulfillmentModal';
 import { useRouter } from 'expo-router';
 import { canOpen } from '@/utils/routeAccess';
-import { ChevronRight, ListOrdered, ScanLine, ShoppingBag } from 'lucide-react-native';
+import { ChevronRight, ListOrdered, ScanLine } from 'lucide-react-native';
 import { OfflineNotice } from '@/components/ui/pos';
 import { toast } from '@/components/common/Toast';
 import { OrderMainSection } from '@/components/retailers/newCustomerOrder/OrderMainSection';
@@ -28,6 +28,7 @@ import {
     ScrollView,
     Text,
     TouchableOpacity,
+    useWindowDimensions,
     View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -40,6 +41,7 @@ export default function CreateOrderScreen() {
     const canSeeOrders = canOpen('/customerOrders', user, 'customerOrders');
     const openOrders = () => router.push('/customerOrders?tab=customerOrders' as any);
     const { isOnline } = useNetworkStatus();
+    const phoneBar = useWindowDimensions().width < 1024; // same step as the lg: classes below
     const scrollRef = useRef<ScrollView>(null);
     const rowCoordinatesRef = useRef<Record<string, number>>({});
 
@@ -109,8 +111,8 @@ export default function CreateOrderScreen() {
                 <View className="flex-1 relative">
                     <ScrollView
                         ref={scrollRef}
-                        contentContainerStyle={{ padding: 12, paddingBottom: Platform.OS === 'web' ? 20 : 100 }}
-                        className="w-full lg:max-w-[80vw] lg:mx-auto"
+                        contentContainerStyle={{ padding: 16, paddingBottom: phoneBar ? 200 : 24 }}
+                        className="w-full lg:max-w-[1280px] lg:mx-auto"
                         keyboardShouldPersistTaps="handled"
                         refreshControl={<RefreshControl refreshing={isSyncing} onRefresh={triggerManualFetch} tintColor={theme.primary} />}
                     >
@@ -126,14 +128,11 @@ export default function CreateOrderScreen() {
                         ) : null}
                         <View className="w-full flex-row justify-between gap-3 items-center mb-4 relative z-40" style={{ gap: 12 }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
-                                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                                    <ShoppingBag size={20} color={theme.primary} strokeWidth={2.2} />
-                                </View>
                                 <View style={{ flex: 1, minWidth: 0 }}>
-                                    <Text numberOfLines={1} style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.lg, color: theme.text, letterSpacing: -0.2 }}>
+                                    <Text numberOfLines={1} style={{ fontFamily: theme.font.black, fontSize: phoneBar ? 30 : 38, color: theme.text, letterSpacing: -0.8 }}>
                                         {tx('New sale')}
                                     </Text>
-                                    <Text numberOfLines={1} style={{ fontFamily: theme.font.medium, fontSize: theme.fontSize.xs, color: theme.textMuted }}>
+                                    <Text numberOfLines={1} style={{ fontFamily: theme.font.regular, fontSize: theme.fontSize.base, color: theme.textMuted }}>
                                         {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· KES {grandTotalLabel}', { grandTotalLabel })}
                                     </Text>
                                 </View>
@@ -168,12 +167,20 @@ export default function CreateOrderScreen() {
 
                             <View
                                 style={{
-                                    backgroundColor: theme.panel, borderColor: theme.border, borderWidth: 1, borderRadius: 20,
-                                    shadowColor: '#0b1733', shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: 3,
+                                    backgroundColor: theme.panel, borderColor: theme.border, borderWidth: 1, borderRadius: 24,
                                     ...(Platform.OS === 'web' ? ({ position: 'sticky', top: 12 } as any) : null),
                                 }}
-                                className="hidden lg:flex w-[360px] z-20 p-5"
+                                className="hidden lg:flex w-[400px] z-20"
                             >
+                                <View style={{ backgroundColor: theme.hero, borderTopLeftRadius: 23, borderTopRightRadius: 23, padding: 22 }}>
+                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: '#fff' }}>
+                                        {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· Total')}
+                                    </Text>
+                                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: theme.font.black, fontSize: 46, lineHeight: 54, color: '#fff', letterSpacing: -1.4 }}>
+                                        <Text style={{ fontFamily: theme.font.bold, fontSize: 20, letterSpacing: 0 }}>{tx('KES')} </Text>{grandTotalLabel}
+                                    </Text>
+                                </View>
+                                <View style={{ padding: 20 }}>
                                 <FulfillmentControls
                                     {...fulfilmentProps}
                                     belowMethods={<OwnerWalletReminder state={walletReminder} />}
@@ -181,44 +188,39 @@ export default function CreateOrderScreen() {
                                     setSelectedPaymentMethodId={setSelectedPaymentMethodId} isPaymentSyncing={isPaymentSyncing}
                                     paymentDetails={paymentDetails} setPaymentDetails={setPaymentDetails} totals={totals}
                                 />
-                                <TouchableOpacity onPress={saveOrder} disabled={isSaving || !selectedPaymentMethodId} style={[saveButtonStyle(theme), { opacity: (isSaving || !selectedPaymentMethodId) ? 0.5 : 1 }]} className="mt-5 w-full h-[52px] rounded-2xl flex-row items-center justify-center">
-                                    {isSaving ? <ActivityIndicator size="small" color="#fff" /> : (
-                                        <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.base, color: '#fff' }}>
+                                <TouchableOpacity onPress={saveOrder} disabled={isSaving || !selectedPaymentMethodId} style={[saveButtonStyle(theme), { opacity: (isSaving || !selectedPaymentMethodId) ? 0.5 : 1 }]} className="mt-5 w-full h-[56px] rounded-2xl flex-row items-center justify-center">
+                                    {isSaving ? <ActivityIndicator size="small" color={theme.ctaText} /> : (
+                                        <Text style={{ fontFamily: theme.font.bold, fontSize: 17, color: theme.ctaText }}>
                                             {isRetryingPayment ? tx('Retry payment') : tx('Save order · KES {grandTotalLabel}', { grandTotalLabel })}
                                         </Text>
                                     )}
                                 </TouchableOpacity>
                                 {!selectedPaymentMethodId ? (
-                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 11, color: theme.textMuted, textAlign: 'center', marginTop: 8 }}>
+                                    <Text style={{ fontFamily: theme.font.medium, fontSize: 14, color: theme.textMuted, textAlign: 'center', marginTop: 8 }}>
                                         {tx('Pick a payment method to continue')}
                                     </Text>
                                 ) : null}
+                                </View>
                             </View>
                         </View>
                     </ScrollView>
 
                     <View
-                        className="lg:hidden absolute bottom-0 left-0 right-0 px-4 pt-3 pb-4"
+                        className="lg:hidden absolute bottom-0 left-0 right-0 px-5 pt-5 pb-5"
                         style={{
-                            backgroundColor: theme.panel, borderTopLeftRadius: 22, borderTopRightRadius: 22,
-                            borderTopWidth: 1, borderColor: theme.border,
-                            shadowColor: '#0b1733', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 0, height: -4 }, elevation: 12,
+                            backgroundColor: theme.hero, borderTopLeftRadius: 28, borderTopRightRadius: 28,
                         }}
                     >
-                        <View className="flex-row items-center justify-between gap-3">
-                            <View className="flex-col flex-1 mr-3">
-                                <Text style={{ fontFamily: theme.font.semibold, fontSize: 11, color: theme.textMuted }}>
-                                    {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· Total')}
-                                </Text>
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: 20, color: theme.text, letterSpacing: -0.3 }}>
-                                    <Text style={{ fontSize: 12, color: theme.textMuted }}>{tx('KES')} </Text>{grandTotalLabel}
-                                </Text>
-                            </View>
-                            <TouchableOpacity onPress={openFulfillmentSheet} style={[saveButtonStyle(theme), { minWidth: 150, gap: 6 }]} className="h-12 px-5 rounded-2xl flex-row items-center justify-center">
-                                <Text style={{ fontFamily: theme.font.bold, fontSize: theme.fontSize.sm, color: '#fff' }}>{tx('Review & pay')}</Text>
-                                <ChevronRight size={16} color="#fff" strokeWidth={2.6} />
-                            </TouchableOpacity>
-                        </View>
+                        <Text style={{ fontFamily: theme.font.medium, fontSize: 16, color: '#fff' }}>
+                            {itemCount} {itemCount === 1 ? tx('item') : tx('items')} {tx('· Total')}
+                        </Text>
+                        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: theme.font.black, fontSize: 48, lineHeight: 56, color: '#fff', letterSpacing: -1.4 }}>
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 21, letterSpacing: 0 }}>{tx('KES')} </Text>{grandTotalLabel}
+                        </Text>
+                        <TouchableOpacity onPress={openFulfillmentSheet} accessibilityRole="button" style={[saveButtonStyle(theme), { height: 58, borderRadius: 18, marginTop: 10, gap: 8 }]} className="flex-row items-center justify-center">
+                            <Text style={{ fontFamily: theme.font.bold, fontSize: 18, color: theme.ctaText }}>{tx('Review & pay')}</Text>
+                            <ChevronRight size={20} color={theme.ctaText} strokeWidth={2.6} />
+                        </TouchableOpacity>
                     </View>
 
                     <FulfillmentModal

@@ -423,8 +423,8 @@ export function AddPrescriptionItemForm({ prescription, existingItems = [], clie
 
                                 <View className="flex-row items-center rounded-xl border px-3 py-2.5 mb-3" style={{ borderColor: theme.border, backgroundColor: theme.surfaceAlt }}>
                                     <View className="flex-1 pr-3">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Allow partial purchase')}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Allow partial purchase')}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>
                                             {partial
                                                 ? t('The customer may buy part now and the rest later.')
                                                 : t('The full prescribed quantity must be bought at once.')}

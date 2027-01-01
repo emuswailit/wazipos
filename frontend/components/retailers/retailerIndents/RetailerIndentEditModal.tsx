@@ -16,6 +16,7 @@
 // Offline-queueable parameter edits (an INDENT_UPDATE op kind) is a
 // follow-up — for now a failed save simply reverts.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, type ChoiceOption } from '@/components/common/listScreen';
@@ -323,7 +324,7 @@ function RetailerIndentEditModal({
 
 const BUDGET_OPTIONS: ChoiceOption<'true' | 'false'>[] = [
     { value: 'false', label: 'Warn only', icon: 'alert-circle-outline' },
-    { value: 'true', label: 'Block items', icon: 'hand-left-outline', color: '#f43f5e' },
+    { value: 'true', label: 'Block items', icon: 'hand-left-outline', get color() { return C.danger; } },
 ];
 
 export default RetailerIndentEditModal;

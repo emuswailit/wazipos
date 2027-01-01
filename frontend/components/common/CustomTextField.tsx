@@ -1,4 +1,5 @@
 // components/common/CustomTextField.tsx
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useAuth } from "@/context/AuthContext";
 import { useFormikContext } from "formik";
@@ -115,7 +116,7 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                 : "rgba(15,23,42,0.08)";
 
     // Filled field at rest, panel colour with a cobalt ring while typing.
-    const backgroundColor = focused ? theme.panel : isDarkMode ? "rgba(148,163,184,0.08)" : "#f4f7fc";
+    const backgroundColor = focused ? theme.panel : isDarkMode ? "rgba(148,163,184,0.08)" : C.mist;
 
     const baseStyle: TextStyle = {
         backgroundColor,
@@ -147,14 +148,14 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                     style={{
                         color: theme.textDark,
                         fontFamily: theme.font.bold,
-                        fontSize: 11,
+                        fontSize: 12.5,
                         letterSpacing: 0.6,
                         textTransform: "uppercase",
                         paddingHorizontal: 2,
                     }}
                 >
                     {tr(label)}
-                    {required ? <Text style={{ color: "#ef4444" }}> *</Text> : null}
+                    {required ? <Text style={{ color: C.danger }}> *</Text> : null}
                 </Text>
             ) : null}
 
@@ -163,7 +164,7 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
                     ref={ref}
                     multiline={isMultiline}
                     scrollEnabled={isMultiline ? false : undefined}
-                    placeholderTextColor={placeholderTextColor ?? (isDarkMode ? "#64748b" : "#94a3b8")}
+                    placeholderTextColor={placeholderTextColor ?? (isDarkMode ? C.quiet : C.subtle)}
                     style={[baseStyle, style]}
                     {...rest}
                     placeholder={tr(rest.placeholder)}
@@ -193,11 +194,11 @@ const PlainField = forwardRef<TextInput, Props>(function PlainField(
             </View>
 
             {hasError ? (
-                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12, paddingHorizontal: 2 }}>
+                <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13, paddingHorizontal: 2 }}>
                     {tr(error)}
                 </Text>
             ) : hint ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12, paddingHorizontal: 2 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, paddingHorizontal: 2 }}>
                     {tr(hint)}
                 </Text>
             ) : null}

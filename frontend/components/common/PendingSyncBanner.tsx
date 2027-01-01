@@ -6,6 +6,7 @@
 // kind: "customer" (counter orders), "wholesale" (retailer orders made by
 // wholesaler staff) or "all".
 
+import { C } from '@/utils/looks';
 import { storageService } from '@/components/retailers/customerOrders/storageService';
 import { useAuth } from '@/context/AuthContext';
 import { useNetworkStatus } from '@/context/NetworkMonitorContext';
@@ -68,7 +69,7 @@ export default function PendingSyncBanner({ kind = 'all' }: { kind?: Kind }) {
 
     if (count === 0) return null;
 
-    const tone = firstError && isOnline ? '#e11d48' : '#d97706';
+    const tone = firstError && isOnline ? C.danger : C.quiet;
     return (
         <View
             accessibilityRole="alert"
@@ -80,7 +81,7 @@ export default function PendingSyncBanner({ kind = 'all' }: { kind?: Kind }) {
                 <Text style={{ color: tone, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {count} {kind === 'dining' ? t('change') : t('order')}{t('{value} waiting to sync', { value: count === 1 ? '' : 's' })}
                 </Text>
-                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {isOnline
                         ? firstError
                             ? t('The server refused one: {firstError}', { firstError })
@@ -95,10 +96,10 @@ export default function PendingSyncBanner({ kind = 'all' }: { kind?: Kind }) {
                     onPress={syncNow}
                     disabled={syncing}
                     className="flex-row items-center gap-1.5 px-3 h-9 rounded-xl"
-                    style={{ backgroundColor: tone, opacity: syncing ? 0.6 : 1 }}
+                    style={{ backgroundColor: theme.primary, opacity: syncing ? 0.6 : 1 }}
                 >
                     {syncing ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="sync" size={15} color="#fff" />}
-                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Sync now')}</Text>
+                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Sync now')}</Text>
                 </Pressable>
             ) : null}
         </View>

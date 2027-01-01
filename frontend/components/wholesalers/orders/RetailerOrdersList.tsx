@@ -8,6 +8,7 @@
 //   narrower : tapping an order opens that cart full screen.
 // The cart's (i) button opens RetailerOrderDetailsModal (lifecycle, identifiers).
 
+import { C } from '@/utils/looks';
 import PendingSyncBanner from '@/components/common/PendingSyncBanner';
 import { AdminListView, useListTokens } from '@/components/common/listScreen';
 import { RequisitionCart } from '@/components/retailers/retailerRequisitions/RequisitionCart';
@@ -156,9 +157,9 @@ export default function RetailerOrdersList() {
                 ]}
                 stats={[
                     { label: tx('Orders'), value: orders.length.toLocaleString() },
-                    { label: tx('To process'), value: counts.byStatus.SUBMITTED.toLocaleString(), color: counts.byStatus.SUBMITTED ? '#3b82f6' : undefined },
-                    { label: tx('Unpaid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? '#f59e0b' : undefined },
-                    { label: tx('Due'), value: `KES ${formatKES(counts.due)}`, color: counts.due > 0 ? '#f43f5e' : undefined },
+                    { label: tx('To process'), value: counts.byStatus.SUBMITTED.toLocaleString(), color: counts.byStatus.SUBMITTED ? C.strong : undefined },
+                    { label: tx('Unpaid'), value: counts.unpaid.toLocaleString(), color: counts.unpaid ? C.quiet : undefined },
+                    { label: tx('Due'), value: `KES ${formatKES(counts.due)}`, color: counts.due > 0 ? C.danger : undefined },
                 ]}
                 filters={{
                     options: [

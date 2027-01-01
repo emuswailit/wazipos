@@ -6,6 +6,7 @@
 // The server decides everything (backend rides/); this screen shows it and asks again every few
 // seconds, sooner when the live link says something changed (hooks/useRidesLink).
 
+import { C } from '@/utils/looks';
 import { passenger, shareUrl, type HailConfig, type LatLng, type Place, type Quote, type Ride, type RideMethod, type RidePayment } from '@/api/ridesApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { ChoiceChips, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -288,8 +289,8 @@ function LiveRide({ ride, config, onRide, onDone }: { ride: Ride; config: HailCo
                             <Heading size={16}>{ride.rider.name}</Heading>
                             <Muted>{[ride.rider.rating ? `★ ${ride.rider.rating}` : t('New rider'), t('Trips: {n}', { n: ride.rider.trips }), ride.sacco].filter(Boolean).join(' · ')}</Muted>
                         </View>
-                        <View className="rounded-lg px-2.5 py-1" style={{ backgroundColor: '#facc15' }}>
-                            <Text style={{ color: '#111827', fontFamily: theme.font.bold, fontSize: 14 }}>{ride.plate}</Text>
+                        <View className="rounded-lg px-2.5 py-1" style={{ backgroundColor: C.quietFill }}>
+                            <Text style={{ color: C.ink, fontFamily: theme.font.bold, fontSize: 14 }}>{ride.plate}</Text>
                         </View>
                     </View>
                     {ride.start_code ? (
@@ -305,7 +306,7 @@ function LiveRide({ ride, config, onRide, onDone }: { ride: Ride; config: HailCo
                             <RoundAction icon="call" label={t('Call')} onPress={() => callNumber(ride.rider?.phone)} />
                             <RoundAction icon="share-social" label={t('Share trip')} onPress={() => void share()} />
                             <RoundAction icon="flag" label={t('Destination')} onPress={() => setSheet('destination')} />
-                            <RoundAction icon="warning" label={t('Emergency')} color="#dc2626" onPress={() => setSheet('emergency')} />
+                            <RoundAction icon="warning" label={t('Emergency')} color={C.danger} onPress={() => setSheet('emergency')} />
                         </View>
                     ) : null}
                     {copied ? <Muted>{t('Link copied. Send it to someone you trust.')}</Muted> : null}

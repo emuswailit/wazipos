@@ -8,6 +8,7 @@
 //   Notices     the sacco's messages, welfare collections, bills and refunds
 // Loans have their own tab: SaccoLoans.tsx.
 
+import { C } from '@/utils/looks';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -37,8 +38,8 @@ import { Banner, Card, dateTime, day, Empty, KV, Loading, money, Pill, Row, Sect
 import { useAuth } from '@/context/AuthContext';
 import { t as tx } from '@/utils/i18n';
 
-const DUES_LOOK = { icon: 'calendar-outline', color: '#f59e0b' };
-const lookOf = (fund: string) => (fund === 'DUES' ? DUES_LOOK : fund === 'SEVERAL' ? { icon: 'layers-outline', color: '#6366f1' } : KIND_META[fund as keyof typeof KIND_META] ?? KIND_META.OTHER);
+const DUES_LOOK = { icon: 'calendar-outline', get color() { return C.quiet; } };
+const lookOf = (fund: string) => (fund === 'DUES' ? DUES_LOOK : fund === 'SEVERAL' ? { icon: 'layers-outline', color: C.strong } : KIND_META[fund as keyof typeof KIND_META] ?? KIND_META.OTHER);
 const every = (schedule: string | null) => tx(({ DAILY: 'every day', WEEKLY: 'every week', MONTHLY: 'every month', BIANNUALLY: 'every 6 months', ANNUALLY: 'every year', ONCE: 'once' } as Record<string, string>)[String(schedule || '').toUpperCase()] ?? '');
 
 /** Loads once per sacco and again on `refreshed`; keeps the old rows while reloading. */
@@ -107,7 +108,7 @@ export function Overview({ sacco, onGo, onDue }: { sacco: MemberSacco; onGo: (s:
                         <Row
                             first
                             icon={sacco.bikes_only ? 'bicycle-outline' : 'bus-outline'}
-                            color="#0ea5e9"
+                            color={C.strong}
                             title={sacco.bikes_only ? tx('My bike') : tx('My vehicles')}
                             subtitle={tx('Takings, wallet and dues')}
                             onPress={() => onGo('VEHICLES')}
@@ -117,7 +118,7 @@ export function Overview({ sacco, onGo, onDue }: { sacco: MemberSacco; onGo: (s:
                         <Row
                             first={!sacco.vehicles_count}
                             icon="navigate-outline"
-                            color="#10b981"
+                            color={C.strong}
                             title={tx('My rides')}
                             subtitle={
                                 sacco.rides.status === 'APPROVED'
@@ -131,15 +132,15 @@ export function Overview({ sacco, onGo, onDue }: { sacco: MemberSacco; onGo: (s:
                     <Row
                         first={!sacco.vehicles_count && !sacco.rides}
                         icon="wallet-outline"
-                        color="#6366f1"
+                        color={C.strong}
                         title={tx('My WaziPOS wallet')}
                         subtitle={active ? tx('Account {number}', { number: sacco.wallet.account_number ?? '' }) : tx('Open it to receive and pay from your own account')}
                         right={active ? undefined : <Pill label={tx('Not open')} tone="warning" />}
                         onPress={() => router.push('/myWallet' as any)}
                     />
-                    {sacco.is_admin ? <Row icon="briefcase-outline" color="#f59e0b" title={tx('Sacco console')} subtitle={tx('For officials: members, bills and the sacco’s wallet')} onPress={() => router.push('/saccoConsole' as any)} /> : null}
+                    {sacco.is_admin ? <Row icon="briefcase-outline" color={C.quiet} title={tx('Sacco console')} subtitle={tx('For officials: members, bills and the sacco’s wallet')} onPress={() => router.push('/saccoConsole' as any)} /> : null}
                     {sacco.my_roles.includes('CREW') && String(user?.entity_id ?? '') === sacco.id ? (
-                        <Row icon="receipt-outline" color="#0ea5e9" title={tx('Crew desk')} subtitle={tx('Start a trip and take fares')} onPress={() => router.push('/crewDesk' as any)} />
+                        <Row icon="receipt-outline" color={C.strong} title={tx('Crew desk')} subtitle={tx('Start a trip and take fares')} onPress={() => router.push('/crewDesk' as any)} />
                     ) : null}
                 </Card>
             </Section>
@@ -162,7 +163,7 @@ function DueRow({ due: d, first, onPay }: { due: MyDue; first?: boolean; onPay: 
         <Row
             first={first}
             icon="calendar-outline"
-            color={d.due ? '#f59e0b' : '#10b981'}
+            color={d.due ? C.quiet : C.strong}
             title={`${d.title} · ${d.registration}`}
             subtitle={`${money(d.amount)} ${every(d.schedule)} · ${d.paid_to ? tx('paid to {day}', { day: day(d.paid_to) }) : tx('never paid')}`}
             right={d.mine && d.due ? <SheetButton label={tx('Pay')} onPress={() => onPay(d)} /> : d.due ? <Pill label={tx('Due')} tone="warning" /> : <Pill label={tx('Paid up')} tone="success" />}
@@ -218,9 +219,9 @@ export function StatementTab({ sacco, refreshed }: { sacco: MemberSacco; refresh
                     <Card>
                         <View className="flex-row flex-wrap items-center justify-between" style={{ gap: 10 }}>
                             <View style={{ flexShrink: 1 }}>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{span}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{span}</Text>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24, letterSpacing: -0.4 }}>{money(s.closing)}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('paid to the sacco, less anything paid back')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('paid to the sacco, less anything paid back')}</Text>
                             </View>
                             <ExportButtons enabled={s.lines.length > 0} getExcel={() => excelOf(s, span)} getPdf={() => ({ filename: fileOf(s), html: htmlOf(s, span) })} />
                         </View>
@@ -240,13 +241,13 @@ export function StatementTab({ sacco, refreshed }: { sacco: MemberSacco; refresh
                                         key={l.id}
                                         first={i === 0}
                                         icon={(back ? 'return-up-back-outline' : look.icon) as IconName}
-                                        color={back ? '#f43f5e' : look.color}
+                                        color={back ? C.danger : look.color}
                                         title={tx(l.title)}
                                         subtitle={[day(l.at), l.detail !== l.title ? tx(l.detail) : null, tx(METHOD[l.method] ?? l.method), l.reference].filter(Boolean).join(' · ')}
                                         right={
                                             <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                                                <Text style={{ color: back ? '#f43f5e' : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{money(l.amount)}</Text>
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{money(l.balance)}</Text>
+                                                <Text style={{ color: back ? C.danger : theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{money(l.amount)}</Text>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{money(l.balance)}</Text>
                                             </View>
                                         }
                                     />
@@ -366,10 +367,10 @@ function VehicleCard({ v, sacco, onDue, onPayout, onTakings, onChanged }: { v: M
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{v.registration}</Text>
-                    <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {[v.vehicle_type, [v.make, v.model].filter(Boolean).join(' '), v.my_roles.map((r) => (r === 'administrator' ? tx('you own it') : rider ? tx('you ride it') : tx(SLOT_LABEL[r]))).join(', ')].filter(Boolean).join(' · ')}
                     </Text>
-                    {v.driver_name ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{boda ? tx('Ridden by {name}', { name: v.driver_name }) : tx('Driven by {name}', { name: v.driver_name })}</Text> : null}
+                    {v.driver_name ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{boda ? tx('Ridden by {name}', { name: v.driver_name }) : tx('Driven by {name}', { name: v.driver_name })}</Text> : null}
                 </View>
                 {v.is_active ? null : <Pill label={tx('Not active')} tone="warning" />}
             </View>
@@ -458,11 +459,11 @@ function Takings({ sacco, vehicle }: { sacco: string; vehicle: string }) {
 /* ------------------------------------------------------------------ notices */
 
 const NOTICE: Record<SaccoNotice['kind'], { icon: IconName; color: string }> = {
-    MESSAGE: { icon: 'megaphone-outline', color: '#6366f1' },
-    WELFARE: { icon: 'heart-outline', color: '#ec4899' },
-    BILL: { icon: 'receipt-outline', color: '#f59e0b' },
-    PLAN: { icon: 'layers-outline', color: '#10b981' },
-    REFUND: { icon: 'return-up-back-outline', color: '#0ea5e9' },
+    MESSAGE: { icon: 'megaphone-outline', get color() { return C.strong; } },
+    WELFARE: { icon: 'heart-outline', get color() { return C.strong; } },
+    BILL: { icon: 'receipt-outline', get color() { return C.quiet; } },
+    PLAN: { icon: 'layers-outline', get color() { return C.strong; } },
+    REFUND: { icon: 'return-up-back-outline', get color() { return C.strong; } },
 };
 
 export function NoticesTab({ sacco, sections, onGo, refreshed }: { sacco: string; sections: SaccoSection[]; onGo: (s: SaccoSection) => void; refreshed?: unknown }) {

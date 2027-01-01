@@ -1,6 +1,7 @@
 // components/farm/Poultry.tsx — flocks: the daily record (eggs, deaths, feed, temperature), the
 // vaccination schedule as tasks, treatments with egg / meat withdrawal, house temperatures.
 
+import { C } from '@/utils/looks';
 import farmsApi, { num, type Flock, type Input, type Plot } from '@/api/farmsApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -56,8 +57,8 @@ function FlockCard({ f, onPress }: { f: Flock; onPress: () => void }) {
                     <StatChip label={tx('Right temp.')} value={`${f.temp_band_c[0]}–${f.temp_band_c[1]} °C`} />
                 </View>
                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
-                    {f.recorded_today ? <Pill label={tx('Today recorded')} color="#10b981" /> : <Pill label={tx('Record today')} color="#f59e0b" />}
-                    {f.eggs_withdrawal_until ? <Pill label={tx('No egg sales until {eggs_withdrawal_until}', { eggs_withdrawal_until: f.eggs_withdrawal_until })} color="#ef4444" /> : null}
+                    {f.recorded_today ? <Pill label={tx('Today recorded')} color={C.strong} /> : <Pill label={tx('Record today')} color={C.quiet} />}
+                    {f.eggs_withdrawal_until ? <Pill label={tx('No egg sales until {eggs_withdrawal_until}', { eggs_withdrawal_until: f.eggs_withdrawal_until })} color={C.danger} /> : null}
                     {f.house ? <Pill label={f.house.title} color={t.theme.primary} /> : null}
                 </View>
             </Card>
@@ -84,7 +85,7 @@ function FlockView({ id, onBack }: { id: string; onBack: () => void }) {
             <Card title={f.title} sub={tx('{kind_label} · {breed} · hatched {hatched_on} · {age_days} days old{value}', { kind_label: f.kind_label, breed: f.breed, hatched_on: f.hatched_on, age_days: f.age_days, value: f.project ? ` · project: ${f.project.title}` : '' })}>
                 <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                     <StatChip label={tx('Alive')} value={tx("{value} of {value2}", { value: num(f.alive, 0), value2: num(f.placed, 0) })} />
-                    <StatChip label={tx('Mortality')} value={`${k.mortality_pct}%`} color={Number(k.mortality_pct) > 5 ? '#ef4444' : undefined} />
+                    <StatChip label={tx('Mortality')} value={`${k.mortality_pct}%`} color={Number(k.mortality_pct) > 5 ? C.danger : undefined} />
                     <StatChip label={tx('Feed so far')} value={tx("{value} kg", { value: num(k.feed_kg_total, 0) })} />
                     {k.feed_g_per_bird_day ? <StatChip label={tx('Feed / bird / day')} value={`${num(k.feed_g_per_bird_day, 0)} g`} /> : null}
                     {layers ? <StatChip label={tx('Lay % (7 days)')} value={k.lay_pct_7_days ? `${k.lay_pct_7_days}%` : '—'} /> : null}
@@ -241,7 +242,7 @@ export function ReadingSheet({ house, title, onClose, onSaved }: { house: string
                 <CustomTextField label={tx('Temperature °C')} keyboardType="decimal-pad" {...bind('temperature_c')} />
                 <CustomTextField label={tx('Humidity %')} keyboardType="number-pad" {...bind('humidity_pct')} />
             </FormRow>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Sensors can send readings to the same action (source SENSOR).')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Sensors can send readings to the same action (source SENSOR).')}</Text>
         </AdminFormSheet>
     );
 }

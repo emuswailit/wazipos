@@ -43,6 +43,7 @@
 // response is visible here.
 // -------------------------------------------------------------------
 
+import { C } from '@/utils/looks';
 import React, {
     useCallback,
     useEffect,
@@ -779,7 +780,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                             color: theme.textDark,
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 9,
+                                            fontSize: 11.5,
                                             letterSpacing: 0.5,
                                         }}
                                     >
@@ -809,7 +810,7 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                             color: theme.textDark,
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 9,
+                                            fontSize: 11.5,
                                             letterSpacing: 0.5,
                                         }}
                                     >
@@ -853,15 +854,15 @@ const MakeOfferModal: React.FC<MakeOfferModalProps> = ({
                                     className="rounded-lg px-3 py-2 mb-2"
                                     style={{
                                         backgroundColor:
-                                            'rgba(245,158,11,0.12)',
+                                            C.a(C.quiet, 0.12),
                                         borderWidth: 1,
                                         borderColor:
-                                            'rgba(245,158,11,0.35)',
+                                            C.a(C.quiet, 0.35),
                                     }}
                                 >
                                     <Text
                                         style={{
-                                            color: '#b45309',
+                                            color: C.quiet,
                                             fontFamily:
                                                 theme.font.medium,
                                             fontSize:
@@ -1057,7 +1058,7 @@ const LineEditor: React.FC<{
                 className="mb-3 rounded-xl border overflow-hidden"
                 style={{
                     borderColor: isUndecided
-                        ? 'rgba(239,68,68,0.4)'
+                        ? C.a(C.danger, 0.4)
                         : theme.textDark + '22',
                     borderWidth: isUndecided ? 1.5 : 1,
                 }}
@@ -1073,7 +1074,7 @@ const LineEditor: React.FC<{
                             style={{
                                 color: theme.textDark,
                                 fontFamily: theme.font.bold,
-                                fontSize: 11,
+                                fontSize: 12.5,
                             }}
                         >
                             #{index + 1}
@@ -1096,15 +1097,15 @@ const LineEditor: React.FC<{
                                 className="px-2 py-0.5 rounded-md mr-2"
                                 style={{
                                     backgroundColor:
-                                        'rgba(239,68,68,0.15)',
+                                        C.a(C.danger, 0.15),
                                 }}
                             >
                                 <Text
                                     style={{
-                                        color: '#ef4444',
+                                        color: C.danger,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 9,
+                                        fontSize: 11.5,
                                         letterSpacing: 0.5,
                                     }}
                                 >
@@ -1135,10 +1136,10 @@ const LineEditor: React.FC<{
                             className="flex-1 mr-2 py-2 rounded-lg border items-center"
                             style={{
                                 backgroundColor: isAccepted
-                                    ? '#16A34A'
+                                    ? C.primary
                                     : theme.panel,
                                 borderColor: isAccepted
-                                    ? '#16A34A'
+                                    ? C.strong
                                     : theme.textDark + '33',
                             }}
                         >
@@ -1166,10 +1167,10 @@ const LineEditor: React.FC<{
                             className="flex-1 ml-2 py-2 rounded-lg border items-center"
                             style={{
                                 backgroundColor: isRejected
-                                    ? '#DC2626'
+                                    ? C.dangerFill
                                     : theme.panel,
                                 borderColor: isRejected
-                                    ? '#DC2626'
+                                    ? C.danger
                                     : theme.textDark + '33',
                             }}
                         >
@@ -1207,7 +1208,7 @@ const LineEditor: React.FC<{
                                     color: theme.textDark,
                                     fontFamily:
                                         theme.font.bold,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                     letterSpacing: 0.5,
                                 }}
                             >
@@ -1220,7 +1221,7 @@ const LineEditor: React.FC<{
                                     style={{
                                         borderColor:
                                             overRequested
-                                                ? '#f59e0b'
+                                                ? C.quiet
                                                 : theme.textDark +
                                                 '33',
                                     }}
@@ -1320,7 +1321,7 @@ const LineEditor: React.FC<{
                                 <Text
                                     className="mt-1"
                                     style={{
-                                        color: '#f59e0b',
+                                        color: C.quiet,
                                         fontFamily:
                                             theme.font.medium,
                                         fontSize:
@@ -1360,15 +1361,15 @@ const LineEditor: React.FC<{
                                 className="rounded-lg px-3 py-2 -mt-1"
                                 style={{
                                     backgroundColor:
-                                        'rgba(245,158,11,0.10)',
+                                        C.a(C.quiet, 0.1),
                                     borderWidth: 1,
                                     borderColor:
-                                        'rgba(245,158,11,0.30)',
+                                        C.a(C.quiet, 0.3),
                                 }}
                             >
                                 <Text
                                     style={{
-                                        color: '#b45309',
+                                        color: C.quiet,
                                         fontFamily:
                                             theme.font.semibold,
                                         fontSize:
@@ -1400,7 +1401,7 @@ const LineEditor: React.FC<{
                                             color: theme.primary,
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                         }}
                                     >
                                         {tx('+ Add Inventory')}
@@ -1429,7 +1430,7 @@ const LineEditor: React.FC<{
                                                 fontFamily:
                                                     theme.font
                                                         .bold,
-                                                fontSize: 9,
+                                                fontSize: 11.5,
                                                 letterSpacing: 0.5,
                                             }}
                                         >
@@ -1464,7 +1465,7 @@ const LineEditor: React.FC<{
                                                 fontFamily:
                                                     theme.font
                                                         .bold,
-                                                fontSize: 9,
+                                                fontSize: 11.5,
                                                 letterSpacing: 0.5,
                                             }}
                                         >
@@ -1493,7 +1494,7 @@ const LineEditor: React.FC<{
                                         color: theme.textDark,
                                         fontFamily:
                                             theme.font.regular,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                     }}
                                 >{tx('{qty} × KES {unitPrice}', { qty, unitPrice: formatMoney(unitPrice) })}
                                 </Text>

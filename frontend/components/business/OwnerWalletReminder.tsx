@@ -4,6 +4,7 @@
 // to create the business wallet when there is none, as mobile money is hidden and customers can't
 // order remotely without it. The full banner on the Business tab is CollectionWalletPrompt.
 
+import { C } from '@/utils/looks';
 import walletApi, { isOk, type BusinessWallet } from '@/api/walletApi';
 import { useAuth } from '@/context/AuthContext';
 import { useSellerMobileMoney } from '@/hooks/useStaffPaymentMethods';
@@ -55,22 +56,22 @@ export function OwnerWalletReminder({ state }: { state: OwnerWalletState }) {
             accessibilityRole="button"
             style={{
                 flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, borderWidth: 1,
-                borderColor: 'rgba(217,119,6,0.45)', backgroundColor: 'rgba(217,119,6,0.09)',
+                borderColor: C.a(C.quiet, 0.45), backgroundColor: C.a(C.quiet, 0.09),
                 ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null),
             }}
         >
-            <Wallet size={20} color="#d97706" strokeWidth={2.2} />
+            <Wallet size={20} color={C.quiet} strokeWidth={2.2} />
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontFamily: theme.font.bold, fontSize: 13, color: theme.text }}>
+                <Text style={{ fontFamily: theme.font.bold, fontSize: 14, color: theme.text }}>
                     {state === 'code' ? t('Finish creating your business wallet') : t('Create your business wallet')}
                 </Text>
-                <Text style={{ fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17, color: theme.textDark }}>
+                <Text style={{ fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17, color: theme.textDark }}>
                     {state === 'code'
                         ? t('Enter the code we texted you to start receiving remote orders and mobile money payments.')
                         : t('You need one to receive remote orders and mobile money payments.')}
                 </Text>
             </View>
-            <ChevronRight size={18} color="#d97706" />
+            <ChevronRight size={18} color={C.quiet} />
         </Pressable>
     );
 }

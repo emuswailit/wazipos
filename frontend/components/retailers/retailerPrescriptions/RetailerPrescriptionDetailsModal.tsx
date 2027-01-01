@@ -3,6 +3,7 @@
 // Prescription details: image (tap to zoom), AI status, medicines, and the
 // Digitize / Manage medicines action while the prescription is queued.
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, AdminDetailsSheet, SheetButton, formatDateTime, textOr, useListTokens, useSheetIsWide, webPointer } from '@/components/common/listScreen';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { Ionicons } from '@expo/vector-icons';
@@ -79,7 +80,7 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
                         ]
                         : [
                             { label: t('Medicines'), value: String(meds.length) },
-                            { label: t('You quoted'), value: `${quotedCount}/${meds.length}`, color: quotedCount ? '#10b981' : undefined },
+                            { label: t('You quoted'), value: `${quotedCount}/${meds.length}`, color: quotedCount ? C.strong : undefined },
                             quotation?.order ? { label: t('Your quote'), value: kes(quotation.order.total) } : { label: t('Received'), value: formatDateTime(item?.created) },
                         ]
                 }
@@ -130,11 +131,11 @@ export function RetailerPrescriptionDetailsModal({ item, onClose, onDigitize, on
 
 function AiBanner({ reading }: { reading: boolean }) {
     const { theme } = useListTokens();
-    const color = reading ? '#3b82f6' : '#f59e0b';
+    const color = reading ? C.strong : C.quiet;
     return (
         <View className="flex-row items-center gap-2 rounded-2xl px-3.5 py-3" style={{ backgroundColor: `${color}14` }}>
             <Ionicons name={reading ? 'sparkles' : 'alert-circle'} size={18} color={color} />
-            <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 12.5, lineHeight: 18 }}>
+            <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 13.5, lineHeight: 18 }}>
                 {reading ? t('AI is reading the medicines from the image…') : t('Check the medicines AI found before dispensing.')}
             </Text>
         </View>
@@ -147,7 +148,7 @@ function ImagePreview({ uri, onZoom }: { uri: string | null; onZoom: () => void 
         return (
             <View className="rounded-2xl items-center justify-center py-8" style={{ backgroundColor: chipBg }}>
                 <Ionicons name="image-outline" size={28} color={theme.textDark} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 6 }}>{t('No image attached')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 6 }}>{t('No image attached')}</Text>
             </View>
         );
     }
@@ -156,7 +157,7 @@ function ImagePreview({ uri, onZoom }: { uri: string | null; onZoom: () => void 
             <Image source={{ uri }} style={{ width: '100%', height: 220 }} resizeMode="contain" />
             <View style={{ position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(15,23,42,0.65)' }}>
                 <Ionicons name="expand" size={13} color="#fff" />
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11 }}>{t('Tap to zoom')}</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Tap to zoom')}</Text>
             </View>
         </Pressable>
     );
@@ -167,7 +168,7 @@ function QuotationList({ quotations, meds }: { quotations: Quotation[]; meds: an
     const { theme, chipBg } = useListTokens();
     if (quotations.length === 0) {
         return (
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                 {t('Not sent to any pharmacy yet. Once it is digitized, the customer can request quotations.')}
             </Text>
         );
@@ -185,12 +186,12 @@ function QuotationList({ quotations, meds }: { quotations: Quotation[]; meds: an
                             {badge ? <AdminBadgePill badge={badge} /> : null}
                         </View>
                         {q.lines.length ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {t('Quoted {count} of {count2} medicine{value}', { count: q.lines.length, count2: meds.length, value: meds.length === 1 ? '' : 's' })}
                                 {isPaidQuotation(q) ? t(' · paid') : ''}
                             </Text>
                         ) : (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No prices yet.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('No prices yet.')}</Text>
                         )}
                     </View>
                 );
@@ -204,9 +205,9 @@ function MedicineList({ meds, canDigitize, quotation }: { meds: any[]; canDigiti
     if (meds.length === 0) {
         return (
             <View className="rounded-2xl items-center px-4 py-6 border" style={{ borderColor: border, borderStyle: 'dashed' }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{t('No medicines added yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{t('No medicines added yet.')}</Text>
                 {canDigitize ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, textAlign: 'center', marginTop: 2 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center', marginTop: 2 }}>
                         {t('Use “Digitize” to read them from the image or add them yourself.')}
                     </Text>
                 ) : null}
@@ -226,11 +227,11 @@ function MedicineList({ meds, canDigitize, quotation }: { meds: any[]; canDigiti
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                                 {itemTitle(m)}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                                 {[m.dose ? `Dose ${m.dose}` : '', m.days ? `${m.days} days` : '', m.required_unit_quantity ? `Qty ${m.required_unit_quantity}` : ''].filter(Boolean).join(' · ') ||
                                     t('No dosing details')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>
                                 {allowsPartial(m) ? t('Partial purchase allowed') : t('Full dose only')}
                             </Text>
                         </View>

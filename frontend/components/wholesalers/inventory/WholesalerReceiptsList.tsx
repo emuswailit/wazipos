@@ -4,6 +4,7 @@
 // server (WholesalerReceiptsSyncContext): receive / edit stock offline, see
 // where sync stands, cards on phones / a table on wide screens.
 
+import { C } from '@/utils/looks';
 import { InventorySyncStrip } from '@/components/common/inventory/InventorySyncStrip';
 import { INVENTORY_FILTER_ICONS, INVENTORY_FILTER_LABELS, INVENTORY_FILTERS, formatKES, type InventoryFilter } from '@/components/common/inventory/inventoryHelpers';
 import { buildInventoryConfig } from '@/components/common/inventory/inventoryListConfig';
@@ -19,7 +20,7 @@ import { View } from 'react-native';
 
 import { WholesalerReceiptDetailsModal } from './WholesalerReceiptDetailsModal';
 import { WholesalerReceiptEditModal } from './WholesalerReceiptEditModal';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 const configArgs = {
@@ -118,8 +119,8 @@ export default function WholesalerReceiptsList({ onReceiptPress, emptyComponent 
                     stats={[
                         { label: t('Items'), value: inv.total.toLocaleString() },
                         { label: t('Stock value'), value: `KES ${formatKES(inv.stockWorth)}` },
-                        { label: t('Low'), value: inv.counts.LOW.toLocaleString(), color: inv.counts.LOW ? '#f59e0b' : undefined },
-                        { label: t('Expired'), value: inv.counts.EXPIRED.toLocaleString(), color: inv.counts.EXPIRED ? '#f43f5e' : undefined },
+                        { label: t('Low'), value: inv.counts.LOW.toLocaleString(), color: inv.counts.LOW ? C.quiet : undefined },
+                        { label: t('Expired'), value: inv.counts.EXPIRED.toLocaleString(), color: inv.counts.EXPIRED ? C.danger : undefined },
                     ]}
                     filters={{
                         options: INVENTORY_FILTERS.filter((f) => f !== 'UNSYNCED' || inv.counts.UNSYNCED > 0).map((f) => ({

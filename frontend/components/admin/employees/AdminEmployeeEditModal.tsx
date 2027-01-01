@@ -262,10 +262,10 @@ function PickedUser({ name, contact }: { name: string; contact: string }) {
         <View className="flex-row items-center gap-3 rounded-2xl p-3" style={{ backgroundColor: chipBg }}>
             <AdminAvatarTile title={name} size={40} />
             <View className="flex-1 min-w-0">
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>
                     {name}
                 </Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                     {contact || t('No contact on file')}
                 </Text>
             </View>

@@ -10,6 +10,7 @@
 //      confirm phone → optional business → optional collection account (national ID
 //      checked with IPRS) → confirm email → done (WaziPOS is emailed).
 
+import { C } from '@/utils/looks';
 import SocialSignIn from '@/components/auth/SocialSignIn';
 import { errorText } from '@/utils/apiFeedback';
 import { getCampaignSource } from '@/utils/campaignSource';
@@ -135,7 +136,7 @@ export default function RegisterScreen() {
                     {starting ? (
                         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 24 }}>
                             <ActivityIndicator color={theme.primary} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t("Account created — let's get you set up…")}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t("Account created — let's get you set up…")}</Text>
                         </View>
                     ) : (
                         <>
@@ -223,7 +224,7 @@ export default function RegisterScreen() {
                                             {FORM_STEPS.map((s, i) => (
                                                 <Pressable key={s.label} disabled={i >= formStep} onPress={() => setFormStep(i)} style={{ flex: 1, gap: 5 }}>
                                                     <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= formStep ? theme.primary : theme.border }} />
-                                                    <Text style={{ color: i === formStep ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                                                    <Text style={{ color: i === formStep ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                                                         {i + 1}. {t(s.label)}
                                                     </Text>
                                                 </Pressable>
@@ -261,7 +262,7 @@ export default function RegisterScreen() {
                                                         </>
                                                     );
                                                 })()}
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('We text a code to this number to confirm it.')}</Text>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('We text a code to this number to confirm it.')}</Text>
                                             </>
                                         ) : null}
 
@@ -271,7 +272,7 @@ export default function RegisterScreen() {
                                                 <CustomTextField name="password" label={tx('Password')} required placeholder={tx('At least 8 characters')} secureTextEntry={!showPassword} autoCapitalize="none" textContentType="newPassword" autoComplete="new-password" />
                                                 <Pressable onPress={() => setShowPassword((s) => !s)} className="flex-row items-center self-start" style={{ gap: 6 }}>
                                                     <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={15} color={theme.primary} />
-                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(showPassword ? 'Hide password' : 'Show password')}</Text>
+                                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t(showPassword ? 'Hide password' : 'Show password')}</Text>
                                                 </Pressable>
                                             </>
                                         ) : null}
@@ -284,7 +285,7 @@ export default function RegisterScreen() {
                                             className="flex-row items-center justify-between gap-3 rounded-xl px-3 h-11"
                                             style={{ borderWidth: 1, borderColor: theme.border }}
                                         >
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('More options (optional)')}</Text>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('More options (optional)')}</Text>
                                             <Ionicons name={moreOpen ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textDark} />
                                         </Pressable>
                                         {moreOpen ? (
@@ -339,7 +340,7 @@ export default function RegisterScreen() {
                                                             <View className="rounded-lg items-center justify-center overflow-hidden" style={{ width: 64, height: 44, backgroundColor: `${theme.primary}10` }}>
                                                                 {doc ? <Image source={{ uri: previewUri(doc)! }} style={{ width: 64, height: 44 }} /> : <Ionicons name="camera-outline" size={20} color={theme.primary} />}
                                                             </View>
-                                                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                                 {doc ? t('{name} — tap to change', { name: doc.name }) : t('Add a photo of the document (optional)')}
                                                             </Text>
                                                         </Pressable>
@@ -366,8 +367,8 @@ export default function RegisterScreen() {
                                                 {f.values.open_wallet ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                                             </View>
                                             <View className="flex-1" style={{ gap: 2 }}>
-                                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Also open a WaziPOS wallet (optional)')}</Text>
-                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+                                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Also open a WaziPOS wallet (optional)')}</Text>
+                                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                                                     {t('Held at JamboPay in your name. Load money by M-Pesa or Airtel Money and pay it out any time. Needs your ID, date of birth and gender, and opens once you confirm your phone.')}
                                                 </Text>
                                             </View>
@@ -382,7 +383,7 @@ export default function RegisterScreen() {
                                             >
                                                 {f.values.accepted_terms ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                                             </View>
-                                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                                                 {t('I accept the WaziPOS')}{' '}
                                                 <Text onPress={() => router.push('/terms' as any)} style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('terms')}</Text>
                                                 {' '}{t('and')}{' '}
@@ -390,15 +391,15 @@ export default function RegisterScreen() {
                                             </Text>
                                         </Pressable>
                                         {(f.submitCount > 0 || f.touched.accepted_terms) && f.errors.accepted_terms ? (
-                                            <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{t(String(f.errors.accepted_terms))}</Text>
+                                            <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{t(String(f.errors.accepted_terms))}</Text>
                                         ) : null}
                                         </>
                                         ) : null}
 
                                         {errors.length ? (
-                                            <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 4 }}>
+                                            <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1), gap: 4 }}>
                                                 {errors.map((e) => (
-                                                    <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                                    <Text key={e} style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                                         • {t(e)}
                                                     </Text>
                                                 ))}
@@ -445,14 +446,14 @@ export default function RegisterScreen() {
                             <SocialSignIn next={params.next ? String(params.next) : undefined} />
 
                             <Pressable onPress={() => router.push('/(auth)/login' as any)} hitSlop={8} className="items-center py-1">
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                     {t('Already have an account?')} <Text style={{ color: theme.primary, fontFamily: theme.font.bold }}>{t('Sign in')}</Text>
                                 </Text>
                             </Pressable>
                         </>
                     )}
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 16 }}>{t('Powered by JamboPay')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 16 }}>{t('Powered by JamboPay')}</Text>
             </ScrollView>
         </KeyboardAvoidingView>
     );

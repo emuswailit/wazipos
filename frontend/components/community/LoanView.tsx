@@ -7,6 +7,7 @@
 //   the officials      paying it from the sacco's wallet (treasurer), or recording money that moved outside the app
 // Also LoanRow (one line of a list), PayoutForm (where a loan is paid) and useLoanData.
 
+import { C } from '@/utils/looks';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -54,7 +55,7 @@ export function useLoanData<T>(fetch: () => Promise<any>, key: string, fallback:
 
 function Small({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>{children}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>{children}</Text>;
 }
 
 export function LoanRow({ loan: l, first, onPress, showMember, extra }: { loan: Loan; first?: boolean; onPress: () => void; showMember?: boolean; extra?: string }) {
@@ -68,7 +69,7 @@ export function LoanRow({ loan: l, first, onPress, showMember, extra }: { loan: 
     return (
         <Row
             first={first}
-            {...(showMember ? { avatar: l.member_name } : { icon: 'cash-outline' as IconName, color: '#0ea5e9' })}
+            {...(showMember ? { avatar: l.member_name } : { icon: 'cash-outline' as IconName, color: C.strong })}
             title={showMember ? `${l.member_name} · ${money(l.amount)}` : `${money(l.amount)} · ${l.product_title}`}
             subtitle={[line, extra].filter(Boolean).join(' · ')}
             onPress={onPress}
@@ -83,9 +84,9 @@ export function Checks({ checks }: { checks: LoanCheck[] }) {
         <>
             {checks.map((c) => (
                 <View key={c.key} className="flex-row items-start" style={{ gap: 10 }}>
-                    <Ionicons name={c.ok ? 'checkmark-circle' : 'alert-circle'} size={18} color={c.ok ? '#10b981' : '#f59e0b'} />
+                    <Ionicons name={c.ok ? 'checkmark-circle' : 'alert-circle'} size={18} color={c.ok ? C.strong : C.quiet} />
                     <View style={{ flex: 1, gap: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx(c.label)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx(c.label)}</Text>
                         <Small>{c.detail}</Small>
                     </View>
                 </View>
@@ -245,7 +246,7 @@ export function LoanView({
     const back = (
         <Pressable onPress={onBack} className="flex-row items-center self-start" style={{ gap: 4 }} hitSlop={10} accessibilityRole="button">
             <Ionicons name="chevron-back" size={18} color={theme.primary} />
-            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('All loans')}</Text>
+            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('All loans')}</Text>
         </Pressable>
     );
     if (!l)
@@ -283,7 +284,7 @@ export function LoanView({
             <Hero eyebrow={l.is_mine ? l.product_title : `${l.member_name} · ${l.product_title}`} title={money(l.amount)} subtitle={tx('{instalment} a month for {months} months at {rate}% a month', { instalment: money(l.instalment), months: l.months, rate: Number(l.interest_rate) })}>
                 <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                     <View className="rounded-full px-3 py-1" style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}>
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx(LOAN_LABEL[l.status])}</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx(LOAN_LABEL[l.status])}</Text>
                     </View>
                     {can('repay') && onRepay ? <HeroAction label={tx('Pay instalment')} icon="wallet-outline" onPress={() => onRepay(l)} /> : null}
                 </View>
@@ -294,7 +295,7 @@ export function LoanView({
             {l.status === 'REJECTED' && l.decision_note ? <Banner text={tx('Not approved: {reason}', { reason: l.decision_note })} tone="danger" /> : null}
 
             {g && g.status === 'PENDING' && l.status === 'PENDING_GUARANTORS' ? (
-                <Card style={{ borderColor: '#f59e0b' }}>
+                <Card style={{ borderColor: C.quiet }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('{name} asks you to guarantee {amount}', { name: l.member_name, amount: money(g.amount) })}</Text>
                     <Small>{tx('This much of your savings is held until the loan is repaid. If they don\'t pay, the sacco may ask you to.')}</Small>
                     <View className="flex-row" style={{ gap: 10 }}>
@@ -423,7 +424,7 @@ export function LoanView({
                                             <Pill label={x.status === 'ACCEPTED' ? tx('Accepted') : x.status === 'DECLINED' ? tx('Declined') : tx('Asked')} tone={x.status === 'ACCEPTED' ? 'success' : x.status === 'DECLINED' ? 'danger' : 'warning'} />
                                             {can('add_guarantor') && x.status !== 'ACCEPTED' ? (
                                                 <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={tx('Remove {name}', { name: x.name })} onPress={() => void run(() => loansApi.removeGuarantor(sacco, l.id, x.id), tx('Removed.'))}>
-                                                    <Ionicons name="close-circle-outline" size={20} color="#f43f5e" />
+                                                    <Ionicons name="close-circle-outline" size={20} color={C.danger} />
                                                 </Pressable>
                                             ) : null}
                                         </View>
@@ -462,7 +463,7 @@ export function LoanView({
                 <Section title={tx('Repayments')}>
                     <Card padded={false}>
                         {l.repayments.map((r, i) => (
-                            <Row key={r.id} first={i === 0} icon="cash-outline" color="#10b981" title={money(r.amount)} subtitle={[day(r.created), r.reference].filter(Boolean).join(' · ')} right={<Pill label={r.status === 'SUCCESS' ? tx('Paid') : r.status === 'FAILED' ? tx('Failed') : tx('Pending')} tone={r.status === 'SUCCESS' ? 'success' : r.status === 'FAILED' ? 'danger' : 'warning'} />} />
+                            <Row key={r.id} first={i === 0} icon="cash-outline" color={C.strong} title={money(r.amount)} subtitle={[day(r.created), r.reference].filter(Boolean).join(' · ')} right={<Pill label={r.status === 'SUCCESS' ? tx('Paid') : r.status === 'FAILED' ? tx('Failed') : tx('Pending')} tone={r.status === 'SUCCESS' ? 'success' : r.status === 'FAILED' ? 'danger' : 'warning'} />} />
                         ))}
                     </Card>
                 </Section>

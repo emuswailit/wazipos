@@ -3,6 +3,7 @@
 // Adjust the opt-in quantity for one campaign item: stepper, quick-add chips,
 // the per-retailer limit and the bonus units it earns.
 
+import { C } from '@/utils/looks';
 import { CustomTextField } from "@/components/common/CustomTextField";
 import { AdminAvatarTile, AdminSheet, SheetButton, useListTokens, useSheetIsWide, webPointer } from "@/components/common/listScreen";
 import { Ionicons } from "@expo/vector-icons";
@@ -90,7 +91,7 @@ export default function RetailerCampaignItemEditModal({ visible, item, quantity,
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>
                                             {title}
                                         </Text>
-                                        {facts.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{facts.join(" · ")}</Text> : null}
+                                        {facts.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 2 }}>{facts.join(" · ")}</Text> : null}
                                     </View>
                                 </View>
 
@@ -103,20 +104,20 @@ export default function RetailerCampaignItemEditModal({ visible, item, quantity,
                                         <Step icon="add" disabled={max != null && clamped >= max} onPress={() => bump(1)} />
                                     </View>
                                     {error ? (
-                                        <Text style={{ color: "#e11d48", fontFamily: theme.font.medium, fontSize: 12.5, textAlign: "center" }}>{error}</Text>
+                                        <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: "center" }}>{error}</Text>
                                     ) : bonusEarned > 0 ? (
-                                        <Text style={{ color: "#059669", fontFamily: theme.font.bold, fontSize: 12.5, textAlign: "center" }}>
+                                        <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5, textAlign: "center" }}>
                                             {t('Earns +{bonusEarned} free unit{value}', { bonusEarned, value: bonusEarned === 1 ? "" : "s" })}
                                         </Text>
                                     ) : bonus > 0 && suggested > 0 ? (
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: "center" }}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: "center" }}>
                                             {t('+{bonus} free for every {suggested}', { bonus, suggested })}
                                         </Text>
                                     ) : null}
                                 </View>
 
                                 <View style={{ gap: 8 }}>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>{t('Quick add')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", marginLeft: 4 }}>{t('Quick add')}</Text>
                                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                                         {QUICK_ADDS.map((n) => (
                                             <Chip key={n} label={`+${n}`} onPress={() => bump(n)} />
@@ -157,7 +158,7 @@ function Chip({ label, onPress, muted }: { label: string; onPress: () => void; m
             accessibilityRole="button"
             style={({ pressed }) => ({ height: 36, paddingHorizontal: 14, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: muted ? "transparent" : `${theme.primary}14`, borderWidth: muted ? 1 : 0, borderColor: chipBg, opacity: pressed ? 0.7 : 1, ...webPointer })}
         >
-            <Text style={{ color: muted ? theme.textDark : theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: muted ? theme.textDark : theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }

@@ -34,6 +34,7 @@ export const GLOBAL_KEYS = new Set<string>([
     'registrationDetails',
     'wazipos_last_server_contact',
     'wazipos_unsynced_owner',
+    'wazipos_look_v1', // colour and light / dark (utils/looks): the device's too
     'wazipos_locale', // language + country (utils/i18n): the device's, not a person's
     // The ad / link that first brought this device (utils/campaignSource): saved while signed
     // out, read after sign-up, so it can't live in a person's space.

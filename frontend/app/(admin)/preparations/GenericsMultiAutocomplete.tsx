@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 import genericsApi from "@/api/drugs/genericsApi";
 import useApi from "@/hooks/useApi";
 import { useEffect, useMemo, useState } from "react";
@@ -72,13 +73,13 @@ export default function GenericsMultiAutocomplete({
 
             {/* 🌟 UPDATED: Employs brand theme.primary style tokens directly over frame deck paths */}
             <View
-                style={{ backgroundColor: theme.background, borderColor: hasError ? "#ef4444" : theme.primary }}
+                style={{ backgroundColor: theme.background, borderColor: hasError ? C.danger : theme.primary }}
                 className="w-full flex-row flex-wrap items-center border rounded-xl p-2 min-h-[42px] gap-2"
             >
                 {activeDisplayTags.map((item) => (
                     <View
                         key={item.id}
-                        style={{ backgroundColor: isDarkMode ? "#1e293b" : "#f1f5f9", borderColor: theme.border }}
+                        style={{ backgroundColor: isDarkMode ? C.nightField : C.mist, borderColor: theme.border }}
                         className="flex-row items-center px-2 py-1 rounded-lg border shadow-xs"
                     >
                         <Text style={{ color: theme.text }} className="text-[11px] font-black uppercase tracking-wide mr-1.5">
@@ -99,7 +100,7 @@ export default function GenericsMultiAutocomplete({
                     onChangeText={setSearch}
                     value={search}
                     placeholder={activeDisplayTags.length === 0 ? (getGenericsApi.loading ? t('Loading active compounds...') : t('Type to filter and select...')) : ""}
-                    placeholderTextColor="#64748b"
+                    placeholderTextColor={C.quiet}
                     style={{ color: theme.text }}
                     className="flex-1 min-w-[120px] h-6 text-sm font-medium outline-none"
                 />
@@ -107,7 +108,7 @@ export default function GenericsMultiAutocomplete({
 
             {open && (
                 <View
-                    style={{ backgroundColor: isDarkMode ? "#0f172a" : "#ffffff", borderColor: theme.primary, zIndex: 9999 }}
+                    style={{ backgroundColor: isDarkMode ? C.nightPanel : "#ffffff", borderColor: theme.primary, zIndex: 9999 }}
                     className="absolute top-full mt-1 left-0 right-0 border rounded-xl shadow-lg max-h-[160px] overflow-hidden bg-white dark:bg-slate-900"
                 >
                     <View className="p-2 border-b border-slate-700/5 flex-row justify-between gap-3 items-center bg-slate-50 dark:bg-slate-800/50">
@@ -129,7 +130,7 @@ export default function GenericsMultiAutocomplete({
                                     <Pressable
                                         key={item.id}
                                         onPress={() => isChecked ? handleRemoveItem(item.id) : handleAddItem(item.id)}
-                                        style={({ pressed }) => ({ backgroundColor: pressed ? (isDarkMode ? "#1e293b" : "#f1f5f9") : "transparent" })}
+                                        style={{ backgroundColor: "transparent" }}
                                         className={`px-4 py-3 border-b border-slate-700/5 flex-row justify-between gap-3 items-center ${isChecked ? "bg-slate-500/5" : ""}`}
                                     >
                                         <Text style={{ color: isChecked ? theme.primary : theme.text }} className={`text-xs ${isChecked ? "font-black" : "font-medium"}`}>{item.title}</Text>

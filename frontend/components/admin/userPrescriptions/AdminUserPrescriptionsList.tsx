@@ -7,6 +7,7 @@
 // inventory, so they never quote. Uses the admin endpoint
 // (/retailers/prescriptions/admin/).
 
+import { C } from '@/utils/looks';
 import { adminRxClient } from '@/api/retailerPrescriptionsApi';
 import { AdminListView, type AdminListViewProps, DetailsDock } from '@/components/admin/kit';
 import type { PageSize } from '@/components/common/PaginationBar';
@@ -16,7 +17,7 @@ import { RetailerPrescriptionDetailsModal } from '@/components/retailers/retaile
 import type { PrescriptionNormalized } from '@/components/retailers/retailerPrescriptions/RetailerPrescriptionsList';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 type Filter = 'ALL' | 'QUEUING' | 'DIGITIZED' | 'NOT_FORWARDED' | 'QUOTED';
@@ -148,9 +149,9 @@ export default function AdminUserPrescriptionsList() {
             allKey: 'ALL',
         },
         stats: [
-            { label: t('To digitize'), value: counts.queuing.toLocaleString(), color: counts.queuing ? '#f59e0b' : undefined },
-            { label: t('Not forwarded'), value: counts.notForwarded.toLocaleString(), color: counts.notForwarded ? '#f43f5e' : undefined },
-            { label: t('Quoted'), value: counts.quoted.toLocaleString(), color: counts.quoted ? '#10b981' : undefined },
+            { label: t('To digitize'), value: counts.queuing.toLocaleString(), color: counts.queuing ? C.quiet : undefined },
+            { label: t('Not forwarded'), value: counts.notForwarded.toLocaleString(), color: counts.notForwarded ? C.danger : undefined },
+            { label: t('Quoted'), value: counts.quoted.toLocaleString(), color: counts.quoted ? C.strong : undefined },
         ],
         page,
         pageSize,

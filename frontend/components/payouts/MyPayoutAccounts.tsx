@@ -5,6 +5,7 @@
 // verifies them, and changing a verified account's details needs re-verifying.
 // Reuses the payout-account form in "forUser" mode.
 
+import { C } from '@/utils/looks';
 import payoutAccountsApi, { type PayoutAccount, type PayoutAccountDetails } from '@/api/payoutAccountsApi';
 import { apiError, isOk } from '@/api/deliveriesApi';
 import AdminPayoutAccountEditModal from '@/components/admin/payoutAccounts/AdminPayoutAccountEditModal';
@@ -126,7 +127,7 @@ export default function MyPayoutAccounts() {
                 onEditItem={open}
                 stats={[
                     { label: t('Accounts'), value: String(accounts.length) },
-                    { label: t('Active'), value: String(accounts.filter(isActiveAccount).length), color: '#10b981' },
+                    { label: t('Active'), value: String(accounts.filter(isActiveAccount).length), color: C.strong },
                 ]}
                 page={Math.min(page, totalPages)}
                 pageSize={pageSize}

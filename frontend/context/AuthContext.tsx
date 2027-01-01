@@ -3,6 +3,7 @@
 import { setStorageScope } from '@/utils/storageScope';
 import { useLocaleRefresh, t } from '@/utils/i18n';
 import { muteSessionEnded, onSessionEnded, resetSessionEnded } from '@/utils/sessionEvents';
+import { lookOf, readLook, saveLook, setCurrentLook, type LookKey } from '@/utils/looks';
 import { jwtDecode } from 'jwt-decode';
 import React, {
     createContext,
@@ -62,48 +63,56 @@ export interface UserProfile {
 
 export const PALETTE = {
     // WaziPOS cobalt: buttons, links, highlights
-    primary: '#2a6ff3',
-    primaryDark: '#1d4fd8',
-    primaryLight: '#5b9dff',
-    primarySoft: 'rgba(42,111,243,0.12)',
+    primary: '#1D4DFF',
+    primaryDark: '#1638C2',
+    primaryLight: '#8FABFF',
+    primarySoft: 'rgba(29,77,255,0.10)',
 
-    success: '#10b981',
-    successDark: '#047857',
-    successLight: '#34d399',
-    successSoft: 'rgba(16,185,129,0.12)',
+    // Status is told by an icon and a word, not by colour: good news is cobalt, waiting is slate.
+    success: '#1D4DFF',
+    successDark: '#1638C2',
+    successLight: '#8FABFF',
+    successSoft: 'rgba(29,77,255,0.10)',
 
-    warning: '#f59e0b',
-    warningDark: '#b45309',
-    warningLight: '#fbbf24',
-    warningSoft: 'rgba(245,158,11,0.14)',
+    warning: '#4A5675',
+    warningDark: '#33405f',
+    warningLight: '#A9B6D6',
+    warningSoft: 'rgba(74,86,117,0.12)',
 
-    danger: '#ef4444',
-    dangerDark: '#b91c1c',
-    dangerLight: '#f87171',
-    dangerSoft: 'rgba(239,68,68,0.12)',
+    // The one other colour: something failed, or will be removed.
+    danger: '#B3261E',
+    dangerDark: '#8C1D18',
+    dangerLight: '#F2847C',
+    dangerSoft: 'rgba(179,38,30,0.10)',
 
-    // Sky: the second stop of the brand gradient (cobalt -> sky)
-    accent: '#22b8f0',
-    accentDark: '#0284c7',
-    accentLight: '#67d4fb',
-    accentSoft: 'rgba(34,184,240,0.14)',
+    // Same as primary: no gradients, so anything painted primary -> accent is one flat cobalt.
+    accent: '#1D4DFF',
+    accentDark: '#1638C2',
+    accentLight: '#8FABFF',
+    accentSoft: 'rgba(29,77,255,0.10)',
 
-    info: '#2a6ff3',
-    infoDark: '#1d4fd8',
-    infoLight: '#5b9dff',
-    infoSoft: 'rgba(42,111,243,0.12)',
+    // Mango: only for the one main button on a screen, with Ink text.
+    cta: '#FFC02E',
+    ctaText: '#0A1430',
+    pale: '#B9C8F7',
+    mist: '#EEF2FB',
+
+    info: '#1D4DFF',
+    infoDark: '#1638C2',
+    infoLight: '#8FABFF',
+    infoSoft: 'rgba(29,77,255,0.10)',
 
     neutral: '#5b6785',
     neutralStrong: '#33405f',
     neutralMuted: '#7a86a3',
     neutralSubtle: '#9aa5bf',
 
-    // Deep navy: dark bands, dark mode
-    navy: '#0b1733',
-    navyLight: '#13244d',
+    // Ink: text, dark bands, dark mode
+    navy: '#0A1430',
+    navyLight: '#182549',
 } as const;
 
-/** The brand gradient (cobalt -> sky), for headlines, hero tiles and buttons. */
+/** Once cobalt -> sky; now both stops are cobalt (flat colour). Kept for the screens that read it. */
 export const BRAND_GRADIENT = [PALETTE.primary, PALETTE.accent] as const;
 
 /* =========================================================
@@ -149,6 +158,14 @@ export interface ThemeColors {
     navy: string;
     navyLight: string;
 
+    /** Main button of a screen (one per screen) and its text. */
+    cta: string;
+    ctaText: string;
+    /** Cobalt block behind a screen's title or balance (white text on it). */
+    hero: string;
+    pale: string;
+    mist: string;
+
     background: string;
     panel: string;
     surface: string;
@@ -187,6 +204,8 @@ export interface ThemeShape extends ThemeColors {
         medium: string;
         semibold: string;
         bold: string;
+        /** Big money figures, shop signs and headlines. */
+        black: string;
         italic: string;
         mono: string;
     };
@@ -211,6 +230,9 @@ interface AuthContextType {
     /** Signs this device out without telling the API (its session has already ended there). */
     logoutLocal: () => Promise<void>;
     toggleTheme: () => void;
+    /** The colour the person picked under Profile > Look and feel (utils/looks). */
+    look: LookKey;
+    setLook: (key: LookKey) => void;
     /** Changes on every sign-in / business switch; the app tree is keyed on it so it remounts fresh. */
     sessionKey: number;
 }
@@ -241,23 +263,27 @@ function confirmAsync(title: string, message: string, okLabel: string): Promise<
  * Fonts
  * ======================================================= */
 
+const webFont = (name: string) => (Platform.OS === 'web' ? `${name}, system-ui, sans-serif` : name);
+
+/** Rubik for everything: Latin, Cyrillic, Arabic and Hebrew in one family. */
 const FONTS = {
-    light: Platform.OS === 'web' ? 'Inter-Light, system-ui, sans-serif' : 'Inter-Light',
-    regular: Platform.OS === 'web' ? 'Inter, system-ui, sans-serif' : 'Inter-Regular',
-    medium: Platform.OS === 'web' ? 'Inter-Medium, system-ui, sans-serif' : 'Inter-Medium',
-    semibold: Platform.OS === 'web' ? 'Inter-SemiBold, system-ui, sans-serif' : 'Inter-SemiBold',
-    bold: Platform.OS === 'web' ? 'Inter-Bold, system-ui, sans-serif' : 'Inter-Bold',
-    italic: Platform.OS === 'web' ? 'Inter-Italic, system-ui, sans-serif' : 'Inter-Italic',
+    light: webFont('Rubik-Regular'),
+    regular: webFont('Rubik-Regular'),
+    medium: webFont('Rubik-Medium'),
+    semibold: webFont('Rubik-SemiBold'),
+    bold: webFont('Rubik-Bold'),
+    black: webFont('Rubik-ExtraBold'),
+    italic: webFont('Rubik-Regular'),
     mono: Platform.OS === 'web' ? 'JetBrains Mono, ui-monospace, monospace' : 'JetBrainsMono',
 };
 
 const FONT_SIZES = {
-    xs: 11,
-    sm: 13,
-    base: 15,
-    lg: 17,
-    xl: 21,
-    xxl: 26,
+    xs: 12,
+    sm: 14,
+    base: 16,
+    lg: 18,
+    xl: 22,
+    xxl: 28,
 };
 
 export function AuthProvider({
@@ -273,57 +299,69 @@ export function AuthProvider({
     /** While switching business: its title, for the overlay that covers the sign-out / sign-in. */
     const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 
+    const [look, setLookKey] = useState<LookKey>('blue');
+
     const theme = useMemo<ThemeShape>(() => {
+        const l = lookOf(look);
+        setCurrentLook(l, isDarkMode);
+        const soft = isDarkMode ? `${l.light}29` : `${l.primary}1A`;
         const colors: ThemeColors = {
-            primary: PALETTE.primary,
-            primaryDark: PALETTE.primaryDark,
-            primaryLight: PALETTE.primaryLight,
-            primarySoft: PALETTE.primarySoft,
+            // A lighter shade on the dark background, so links and icons stay readable at night.
+            primary: isDarkMode ? l.primaryNight : l.primary,
+            primaryDark: l.primaryDark,
+            primaryLight: l.light,
+            primarySoft: soft,
 
-            success: PALETTE.success,
-            successDark: PALETTE.successDark,
-            successLight: PALETTE.successLight,
-            successSoft: PALETTE.successSoft,
+            success: isDarkMode ? l.light : l.primary,
+            successDark: l.primaryDark,
+            successLight: l.light,
+            successSoft: soft,
 
-            warning: PALETTE.warning,
+            warning: isDarkMode ? '#A9B6D6' : PALETTE.warning,
             warningDark: PALETTE.warningDark,
             warningLight: PALETTE.warningLight,
-            warningSoft: PALETTE.warningSoft,
+            warningSoft: isDarkMode ? 'rgba(169,182,214,0.14)' : PALETTE.warningSoft,
 
-            danger: PALETTE.danger,
+            danger: isDarkMode ? '#F2847C' : PALETTE.danger,
             dangerDark: PALETTE.dangerDark,
             dangerLight: PALETTE.dangerLight,
-            dangerSoft: PALETTE.dangerSoft,
+            dangerSoft: isDarkMode ? 'rgba(242,132,124,0.16)' : PALETTE.dangerSoft,
 
-            accent: PALETTE.accent,
-            accentDark: PALETTE.accentDark,
-            accentLight: PALETTE.accentLight,
-            accentSoft: PALETTE.accentSoft,
+            accent: isDarkMode ? l.primaryNight : l.primary,
+            accentDark: l.primaryDark,
+            accentLight: l.light,
+            accentSoft: soft,
 
-            info: PALETTE.info,
-            infoDark: PALETTE.infoDark,
-            infoLight: PALETTE.infoLight,
-            infoSoft: PALETTE.infoSoft,
+            info: isDarkMode ? l.light : l.primary,
+            infoDark: l.primaryDark,
+            infoLight: l.light,
+            infoSoft: soft,
 
             neutral: PALETTE.neutral,
             neutralStrong: PALETTE.neutralStrong,
             neutralMuted: PALETTE.neutralMuted,
             neutralSubtle: PALETTE.neutralSubtle,
 
-            navy: PALETTE.navy,
-            navyLight: PALETTE.navyLight,
+            navy: l.ink,
+            navyLight: l.nightField,
 
-            background: isDarkMode ? '#08122b' : '#f5f8ff',
-            panel: isDarkMode ? '#0f1d40' : '#ffffff',
-            surface: isDarkMode ? '#0f1d40' : '#ffffff',
-            surfaceAlt: isDarkMode ? '#060e22' : '#eef3fd',
-            border: isDarkMode ? '#1e2e57' : '#e1e8f5',
-            borderStrong: isDarkMode ? '#2c3f70' : '#c9d5ec',
+            cta: l.cta,
+            ctaText: l.ctaText,
+            hero: isDarkMode ? l.primaryDark : l.primary,
+            pale: l.pale,
+            mist: isDarkMode ? l.nightField : l.mist,
 
-            text: isDarkMode ? '#f3f6ff' : '#0b1733',
-            textMuted: isDarkMode ? '#a8b5d6' : '#3c4a6b',
-            textSubtle: isDarkMode ? '#7584a8' : '#6b7a99',
-            textInverse: isDarkMode ? '#0b1733' : '#ffffff',
+            background: isDarkMode ? l.ink : '#FFFFFF',
+            panel: isDarkMode ? l.nightPanel : '#FFFFFF',
+            surface: isDarkMode ? l.nightPanel : '#FFFFFF',
+            surfaceAlt: isDarkMode ? l.nightField : l.mist,
+            border: isDarkMode ? l.nightLine : l.line,
+            borderStrong: isDarkMode ? l.nightLine : l.pale,
+
+            text: isDarkMode ? '#FFFFFF' : l.ink,
+            textMuted: isDarkMode ? '#A9B6D6' : '#4A5675',
+            textSubtle: isDarkMode ? '#8C9AC0' : '#5D6987',
+            textInverse: isDarkMode ? l.ink : '#FFFFFF',
         };
 
         return {
@@ -342,12 +380,17 @@ export function AuthProvider({
             font: FONTS,
             fontSize: FONT_SIZES,
         };
-    }, [isDarkMode]);
+    }, [isDarkMode, look]);
 
     /* -------- Bootstrap from stored token -------- */
     useEffect(() => {
         async function bootstrapAsync() {
             try {
+                // The look first, so the first screen is drawn in it.
+                const saved = await readLook();
+                setLookKey(saved.look);
+                setIsDarkMode(saved.dark);
+
                 let stored: string | null = null;
 
                 if (Platform.OS === 'web') {
@@ -526,8 +569,17 @@ export function AuthProvider({
     );
 
     const toggleTheme = useCallback(() => {
-        setIsDarkMode((prev) => !prev);
-    }, []);
+        setIsDarkMode(!isDarkMode);
+        void saveLook({ look, dark: !isDarkMode });
+    }, [look, isDarkMode]);
+
+    const setLook = useCallback(
+        (key: LookKey) => {
+            setLookKey(key);
+            void saveLook({ look: key, dark: isDarkMode });
+        },
+        [isDarkMode]
+    );
 
     const value = useMemo<AuthContextType>(
         () => ({
@@ -540,9 +592,11 @@ export function AuthProvider({
             logout,
             logoutLocal,
             toggleTheme,
+            look,
+            setLook,
             sessionKey,
         }),
-        [user, token, isDarkMode, isLoading, theme, login, logout, logoutLocal, toggleTheme, sessionKey]
+        [user, token, isDarkMode, isLoading, theme, login, logout, logoutLocal, toggleTheme, look, setLook, sessionKey]
     );
 
     return (

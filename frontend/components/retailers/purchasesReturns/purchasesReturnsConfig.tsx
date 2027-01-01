@@ -3,6 +3,7 @@
 // How a purchases return (stock sent back to a wholesaler) is shown in lists and details.
 // Returns are created from Stock adjustments (decrease + "Wholesaler return").
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, formatDateTime, textOr, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 
 import type { PurchasesReturn } from './RetailerPurchasesReturnsList';
@@ -18,7 +19,7 @@ const STATUS_BADGE: Record<ReturnStatus, AdminBadge> = {
     CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 };
 
-export const STATUS_COLOR: Record<ReturnStatus, string> = { PENDING: '#f59e0b', ACCEPTED: '#10b981', REJECTED: '#f43f5e', CANCELLED: '#64748b' };
+export const STATUS_COLOR: Record<ReturnStatus, string> = { get PENDING() { return C.quiet; }, get ACCEPTED() { return C.strong; }, get REJECTED() { return C.danger; }, get CANCELLED() { return C.quiet; } };
 
 export function statusBadge(r: PurchasesReturn): AdminBadge {
     return STATUS_BADGE[r.status as ReturnStatus] ?? { label: textOr(r.status_display || r.status, 'Unknown'), tone: 'neutral' };
@@ -41,7 +42,7 @@ export const purchasesReturnsConfig: AdminListConfig<PurchasesReturn> = {
     keyOf: (r, i) => `${r.id || 'return'}-${i}`,
     titleOf: (r) => textOr(r.product_title, t("Unknown product")),
     subtitleOf: (r) => [textOr(r.wholesaler_title, ''), reasonLabel(r)].filter(Boolean).join(' · ') || null,
-    avatarOf: (r) => ({ icon: 'return-down-back-outline', color: STATUS_COLOR[r.status as ReturnStatus] ?? '#64748b' }),
+    avatarOf: (r) => ({ icon: 'return-down-back-outline', color: STATUS_COLOR[r.status as ReturnStatus] ?? C.quiet }),
     badgesOf: (r) => [statusBadge(r)],
     metricOf: (r) => ({ value: Number(r.quantity ?? 0).toLocaleString(), label: 'units' }),
     metaOf: (r) => formatDate(r.created),

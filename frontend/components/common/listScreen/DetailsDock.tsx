@@ -89,7 +89,7 @@ export function DetailsDock({
                         <View className="w-12 h-12 rounded-2xl items-center justify-center" style={{ backgroundColor: chipBg }}>
                             <Ionicons name={placeholderIcon} size={22} color={theme.textDark} />
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{placeholder}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{placeholder}</Text>
                     </View>
                 ) : null}
             </View>

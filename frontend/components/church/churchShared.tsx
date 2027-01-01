@@ -77,7 +77,7 @@ export function SectionHeading({ title, hint, right }: { title: string; hint?: s
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginTop: 18, marginBottom: 10 }}>
             <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{title}</Text>
-                {hint ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5, marginTop: 2 }}>{hint}</Text> : null}
+                {hint ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, marginTop: 2 }}>{hint}</Text> : null}
             </View>
             {right}
         </View>
@@ -88,7 +88,7 @@ export function Chip({ label, color }: { label: string; color: string }) {
     const { theme } = useAuth();
     return (
         <View style={{ height: 24, paddingHorizontal: 9, borderRadius: 999, backgroundColor: `${color}1a`, justifyContent: 'center', alignSelf: 'flex-start' }}>
-            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11 }} numberOfLines={1}>{label}</Text>
+            <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>{label}</Text>
         </View>
     );
 }
@@ -98,7 +98,7 @@ export function Meta({ icon: Icon, text }: { icon: any; text: string }) {
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' }}>
             <Icon size={13} color={theme.textMuted} strokeWidth={2.2} />
-            <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5, flexShrink: 1 }}>{text}</Text>
+            <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5, flexShrink: 1 }}>{text}</Text>
         </View>
     );
 }
@@ -111,7 +111,7 @@ export function EmptyNote({ icon: Icon, title, text, action }: { icon: any; titl
                 <Icon size={24} color={theme.primary} />
             </View>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5, textAlign: 'center' }}>{title}</Text>
-            {text ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, textAlign: 'center', maxWidth: 380 }}>{text}</Text> : null}
+            {text ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, textAlign: 'center', maxWidth: 380 }}>{text}</Text> : null}
             {action}
         </View>
     );
@@ -135,7 +135,7 @@ export function AnnouncementCard({ a, footer }: { a: Announcement; footer?: Reac
             </View>
             {a.from_denomination ? <Chip label={t('From {from_denomination}', { from_denomination: a.from_denomination })} color={theme.success} /> : null}
             <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 20 }}>{a.body}</Text>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {fmtDate(a.publish_at || a.created)}
                 {a.expires_at ? t(' · until {expires_at}', { expires_at: fmtDate(a.expires_at) }) : ''}
             </Text>
@@ -157,7 +157,7 @@ export function ScheduleList({ items, onPress }: { items: ScheduleItem[]; onPres
         <Card style={{ gap: 0, paddingVertical: 6 }}>
             {days.map(([day, rows], i) => (
                 <View key={day} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: theme.border, flexDirection: 'row', gap: 12 }}>
-                    <Text style={{ width: 86, color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{rows[0].day_label}</Text>
+                    <Text style={{ width: 86, color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{rows[0].day_label}</Text>
                     <View style={{ flex: 1, gap: 8 }}>
                         {rows.map((s) => (
                             <Pressable key={s.id} disabled={!onPress} onPress={() => onPress?.(s)} style={onPress ? pointer : undefined}>
@@ -166,7 +166,7 @@ export function ScheduleList({ items, onPress }: { items: ScheduleItem[]; onPres
                                     {s.ends ? `–${s.ends}` : ''} · {s.title}
                                 </Text>
                                 {s.venue || s.group || s.notes ? (
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }} numberOfLines={2}>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }} numberOfLines={2}>
                                         {[s.venue, s.group?.name, s.notes].filter(Boolean).join(' · ')}
                                     </Text>
                                 ) : null}
@@ -185,7 +185,7 @@ export function EventCard({ e, footer }: { e: ChurchEvent; footer?: React.ReactN
     return (
         <Card style={{ flexDirection: 'row', gap: 14, opacity: e.is_cancelled ? 0.6 : 1 }}>
             <View style={{ width: 54, height: 58, borderRadius: 14, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 11, textTransform: 'uppercase' }}>{isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-KE', { month: 'short' })}</Text>
+                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5, textTransform: 'uppercase' }}>{isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-KE', { month: 'short' })}</Text>
                 <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 20 }}>{isNaN(d.getTime()) ? '' : d.getDate()}</Text>
             </View>
             <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
@@ -199,7 +199,7 @@ export function EventCard({ e, footer }: { e: ChurchEvent; footer?: React.ReactN
                 <Meta icon={Clock} text={`${fmtDateTime(e.starts_at)}${e.ends_at ? ` – ${fmtTime(e.ends_at)}` : ''}`} />
                 {e.venue ? <Meta icon={MapPin} text={e.venue} /> : null}
                 {e.leader ? <Meta icon={User} text={e.leader} /> : null}
-                {e.description ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }} numberOfLines={4}>{e.description}</Text> : null}
+                {e.description ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5 }} numberOfLines={4}>{e.description}</Text> : null}
                 {footer}
             </View>
         </Card>
@@ -371,7 +371,7 @@ export function ChurchSwitcher({ state }: { state: ChurchAdminState }) {
                         accessibilityState={{ selected: on }}
                         style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? theme.primary : theme.surfaceAlt, ...pointer }}
                     >
-                        <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{c.title}</Text>
+                        <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{c.title}</Text>
                     </Pressable>
                 );
             })}

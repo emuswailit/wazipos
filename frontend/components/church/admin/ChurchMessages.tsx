@@ -149,13 +149,13 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
             <Card>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {TEMPLATES.map((t) => (
-                        <Text key={t.label} onPress={() => setText(t.text)} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12.5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: theme.primarySoft, overflow: 'hidden' }}>
+                        <Text key={t.label} onPress={() => setText(t.text)} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13.5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: theme.primarySoft, overflow: 'hidden' }}>
                             {tr(t.label)}
                         </Text>
                     ))}
                 </View>
                 <CustomTextField label={tx('Message')} value={text} onChangeText={(t) => setText(t.slice(0, MAX))} multiline placeholder={tx('Write your message')} />
-                <Text style={{ color: text.length > 160 ? theme.warning : theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count}/{MAX} characters', { count: text.length, MAX })}{text.length > 160 ? tx(' · {ceil} SMS each', { ceil: Math.ceil(text.length / 153) }) : ''}
+                <Text style={{ color: text.length > 160 ? theme.warning : theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count}/{MAX} characters', { count: text.length, MAX })}{text.length > 160 ? tx(' · {ceil} SMS each', { ceil: Math.ceil(text.length / 153) }) : ''}
                 </Text>
                 {preview ? (
                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold }}>
@@ -174,8 +174,8 @@ function MessagesBody({ state, isLeaderOnly, canSend }: { state: ChurchAdminStat
                         <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold }}>{m.audience_label}</Text>
                         <Chip label={m.status === 'SENT' ? tx('Sent') : m.status === 'PARTIAL' ? tx('Partly sent') : m.status === 'FAILED' ? tx('Failed') : tx('Sending')} color={m.status === 'SENT' ? theme.success : m.status === 'FAILED' ? theme.danger : theme.warning} />
                     </View>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }}>{m.body}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{dateTime} · {sent}/{recipients} delivered to the network', { dateTime: fmtDateTime(m.created), sent: m.sent, recipients: m.recipients })}{m.failed ? tx(' · {failed} failed', { failed: m.failed }) : ''}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5 }}>{m.body}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{dateTime} · {sent}/{recipients} delivered to the network', { dateTime: fmtDateTime(m.created), sent: m.sent, recipients: m.recipients })}{m.failed ? tx(' · {failed} failed', { failed: m.failed }) : ''}
                         {m.sent_by ? tx(' · by {sent_by}', { sent_by: m.sent_by }) : ''}
                     </Text>
                 </Card>

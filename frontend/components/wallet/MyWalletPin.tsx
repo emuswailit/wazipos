@@ -6,6 +6,7 @@
 // person's wallet. Changing it needs the current PIN. PINs are cleared from the form once sent
 // and are never stored or shown. JamboPay is asked only when the section is opened.
 
+import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk } from '@/api/walletApi';
 import { Pressable } from '@/components/common/StablePressable';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,8 +15,8 @@ import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
 
 type Mode = 'CHANGE' | 'SET';
-const RED = '#f43f5e';
-const GREEN = '#10b981';
+
+
 
 /** JamboPay's /pin/check reply -> true / false when it says, else null (unknown). */
 const hasPinFrom = (body: Record<string, any> | null | undefined): boolean | null => {
@@ -106,7 +107,7 @@ export default function MyWalletPin({
 
     const pinField = (label: string, value: string, set: (v: string) => void, a11y: string) => (
         <View style={{ flex: 1, minWidth: 120, gap: 4 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 10.5, letterSpacing: 0.5 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{label}</Text>
             <TextInput
                 value={value}
                 onChangeText={(t) => set(t.replace(/\D/g, '').slice(0, 4))}
@@ -129,8 +130,8 @@ export default function MyWalletPin({
             <Pressable onPress={toggle} className="flex-row items-center" style={{ gap: 10 }} accessibilityRole="button">
                 <Ionicons name="key-outline" size={17} color={theme.primary} />
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Wallet PIN')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{tx('Wallet PIN')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {hasPin === true ? tx('Set · releases payouts from your wallet') : hasPin === false ? tx('Not set yet') : tx('Releases payouts from your wallet')}
                     </Text>
                 </View>
@@ -144,12 +145,12 @@ export default function MyWalletPin({
                         <View className="flex-row rounded-xl p-1" style={{ backgroundColor: `${theme.primary}0d`, alignSelf: 'flex-start' }}>
                             {(['CHANGE', 'SET'] as Mode[]).map((m) => (
                                 <Pressable key={m} onPress={() => setMode(m)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: mode === m ? theme.panel : 'transparent' }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{m === 'CHANGE' ? tx('Change my PIN') : tx('Set my first PIN')}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{m === 'CHANGE' ? tx('Change my PIN') : tx('Set my first PIN')}</Text>
                                 </Pressable>
                             ))}
                         </View>
                     ) : null}
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {mode === 'SET'
                             ? tx('Choose a 4-digit PIN. You will enter it to release payouts from your wallet.')
                             : tx('Enter your current PIN, then the new one. Your phone number comes from your account.')}
@@ -159,9 +160,9 @@ export default function MyWalletPin({
                         {pinField(mode === 'SET' ? 'PIN' : 'NEW PIN', pin, setPin, tx("New wallet PIN"))}
                         {pinField('CONFIRM', confirm, setConfirm, tx("Confirm new wallet PIN"))}
                     </View>
-                    {confirm.length === 4 && confirm !== pin ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The new PINs don\'t match')}</Text> : null}
+                    {confirm.length === 4 && confirm !== pin ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('The new PINs don\'t match')}</Text> : null}
                     {mode === 'CHANGE' && four(current) && current === pin ? (
-                        <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The new PIN must be different')}</Text>
+                        <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('The new PIN must be different')}</Text>
                     ) : null}
                     <Pressable
                         onPress={submit}
@@ -173,7 +174,7 @@ export default function MyWalletPin({
                         {busy ? <ActivityIndicator color="#fff" /> : <Ionicons name="shield-checkmark-outline" size={17} color="#fff" />}
                         <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{mode === 'SET' ? tx('Set PIN') : tx('Change PIN')}</Text>
                     </Pressable>
-                    {result ? <Text style={{ color: result.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{result.text}</Text> : null}
+                    {result ? <Text style={{ color: result.ok ? C.strong : C.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{result.text}</Text> : null}
                 </View>
             ) : null}
         </View>

@@ -14,6 +14,7 @@
 // transcribe it by hand with the form, or ask the AI to read it again.
 // Wide screens: image + medicines left, add-item form right; phones: segments.
 
+import { C } from '@/utils/looks';
 import { pharmacyRxClient, type PrescriptionsClient } from '@/api/retailerPrescriptionsApi';
 import { AdminAvatarTile, AdminBadgePill, SegmentedControl, SheetButton, useListTokens, webPointer } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -271,7 +272,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
 
     const bottomBar = items.length > 0 ? (
         <View style={{ gap: 10, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + (isLarge ? 0 : insets.bottom), borderTopWidth: 1, borderTopColor: divider, backgroundColor: theme.panel }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={2}>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={2}>
                 {isAdmin
                     ? tx('{count} medicine{value} · {value2}', { count: items.length, value: items.length === 1 ? '' : 's', value2: digitized ? tx('digitized') : tx('not marked digitized yet') })
                     : tx('{quotedCount} of {count} quoted{value}{value2}{value3}', { quotedCount, count: items.length, value: quotedLines.length ? ` · ${kes(quotation?.order?.total)}` : '', value2: quotation?.status === 'QUOTED' ? (quotation.pickup_required ? tx(' · must collect in person') : tx(' · patient chooses delivery or collection')) : '', value3: locked ? tx(' · customer is paying') : '' })}
@@ -333,14 +334,14 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                 ) : null}
                 {current.ai_notes ? (
                     <View style={{ borderRadius: 14, padding: 12, gap: 4, backgroundColor: chipBg }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('The AI also read')}</Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{current.ai_notes}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{tx('The AI also read')}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{current.ai_notes}</Text>
                     </View>
                 ) : null}
                 {!isAdmin && stock.data && stock.data.count ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, backgroundColor: chipBg }}>
                         <Ionicons name="cube-outline" size={17} color={theme.primary} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{in_stock} of {count} in your stock · {total} for what you have', { in_stock: stock.data.in_stock, count: stock.data.count, total: kes(stock.data.total) })}
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('{in_stock} of {count} in your stock · {total} for what you have', { in_stock: stock.data.in_stock, count: stock.data.count, total: kes(stock.data.total) })}
                         </Text>
                         {stock.loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
                     </View>
@@ -358,19 +359,19 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                             <Image source={{ uri: heroThumb }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                             <View style={{ position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(2,6,23,0.65)' }}>
                                 <Ionicons name="expand" size={12} color="#fff" />
-                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Tap to zoom')}</Text>
+                                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Tap to zoom')}</Text>
                             </View>
                         </>
                     ) : (
                         <>
                             <Ionicons name="document-text-outline" size={36} color={theme.textDark} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 6 }}>{tx('No image attached')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginTop: 6 }}>{tx('No image attached')}</Text>
                         </>
                     )}
                 </Pressable>
 
                 <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>
+                    <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>
                         {tx('Medicines ({count})', { count: items.length })}
                     </Text>
                     {loadingItems ? <ActivityIndicator size="small" color={theme.primary} /> : null}
@@ -380,7 +381,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                     <View style={{ alignItems: 'center', gap: 6, borderRadius: 18, paddingVertical: 28, paddingHorizontal: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: divider }}>
                         <Ionicons name="medkit-outline" size={26} color={theme.textDark} />
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('No medicines yet')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, textAlign: 'center' }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, textAlign: 'center' }}>
                             {isLarge ? tx('Add them with the form on the right.') : tx('Switch to “Add item” to add medicines.')}
                         </Text>
                     </View>
@@ -469,7 +470,7 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }} numberOfLines={1}>
                                     {isAdmin ? tx('Digitize prescription') : digitized ? tx('Quote prescription') : tx('Digitize & quote')}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 1 }} numberOfLines={1}>
                                     {current.patient_name ? tx('Patient: {patient_name}', { patient_name: current.patient_name }) : tx('Unnamed patient')}
                                 </Text>
                             </View>
@@ -557,10 +558,10 @@ export function DigitizePrescriptionModal({ visible, prescription, onClose, onPr
 }
 
 const BANNER = {
-    success: { fg: '#059669', bg: 'rgba(16,185,129,0.10)', icon: 'checkmark-circle' as const },
-    danger: { fg: '#e11d48', bg: 'rgba(244,63,94,0.08)', icon: 'alert-circle' as const },
-    warning: { fg: '#b45309', bg: 'rgba(245,158,11,0.12)', icon: 'alert-circle-outline' as const },
-    info: { fg: '#6d28d9', bg: 'rgba(124,58,237,0.10)', icon: 'sparkles' as const },
+    success: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); }, icon: 'checkmark-circle' as const },
+    danger: { get fg() { return C.danger; }, get bg() { return C.a(C.danger, 0.08); }, icon: 'alert-circle' as const },
+    warning: { get fg() { return C.quiet; }, get bg() { return C.a(C.quiet, 0.12); }, icon: 'alert-circle-outline' as const },
+    info: { get fg() { return C.strong; }, get bg() { return C.a(C.strong, 0.1); }, icon: 'sparkles' as const },
 };
 
 function Banner({ tone, text }: { tone: keyof typeof BANNER; text: string }) {
@@ -569,7 +570,7 @@ function Banner({ tone, text }: { tone: keyof typeof BANNER; text: string }) {
     return (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, backgroundColor: t.bg }}>
             <Ionicons name={t.icon} size={17} color={t.fg} />
-            <Text style={{ flex: 1, color: t.fg, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
+            <Text style={{ flex: 1, color: t.fg, fontFamily: theme.font.medium, fontSize: 14 }}>{text}</Text>
         </View>
     );
 }
@@ -625,12 +626,12 @@ function MedicationRow({
                         {name}
                     </Text>
                     {dosing ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                             {dosing}
                         </Text>
                     ) : null}
                     {how ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                             {how}
                         </Text>
                     ) : null}
@@ -641,7 +642,7 @@ function MedicationRow({
                         hitSlop={8}
                         accessibilityRole="button"
                         accessibilityLabel={tx('Edit {name}', { name })}
-                        style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: editing ? theme.primary : 'rgba(59,130,246,0.10)', ...webPointer }}
+                        style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: editing ? theme.primary : C.a(C.strong, 0.1), ...webPointer }}
                     >
                         <Ionicons name="create-outline" size={16} color={editing ? '#ffffff' : theme.primary} />
                     </Pressable>
@@ -652,18 +653,18 @@ function MedicationRow({
                     hitSlop={8}
                     accessibilityRole="button"
                     accessibilityLabel={tx('Remove {name}', { name })}
-                    style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(244,63,94,0.10)', ...webPointer }}
+                    style={{ width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.a(C.danger, 0.1), ...webPointer }}
                 >
-                    {deleting ? <ActivityIndicator size="small" color="#e11d48" /> : <Ionicons name="trash-outline" size={16} color="#e11d48" />}
+                    {deleting ? <ActivityIndicator size="small" color={C.danger} /> : <Ionicons name="trash-outline" size={16} color={C.danger} />}
                 </Pressable>
             </View>
             {stock ? <View style={{ paddingLeft: 54 }}>{stock}</View> : null}
             {fromAI && (med.ai_written || med.ai_note) ? (
                 <View style={{ gap: 2, paddingLeft: 54 }}>
                     {med.ai_written ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Written: “{ai_written}”', { ai_written: med.ai_written })}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Written: “{ai_written}”', { ai_written: med.ai_written })}</Text>
                     ) : null}
-                    {med.ai_note ? <Text style={{ color: '#b45309', fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Check: {ai_note}', { ai_note: med.ai_note })}</Text> : null}
+                    {med.ai_note ? <Text style={{ color: C.quiet, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Check: {ai_note}', { ai_note: med.ai_note })}</Text> : null}
                 </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
@@ -688,7 +689,7 @@ function MedicationRow({
                         {verifying ? (
                             <ActivityIndicator size="small" color={theme.primary} />
                         ) : (
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Verify')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Verify')}</Text>
                         )}
                     </Pressable>
                 ) : null}
@@ -703,7 +704,7 @@ function MedicationRow({
                 ) : null}
                 {showQuote ? (
                     <Pressable onPress={onQuote} disabled={quoteDisabled || unverified} hitSlop={6} style={{ marginLeft: 'auto', opacity: quoteDisabled || unverified ? 0.4 : 1, ...webPointer }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{line ? tx('Edit quote') : tx('Quote')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{line ? tx('Edit quote') : tx('Quote')}</Text>
                     </Pressable>
                 ) : null}
             </View>

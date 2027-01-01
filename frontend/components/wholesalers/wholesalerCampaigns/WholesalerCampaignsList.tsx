@@ -8,6 +8,7 @@
 //   Draft  -> build (products, retailers, discounts) -> Published -> Closed
 //   The details sheet runs the status changes; the builder edits drafts.
 
+import { C } from '@/utils/looks';
 import campaignsApi from '@/api/campaignsApi';
 import type { Campaign, CampaignStatus, UUID } from '@/campaigns/types';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -159,7 +160,7 @@ export default function WholesalerCampaignsList() {
                             : []),
                     ]}
                     stats={[
-                        { label: t('Live now'), value: String(tally.LIVE), color: tally.LIVE ? '#10b981' : undefined },
+                        { label: t('Live now'), value: String(tally.LIVE), color: tally.LIVE ? C.strong : undefined },
                         { label: t('Drafts'), value: String(tally.DRAFT ?? 0) },
                         { label: t('Published'), value: String(tally.PUBLISHED ?? 0) },
                     ]}

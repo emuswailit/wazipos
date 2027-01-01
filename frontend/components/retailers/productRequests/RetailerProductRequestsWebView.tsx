@@ -3,6 +3,7 @@
 // Wide screens: product requests table (shared list-screen kit).
 // Also exports the list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import { AdminListView, type AdminListViewProps, type IconName } from '@/components/common/listScreen';
 import type { ProductRequestSummary } from '@/databases/types';
 import React from 'react';
@@ -57,8 +58,8 @@ export function productRequestsListProps(p: RetailerProductRequestsSharedProps, 
         },
         stats: [
             { label: t('Requests'), value: (c.ALL ?? 0).toLocaleString() },
-            { label: t('To review'), value: toReview.toLocaleString(), color: toReview ? '#6366f1' : undefined },
-            { label: t('Fulfilled'), value: (c.FULFILLED ?? 0).toLocaleString(), color: c.FULFILLED ? '#10b981' : undefined },
+            { label: t('To review'), value: toReview.toLocaleString(), color: toReview ? C.strong : undefined },
+            { label: t('Fulfilled'), value: (c.FULFILLED ?? 0).toLocaleString(), color: c.FULFILLED ? C.strong : undefined },
         ],
         page: p.page,
         pageSize: p.pageSize,

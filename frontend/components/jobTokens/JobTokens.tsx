@@ -37,7 +37,7 @@ const amount = (v: string) => `${Number(v) > 0 ? '+' : ''}${Number(v)}`;
 export function TokenExpiryLine({ expiry }: { expiry?: TokenExpiry }) {
     const { theme } = useListTokens();
     if (!expiry?.expires_at) return null;
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>{t('{n} tokens expire on {day}.', { n: Number(expiry.tokens), day: dateTime(expiry.expires_at) })}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 19 }}>{t('{n} tokens expire on {day}.', { n: Number(expiry.tokens), day: dateTime(expiry.expires_at) })}</Text>;
 }
 
 export function TokenRows({ rows }: { rows: LedgerRow[] }) {

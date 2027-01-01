@@ -206,7 +206,7 @@ function ChargeRow({ s, onChange }: { s: SystemSetting; onChange: () => void }) 
         <View style={{ gap: 6, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: rowBorder }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{s.label}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>{s.label}</Text>
                     <Pill
                         status={s.is_on ? 'ACTIVE' : s.value ? 'PENDING' : 'INACTIVE'}
                         label={s.is_on ? tx('On since {day}', { day: dayText(s.value) }) : s.value ? tx('Starts {day}', { day: dayText(s.value) }) : tx('Off')}

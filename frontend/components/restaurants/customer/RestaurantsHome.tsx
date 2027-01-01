@@ -7,6 +7,7 @@
 // "Book a room", and add "My stays". People working in a restaurant / hotel also
 // get a shortcut to run it.
 
+import { C } from '@/utils/looks';
 import diningApi, { errorText, isOk, SERVICE_META, type FoodOrder, type Restaurant } from '@/api/diningApi';
 import { ShipmentTracker } from '@/components/deliveries/ShipmentTracker';
 import { SearchField, SegmentedControl, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -63,7 +64,7 @@ export default function RestaurantsHome({ kind = 'restaurant' }: { kind?: Dining
                 <View className="flex-row items-end justify-between gap-3" style={{ gap: 8 }}>
                     <View>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{isHotelTab ? tx('Hotels') : tx('Restaurants')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                             {isHotelTab ? tx('Book a room — and order from the hotel kitchen') : tx('Order in, pick up or book a table')}
                         </Text>
                     </View>
@@ -167,7 +168,7 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
                 <SheetButton label={here ? tx('Near me ✓') : tx('Near me')} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel="…" onPress={() => void nearMe()} />
             </View>
             {list === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {list && list.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{isHotelTab ? tx('No hotels found yet.') : tx('No restaurants found yet.')}</Text>
             ) : null}
@@ -180,7 +181,7 @@ function Discover({ kind, onOpen, placeId, placeTitle }: { kind: DiningPlaceKind
                             </View>
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>{r.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {[r.road, r.town].filter(Boolean).join(', ') || tx('Location not set')}
                                 </Text>
                             </View>
@@ -205,7 +206,7 @@ function Tag({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: strin
     return (
         <View className="flex-row items-center rounded-full px-2.5 py-1" style={{ gap: 4, backgroundColor: chipBg }}>
             <Ionicons name={icon} size={12} color={theme.textDark} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{text}</Text>
         </View>
     );
 }
@@ -249,7 +250,7 @@ function MyOrders() {
     return (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 900, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}>
             {orders === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             <MyCustomRecipes version={tick} onOrdered={load} />
             {orders && orders.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{tx('No food orders or bookings yet.')}</Text>
@@ -263,7 +264,7 @@ function MyOrders() {
                             <Ionicons name={svc?.icon as any} size={20} color={theme.primary} />
                             <View style={{ flex: 1, gap: 3 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{o.restaurant_title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[svc?.label, o.reference, o.reservation_at ? `${when(o.reservation_at)} · ${o.party_size} people` : when(o.created)].filter(Boolean).join(' · ')}
                                 </Text>
                                 <View className="flex-row flex-wrap" style={{ gap: 6 }}>
@@ -276,11 +277,11 @@ function MyOrders() {
                         {expanded ? (
                             <View style={{ gap: 10 }}>
                                 {o.items.map((i, k) => (
-                                    <Text key={k} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text key={k} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         {i.quantity}× {i.title} — {kes(i.line_total)}
                                     </Text>
                                 ))}
-                                {o.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Table {table}', { table: o.table })}</Text> : null}
+                                {o.table ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Table {table}', { table: o.table })}</Text> : null}
                                 {o.has_delivery ? (
                                     <ShipmentTracker link={{ food_order: o.id }} version={`${o.status}|${o.shipment_status ?? ''}`} viewer="retailer" paid={o.is_paid} onOrderChanged={load} />
                                 ) : null}

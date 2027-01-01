@@ -125,7 +125,7 @@ export function TokenBanner() {
                 {shopTitle ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1, maxWidth: text ? '45%' : '100%' }}>
                         <Store size={15} color={color} />
-                        <Text style={{ flexShrink: 1, color, fontSize: 12.5 }} numberOfLines={1}>
+                        <Text style={{ flexShrink: 1, color, fontSize: 13.5 }} numberOfLines={1}>
                             <Text style={{ fontFamily: theme.font.bold }}>{shopTitle}</Text>
                             {shopType ? <Text style={{ fontFamily: theme.font.regular, opacity: 0.8 }}>{` · ${shopType}`}</Text> : null}
                         </Text>
@@ -135,7 +135,7 @@ export function TokenBanner() {
                 {text ? (
                     <>
                         <Icon size={15} color={color} />
-                        <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={2}>
+                        <Text style={{ flex: 1, color, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>
                             {text}
                         </Text>
                     </>
@@ -152,7 +152,7 @@ export function TokenBanner() {
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: theme.panel }}
                 >
                     <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: theme.success }} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('{count} online', { count: live_.online.length })}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('{count} online', { count: live_.online.length })}</Text>
                 </Pressable>
             ) : null}
             {tone && tone !== 'danger' ? (

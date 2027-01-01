@@ -10,6 +10,7 @@
 //   - registration flags: a registration another business already holds
 // Backend: transport/utils/vehicle_utils.py, collection_accounts.py, vehicle_registry.py.
 
+import { C } from '@/utils/looks';
 import transportApi, {
     isTrue,
     personName,
@@ -37,11 +38,11 @@ const TOWN_VEHICLES = ['Bodaboda', 'Tuktuk'];
 /** Matatus, buses, shuttles, taxis: routes and a conductor. Not bodas, tuktuks or vehicles for goods. */
 const hasConductor = (type?: string | null) => !TOWN_VEHICLES.includes(type ?? '') && !isGoodsType(type);
 const WALLET_META: Record<string, { label: string; color: string }> = {
-    ACTIVE: { label: 'Wallet open', color: '#10b981' },
-    FAILED: { label: 'Wallet not opened', color: '#f43f5e' },
-    NONE: { label: 'No wallet', color: '#f59e0b' },
-    RIDER: { label: 'Rider’s wallet', color: '#6366f1' },
-    GOODS: { label: 'Carries goods', color: '#0ea5e9' },
+    ACTIVE: { label: 'Wallet open', get color() { return C.strong; } },
+    FAILED: { label: 'Wallet not opened', get color() { return C.danger; } },
+    NONE: { label: 'No wallet', get color() { return C.quiet; } },
+    RIDER: { label: 'Rider’s wallet', get color() { return C.strong; } },
+    GOODS: { label: 'Carries goods', get color() { return C.strong; } },
 };
 
 export default function Fleet() {
@@ -112,7 +113,7 @@ export default function Fleet() {
                         <View className="flex-row flex-wrap items-center" style={{ gap: 8 }}>
                             {v.logbook ? <IconButton icon="document-text-outline" label={tx('Open logbook')} onPress={() => openLogbook(v.logbook!)} /> : null}
                             <Pill label={meta.label} color={meta.color} />
-                            {v.has_logbook === false ? <Pill label={tx('Logbook missing')} color="#f59e0b" /> : null}
+                            {v.has_logbook === false ? <Pill label={tx('Logbook missing')} color={C.quiet} /> : null}
                             {w?.account_number ? <Muted>{w.account_number}</Muted> : null}
                             {w && (w.status === 'NONE' || w.status === 'FAILED') ? <IconButton icon="wallet-outline" label={tx('Open wallet')} onPress={() => void openWallet(v)} /> : null}
                         </View>
@@ -330,7 +331,7 @@ function CrewSheet({ vehicle, crew, onClose, onChanged }: { vehicle: Vehicle; cr
                         cells={[
                             SLOT_LABEL[x.slot],
                             current[x.slot] ?? (x.slot.startsWith('standby') ? 'see Crew tab' : '—'),
-                            <IconButton key="d" icon="remove-circle-outline" label={tx('Take off')} color="#f43f5e" onPress={() => void s.run(() => transportApi.detach(vehicle.id, x.slot), onChanged)} />,
+                            <IconButton key="d" icon="remove-circle-outline" label={tx('Take off')} color={C.danger} onPress={() => void s.run(() => transportApi.detach(vehicle.id, x.slot), onChanged)} />,
                         ]}
                     />
                 ))}

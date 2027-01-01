@@ -106,7 +106,7 @@ function MembersBody({ state, canEdit }: { state: ChurchAdminState; canEdit: boo
                         <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
                             <View style={{ flex: 1, minWidth: 0 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{m.name}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                     {[`${m.family_number} ${m.family_name}`, m.role_label, m.age != null ? `${m.age} yrs` : null, m.phone].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>

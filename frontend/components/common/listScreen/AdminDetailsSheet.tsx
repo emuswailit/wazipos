@@ -87,7 +87,7 @@ export function AdminDetailsSheet({
                 <View className="flex-1 min-w-0">
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19, lineHeight: 25 }}>{title}</Text>
                     {subtitle ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }} numberOfLines={2}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginTop: 2 }} numberOfLines={2}>
                             {subtitle}
                         </Text>
                     ) : null}
@@ -120,7 +120,7 @@ function StatTile({ stat }: { stat: AdminStat }) {
     const { theme, chipBg } = useListTokens();
     return (
         <View className="rounded-2xl px-3.5 py-3" style={{ backgroundColor: chipBg, flexGrow: 1, flexBasis: 96 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                 {stat.label}
             </Text>
             <Text style={{ color: stat.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 17, marginTop: 2 }} numberOfLines={1}>
@@ -137,7 +137,7 @@ function Section({ section, wide }: { section: DetailSection; wide: boolean }) {
         <View style={{ gap: 8 }}>
             <View className="flex-row items-center gap-1.5 px-1">
                 {section.icon ? <Ionicons name={section.icon} size={13} color={theme.textDark} /> : null}
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>{section.title}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{section.title}</Text>
             </View>
             {fields.length > 0 ? (
                 <View className="rounded-2xl p-4 flex-row flex-wrap" style={{ backgroundColor: chipBg, rowGap: 14, columnGap: 16 }}>
@@ -159,7 +159,7 @@ function Field({ field, wide }: { field: DetailField; wide: boolean }) {
         <View style={{ flexGrow: 1, flexBasis: basis as any, minWidth: field.full ? '100%' : 120 }}>
             <View className="flex-row items-center gap-1">
                 {field.icon ? <Ionicons name={field.icon} size={11} color={theme.textDark} /> : null}
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{field.label}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{field.label}</Text>
             </View>
             {typeof field.value === 'string' || typeof field.value === 'number' || empty ? (
                 <Text
@@ -186,13 +186,13 @@ function Field({ field, wide }: { field: DetailField; wide: boolean }) {
 export function ChipList({ items, empty = 'None' }: { items: string[]; empty?: string }) {
     const { theme, border } = useListTokens();
     if (items.length === 0) {
-        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{empty}</Text>;
+        return <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{empty}</Text>;
     }
     return (
         <View className="flex-row flex-wrap gap-1.5">
             {items.map((t, i) => (
                 <View key={`${t}-${i}`} className="px-2.5 py-1 rounded-full border" style={{ borderColor: border, backgroundColor: theme.panel }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }}>{t}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{t}</Text>
                 </View>
             ))}
         </View>

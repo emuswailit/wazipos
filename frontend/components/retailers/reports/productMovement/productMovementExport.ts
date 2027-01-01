@@ -1,5 +1,6 @@
 // components/retailers/reports/productMovement/productMovementExport.ts
 
+import { C } from '@/utils/looks';
 import type { SheetSpec } from '@/components/common/Exportable';
 import type {
     DailySummaryRow,
@@ -247,14 +248,14 @@ function buildBatchesSheet(report: ProductMovementReportData): SheetSpec {
  * ======================================================= */
 
 const TYPE_HEX: Record<string, string> = {
-    RECEIPT: '#10b981',
-    SALE: '#0ea5e9',
-    ADJUSTMENT: '#64748b',
-    CORRECTION: '#94a3b8',
-    EXPIRY_WRITE_OFF: '#dc2626',
-    DAMAGE_WRITE_OFF: '#ea580c',
-    WHOLESALER_RETURN: '#f59e0b',
-    CUSTOMER_RETURN: '#8b5cf6',
+    get RECEIPT() { return C.strong; },
+    get SALE() { return C.strong; },
+    get ADJUSTMENT() { return C.quiet; },
+    get CORRECTION() { return C.subtle; },
+    get EXPIRY_WRITE_OFF() { return C.danger; },
+    get DAMAGE_WRITE_OFF() { return C.quiet; },
+    get WHOLESALER_RETURN() { return C.quiet; },
+    get CUSTOMER_RETURN() { return C.strong; },
 };
 
 function esc(v: unknown): string {
@@ -286,13 +287,13 @@ export function buildProductMovementHtml(
             (d: DailySummaryRow) => `
             <tr>
                 <td>${esc(fmtDate(d.date))}</td>
-                <td class="num" style="color:${d.in > 0 ? '#10b981' : '#64748b'};">
+                <td class="num" style="color:${d.in > 0 ? C.strong : C.quiet};">
                     ${d.in > 0 ? `+${num(d.in)}` : '—'}
                 </td>
-                <td class="num" style="color:${d.out > 0 ? '#f43f5e' : '#64748b'};">
+                <td class="num" style="color:${d.out > 0 ? C.danger : C.quiet};">
                     ${d.out > 0 ? `−${num(d.out)}` : '—'}
                 </td>
-                <td class="num">${signedWithColor(d.net, '#10b981', '#f43f5e', '#64748b')}</td>
+                <td class="num">${signedWithColor(d.net, C.strong, C.danger, C.quiet)}</td>
                 <td class="num" style="font-weight:600;">${num(d.balance)}</td>
             </tr>`,
         )
@@ -301,7 +302,7 @@ export function buildProductMovementHtml(
     /* ---- Ledger rows ---- */
     const ledgerRows = report.movements
         .map((m: MovementRow) => {
-            const tint = TYPE_HEX[m.type] || '#64748b';
+            const tint = TYPE_HEX[m.type] || C.quiet;
             const isIn = m.direction === 'IN';
             return `
             <tr>
@@ -315,10 +316,10 @@ export function buildProductMovementHtml(
                     ? `<br/><span class="small">batch ${esc(m.batch)}</span>`
                     : ''
                 }</td>
-                <td class="num" style="color:${isIn ? '#10b981' : '#94a3b8'}; font-weight:${isIn ? '600' : '400'};">
+                <td class="num" style="color:${isIn ? C.strong : C.subtle}; font-weight:${isIn ? '600' : '400'};">
                     ${isIn ? `+${num(m.quantity)}` : '—'}
                 </td>
-                <td class="num" style="color:${!isIn ? '#f43f5e' : '#94a3b8'}; font-weight:${!isIn ? '600' : '400'};">
+                <td class="num" style="color:${!isIn ? C.danger : C.subtle}; font-weight:${!isIn ? '600' : '400'};">
                     ${!isIn ? `−${num(m.quantity)}` : '—'}
                 </td>
                 <td class="num" style="font-weight:600;">${num(m.balance_after)}</td>
@@ -337,7 +338,7 @@ export function buildProductMovementHtml(
                 <td class="num">${num(b.sold)}</td>
                 <td class="num" style="font-weight:600; color:#0ea5e9;">${num(b.current)}</td>
                 <td>
-                    <span style="display:inline-block; padding:1px 6px; border-radius:8px; background:${b.is_active ? '#10b98120' : '#64748b20'}; color:${b.is_active ? '#10b981' : '#64748b'}; font-size:9px; font-weight:600; letter-spacing:0.3px; text-transform:uppercase;">
+                    <span style="display:inline-block; padding:1px 6px; border-radius:8px; background:${b.is_active ? C.a(C.strong, 0.13) : C.a(C.quiet, 0.13)}; color:${b.is_active ? C.strong : C.quiet}; font-size:9px; font-weight:600; letter-spacing:0.3px; text-transform:uppercase;">
                         ${b.is_active ? 'Active' : 'Closed'}
                     </span>
                 </td>

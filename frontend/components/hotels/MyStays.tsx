@@ -3,6 +3,7 @@
 // A guest's hotel bookings: dates, room, status, paying with mobile money and
 // cancelling before check-in.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { prettyDate, STAY_META, type RoomBooking } from '@/api/hotelApi';
 import { AdminBadgePill, SearchField, SheetButton, useListTokens, useTextFilter } from '@/components/common/listScreen';
@@ -32,7 +33,7 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
                 <Ionicons name="bed-outline" size={20} color={theme.primary} />
                 <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{booking.hotel_title}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {[booking.room_title, `${prettyDate(booking.checkin_date)} → ${prettyDate(booking.checkout_date)}`, `${booking.nights} night${booking.nights === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
                     </Text>
                     <View className="flex-row flex-wrap" style={{ gap: 6 }}>
@@ -44,14 +45,14 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
             </Pressable>
             {expanded ? (
                 <View style={{ gap: 10 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{reference} · {guests} guest{value} · {nightly_rate} a night{value2}', { reference: booking.reference, guests: booking.guests, value: booking.guests === 1 ? '' : 's', nightly_rate: kes(booking.nightly_rate), value2: booking.notes ? ` · ${booking.notes}` : '' })}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('{reference} · {guests} guest{value} · {nightly_rate} a night{value2}', { reference: booking.reference, guests: booking.guests, value: booking.guests === 1 ? '' : 's', nightly_rate: kes(booking.nightly_rate), value2: booking.notes ? ` · ${booking.notes}` : '' })}
                     </Text>
                     {/* One bill: the room plus anything charged to it (laundry, food, drinks). */}
                     {booking.bill && booking.bill.lines.length > 1 ? <StayBill booking={booking} /> : null}
                     {live && due > 0 ? (
                         <>
                             <RoomPayment booking={booking} defaultPhone={user?.phone && user.phone !== 'None' ? String(user.phone) : booking.guest_phone ?? ''} onPaid={onChanged} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You can also pay at the hotel.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('You can also pay at the hotel.')}</Text>
                         </>
                     ) : null}
                     {canCancel ? (
@@ -69,7 +70,7 @@ export function StayCard({ booking, expanded, onToggle, onChanged }: { booking: 
                             }}
                         />
                     ) : null}
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                 </View>
             ) : null}
         </View>
@@ -109,7 +110,7 @@ export function MyStays() {
     return (
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, maxWidth: 900, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={theme.primary} />}>
             {stays === null && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 30 }} /> : null}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
             {stays && stays.length === 0 ? (
                 <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, textAlign: 'center', marginTop: 30 }}>{t('No hotel stays yet. Open a hotel in Discover to book a room.')}</Text>
             ) : null}

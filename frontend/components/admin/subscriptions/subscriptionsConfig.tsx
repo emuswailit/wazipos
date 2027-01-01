@@ -2,6 +2,7 @@
 //
 // How a subscription is shown in the admin list.
 
+import { C } from '@/utils/looks';
 import { CellText, formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import type { SubscriptionNormalized } from '@/databases/types';
 import { t } from '@/utils/i18n';
@@ -28,7 +29,7 @@ export const subscriptionsConfig: AdminListConfig<SubscriptionNormalized> = {
     keyOf: (s, i) => `${s.id || 'sub'}-${i}`,
     titleOf: (s) => textOr(s.entity_title, 'Subscription'),
     subtitleOf: (s) => `${textOr(s.type, 'Plan')} · ${formatDate(s.startDate)} → ${formatDate(s.endDate)}`,
-    avatarOf: (s) => ({ icon: 'card-outline', color: s.isActive ? '#10b981' : '#64748b' }),
+    avatarOf: (s) => ({ icon: 'card-outline', color: s.isActive ? C.strong : C.quiet }),
     badgesOf: subscriptionBadges,
     metricOf: (s) => ({ value: String(s.months ?? 0), label: s.months === 1 ? 'month' : 'months' }),
     metaOf: (s) => t("Ends {value}", { value: formatDate(s.endDate) }),

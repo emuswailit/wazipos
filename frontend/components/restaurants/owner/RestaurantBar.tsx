@@ -5,6 +5,7 @@
 // first; works offline — cash sales and stock changes are saved on the device
 // and sync when the connection is back.
 
+import { C } from '@/utils/looks';
 import type { BarTab } from '@/api/diningApi';
 import PendingSyncBanner from '@/components/common/PendingSyncBanner';
 import { SegmentedControl, useListTokens } from '@/components/common/listScreen';
@@ -38,8 +39,8 @@ export default function RestaurantBar() {
                 <View className="flex-row items-center justify-between gap-3">
                     <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Bar')}</Text>
                     <View className="flex-row items-center" style={{ gap: 6 }}>
-                        <Ionicons name={bar.isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'} size={15} color={bar.isOnline ? '#10b981' : '#d97706'} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Ionicons name={bar.isOnline ? 'cloud-done-outline' : 'cloud-offline-outline'} size={15} color={bar.isOnline ? C.strong : C.quiet} />
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {bar.isOnline ? (bar.syncedAt ? tx('Synced {syncedAt}', { syncedAt: bar.syncedAt }) : tx('Online')) : tx('Offline · cash sales still work')}
                         </Text>
                     </View>
@@ -59,11 +60,11 @@ export default function RestaurantBar() {
                     ]}
                 />
                 {toast ? (
-                    <View className="rounded-xl px-3 py-2" style={{ backgroundColor: toast.startsWith('Saved offline') ? 'rgba(217,119,6,0.12)' : 'rgba(16,185,129,0.12)' }}>
-                        <Text style={{ color: toast.startsWith('Saved offline') ? '#d97706' : '#10b981', fontFamily: theme.font.bold, fontSize: 12.5 }}>{toast}</Text>
+                    <View className="rounded-xl px-3 py-2" style={{ backgroundColor: toast.startsWith('Saved offline') ? C.a(C.quiet, 0.12) : C.a(C.strong, 0.12) }}>
+                        <Text style={{ color: toast.startsWith('Saved offline') ? C.quiet : C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{toast}</Text>
                     </View>
                 ) : null}
-                {bar.error && bar.isOnline ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{bar.error}</Text> : null}
+                {bar.error && bar.isOnline ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{bar.error}</Text> : null}
             </View>
             <View style={{ flex: 1, maxWidth: 1100, width: '100%', alignSelf: 'center' }}>
                 {seg === 'SELL' ? (

@@ -35,17 +35,17 @@ export function useListTokens() {
     return {
         theme,
         isDarkMode,
-        border: isDarkMode ? '#1e293b' : '#e2e8f0',
-        rowBorder: isDarkMode ? '#1e293b' : '#f1f5f9',
-        headerBg: isDarkMode ? '#0b1220' : '#f8fafc',
-        inputBg: isDarkMode ? '#0f172a' : '#f1f5f9',
-        chipBg: isDarkMode ? '#0f172a' : '#f1f5f9',
+        border: theme.border,
+        rowBorder: theme.border,
+        headerBg: theme.surfaceAlt,
+        inputBg: theme.surfaceAlt,
+        chipBg: theme.surfaceAlt,
         hoverBg: isDarkMode ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.025)',
         divider: isDarkMode ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.06)',
-        cardBorder: isDarkMode ? '#1e293b' : '#eef2f7',
-        tableShadow: isWeb ? ({ boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 4px 16px rgba(15,23,42,0.04)' } as any) : {},
+        cardBorder: theme.border,
+        tableShadow: isWeb ? ({ boxShadow: 'none' } as any) : {},
         cardShadow: isWeb
-            ? ({ boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 6px 18px rgba(15,23,42,0.05)' } as any)
-            : { shadowColor: '#0f172a', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+            ? ({ boxShadow: 'none' } as any)
+            : { shadowOpacity: 0, elevation: 0 },
     };
 }

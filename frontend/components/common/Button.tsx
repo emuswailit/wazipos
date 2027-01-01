@@ -4,6 +4,7 @@
 // controlSizes) unless a size is given; icon-only on very narrow phones when
 // `collapse` is set, so a toolbar button never squeezes the search bar.
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -37,7 +38,7 @@ interface Props {
     style?: StyleProp<ViewStyle>;
 }
 
-const DANGER = { light: '#ef4444', dark: '#dc2626' };
+const DANGER = { get light() { return C.danger; }, get dark() { return C.danger; } };
 
 export function Button({
     children,
@@ -65,13 +66,13 @@ export function Button({
     const iconOnly = !!icon && ((!!collapse && s.iconOnly) || children === undefined || children === null);
 
     const danger = isDarkMode ? DANGER.dark : DANGER.light;
-    const softBg = isDarkMode ? 'rgba(42,111,243,0.16)' : 'rgba(42,111,243,0.10)';
+    const softBg = theme.primarySoft;
     const { bg, fg, border } = (() => {
         switch (variant) {
             case 'primary': return { bg: theme.primary, fg: '#ffffff', border: 'transparent' };
             case 'danger': return { bg: danger, fg: '#ffffff', border: 'transparent' };
             case 'secondary': return { bg: theme.surface, fg: theme.text, border: theme.border };
-            case 'outline': return { bg: 'transparent', fg: theme.text, border: isDarkMode ? '#334155' : '#dbe3ee' };
+            case 'outline': return { bg: 'transparent', fg: theme.text, border: theme.border };
             case 'soft': return { bg: softBg, fg: theme.primary, border: 'transparent' };
             case 'ghost': return { bg: 'transparent', fg: theme.primary, border: 'transparent' };
         }
@@ -112,7 +113,7 @@ export function Button({
                             cursor: isDisabled ? 'not-allowed' : 'pointer',
                             transitionProperty: 'background-color, box-shadow, transform',
                             transitionDuration: '120ms',
-                            boxShadow: hovered && !isDisabled && (variant === 'primary' || variant === 'danger') ? '0 4px 14px rgba(42,111,243,0.25)' : 'none',
+                            boxShadow: 'none',
                             filter: hovered && !isDisabled ? 'brightness(1.04)' : 'none',
                         } as any)
                         : {}),
@@ -138,7 +139,7 @@ export function Button({
 
             {badge ? (
                 <View style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: variant === 'primary' ? '#ffffff' : theme.primary, alignItems: 'center', justifyContent: 'center', ...(iconOnly ? { position: 'absolute', top: -4, right: -4 } : {}) }}>
-                    <Text style={{ color: variant === 'primary' ? theme.primary : '#ffffff', fontSize: 11, fontFamily: theme.font.bold }}>{badge}</Text>
+                    <Text style={{ color: variant === 'primary' ? theme.primary : '#ffffff', fontSize: 12.5, fontFamily: theme.font.bold }}>{badge}</Text>
                 </View>
             ) : null}
         </Pressable>

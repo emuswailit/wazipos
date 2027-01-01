@@ -241,7 +241,7 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                     {selling ? <CustomTextField label={tx('Pay from (M-Pesa / Airtel Money)')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="07…" /> : null}
                     <Pressable onPress={() => setTerms((t) => !t)} accessibilityRole="checkbox" accessibilityState={{ checked: terms }} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', ...pointer }}>
                         {terms ? <SquareCheck size={20} color={theme.primary} /> : <Square size={20} color={theme.textMuted} />}
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 19 }}>
                             {tx('I\'ve read what is and isn\'t covered, and that claims are checked before payment.')}
                         </Text>
                     </Pressable>
@@ -252,7 +252,7 @@ export default function OptInSheet({ visible, product, inputs: start, subject, l
                         loading={busy}
                         disabled={!quote || loading}
                     />
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5, textAlign: 'center' }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, textAlign: 'center' }}>
                         {cat?.underwriter ? tx('Underwritten by {underwriter}. ', { underwriter: cat.underwriter }) : tx('WaziPOS Cover is arranged with a licensed insurance partner. ')}
                         {selling ? tx('You pay once by mobile money; no card needed.') : tx('Sales open soon — pre-registering takes no money.')}
                     </Text>
@@ -267,13 +267,13 @@ function Discounts({ inputs }: { inputs: Record<string, any> }) {
     const { theme } = useAuth();
     const items = [inputs.shop_guard ? 'Shop guard on — 10–15% off' : null, inputs.recent_stock_take ? 'Recent stock take — 5% off' : null].filter(Boolean) as string[];
     if (!items.length) {
-        return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{tx('Tip: switch on Shop guard and book a stock take to lower your premium.')}</Text>;
+        return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{tx('Tip: switch on Shop guard and book a stock take to lower your premium.')}</Text>;
     }
     return (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {items.map((t) => (
                 <View key={t} style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: `${theme.success}1a`, justifyContent: 'center' }}>
-                    <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 11.5 }}>{t}</Text>
+                    <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 13 }}>{t}</Text>
                 </View>
             ))}
         </View>

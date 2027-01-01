@@ -4,6 +4,7 @@
 // of paying for it now. The guest then pays everything once — room, services,
 // food and drinks — before check-out (components/hotels/HotelBookings.tsx).
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { type RoomBooking } from '@/api/hotelApi';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -48,9 +49,9 @@ export default function ChargeToRoom({ kind, id, onDone }: { kind: 'food' | 'tab
     return (
         <View className="rounded-2xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: border }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Charge to a room')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('The guest pays it with the room at check-out — one bill.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('The guest pays it with the room at check-out — one bill.')}</Text>
             {!stays && !error ? <ActivityIndicator color={theme.primary} /> : null}
-            {stays && !stays.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No guests are checked in.')}</Text> : null}
+            {stays && !stays.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('No guests are checked in.')}</Text> : null}
             {(stays ?? []).map((b) => (
                 <Pressable
                     key={b.id}
@@ -58,12 +59,12 @@ export default function ChargeToRoom({ kind, id, onDone }: { kind: 'food' | 'tab
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1.5, borderColor: pick === b.id ? theme.primary : border }}
                 >
                     <Ionicons name={pick === b.id ? 'radio-button-on' : 'radio-button-off'} size={18} color={pick === b.id ? theme.primary : theme.textDark} />
-                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                         {b.room_title || t('Room')} · {b.guest_name || t('Guest')}
                     </Text>
                 </Pressable>
             ))}
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             <View className="flex-row" style={{ gap: 8 }}>
                 <View style={{ flex: 1 }}>
                     <SheetButton label={t('Charge it')} icon="checkmark" disabled={!pick} loading={busy} onPress={() => void charge()} />

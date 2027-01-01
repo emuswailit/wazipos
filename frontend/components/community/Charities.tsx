@@ -9,6 +9,7 @@
 //                  and a message optional. Money goes straight to the charity's own wallet.
 //   MyGiving       your donations and total given
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import charitiesApi, { CATEGORY_META, errorOf, isOk, type Campaign, type Charity, type CharityCategory, type CharityPage as Page, type Donation } from '@/api/charitiesApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -54,7 +55,7 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
 
     return (
         <>
-            <Hero eyebrow={t('Give where it matters')} title={t('Charities')} subtitle={t('Verified charities on WaziPOS. Your gift goes straight to the charity\'s own wallet.')} colors={['#be185d', '#f97316']} />
+            <Hero eyebrow={t('Give where it matters')} title={t('Charities')} subtitle={t('Verified charities on WaziPOS. Your gift goes straight to the charity\'s own wallet.')} colors={[C.primary, C.quietFill]} />
             {campaigns && campaigns.length ? (
                 <Section title={t('Campaigns now')}>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8 }}>
@@ -86,9 +87,9 @@ export function CharitiesHome({ onOpen }: { onOpen: (id: string) => void }) {
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <View className="flex-row items-center" style={{ gap: 6 }}>
                                         <Text numberOfLines={1} style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}</Text>
-                                        <Ionicons name="checkmark-circle" size={15} color="#10b981" />
+                                        <Ionicons name="checkmark-circle" size={15} color={C.strong} />
                                     </View>
-                                    <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{c.tagline || m.label}</Text>
+                                    <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{c.tagline || m.label}</Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={16} color={theme.textDark} />
                             </View>
@@ -111,18 +112,18 @@ export function CampaignCard({ campaign: c, onPress, onGive, showCharity }: { ca
     const pct = target ? Number(c.raised) / target : 0;
     return (
         <Card onPress={onPress}>
-            {showCharity && c.charity_title ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6 }}>{c.charity_title}</Text> : null}
+            {showCharity && c.charity_title ? <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, textTransform: 'uppercase', letterSpacing: 0.6 }}>{c.charity_title}</Text> : null}
             <Text numberOfLines={2} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{c.title}</Text>
-            {c.story ? <Text numberOfLines={3} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{c.story}</Text> : null}
+            {c.story ? <Text numberOfLines={3} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{c.story}</Text> : null}
             {target ? (
                 <View style={{ gap: 5 }}>
                     <Progress value={pct} tone={pct >= 1 ? 'success' : 'brand'} />
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
                         {money(c.raised)} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{t('of {target_amount}', { target_amount: money(c.target_amount) })}</Text>
                     </Text>
                 </View>
             ) : (
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12 }}>{t('{raised} raised', { raised: money(c.raised) })}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{t('{raised} raised', { raised: money(c.raised) })}</Text>
             )}
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 <Pill label={t('From {minimum_amount}', { minimum_amount: money(c.minimum_amount) })} tone="brand" />
@@ -161,21 +162,21 @@ export function CharityScreen({ id, onBack }: { id: string; onBack: () => void }
             {!page ? <Loading /> : null}
             {page ? (
                 <>
-                    <Hero eyebrow={m.label} title={money(page.raised)} subtitle={t('raised from {value} donor{value2}', { value: page.donors ?? 0, value2: page.donors === 1 ? '' : 's' })} colors={[m.color, '#0f172a']}>
+                    <Hero eyebrow={m.label} title={money(page.raised)} subtitle={t('raised from {value} donor{value2}', { value: page.donors ?? 0, value2: page.donors === 1 ? '' : 's' })} colors={[m.color, C.ink]}>
                         {page.accepts_donations ? (
                             <Pressable onPress={() => setGiving({ campaign: null })} className="flex-row items-center self-start rounded-full px-4 py-2" style={{ backgroundColor: '#fff', gap: 6 }}>
                                 <Ionicons name="heart" size={15} color={m.color} />
-                                <Text style={{ color: m.color, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Donate')}</Text>
+                                <Text style={{ color: m.color, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Donate')}</Text>
                             </Pressable>
                         ) : (
-                            <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 12 }}>{t('Not taking donations yet')}</Text>
+                            <Text style={{ color: '#fff', fontFamily: theme.font.medium, fontSize: 13 }}>{t('Not taking donations yet')}</Text>
                         )}
                     </Hero>
                     {awaiting ? <DonationPin donation={awaiting} onDone={() => { setAwaiting(null); void load(); }} /> : null}
                     {page.about ? (
                         <Card>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 20 }}>{page.about}</Text>
-                            {page.registration_number ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Registration: {registration_number}', { registration_number: page.registration_number })}</Text> : null}
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, lineHeight: 20 }}>{page.about}</Text>
+                            {page.registration_number ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Registration: {registration_number}', { registration_number: page.registration_number })}</Text> : null}
                         </Card>
                     ) : null}
                     <Section title={t('Campaigns')}>
@@ -276,7 +277,7 @@ function DonateSheet({ charity, campaign, visible, onClose, onStarted }: { chari
             {method === 'MOBILE' ? <CustomTextField label={t('Phone to pay from')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="0712345678" /> : null}
             <CustomTextField label={t('Message (optional)')} value={message} onChangeText={setMessage} placeholder={t('A note to the charity')} />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Give anonymously')}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{t('Give anonymously')}</Text>
                 <Switch value={anon} onValueChange={setAnon} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
             <Banner text={method === 'WALLET' ? t('From your WaziPOS wallet straight to the charity\'s wallet. You\'ll approve it with the OTP we send to your phone.') : t('You\'ll get a prompt on your phone. Enter your mobile money PIN and it lands in the charity\'s wallet.')} tone="info" />
@@ -335,9 +336,9 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
     };
 
     return (
-        <Card style={{ borderColor: '#ec4899' }}>
+        <Card style={{ borderColor: C.strong }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
-                <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#ec4899" />
+                <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color={C.strong} />
                 <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                     {sent ? (donation.method === 'MOBILE' ? t('Check your phone…') : t('Sending your gift…')) : t('Approve with the OTP sent to your phone')}
                 </Text>
@@ -354,7 +355,7 @@ function DonationPin({ donation, onDone }: { donation: Donation; onDone: () => v
                     </View>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {donation.method === 'MOBILE' ? t('Enter your M-Pesa / Airtel PIN on the prompt. ') : ''}{t('We\'ll confirm when it lands. You can leave this screen.')}
                 </Text>
             )}
@@ -373,7 +374,7 @@ export function MyGiving() {
     if (!data) return <Loading />;
     return (
         <>
-            <Hero eyebrow={t('You have given')} title={money(data.total)} subtitle={t('{count} gifts to charities on WaziPOS', { count: data.donations.filter((d) => d.status === 'SUCCESS').length })} colors={['#be185d', '#f97316']} />
+            <Hero eyebrow={t('You have given')} title={money(data.total)} subtitle={t('{count} gifts to charities on WaziPOS', { count: data.donations.filter((d) => d.status === 'SUCCESS').length })} colors={[C.primary, C.quietFill]} />
             {!data.donations.length ? <Empty icon="heart-outline" title={t('No gifts yet')} text={t('Find a charity or a campaign you care about.')} /> : null}
             {data.donations.length ? (
                 <Card padded={false}>
@@ -382,12 +383,12 @@ export function MyGiving() {
                             key={d.id}
                             first={i === 0}
                             icon="heart-outline"
-                            color="#ec4899"
+                            color={C.strong}
                             title={d.charity_title}
                             subtitle={[d.appeal_title, d.method === 'WALLET' ? 'Wallet' : 'Mobile money', new Date(d.created).toLocaleString(), d.reference].filter(Boolean).join(' · ')}
                             right={
                                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(d.amount)}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(d.amount)}</Text>
                                     <Pill label={tr(STATUS[d.status].label)} tone={STATUS[d.status].tone} />
                                 </View>
                             }

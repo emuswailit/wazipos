@@ -8,6 +8,7 @@
 //   PatientPicker  search patients (name, ID, phone) and register a new one
 //   small helpers  names, ages, gender badges
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import hospitalApi, { errorOf, isOk, rows, type Department, type DepartmentType, type Patient } from '@/api/hospitalApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -85,7 +86,7 @@ export function useLookups(which: ('departments' | 'drugs' | 'stores' | 'payment
 
 export const patientName = (p?: Partial<Patient> | null) => (p ? [p.first_name, p.middle_name, p.last_name].filter(Boolean).join(' ') || p.title || 'Patient' : 'Patient');
 
-export const genderTone = (g?: string | null) => (String(g).toUpperCase().startsWith('F') ? '#ec4899' : String(g).toUpperCase().startsWith('M') ? '#3b82f6' : '#64748b');
+export const genderTone = (g?: string | null) => (String(g).toUpperCase().startsWith('F') ? C.strong : String(g).toUpperCase().startsWith('M') ? C.strong : C.quiet);
 
 export const ageText = (age?: number | string | null) => (age === null || age === undefined || age === '' ? '' : t("{age} yrs", { age }));
 
@@ -170,7 +171,7 @@ export function FormSheet({
         const f = fields[i];
         if ('section' in f) {
             blocks.push(
-                <Text key={`s-${f.section}`} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 6 }}>
+                <Text key={`s-${f.section}`} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5, marginTop: 6 }}>
                     {f.section}
                 </Text>,
             );
@@ -223,8 +224,8 @@ function BoolField({ label, hint, value, onChange }: { label: string; hint?: str
     return (
         <View className="flex-row items-center" style={{ gap: 12 }}>
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{label}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{label}</Text>
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text> : null}
             </View>
             <Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primary, false: undefined }} />
         </View>
@@ -290,7 +291,7 @@ export function PatientSearch({ onPick, actionLabel = 'Open' }: { onPick: (p: Pa
                             subtitle={[ageText(p.age), p.identifier_number, p.user_phone].filter(Boolean).join(' · ')}
                             right={
                                 <Pressable onPress={() => onPick(p)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: theme.primary }}>
-                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{actionLabel}</Text>
+                                    <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{actionLabel}</Text>
                                 </Pressable>
                             }
                         />
@@ -340,8 +341,8 @@ function RegisterPatient({ visible, onClose, onCreated }: { visible: boolean; on
                 <CustomTextField label={t('Account holder')} value={holderQ} onChangeText={setHolderQ} placeholder={t('Phone, name or ID number')} />
                 {holders.map((h) => (
                     <Pressable key={h.id} onPress={() => setHolder(h)} className="rounded-xl px-3 py-3" style={{ backgroundColor: `${theme.primary}0f` }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{h.name}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{h.phone}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{h.name}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{h.phone}</Text>
                     </Pressable>
                 ))}
                 {holderQ.trim().length >= 3 && !holders.length ? <Banner text={t('No account found. The patient (or guardian) must sign up on WaziPOS first.')} tone="info" /> : null}

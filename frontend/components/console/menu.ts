@@ -3,6 +3,7 @@
 // The console's menu: the same entries, roles and business-type rules as the sidebar
 // (utils/navigationData + SidebarNavigationList), shaped for touch: sections with tiles.
 
+import { C } from '@/utils/looks';
 import { useMemo } from 'react';
 import { LayoutGrid, type LucideIcon } from 'lucide-react-native';
 
@@ -33,7 +34,7 @@ export const SELL_ROUTES = ['/newCustomerOrder', '/barCounter', '/newRestaurantO
 
 export const cleanPath = (route: string) => (route.split('?')[0].replace(/\/\([^)]+\)/g, '').replace(/\/+$/, '') || '/').toLowerCase();
 
-const FALLBACK_TINT = '#2a6ff3';
+
 
 export function iconFor(name?: string): LucideIcon {
     return (name && LUCIDE_ICONS[name]) || LayoutGrid;
@@ -58,7 +59,7 @@ export function useConsoleMenu() {
         const sections: ConsoleSection[] = menuForBusinessType(businessType, undefined, does)
             .filter((item) => item.showInSidebar && (may(item.allowedRoles, item.superuserOnly) || (!!item.saccoPeopleToo && inSacco)) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.businessWalletOnly || seesBusinessWallet))
             .map((item) => {
-                const tint = item.tint || FALLBACK_TINT;
+                const tint = item.tint || C.strong;
                 const tiles = (item.subRoutes ?? [])
                     .filter((sub) => sub.showInSidebar && may(sub.allowedRoles, sub.superuserOnly))
                     .map((sub) => ({

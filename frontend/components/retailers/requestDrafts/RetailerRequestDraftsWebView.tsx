@@ -4,6 +4,7 @@
 // Wide screens: table + submit bar (shared list-screen kit). Also exports the view
 // contract, urgency options and list wiring shared with the mobile view.
 
+import { C } from '@/utils/looks';
 import {
     AdminListView,
     CellText,
@@ -30,9 +31,9 @@ interface UrgencyOption {
 }
 
 const URGENCY_OPTIONS: UrgencyOption[] = [
-    { value: 'low', label: 'Low', bg: 'rgba(16,185,129,0.15)', fg: '#10b981', dot: '#10b981' },
-    { value: 'medium', label: 'Medium', bg: 'rgba(251,191,36,0.15)', fg: '#f59e0b', dot: '#f59e0b' },
-    { value: 'high', label: 'High', bg: 'rgba(239,68,68,0.15)', fg: '#ef4444', dot: '#ef4444' },
+    { value: 'low', label: 'Low', get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; }, get dot() { return C.strong; } },
+    { value: 'medium', label: 'Medium', get bg() { return C.a(C.quiet, 0.15); }, get fg() { return C.quiet; }, get dot() { return C.quiet; } },
+    { value: 'high', label: 'High', get bg() { return C.a(C.danger, 0.15); }, get fg() { return C.danger; }, get dot() { return C.danger; } },
 ];
 
 function urgencyTint(urgency?: string | null): UrgencyOption {

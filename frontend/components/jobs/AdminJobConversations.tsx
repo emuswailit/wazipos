@@ -50,7 +50,7 @@ export default function AdminJobConversations() {
 
     const chip = (on: boolean, label: string, onPress: () => void) => (
         <Pressable onPress={onPress} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
 
@@ -79,7 +79,7 @@ export default function AdminJobConversations() {
                             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{r.advert}</Text>
-                                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text numberOfLines={1} style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         {r.entity} ↔ {r.applicant ?? tx('Applicant')}
                                     </Text>
                                 </View>
@@ -88,7 +88,7 @@ export default function AdminJobConversations() {
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                                 <Badge label={`${r.messages} ${r.messages === 1 ? 'line' : 'lines'}`} color={theme.textMuted} />
                                 {r.flagged ? <Badge label={tx('{flagged} with contacts', { flagged: r.flagged })} color={theme.warning} /> : null}
-                                {r.last ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Last {dateTime}', { dateTime: fmtDateTime(r.last) })}</Text> : null}
+                                {r.last ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Last {dateTime}', { dateTime: fmtDateTime(r.last) })}</Text> : null}
                             </View>
                         </Pressable>
                     );
@@ -121,7 +121,7 @@ function ThreadSheet({ applicationId, onClose }: { applicationId: string | null;
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 {!thread && !error ? <ActivityIndicator color={theme.primary} style={{ marginVertical: 20 }} /> : null}
                 {thread ? (
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {thread.entity} ↔ {thread.applicant ?? tx('Applicant')} {tx('· {label} · CV', { label: APP_STATUS_META[thread.status].label })} {thread.cv_unlocked ? tx('opened (tokens paid)') : tx('not opened')}
                     </Text>
                 ) : null}

@@ -2,6 +2,7 @@
 //
 // Read-only details for a subscription.
 
+import { C } from '@/utils/looks';
 import { AdminDetailsSheet, formatDate, textOr } from '@/components/admin/kit';
 import type { SubscriptionNormalized } from '@/databases/types';
 
@@ -23,11 +24,11 @@ export function SubscriptionDetailsModal({ item: s, onClose }: Props) {
             icon="card-outline"
             title={textOr(s?.entity_title, 'Subscription')}
             subtitle={textOr(s?.type, 'Plan')}
-            avatar={{ icon: 'card-outline', color: s?.isActive ? '#10b981' : '#64748b' }}
+            avatar={{ icon: 'card-outline', color: s?.isActive ? C.strong : C.quiet }}
             badges={s ? subscriptionBadges(s) : []}
             stats={[
                 { label: t('Duration'), value: `${s?.months ?? 0} ${s?.months === 1 ? 'month' : 'months'}` },
-                { label: s?.isActive ? t('Days left') : t('Status'), value: s?.isActive ? String(Math.max(0, left ?? 0)) : 'Expired', color: s?.isActive && left !== null && left <= 7 ? '#f59e0b' : undefined },
+                { label: s?.isActive ? t('Days left') : t('Status'), value: s?.isActive ? String(Math.max(0, left ?? 0)) : 'Expired', color: s?.isActive && left !== null && left <= 7 ? C.quiet : undefined },
             ]}
             sections={[
                 {

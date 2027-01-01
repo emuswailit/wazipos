@@ -141,10 +141,10 @@ function Body({ state, home }: { state: DenominationState; home: DenominationHom
                         {p.admin ? <Meta icon={User} text={tx('Registered by {admin}{value}', { admin: p.admin, value: p.admin_phone ? ` · ${p.admin_phone}` : '' })} /> : null}
                         {p.phone ? <Meta icon={Phone} text={p.phone} /> : null}
                         {tab === 'APPROVED' ? (
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{members} members · {families} families', { members: p.members.toLocaleString(), families: p.families.toLocaleString() })}
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('{members} members · {families} families', { members: p.members.toLocaleString(), families: p.families.toLocaleString() })}
                             </Text>
                         ) : (
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {tab === 'PENDING' ? tx('Asked') : tx('Declined')} {fmtDate(p.updated)}
                                 {p.org_note ? ` · ${p.org_note}` : ''}
                             </Text>
@@ -249,7 +249,7 @@ function ParishOfficialsSheet({ state, parish, onClose }: { state: DenominationS
                                 <Chip label={o.office_label} color={o.office === 'ADMIN' ? theme.success : theme.primary} />
                                 {o.group ? <Chip label={o.group.name} color={theme.textMuted} /> : null}
                             </View>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
                         </View>
                         {canAppoint && o.office !== 'GROUP_LEADER' ? <SoftButton label={tx('Remove')} icon={X} tone="danger" onPress={() => remove(o)} /> : null}
                     </View>

@@ -12,6 +12,7 @@
 //   Settings     category, registration number (for verification), tagline, about, listing
 // Also: CharityDesk — WaziPOS admins verify / reject charities.
 
+import { C } from '@/utils/looks';
 import charitiesApi, {
     CATEGORY_META,
     errorOf,
@@ -148,18 +149,18 @@ function WalletCard({ data, onChanged }: { data: Console; onChanged: () => void 
     };
     const active = w.status === 'ACTIVE';
     return (
-        <View className="rounded-3xl p-5" style={[{ gap: 8 }, gradient(active ? '#be185d' : '#475569', active ? '#f97316' : '#64748b')]}>
+        <View className="rounded-3xl p-5" style={[{ gap: 8 }, gradient(active ? C.primary : C.quietFill, active ? C.quietFill : C.quietFill)]}>
             <View className="flex-row items-center justify-between gap-3">
-                <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('Charity wallet')}</Text>
+                <Text style={{ flexShrink: 1, color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('Charity wallet')}</Text>
                 <Pill label={active ? t('Active') : t('Not open')} color="#fff" />
             </View>
             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 30, letterSpacing: -0.5 }}>{active ? (w.balance === null || w.balance === undefined ? t('Balance unavailable') : money(w.balance)) : '—'}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: 'rgba(255,255,255,0.88)', fontFamily: theme.font.medium, fontSize: 13 }}>
                 {active ? t('JamboPay wallet {account_number} · held by {value}', { account_number: w.account_number, value: w.holder ?? t('the owner') }) : w.note || t('Opened on the owner’s JamboPay profile (ID, date of birth, gender and a confirmed phone).')}
             </Text>
             {!active ? (
                 <Pressable onPress={open} disabled={busy} className="self-start rounded-full px-4 py-2 mt-1" style={{ backgroundColor: '#fff' }}>
-                    <Text style={{ color: '#be185d', fontFamily: theme.font.bold, fontSize: 12.5 }}>{busy ? t('Opening…') : t('Open the charity wallet')}</Text>
+                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13.5 }}>{busy ? t('Opening…') : t('Open the charity wallet')}</Text>
                 </Pressable>
             ) : null}
         </View>
@@ -198,12 +199,12 @@ function DonationRow({ d, first }: { d: Donation; first?: boolean }) {
         <Row
             first={first}
             avatar={d.donor}
-            color="#ec4899"
+            color={C.strong}
             title={d.donor}
             subtitle={[d.appeal_title ?? 'General', d.method === 'WALLET' ? 'Wallet' : 'Mobile money', new Date(d.created).toLocaleString(), d.message ? `“${d.message}”` : null].filter(Boolean).join(' · ')}
             right={
                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(d.amount)}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(d.amount)}</Text>
                     <Pill label={st.label} tone={st.tone} />
                 </View>
             }
@@ -289,7 +290,7 @@ function CampaignEditor({ charity, campaign, onClose, onSaved }: { charity: stri
             <CustomTextField label={t('Suggested amounts')} value={suggested} onChangeText={setSuggested} placeholder="e.g. 200, 500, 1000" hint={t('Quick picks for donors; each at least the minimum.')} />
             <CustomTextField label={t('Ends on (optional)')} value={ends} onChangeText={setEnds} placeholder="YYYY-MM-DD" />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Open for donations')}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{t('Open for donations')}</Text>
                 <Switch value={active} onValueChange={setActive} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
             {err ? <Banner text={err} tone="danger" /> : null}
@@ -398,13 +399,13 @@ function Payouts({ data, onChanged }: { data: Console; onChanged: () => void }) 
                                 <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                     {money(p.amount)} → {p.destination_name || p.destination_number}
                                 </Text>
-                                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text numberOfLines={2} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[meta.label, p.destination_type === 'PAYBILL' ? `${p.destination_ref} · ${p.destination_number}` : p.destination_number, p.purpose, `by ${p.requested_by ?? '—'}`, day(p.created)].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
                             <Pill label={st.label} tone={st.tone} />
                         </View>
-                        {p.note && p.status !== 'SUCCESS' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{p.note}</Text> : null}
+                        {p.note && p.status !== 'SUCCESS' ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{p.note}</Text> : null}
                         {p.status === 'AWAITING_PIN' ? (
                             <View className="flex-row" style={{ gap: 8 }}>
                                 <SheetButton label={t('Cancel')} variant="secondary" grow onPress={() => cancel(p)} />
@@ -496,7 +497,7 @@ function PayoutSheet({ data, visible, onClose, onPrepared }: { data: Console; vi
             <CustomTextField label={t('Paid to (name)')} value={name} onChangeText={setName} placeholder={t('e.g. St Mary\'s School')} />
             <CustomTextField label={t('Purpose')} value={purpose} onChangeText={setPurpose} placeholder={t('e.g. Term 1 fees')} />
             {data.campaigns_list.length ? <ChoiceChips<string> label={t('From campaign (optional)')} options={[{ value: '', label: t('General') }, ...data.campaigns_list.map((c) => ({ value: c.id, label: c.title }))]} value={appeal} onChange={setAppeal} /> : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('The wallet holder approves every payout with an OTP JamboPay sends to their phone.')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('The wallet holder approves every payout with an OTP JamboPay sends to their phone.')}</Text>
             {err ? <Banner text={err} tone="danger" /> : null}
         </Sheet>
     );
@@ -550,7 +551,7 @@ function Officers({ charity }: { charity: string }) {
                                     <Pill label={t('Owner')} tone="brand" />
                                 ) : (
                                     <Pressable onPress={async () => { const r: any = await charitiesApi.removeOfficer(charity, o.id); if (isOk(r)) void load(); }} hitSlop={8}>
-                                        <Ionicons name="trash-outline" size={18} color="#f43f5e" />
+                                        <Ionicons name="trash-outline" size={18} color={C.danger} />
                                     </Pressable>
                                 )
                             }
@@ -599,7 +600,7 @@ function Settings({ data, onChanged }: { data: Console; onChanged: () => void })
             <CustomTextField label={t('About')} value={about} onChangeText={setAbout} multiline />
             <CustomTextField label={t('Website')} value={website} onChangeText={setWebsite} autoCapitalize="none" />
             <View className="flex-row items-center" style={{ gap: 12 }}>
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Listed in Community → Charities')}</Text>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{t('Listed in Community → Charities')}</Text>
                 <Switch value={listed} onValueChange={setListed} trackColor={{ true: theme.primary, false: undefined }} />
             </View>
             <SheetButton label={t('Save details')} icon="save-outline" loading={busy} onPress={save} />
@@ -659,7 +660,7 @@ export function CharityDesk() {
                 </Card>
             ))}
             <Sheet visible={!!deciding} onClose={() => setDeciding(null)} title={deciding?.title ?? ''} subtitle={t('Check the registration with the NGO / PBO board before verifying.')}>
-                {deciding?.about ? <Text style={{ color: theme.text, fontSize: 13 }}>{deciding.about}</Text> : null}
+                {deciding?.about ? <Text style={{ color: theme.text, fontSize: 14 }}>{deciding.about}</Text> : null}
                 <CustomTextField label={t('Note to the charity')} value={note} onChangeText={setNote} multiline placeholder={t('Required when rejecting')} />
                 <FormRow>
                     <SheetButton label={t('Reject')} variant="danger" grow disabled={!note.trim()} onPress={() => decide('REJECT')} />

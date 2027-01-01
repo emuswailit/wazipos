@@ -1,6 +1,7 @@
 // components/farm/Tasks.tsx — the farm's work (tasks from schedules or added by hand, assigned to
 // staff, labour cost counted in projects) and its plots / houses / units.
 
+import { C } from '@/utils/looks';
 import farmsApi, { type Plot, type Task } from '@/api/farmsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminFormSheet, ChoiceChips, FormRow, FormSection, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -74,17 +75,17 @@ export function TaskList({ tasks, onChanged, onEdit, compact }: { tasks: Task[];
     return (
         <View style={{ gap: 8 }}>
             {tasks.slice(0, compact ? 8 : 200).map((t) => (
-                <View key={t.id} className="flex-row items-center rounded-xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: t.overdue ? '#ef444455' : '#cbd5e155' }}>
+                <View key={t.id} className="flex-row items-center rounded-xl p-3" style={{ gap: 10, borderWidth: 1, borderColor: t.overdue ? C.a(C.danger, 0.33) : C.a(C.line, 0.33) }}>
                     <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t.title}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{t.title}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {[t.due_on ? `Due ${t.due_on}` : null, t.subject?.title, t.plot?.title, t.assignee?.name, t.suggested_input ? `Use: ${t.suggested_input}` : null].filter(Boolean).join(' · ')}
                         </Text>
                     </View>
-                    {t.overdue ? <Pill label={tx('Late')} color="#ef4444" /> : null}
-                    {t.status === 'DONE' ? <Pill label={tx('Done')} color="#10b981" /> : null}
+                    {t.overdue ? <Pill label={tx('Late')} color={C.danger} /> : null}
+                    {t.status === 'DONE' ? <Pill label={tx('Done')} color={C.strong} /> : null}
                     {t.status === 'TODO' ? <IconButton icon="play-outline" label={tx('Start')} onPress={() => void move(t, 'DOING')} /> : null}
-                    {t.status !== 'DONE' && busy !== t.id ? <IconButton icon="checkmark-circle-outline" label={tx('Done')} color="#10b981" onPress={() => void move(t, 'DONE')} /> : null}
+                    {t.status !== 'DONE' && busy !== t.id ? <IconButton icon="checkmark-circle-outline" label={tx('Done')} color={C.strong} onPress={() => void move(t, 'DONE')} /> : null}
                     {onEdit && t.status !== 'DONE' ? <IconButton icon="create-outline" label={tx('Edit')} onPress={() => onEdit(t)} /> : null}
                 </View>
             ))}

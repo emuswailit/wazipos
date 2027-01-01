@@ -11,6 +11,7 @@
 // Items and retailers render in full; the outer ScrollView handles
 // overflow. The footer stays pinned below the scroll region.
 
+import { C } from '@/utils/looks';
 import type { Campaign, UUID } from "@/campaigns/types";
 import { useAlert } from "@/components/common/AlertProvider";
 import { Badge } from "@/components/common/Badge";
@@ -97,7 +98,7 @@ export default function WholesalerCampaignDetailsModal({
     const { theme, isDarkMode } = useAuth();
     const alert = useAlert();
     const mut = useCampaignMutations();
-    const surfaceMuted = isDarkMode ? "#1e293b" : "#f1f5f9";
+    const surfaceMuted = isDarkMode ? C.nightLine : C.mist;
 
     const { campaign, items, audience, isLoading, error, refresh } =
         useCampaignDetails(visible ? campaignId : undefined);
@@ -301,7 +302,7 @@ export default function WholesalerCampaignDetailsModal({
                                 <Text
                                     style={{
                                         color: theme.textDark,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                     }}
                                 >
                                     {t('No items yet.')}
@@ -344,7 +345,7 @@ export default function WholesalerCampaignDetailsModal({
                                                     numberOfLines={1}
                                                     style={{
                                                         color: theme.text,
-                                                        fontSize: 13,
+                                                        fontSize: 14,
                                                         fontWeight: "600",
                                                     }}
                                                 >
@@ -355,7 +356,7 @@ export default function WholesalerCampaignDetailsModal({
                                                         numberOfLines={1}
                                                         style={{
                                                             color: theme.textDark,
-                                                            fontSize: 11,
+                                                            fontSize: 12.5,
                                                             marginTop: 2,
                                                         }}
                                                     >
@@ -366,7 +367,7 @@ export default function WholesalerCampaignDetailsModal({
                                             <Text
                                                 style={{
                                                     color: theme.textDark,
-                                                    fontSize: 12,
+                                                    fontSize: 13,
                                                     flexShrink: 0,
                                                 }}
                                             >
@@ -384,7 +385,7 @@ export default function WholesalerCampaignDetailsModal({
                                 <Text
                                     style={{
                                         color: theme.textDark,
-                                        fontSize: 13,
+                                        fontSize: 14,
                                     }}
                                 >
                                     {t('No retailers selected.')}
@@ -399,7 +400,7 @@ export default function WholesalerCampaignDetailsModal({
                                             numberOfLines={1}
                                             style={{
                                                 color: theme.text,
-                                                fontSize: 13,
+                                                fontSize: 14,
                                             }}
                                         >
                                             {a.retailer_title ??
@@ -438,7 +439,7 @@ export default function WholesalerCampaignDetailsModal({
                                     <Text
                                         style={{
                                             color: theme.textDark,
-                                            fontSize: 11,
+                                            fontSize: 12.5,
                                             textAlign: "center",
                                             marginTop: -2,
                                         }}
@@ -535,7 +536,7 @@ function Meta({ label, value }: { label: string; value: string }) {
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: "500",
                     letterSpacing: 0.5,
                     textTransform: "uppercase",
@@ -544,7 +545,7 @@ function Meta({ label, value }: { label: string; value: string }) {
                 {label}
             </Text>
             <Text
-                style={{ color: theme.text, fontSize: 13, fontWeight: "500" }}
+                style={{ color: theme.text, fontSize: 14, fontWeight: "500" }}
             >
                 {value}
             </Text>
@@ -559,7 +560,7 @@ function Stat({ label, value }: { label: string; value: string }) {
             <Text
                 style={{
                     color: theme.textDark,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: "600",
                     letterSpacing: 0.5,
                     textTransform: "uppercase",

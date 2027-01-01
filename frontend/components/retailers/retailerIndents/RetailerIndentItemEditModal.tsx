@@ -43,6 +43,7 @@
 //     (via the pending-ops queue), but the modal still reports the
 //     failure because the response carries `ok: false`.
 
+import { C } from '@/utils/looks';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, FormErrorBanner, FormPanel, FormRow, FormSection, SheetButton, useListTokens } from '@/components/common/listScreen';
 import React, { useEffect, useState } from 'react';
@@ -317,9 +318,9 @@ export function RetailerIndentItemEditModal({
             {banner ? <FormErrorBanner message={banner.detail ? `${banner.title}\n${banner.detail}` : banner.title} /> : null}
 
             {confirmDelete ? (
-                <FormPanel tint="#f43f5e">
-                    <Text style={{ color: '#be123c', fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Remove this item from the indent?')}</Text>
-                    <Text style={{ color: '#be123c', fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 4 }}>
+                <FormPanel tint={C.danger}>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Remove this item from the indent?')}</Text>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 4 }}>
                         {tx('It will no longer be ordered when the indent is submitted. You can add it again from the marketplace or stock-outs.')}
                     </Text>
                 </FormPanel>
@@ -373,7 +374,7 @@ function InfoTile({ label, value }: { label: string; value: string }) {
     const { theme, chipBg } = useListTokens();
     return (
         <View style={{ flexGrow: 1, flexBasis: 120, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                 {label}
             </Text>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, marginTop: 2 }} numberOfLines={1}>

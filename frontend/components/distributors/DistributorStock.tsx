@@ -5,6 +5,7 @@
 // it's listed for wholesalers. Receive a new lot or edit one (a count sets the
 // quantity in stock). Backend: distributors/staff GetStock / SaveStockLot.
 
+import { C } from '@/utils/looks';
 import ReceiveAsPicker from '@/components/common/units/ReceiveAsPicker';
 import { distributorStaffApi, type DistributorLot, type StockScope } from '@/api/distributorsApi';
 import { AdminFormSheet, AdminListView, ChoiceChips, DetailsDock, ConfigDetailsSheet, formatDate, FormRow, FormSection, textOr, type AdminListConfig } from '@/components/admin/kit';
@@ -21,7 +22,7 @@ import { useWindowDimensions } from 'react-native';
 import * as Yup from 'yup';
 
 import { errorText, ok } from './OrderDetailsSheet';
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t } from '@/utils/i18n';
 const UNITS = ['Pack', 'Piece', 'Box', 'Carton', 'Strip', 'Bottle', 'Tube', 'Sachet'];
@@ -107,8 +108,8 @@ export default function DistributorStock() {
                     onEditItem={(l) => setEditing(l)}
                     stats={[
                         { label: t('Lots'), value: rows.length.toLocaleString() },
-                        { label: t('In stock'), value: rows.filter((l) => l.current_unit_quantity > 0).length.toLocaleString(), color: '#10b981' },
-                        { label: t('Out of stock'), value: rows.filter((l) => l.current_unit_quantity <= 0).length.toLocaleString(), color: '#f43f5e' },
+                        { label: t('In stock'), value: rows.filter((l) => l.current_unit_quantity > 0).length.toLocaleString(), color: C.strong },
+                        { label: t('Out of stock'), value: rows.filter((l) => l.current_unit_quantity <= 0).length.toLocaleString(), color: C.danger },
                         { label: t('Stock value (cost)'), value: formatKES(value) },
                     ]}
                     filters={{

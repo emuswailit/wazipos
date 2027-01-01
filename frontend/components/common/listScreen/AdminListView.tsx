@@ -12,6 +12,7 @@
 // Each admin module passes its shell's shared props plus a small `config` describing
 // how to show one record (title, subtitle, avatar, badges, columns).
 
+import { C } from '@/utils/looks';
 import { t, tr } from '@/utils/i18n';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
@@ -188,17 +189,17 @@ export interface AdminListViewProps<T, K extends string = string> extends AdminL
  * ======================================================= */
 
 const BADGE_COLORS: Record<BadgeTone, string> = {
-    success: '#10b981',
-    warning: '#f59e0b',
-    danger: '#f43f5e',
-    info: '#3b82f6',
-    neutral: '#64748b',
+    get success() { return C.strong; },
+    get warning() { return C.quiet; },
+    get danger() { return C.danger; },
+    get info() { return C.strong; },
+    get neutral() { return C.quiet; },
     primary: '', // theme primary
-    violet: '#8b5cf6',
+    get violet() { return C.strong; },
 };
 
 function sourceDotColor(tone?: SourceTone): string {
-    return tone === 'server' ? '#10b981' : tone === 'cache' ? '#f59e0b' : '#94a3b8';
+    return tone === 'server' ? C.strong : tone === 'cache' ? C.quiet : C.subtle;
 }
 
 /** Small uppercase pill, e.g. "ACTIVE". */
@@ -256,7 +257,7 @@ export function CellText({ children, strong, align = 'left', lines = 1 }: { chil
     const { theme } = useListTokens();
     return (
         <Text
-            style={{ color: strong ? theme.text : theme.textDark, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 12.5, textAlign: align }}
+            style={{ color: strong ? theme.text : theme.textDark, fontFamily: strong ? theme.font.bold : theme.font.medium, fontSize: 13.5, textAlign: align }}
             numberOfLines={lines}
         >
             {children}
@@ -280,8 +281,8 @@ function IconButton({
     disabled?: boolean;
 }) {
     const { theme, chipBg } = useListTokens();
-    const bg = tone === 'solid' ? theme.primary : tone === 'primary' ? `${theme.primary}14` : tone === 'danger' ? 'rgba(244,63,94,0.10)' : chipBg;
-    const fg = tone === 'solid' ? '#fff' : tone === 'primary' ? theme.primary : tone === 'danger' ? '#f43f5e' : theme.text;
+    const bg = tone === 'solid' ? theme.primary : tone === 'primary' ? `${theme.primary}14` : tone === 'danger' ? C.a(C.danger, 0.1) : chipBg;
+    const fg = tone === 'solid' ? '#fff' : tone === 'primary' ? theme.primary : tone === 'danger' ? C.danger : theme.text;
     return (
         <Pressable
             onPress={(e: any) => {
@@ -331,12 +332,12 @@ function useFilterState<T, K extends string>(props: AdminListViewProps<T, K>) {
 function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
     const { theme } = useListTokens();
     return (
-        <View accessibilityRole="alert" className="flex-row items-center gap-2 rounded-2xl px-3.5 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)' }}>
-            <Ionicons name="alert-circle" size={16} color="#f43f5e" />
-            <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{message}</Text>
+        <View accessibilityRole="alert" className="flex-row items-center gap-2 rounded-2xl px-3.5 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1) }}>
+            <Ionicons name="alert-circle" size={16} color={C.danger} />
+            <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{message}</Text>
             {onRetry ? (
                 <Pressable onPress={onRetry} hitSlop={8} style={webPointer}>
-                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Retry')}</Text>
+                    <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Retry')}</Text>
                 </Pressable>
             ) : null}
         </View>
@@ -436,7 +437,7 @@ function MobileList<T, K extends string>(props: AdminListViewProps<T, K>) {
             {/* One line of context: source dot · count · active filter (tap to clear) */}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 4, gap: 6 }}>
                 <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: sourceDotColor(sourceTone) }} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, flexShrink: 1 }} numberOfLines={1}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, flexShrink: 1 }} numberOfLines={1}>
                     {plural(total, config.noun)}
                 </Text>
                 <View style={{ flex: 1 }} />
@@ -523,7 +524,7 @@ function MobileFiltersSheet<T, K extends string>(
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     {stats.map((s) => (
                         <View key={s.label} style={{ flexGrow: 1, flexBasis: 96, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: chipBg }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                                 {tr(s.label)}
                             </Text>
                             <Text style={{ color: s.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 16, marginTop: 2 }} numberOfLines={1}>
@@ -560,7 +561,7 @@ function MobileFiltersSheet<T, K extends string>(
                                 </View>
                                 <Text style={{ flex: 1, color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tr(o.label)}</Text>
                                 {o.count !== undefined ? (
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginRight: 10 }}>{o.count.toLocaleString()}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, marginRight: 10 }}>{o.count.toLocaleString()}</Text>
                                 ) : null}
                                 <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? theme.primary : theme.textDark} />
                             </Pressable>
@@ -579,7 +580,7 @@ function MobileFiltersSheet<T, K extends string>(
             {/* Sync status + manual refresh (pull-to-refresh on the list works too) */}
             <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 14, borderTopWidth: 1, borderTopColor: divider }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, marginRight: 8, backgroundColor: sourceDotColor(sourceTone) }} />
-                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                     {sourceLabel || t('Up to date')}
                     {lastSyncedTime ? t(' · synced {lastSyncedTime}', { lastSyncedTime }) : ''}
                 </Text>
@@ -591,7 +592,7 @@ function MobileFiltersSheet<T, K extends string>(
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 36, borderRadius: 18, backgroundColor: `${theme.primary}14`, opacity: refreshing ? 0.5 : 1, ...webPointer }}
                 >
                     <Ionicons name="refresh" size={15} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{refreshing ? t('Refreshing…') : t('Refresh')}</Text>
                 </Pressable>
             </View>
         </AdminSheet>
@@ -601,7 +602,7 @@ function MobileFiltersSheet<T, K extends string>(
 function SheetLabel({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
     return (
-        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4, marginBottom: 2 }}>
+        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4, marginBottom: 2 }}>
             {children}
         </Text>
     );
@@ -613,7 +614,7 @@ function MobilePager({ page, totalPages, onPrev, onNext, disabled }: { page: num
     return (
         <View className="flex-row items-center justify-between gap-3 mt-4">
             <IconButton icon="chevron-back" label={t('Previous page')} onPress={onPrev} disabled={disabled || page <= 1} size={40} tone="primary" />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                 {t('Page {page} of {totalPages}', { page, totalPages })}
             </Text>
             <IconButton icon="chevron-forward" label={t('Next page')} onPress={onNext} disabled={disabled || page >= totalPages} size={40} tone="primary" />
@@ -689,7 +690,7 @@ const Card = memo(function Card<T>({
                     <View className="flex-1 min-w-0">
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, lineHeight: 20 }}>{title}</Text>
                         {subtitle ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginTop: 2, lineHeight: 17 }} numberOfLines={2}>
                                 {subtitle}
                             </Text>
                         ) : null}
@@ -699,7 +700,7 @@ const Card = memo(function Card<T>({
                             <Text style={{ color: metric.color ?? theme.text, fontFamily: theme.font.bold, fontSize: 17 }} numberOfLines={1}>
                                 {metric.value}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tr(metric.label)}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tr(metric.label)}</Text>
                         </View>
                     ) : !hasMetaRow ? (
                         <Ionicons name="chevron-forward" size={16} color={theme.textDark} style={{ marginTop: 14 }} />
@@ -715,7 +716,7 @@ const Card = memo(function Card<T>({
                         {meta ? (
                             <View className="flex-row items-center gap-1">
                                 <Ionicons name={config.metaIcon ?? 'calendar-outline'} size={12} color={theme.textDark} />
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                     {meta}
                                 </Text>
                             </View>
@@ -811,7 +812,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                     {sourceLabel ? (
                         <View className="flex-row items-center gap-1.5">
                             <View className="w-2 h-2 rounded-full" style={{ backgroundColor: sourceDotColor(sourceTone) }} />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {sourceLabel}
                                 {lastSyncedTime ? ` · ${lastSyncedTime}` : ''}
                             </Text>
@@ -833,7 +834,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                             style={{ borderColor: theme.primary, backgroundColor: `${theme.primary}12`, ...webPointer }}
                         >
                             <Ionicons name="add" size={15} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t(config.addLabel ?? 'Add')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t(config.addLabel ?? 'Add')}</Text>
                         </Pressable>
                     ) : null}
                     <Pressable
@@ -845,7 +846,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
-                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
                             {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
@@ -862,11 +863,11 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                         {props.toolbar}
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
                         <View className="flex-1" />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{plural(totalItems, config.noun)}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{plural(totalItems, config.noun)}</Text>
                     </View>
 
                     {props.error ? (
@@ -894,7 +895,7 @@ function WebList<T, K extends string>(props: AdminListViewProps<T, K>) {
                         ListEmptyComponent={
                             refreshing && items.length === 0 ? (
                                 <View className="py-16 items-center">
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('Loading {things}…', { things: t(config.noun[1]) })}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('Loading {things}…', { things: t(config.noun[1]) })}</Text>
                                 </View>
                             ) : !hasActiveFilter && emptyComponent ? (
                                 emptyComponent
@@ -935,7 +936,7 @@ function HeaderCell({ flex, align = 'left', children }: { flex: number; align?: 
     const { theme } = useListTokens();
     return (
         <Text
-            style={{ flex, textAlign: align, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
+            style={{ flex, textAlign: align, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase', paddingRight: 12 }}
             numberOfLines={1}
         >
             {children}
@@ -981,11 +982,11 @@ function Row<T>({
             <View style={{ flex: primaryFlex, paddingRight: 12 }} className="flex-row items-center gap-3">
                 <AdminAvatarTile avatar={config.avatarOf?.(item)} title={title} size={36} />
                 <View className="flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13, lineHeight: 18 }} numberOfLines={2}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 18 }} numberOfLines={2}>
                         {title}
                     </Text>
                     {subtitle ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }} numberOfLines={1}>
                             {subtitle}
                         </Text>
                     ) : null}

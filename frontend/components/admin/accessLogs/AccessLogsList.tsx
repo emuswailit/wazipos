@@ -7,6 +7,7 @@
 // stream in over a websocket while "Live" is on and page 1 is showing; the
 // strip on top shows the busiest IP addresses — tap one to see only its requests.
 
+import { C } from '@/utils/looks';
 import accessLogsApi, { type AccessFilters, type AccessIp, type AccessLog, type AccessScope, type AccessSource, type AccessStats } from '@/api/accessLogsApi';
 import { AdminListView, ConfigDetailsSheet, DateRangeFilter, DetailsDock, SheetButton, useListTokens } from '@/components/admin/kit';
 import type { PageSize } from '@/components/common/PaginationBar';
@@ -19,7 +20,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { accessLogDetailsConfig, accessLogsConfig, formatWhen, SOURCE_LABELS } from './accessLogsConfig';
 import { errorText } from '@/utils/apiFeedback';
 
-
+
 import { useIsWide } from '@/components/common/listScreen/tokens';
 import { t as tx, tr } from '@/utils/i18n';
 const EMPTY_STATS: AccessStats = { requests: 0, ips: 0, users: 0, errors: 0 };
@@ -237,8 +238,8 @@ export default function AccessLogsList() {
                 stats={[
                     { label: tx('Requests'), value: stats.requests.toLocaleString() },
                     { label: tx('IP addresses'), value: stats.ips.toLocaleString() },
-                    { label: tx('Signed-in users'), value: stats.users.toLocaleString(), color: '#3b82f6' },
-                    { label: tx('Errors'), value: stats.errors.toLocaleString(), color: stats.errors ? '#f43f5e' : undefined },
+                    { label: tx('Signed-in users'), value: stats.users.toLocaleString(), color: C.strong },
+                    { label: tx('Errors'), value: stats.errors.toLocaleString(), color: stats.errors ? C.danger : undefined },
                 ]}
                 filters={{
                     options: [
@@ -296,11 +297,11 @@ function TopIps({
                     style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: `${theme.primary}14`, borderWidth: 1, borderColor: theme.primary }}
                 >
                     <Ionicons name="person" size={13} color={theme.primary} />
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Only {label}', { label: userFilter.label })}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Only {label}', { label: userFilter.label })}</Text>
                     <Ionicons name="close" size={14} color={theme.primary} />
                 </Pressable>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{tx('TOP IP ADDRESSES')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{tx('TOP IP ADDRESSES')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
                 {ips.map((x) => {
                     const active = selected === x.ip;
@@ -311,16 +312,16 @@ function TopIps({
                             style={{ width: 210, padding: 10, borderRadius: 14, gap: 3, borderWidth: 1, borderColor: active ? theme.primary : border, backgroundColor: active ? `${theme.primary}10` : chipBg }}
                         >
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{x.ip}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{x.ip}</Text>
                                 {active ? <Ionicons name="close-circle" size={16} color={theme.primary} /> : null}
                             </View>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('{requests} requests', { requests: x.requests.toLocaleString() })}{x.errors ? tx(' · {errors} errors', { errors: x.errors }) : ''}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{requests} requests', { requests: x.requests.toLocaleString() })}{x.errors ? tx(' · {errors} errors', { errors: x.errors }) : ''}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                 {x.users.length ? x.users.join(', ') : tx('Not signed in')}
                             </Text>
                             {x.last_seen ? (
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 11 }}>{tx('Last {last_seen}', { last_seen: formatWhen(x.last_seen) })}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('Last {last_seen}', { last_seen: formatWhen(x.last_seen) })}</Text>
                             ) : null}
                         </Pressable>
                     );
@@ -352,7 +353,7 @@ function LiveAndSource({
 }) {
     const { theme, border, chipBg } = useListTokens();
     const on = live && connected;
-    const dot = on ? '#22c55e' : live ? '#f59e0b' : theme.textDark;
+    const dot = on ? C.strong : live ? C.quiet : theme.textDark;
     const chip = (active: boolean) => ({
         flexDirection: 'row' as const,
         alignItems: 'center' as const,
@@ -364,7 +365,7 @@ function LiveAndSource({
         borderColor: active ? theme.primary : border,
         backgroundColor: active ? `${theme.primary}14` : chipBg,
     });
-    const label = (active: boolean) => ({ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 });
+    const label = (active: boolean) => ({ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 });
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8, alignItems: 'center' }}>
             <Pressable onPress={onToggleLive} style={chip(on)} accessibilityRole="switch" accessibilityState={{ checked: live }}>

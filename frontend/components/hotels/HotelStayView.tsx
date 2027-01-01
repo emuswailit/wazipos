@@ -22,7 +22,7 @@ export function HotelStayView({ hotel, onBack }: { hotel: Restaurant; onBack: ()
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 16, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 4 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{booked.status === 'CANCELLED' ? t('Booking cancelled') : t('Room booked')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {booked.status === 'CANCELLED' ? t('Nothing more to do.') : t('The hotel has your booking. Pay now to secure it, or pay at the hotel. Find it later under My stays.')}
                 </Text>
             </View>

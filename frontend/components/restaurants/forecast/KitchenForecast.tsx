@@ -7,6 +7,7 @@
 // delivery, waste — and for drinks, projected bar profit. Plus the AI analyst.
 // Saved on the device for offline viewing.
 
+import { C } from '@/utils/looks';
 import analyticsApi, { type KitchenFlag, type KitchenInsights, type KitchenItem, type KitchenOutlook } from '@/api/analyticsApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { SearchField, SegmentedControl } from '@/components/common/listScreen';
@@ -23,7 +24,7 @@ import { ActivityIndicator, Platform, Pressable, RefreshControl, ScrollView, Tex
 import { t as tx, tr } from '@/utils/i18n';
 
 const pointer = Platform.OS === 'web' ? ({ cursor: 'pointer' } as any) : null;
-const AI = '#8b5cf6';
+
 const KEY = 'wazipos_kitchen_outlook_v1';
 const kes = (n: number | null | undefined) => (n == null ? '—' : `KES ${Math.round(n).toLocaleString('en-KE')}`);
 const day = (iso?: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' }) : '—');
@@ -100,24 +101,24 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                         <Kpi cols={cols} icon={AlertTriangle} color={theme.danger} label={tx('Run out before next delivery')} value={String(t.running_out_soon)} sub={tx('of {items} items · deliveries in ~{lead_time_days} days', { items: t.items, lead_time_days: o!.lead_time_days })} />
                         <Kpi cols={cols} icon={ShoppingBasket} color={theme.primary} label={tx('Buy for the next 10 days')} value={kes(t.restock_cost_next_10_days)} sub={tx('Everything below, at your last cost')} />
                         <Kpi cols={cols} icon={Trash2} color={theme.warning} label={tx('Wasted last 30 days')} value={kes(t.waste_value_30)} sub={tx('Spoilt, spilt or broken')} />
-                        <Kpi cols={cols} icon={Martini} color="#ec4899" label={tx('Bar profit, next 28 days')} value={kes(t.bar_projected_profit)} sub={tx('on {bar_projected_revenue} of drinks (bottle prices)', { bar_projected_revenue: kes(t.bar_projected_revenue) })} />
-                        <Kpi cols={cols} icon={Target} color={AI} label={tx('Forecast accuracy')} value={t.forecast_accuracy_pct != null ? `${t.forecast_accuracy_pct}%` : 'Building…'} sub={tx('Checked against the last 14 days')} />
+                        <Kpi cols={cols} icon={Martini} color={C.strong} label={tx('Bar profit, next 28 days')} value={kes(t.bar_projected_profit)} sub={tx('on {bar_projected_revenue} of drinks (bottle prices)', { bar_projected_revenue: kes(t.bar_projected_revenue) })} />
+                        <Kpi cols={cols} icon={Target} color={C.strong} label={tx('Forecast accuracy')} value={t.forecast_accuracy_pct != null ? `${t.forecast_accuracy_pct}%` : 'Building…'} sub={tx('Checked against the last 14 days')} />
                         <Kpi cols={cols} icon={Wallet} color={theme.success} label={tx('Payday effect')} value={t.payday_effect_pct != null ? `${t.payday_effect_pct > 0 ? '+' : ''}${t.payday_effect_pct}%` : '—'} sub={tx('Busier at month end — already in the forecast')} />
                     </View>
 
                     {/* AI analyst */}
-                    <View style={{ borderRadius: 22, padding: 16, gap: 12, borderWidth: 1.5, borderColor: `${AI}55`, backgroundColor: `${AI}0d` }}>
+                    <View style={{ borderRadius: 22, padding: 16, gap: 12, borderWidth: 1.5, borderColor: `${C.strong}55`, backgroundColor: `${C.strong}0d` }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                            <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: AI, alignItems: 'center', justifyContent: 'center' }}>
+                            <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' }}>
                                 <Sparkles size={20} color="#fff" />
                             </View>
                             <View style={{ flex: 1 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{tx('AI analyst')}</Text>
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{tx('What to buy, what to use first and where waste and margins need work.')}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{tx('What to buy, what to use first and where waste and margins need work.')}</Text>
                             </View>
                         </View>
                         <CustomTextField value={notes} onChangeText={setNotes} multiline numberOfLines={2} placeholder={tx('Coming up? e.g. “Wedding of 200 on Saturday”, “Conference all next week”, “Gas supplier closed till Monday”')} />
-                        <Pressable onPress={() => void analyse()} disabled={thinking} style={{ height: 48, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: AI, opacity: thinking ? 0.6 : 1, ...pointer }}>
+                        <Pressable onPress={() => void analyse()} disabled={thinking} style={{ height: 48, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.primary, opacity: thinking ? 0.6 : 1, ...pointer }}>
                             {thinking ? <ActivityIndicator color="#fff" /> : <Sparkles size={17} color="#fff" />}
                             <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{thinking ? tx('Analysing…') : tx('Analyse kitchen & bar')}</Text>
                         </Pressable>
@@ -125,18 +126,18 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                             <View style={{ gap: 10 }}>
                                 <View style={{ padding: 14, borderRadius: 16, backgroundColor: theme.panel, gap: 6 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{ai.headline}</Text>
-                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{ai.summary}</Text>
+                                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14.5, lineHeight: 20 }}>{ai.summary}</Text>
                                 </View>
                                 {ai.actions.map((a, i) => (
                                     <View key={`${a.item_id}-${i}`} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 16, backgroundColor: theme.panel }}>
                                         <View style={{ width: 6, borderRadius: 3, backgroundColor: a.priority === 'HIGH' ? theme.danger : a.priority === 'MEDIUM' ? theme.warning : theme.border }} />
                                         <View style={{ flex: 1, gap: 4 }}>
                                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
-                                                <Text style={{ color: AI, fontSize: 12 }}>{(ACTION[a.action] ?? a.action).toUpperCase()}  </Text>
+                                                <Text style={{ color: C.strong, fontSize: 13 }}>{(ACTION[a.action] ?? a.action).toUpperCase()}  </Text>
                                                 {a.title}
                                             </Text>
-                                            <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>{a.reason}</Text>
-                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                            <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 19 }}>{a.reason}</Text>
+                                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>
                                                 {[
                                                     a.figures.reorder_qty ? `Buy ${qty(Number(a.figures.reorder_qty), String(a.figures.unit ?? ''))} (${kes(a.figures.reorder_cost)})` : null,
                                                     a.figures.runs_out_on ? `runs out ${day(a.figures.runs_out_on)}` : null,
@@ -148,7 +149,7 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                                     </View>
                                 ))}
                                 {ai.risks.map((r) => (
-                                    <Text key={r} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13 }}>⚠ {r}</Text>
+                                    <Text key={r} style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14 }}>⚠ {r}</Text>
                                 ))}
                             </View>
                         ) : null}
@@ -165,7 +166,7 @@ export default function KitchenForecast({ noun = 'restaurant' }: { noun?: string
                             const on = flag === f;
                             return (
                                 <Pressable key={f || 'all'} onPress={() => setFlag(f)} style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{f ? FLAGS[f].label : tx('All')} · {n}</Text>
+                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{f ? FLAGS[f].label : tx('All')} · {n}</Text>
                                 </Pressable>
                             );
                         })}
@@ -188,9 +189,9 @@ function Kpi({ icon: Icon, label, value, sub, color, cols }: { icon: any; label:
                 <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: `${color}1a`, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon size={16} color={color} />
                 </View>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 11.5 }}>{label}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{value}</Text>
-                {sub ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11 }} numberOfLines={2}>{sub}</Text> : null}
+                {sub ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }} numberOfLines={2}>{sub}</Text> : null}
             </View>
         </View>
     );
@@ -215,7 +216,7 @@ function ItemRow({ i }: { i: KitchenItem }) {
                 {i.kind === 'DRINK' ? <Mini label={tx('Profit 28d')} value={kes(i.projected_profit)} /> : <Mini label={tx('Wasted 30d')} value={i.wasted_last_30 ? `${qty(i.wasted_last_30, i.unit)} · ${kes(i.waste_value_30)}` : '—'} />}
                 <Mini label={tx('Accuracy')} value={i.accuracy_pct != null ? `${i.accuracy_pct}%` : 'new'} />
             </View>
-            {i.runs_out_on ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Runs out around {day}', { day: day(i.runs_out_on) })}</Text> : null}
+            {i.runs_out_on ? <Text style={{ color: theme.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Runs out around {day}', { day: day(i.runs_out_on) })}</Text> : null}
         </View>
     );
 }
@@ -224,8 +225,8 @@ function Mini({ label, value }: { label: string; value: string }) {
     const { theme } = useAuth();
     return (
         <View>
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.4, textTransform: 'uppercase' }}>{label}</Text>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{value}</Text>
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.4, textTransform: 'uppercase' }}>{label}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{value}</Text>
         </View>
     );
 }

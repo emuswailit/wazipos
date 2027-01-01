@@ -8,6 +8,7 @@
 // Vendor rows are older payments WaziPOS collected before that date.
 // Everyone sees what they are owed; WaziPOS admin can see everything and retry failures.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type OrderPayout } from '@/api/deliveriesApi';
 import { SegmentedControl, SheetButton, useListTokens } from '@/components/admin/kit';
 import { CellText, ResponsiveRecords } from '@/components/common/listScreen';
@@ -22,12 +23,12 @@ import { t } from '@/utils/i18n';
 
 type Filter = 'OPEN' | 'PAID' | 'PROBLEMS' | 'ALL';
 const COLORS: Record<OrderPayout['status'], string> = {
-    DUE: '#f59e0b',
-    PROCESSING: '#3b82f6',
-    PAID: '#10b981',
-    FAILED: '#f43f5e',
-    NO_ACCOUNT: '#f97316',
-    SELLER_PAYS: '#f59e0b',
+    get DUE() { return C.quiet; },
+    get PROCESSING() { return C.strong; },
+    get PAID() { return C.strong; },
+    get FAILED() { return C.danger; },
+    get NO_ACCOUNT() { return C.quiet; },
+    get SELLER_PAYS() { return C.quiet; },
 };
 
 /** Still owed, whoever pays it (SELLER_PAYS: the seller, from its own wallet). */
@@ -73,7 +74,7 @@ export default function OrderPayouts() {
 
     const statusPill = (r: OrderPayout) => (
         <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: `${COLORS[r.status]}22` }}>
-            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 11 }}>{r.status === 'SELLER_PAYS' && r.being_paid ? t('Being paid') : t(r.status_label)}</Text>
+            <Text style={{ color: COLORS[r.status], fontFamily: theme.font.bold, fontSize: 12.5 }}>{r.status === 'SELLER_PAYS' && r.being_paid ? t('Being paid') : t(r.status_label)}</Text>
         </View>
     );
     const detailLine = (r: OrderPayout) =>
@@ -96,7 +97,7 @@ export default function OrderPayouts() {
         >
             <View style={{ gap: 2 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 24 }}>{t('Payouts')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('Buyers pay the seller for the goods and the delivery together. The seller then pays the riders and couriers into their WaziPOS wallets.')}
                 </Text>
             </View>
@@ -104,8 +105,8 @@ export default function OrderPayouts() {
                 {t('Owed {owed} · Paid {paid}', { owed: formatKES(String(owed)), paid: formatKES(String(paid)) })}
             </Text>
             {noAccount ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: '#f9731614', borderWidth: 1, borderColor: '#f9731655' }}>
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, backgroundColor: C.a(C.quiet, 0.08), borderWidth: 1, borderColor: C.a(C.quiet, 0.33) }}>
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {t('Some payouts wait for a payout account. Add one so they can be paid.')}
                     </Text>
                     <SheetButton label={t('Personal')} variant="ghost" onPress={() => router.push('/myPayoutAccounts' as any)} />
@@ -141,11 +142,11 @@ export default function OrderPayouts() {
                     <View style={{ padding: 12, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: border, backgroundColor: theme.panel }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             {statusPill(r)}
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>{t('{payee_kind_label}{value} · order {order_reference}', { payee_kind_label: r.payee_kind_label, value: everyone && r.payee ? ` · ${r.payee}` : '', order_reference: r.order_reference })}
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>{t('{payee_kind_label}{value} · order {order_reference}', { payee_kind_label: r.payee_kind_label, value: everyone && r.payee ? ` · ${r.payee}` : '', order_reference: r.order_reference })}
                             </Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{formatKES(r.amount)}</Text>
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {detailLine(r)}
                         </Text>
                         {admin && r.status === 'FAILED' ? (

@@ -27,7 +27,7 @@ function Doc({ label, url, icon = 'document-text-outline' }: { label: string; ur
     return (
         <Pressable disabled={!url} onPress={() => open(url)} accessibilityRole="link" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: border, opacity: url ? 1 : 0.5 }}>
             <Ionicons name={url ? icon : 'close-circle-outline'} size={16} color={url ? theme.primary : theme.textDark} />
-            <Text style={{ color: url ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: url ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
 }
@@ -46,10 +46,10 @@ function CheckedVehicle({ v }: { v: AdminHaulVehicle }) {
                 // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
                 // <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{[typeName(v.vehicle_type), tonnes(v.tonnage)].filter(Boolean).join(' · ')}</Text>
                 }
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{[typeName(v.vehicle_type), carries(v)].filter(Boolean).join(' · ')}</Text>
-                {v.passenger ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Licensed under: {name}', { name: v.licensed_operator || '—' })}</Text> : null}
-                {v.sacco_request?.status === 'PENDING' ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Asks to join: {name}', { name: v.sacco_request.sacco })}</Text> : null}
-                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Logbook name: {name}', { name: v.logbook_name || '—' })}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{[typeName(v.vehicle_type), carries(v)].filter(Boolean).join(' · ')}</Text>
+                {v.passenger ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Licensed under: {name}', { name: v.licensed_operator || '—' })}</Text> : null}
+                {v.sacco_request?.status === 'PENDING' ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Asks to join: {name}', { name: v.sacco_request.sacco })}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Logbook name: {name}', { name: v.logbook_name || '—' })}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                     <Doc label={tx('Logbook')} url={v.logbook} />
                     {v.logbook_is_owner ? null : <Pill label="Another name on the logbook" tone="info" />}
@@ -146,7 +146,7 @@ export default function AdminHaulage() {
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                         <View style={{ flex: 1, gap: 2 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{c.owner ? c.owner.name : c.vehicle!.owner}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {c.owner
                                     ? [c.owner.phone, c.owner.id_number ? tx('ID {number}', { number: c.owner.id_number }) : null, c.owner.business, dateTime(c.owner.submitted_at)].filter(Boolean).join(' · ')
                                     : [c.vehicle!.owner_phone, dateTime(c.vehicle!.submitted_at)].filter(Boolean).join(' · ')}
@@ -165,7 +165,7 @@ export default function AdminHaulage() {
                             // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
                             // <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Parks at: {place}', { place: c.owner.parks_at || '—' })}</Text>
                             }
-                            {c.owner.parks_at ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Parks at: {place}', { place: c.owner.parks_at })}</Text> : null}
+                            {c.owner.parks_at ? <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Parks at: {place}', { place: c.owner.parks_at })}</Text> : null}
                             {c.owner.vehicles.map((v) => <CheckedVehicle key={v.id} v={v} />)}
                             {c.owner.missing.length && c.status === 'PENDING' ? <Banner tone="warning" text={tx('Not done yet: {missing}', { missing: c.owner.missing.map((m) => tr(m)).join(', ') })} /> : null}
                         </>

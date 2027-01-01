@@ -3,6 +3,7 @@
 // Create / edit a payout account for any entity. Fields adapt to the type:
 // paybills need the business (paybill) number, banks take a bank/branch code.
 
+import { C } from '@/utils/looks';
 import type { PayoutAccount, PayoutAccountDetails, PayoutAccountType } from '@/api/payoutAccountsApi';
 import { AdminFormSheet, ChoiceChips, FormSection } from '@/components/admin/kit';
 import CustomAutocompletePicker from '@/components/common/CustomAutocompletePicker';
@@ -53,8 +54,8 @@ const NUMBER_LABEL: Record<PayoutAccountType, { label: string; placeholder: stri
 
 /** MOBILE accounts: the network, sent as account_code (the server checks it against the number). */
 export const MOBILE_NETWORKS = [
-    { value: 'MPESA', label: 'Safaricom (M-Pesa)', color: '#10b981' },
-    { value: 'AIRTELMONEY', label: 'Airtel Money', color: '#ef4444' },
+    { value: 'MPESA', label: 'Safaricom (M-Pesa)', get color() { return C.strong; } },
+    { value: 'AIRTELMONEY', label: 'Airtel Money', get color() { return C.danger; } },
 ] as const;
 
 /** Guess the network from a Kenyan number (the server has the final say). */

@@ -6,6 +6,7 @@
 // order only, ask for prices from the order instead (DeliveryTeam, Jobs).
 // Backend: haulage/services/vendors.py.
 
+import { C } from '@/utils/looks';
 import { GOODS_TYPES, haulVendor, type GoodsType, type VendorVehicle } from '@/api/haulageApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -54,7 +55,7 @@ export default function FindLorries({ onChanged }: { onChanged: () => void }) {
         onChanged();
     };
 
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 } as const;
     const chip = (key: string, on: boolean, label: string, onPress: () => void) => (
         <Pressable
             key={key}
@@ -63,7 +64,7 @@ export default function FindLorries({ onChanged }: { onChanged: () => void }) {
             accessibilityState={{ selected: on }}
             style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}18` : 'transparent' }}
         >
-            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
     const line = { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } as const;
@@ -95,10 +96,10 @@ export default function FindLorries({ onChanged }: { onChanged: () => void }) {
                 {LEAST.map((n) => chip(`t${n}`, least === n, n === 1 ? tx('1 tonne or more') : tx('{n} tonnes or more', { n }), () => setLeast(n)))}
             </View>
 
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{error}</Text> : null}
             {!found && !error ? <ActivityIndicator color={theme.primary} style={{ marginTop: 12 }} /> : null}
             {found && !found.vehicles.length ? (
-                <Text style={{ ...muted, fontSize: 13, paddingVertical: 16, textAlign: 'center' }}>
+                <Text style={{ ...muted, fontSize: 14, paddingVertical: 16, textAlign: 'center' }}>
                     {!found.has_place && !asked
                         ? tx('Set your business location first to see who is near you, or search by market centre.')
                         : tx('No approved owners here yet. Search further away or in another market centre.')}
@@ -111,7 +112,7 @@ export default function FindLorries({ onChanged }: { onChanged: () => void }) {
                             <VehiclePicture v={v} size={66} />
                             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>{[typeName(v.vehicle_type), tonnes(v.tonnage)].filter(Boolean).join(' · ')}</Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{[makeModel(v), v.name].filter(Boolean).join(' · ')}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{[makeModel(v), v.name].filter(Boolean).join(' · ')}</Text>
                                 <Text style={muted} numberOfLines={2}>{[v.parks_at, v.km_away !== null ? tx('{km} km away', { km: v.km_away }) : null].filter(Boolean).join(' · ')}</Text>
                             </View>
                         </View>

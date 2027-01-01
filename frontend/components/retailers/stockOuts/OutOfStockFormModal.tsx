@@ -8,6 +8,7 @@
 //
 // Saving is offline-first: create/edit are queued in RetailerOutOfStocksSyncContext.
 
+import { C } from '@/utils/looks';
 import { Button } from '@/components/common/Button';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import ImageWithFallback from '@/components/common/ImageWithFallback';
@@ -198,9 +199,9 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 showsVerticalScrollIndicator={false}
                             >
                                 {submitError ? (
-                                    <View className="flex-row items-start gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)' }}>
-                                        <Ionicons name="alert-circle" size={16} color="#f43f5e" style={{ marginTop: 1 }} />
-                                        <Text style={{ flex: 1, color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{submitError}</Text>
+                                    <View className="flex-row items-start gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1) }}>
+                                        <Ionicons name="alert-circle" size={16} color={C.danger} style={{ marginTop: 1 }} />
+                                        <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{submitError}</Text>
                                     </View>
                                 ) : null}
 
@@ -236,7 +237,7 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                                 testID="out-of-stock.product"
                                             />
                                             {isProductsSyncing && (productsList?.length ?? 0) === 0 ? (
-                                                <Text style={{ marginTop: 6, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('Loading catalogue…')}</Text>
+                                                <Text style={{ marginTop: 6, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Loading catalogue…')}</Text>
                                             ) : null}
                                         </View>
                                     )}
@@ -310,7 +311,7 @@ export function OutOfStockFormModal({ visible, mode, item, onClose, onSaved, uni
                                 {/* ---------- Special order ---------- */}
                                 <View
                                     className="rounded-2xl px-3.5 py-3"
-                                    style={{ backgroundColor: values.isSpecialOrder ? 'rgba(139,92,246,0.08)' : isDarkMode ? '#0f172a' : '#f8fafc' }}
+                                    style={{ backgroundColor: values.isSpecialOrder ? C.a(C.strong, 0.08) : isDarkMode ? C.nightPanel : C.mist }}
                                 >
                                     <SwitchField
                                         name="isSpecialOrder"
@@ -357,8 +358,8 @@ function Section({ title, hint, theme, children }: { title: string; hint?: strin
     return (
         <View style={{ gap: 8 }}>
             <View>
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{title}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }}>{hint}</Text> : null}
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{title}</Text>
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>{hint}</Text> : null}
             </View>
             {children}
         </View>
@@ -371,13 +372,13 @@ function ProductCard({ item }: { item: RetailerOutOfStockNormalized }) {
     const img: any = item.images?.[0];
     const uri = resolveImageUrl(img?.thumbnail || img?.image || img) as any;
     return (
-        <View className="flex-row items-start gap-3 rounded-2xl p-3" style={{ backgroundColor: isDarkMode ? '#0f172a' : '#f8fafc' }}>
-            <View className="w-12 h-12 rounded-xl overflow-hidden items-center justify-center" style={{ backgroundColor: isDarkMode ? '#1e293b' : '#e2e8f0' }}>
+        <View className="flex-row items-start gap-3 rounded-2xl p-3" style={{ backgroundColor: isDarkMode ? C.nightPanel : C.mist }}>
+            <View className="w-12 h-12 rounded-xl overflow-hidden items-center justify-center" style={{ backgroundColor: isDarkMode ? C.nightField : C.line }}>
                 <ImageWithFallback uri={uri} width={48} height={48} fallback="📦" fallbackSize={20} borderRadius={12} />
             </View>
             <View className="flex-1 min-w-0">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, lineHeight: 19 }}>{item.product_title || tx('Unnamed product')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }}>
                     {item.unit_of_receipt ? tx('Unit: {unit_of_receipt} · ', { unit_of_receipt: item.unit_of_receipt }) : ''}{tx('The product can\'t be changed once recorded.')}
                 </Text>
             </View>
@@ -400,7 +401,7 @@ function StepButton({ icon, onPress, disabled, label }: { icon: 'add' | 'remove'
                 borderRadius: 10,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: pressed ? `${theme.primary}22` : isDarkMode ? '#0f172a' : '#f1f5f9',
+                backgroundColor: pressed ? `${theme.primary}22` : isDarkMode ? C.nightPanel : C.mist,
                 opacity: disabled ? 0.4 : 1,
                 ...(Platform.OS === 'web' ? ({ cursor: disabled ? 'default' : 'pointer' } as any) : {}),
             })}

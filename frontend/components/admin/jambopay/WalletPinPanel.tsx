@@ -6,6 +6,7 @@
 // straight to JamboPay; they are never stored, logged or shown back, and the fields are
 // cleared after every request. PIN checks are limited to 3 per phone per 15 minutes.
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type WalletPinAction, type WalletPinResult } from '@/api/jambopayAccountsApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,9 +21,9 @@ const ACTIONS: { key: WalletPinAction; label: string; hint: string }[] = [
     { key: 'UpdateWalletPin', label: 'Change PIN', hint: "Change the profile's PIN." },
 ];
 
-const RED = '#f43f5e';
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
+
+
+
 
 const normalisePhone = (raw: string) => {
     const d = raw.replace(/\D/g, '');
@@ -102,7 +103,7 @@ export default function WalletPinPanel() {
                 <Ionicons name="key-outline" size={18} color={theme.primary} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{tx('Wallet PINs')}</Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('Manage the PIN of any JamboPay wallet profile by its phone number. PINs go straight to JamboPay and are never stored or shown.')}
             </Text>
 
@@ -110,15 +111,15 @@ export default function WalletPinPanel() {
             <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg, alignSelf: 'flex-start' }}>
                 {ACTIONS.map((a) => (
                     <Pressable key={a.key} onPress={() => pick(a.key)} disabled={busy} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: action === a.key ? theme.panel : 'transparent' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(a.label)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(a.label)}</Text>
                     </Pressable>
                 ))}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{current.hint}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{current.hint}</Text>
 
             {/* Phone */}
             <View style={{ gap: 4 }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('PROFILE PHONE NUMBER')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('PROFILE PHONE NUMBER')}</Text>
                 {field({
                     value: phone,
                     onChangeText: (t) => setPhone(t.replace(/[^\d+ ]/g, '')),
@@ -127,14 +128,14 @@ export default function WalletPinPanel() {
                     autoComplete: 'off',
                     accessibilityLabel: tx('Wallet profile phone number'),
                 })}
-                {phone && !phoneOk ? <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
+                {phone && !phoneOk ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Enter a Kenyan number, e.g. 0712345678')}</Text> : null}
             </View>
 
             {/* PIN (not for "Has a PIN?") */}
             {needsPin ? (
                 <View className="flex-row flex-wrap gap-2">
                     <View style={{ flex: 1, minWidth: 160, gap: 4 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>
                             {action === 'UpdateWalletPin' ? tx('NEW PIN') : tx('PIN')}
                         </Text>
                         {field({
@@ -151,7 +152,7 @@ export default function WalletPinPanel() {
                     </View>
                     {needsConfirm ? (
                         <View style={{ flex: 1, minWidth: 160, gap: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{tx('CONFIRM PIN')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{tx('CONFIRM PIN')}</Text>
                             {field({
                                 value: confirm,
                                 onChangeText: (t) => setConfirm(t.replace(/\D/g, '').slice(0, 4)),
@@ -168,10 +169,10 @@ export default function WalletPinPanel() {
                 </View>
             ) : null}
             {needsConfirm && confirm.length === 4 && confirm !== pin ? (
-                <Text style={{ color: RED, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('The two PINs don\'t match')}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('The two PINs don\'t match')}</Text>
             ) : null}
             {action === 'ValidateWalletPin' ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {tx('Up to 3 checks per phone every 15 minutes, so a profile can\'t be locked by wrong guesses.')}
                 </Text>
             ) : null}
@@ -184,18 +185,18 @@ export default function WalletPinPanel() {
                 accessibilityRole="button"
             >
                 {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="shield-checkmark-outline" size={16} color="#fff" />}
-                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13.5 }}>{current.label}</Text>
+                <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 14.5 }}>{current.label}</Text>
             </Pressable>
 
             {result ? (
-                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: (result.ok ? GREEN : RED) + '1a', gap: 3 }}>
-                    <Text style={{ color: result.ok ? GREEN : RED, fontFamily: theme.font.bold, fontSize: 13 }}>{result.title}</Text>
+                <View className="rounded-xl px-3 py-2" style={{ backgroundColor: (result.ok ? C.strong : C.danger) + '1a', gap: 3 }}>
+                    <Text style={{ color: result.ok ? C.strong : C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{result.title}</Text>
                     {result.lines.map((l, i) => (
-                        <Text key={i} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12 }} selectable>
+                        <Text key={i} style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} selectable>
                             {l}
                         </Text>
                     ))}
-                    {result.note ? <Text style={{ color: AMBER, fontFamily: theme.font.bold, fontSize: 12 }}>{result.note}</Text> : null}
+                    {result.note ? <Text style={{ color: C.quiet, fontFamily: theme.font.bold, fontSize: 13 }}>{result.note}</Text> : null}
                 </View>
             ) : null}
         </View>

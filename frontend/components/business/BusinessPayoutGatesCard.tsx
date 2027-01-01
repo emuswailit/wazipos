@@ -10,6 +10,7 @@
 // are different people, chosen from the active employees.
 // Backend: payments/utils/entity_wallets.set_roles / set_business_administrator.
 
+import { C } from '@/utils/looks';
 import walletApi, { errorOf, isOk, type BusinessWallet, type WalletPerson } from '@/api/walletApi';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,8 +19,8 @@ import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
-const GREEN = '#10b981';
-const RED = '#f43f5e';
+
+
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
@@ -109,13 +110,13 @@ export default function BusinessPayoutGatesCard() {
             className="rounded-full px-3 h-8 justify-center"
             style={{ borderWidth: 1, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? `${theme.primary}14` : 'transparent', opacity: disabled ? 0.4 : 1 }}
         >
-            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{p.name}</Text>
+            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{p.name}</Text>
         </Pressable>
     );
     const section = (label: string, hint: string, body: React.ReactNode) => (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{hint}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text>
             <View className="flex-row flex-wrap" style={{ gap: 6 }}>
                 {body}
             </View>
@@ -128,16 +129,16 @@ export default function BusinessPayoutGatesCard() {
                 <Ionicons name="shield-checkmark-outline" size={18} color={theme.primary} />
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Payout approvals')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{t('You hold the wallet: every payout ends with the OTP to your phone')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('You hold the wallet: every payout ends with the OTP to your phone')}</Text>
                 </View>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, lineHeight: 17 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 17 }}>
                 {t('Optional checks before you release a payout: one of the makers asks for (or agrees to) it, every checker agrees, and the business administrator agrees when it is someone other than you. Leave them empty and the wallet works like your personal wallet.')}
             </Text>
             {!hasSetup ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Open the business wallet first, then add the approvals here.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Open the business wallet first, then add the approvals here.')}</Text>
             ) : people.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('Add employees to the business first: the administrator, makers and checkers are chosen from them.')}
                 </Text>
             ) : (
@@ -160,7 +161,7 @@ export default function BusinessPayoutGatesCard() {
                         t("Every checker must agree to every payout."),
                         people.map((p) => chip(p, checkers.includes(p.id), () => toggle(checkers, setCheckers, p.id), makers.includes(p.id) || admin === p.id)),
                     )}
-                    {msg ? <Text style={{ color: msg.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{msg.text}</Text> : null}
+                    {msg ? <Text style={{ color: msg.ok ? C.strong : C.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{msg.text}</Text> : null}
                     <Pressable
                         onPress={() => void save()}
                         disabled={busy || !(gatesChanged || adminChanged)}

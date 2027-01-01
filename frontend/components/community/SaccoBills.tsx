@@ -11,6 +11,7 @@
 // exactly the bill: JamboPay applies its own charges. Or from the member's own wallet (`pays_from_wallet`). Others are paid from the member's WaziPOS wallet, one bill at a time,
 // approved with an OTP (SaccoCommunity's PinCard).
 
+import { C } from '@/utils/looks';
 import saccoApi, {
     errorOf,
     isOk,
@@ -145,7 +146,7 @@ export function PhoneCard({ pay, payment: p }: { pay: PhonePay; payment: SaccoPa
     const { theme } = useListTokens();
     const shares = p.shares ?? [];
     return (
-        <Card style={{ borderColor: p.status === 'SUCCESS' ? '#10b981' : p.status === 'FAILED' ? '#f43f5e' : '#f59e0b' }}>
+        <Card style={{ borderColor: p.status === 'SUCCESS' ? C.strong : p.status === 'FAILED' ? C.danger : C.quiet }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                 {p.status === 'SUCCESS' ? tx('Payment received') : p.status === 'FAILED' ? tx('Not paid') : tx('Check your phone')}
             </Text>
@@ -193,7 +194,7 @@ function PhonePayForm({ sacco, items, pay, inBills = false, onSent }: { sacco: s
             {q.quote ? (
                 <>
                     <KV label={tx('You pay')} value={money(q.quote.total)} strong />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 12 }}>{tx('Mobile-money charges may apply.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13 }}>{tx('Mobile-money charges may apply.')}</Text>
                     {q.quote.prompts.length > 1 ? (
                         <Banner text={tx('This is more than one mobile-money payment can carry. You will get {count} prompts, one after the other.', { count: q.quote.prompts.length })} tone="info" />
                     ) : null}
@@ -370,7 +371,7 @@ function PeriodPicker({ account, value, onChange }: { account: PlanAccount; valu
         <View style={{ gap: 10 }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
                 {step(-1, count <= 0)}
-                <Text style={{ flex: 1, textAlign: 'center', color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>
+                <Text style={{ flex: 1, textAlign: 'center', color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>
                     {last ? tx('Paid up to {day}', { day: day(last.due_on) }) : tx('Nothing chosen')}
                 </Text>
                 {step(1, count >= all.length)}
@@ -464,7 +465,7 @@ export function MemberBills({ sacco, data, pay, onPay, onPrepared }: { sacco: Sa
                                     ) : null}
                                     <View style={{ flex: 1, gap: 3 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{b.title}</Text>
-                                        {b.due_on ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('Due {day}', { day: day(b.due_on) })}</Text> : null}
+                                        {b.due_on ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Due {day}', { day: day(b.due_on) })}</Text> : null}
                                     </View>
                                     <View style={{ alignItems: 'flex-end', gap: 4 }}>
                                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{money(b.amount)}</Text>
@@ -474,7 +475,7 @@ export function MemberBills({ sacco, data, pay, onPay, onPrepared }: { sacco: Sa
                                 {paid > 0 ? (
                                     <>
                                         <Progress value={paid / Number(b.asked)} tone="warning" />
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('You have paid {paid} of {asked}', { paid: money(paid), asked: money(b.asked) })}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('You have paid {paid} of {asked}', { paid: money(paid), asked: money(b.asked) })}</Text>
                                     </>
                                 ) : null}
                                 {b.problem ? (
@@ -499,7 +500,7 @@ export function MemberBills({ sacco, data, pay, onPay, onPrepared }: { sacco: Sa
                         return (
                             <Card key={p.plan}>
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{p.title}</Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {`${money(p.amount)} · ${p.frequency_label} · `}
                                     {p.paid_until ? tx('Paid up to {day}', { day: day(p.paid_until.due_on) }) : tx('This period is not paid yet')}
                                 </Text>

@@ -8,6 +8,7 @@
 //
 // Backend: POST /wholesalers/retailers/orders/staff {action: GetRetailerOrderPayments}
 
+import { C } from '@/utils/looks';
 import client from '@/api/client';
 import { AdminListView, AdminSheet, formatDateTime, useListTokens, type AdminListConfig, type BadgeTone, DetailsDock } from '@/components/common/listScreen';
 import { useCachedList, usePaged } from '@/hooks/useCachedList';
@@ -74,7 +75,7 @@ const config: AdminListConfig<WholesalePayment> = {
     badgesOf: (p) => [STATUS[statusOf(p)] ?? { label: p.status, tone: 'neutral' }],
     metaOf: (p) => (p.created ? formatDateTime(p.created) : null),
     metaIcon: 'time-outline',
-    metricOf: (p) => ({ value: kes(p.amount), label: Number(p.payout_amount) > 0 ? tx('{payout_amount} to you', { payout_amount: kes(p.payout_amount) }) : methodOf(p), color: statusOf(p) === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: kes(p.amount), label: Number(p.payout_amount) > 0 ? tx('{payout_amount} to you', { payout_amount: kes(p.payout_amount) }) : methodOf(p), color: statusOf(p) === 'SUCCESS' ? C.strong : undefined }),
     primaryColumn: { label: 'Retailer', flex: 1.7 },
     columns: [
         { key: 'order', label: 'Order', flex: 1.1, render: (p) => p.retailer_order_reference || '—' },
@@ -152,9 +153,9 @@ export default function WholesalePaymentsList() {
                     onPressItem={setOpen}
                     rowActions={(p) => [{ icon: 'eye-outline', label: tx('View'), onPress: () => setOpen(p), tone: 'primary' }]}
                     stats={[
-                        { label: tx('Today'), value: kes(sums.today), color: sums.today ? '#10b981' : undefined },
+                        { label: tx('Today'), value: kes(sums.today), color: sums.today ? C.strong : undefined },
                         { label: tx('This month'), value: kes(sums.month) },
-                        { label: tx('Pending'), value: kes(sums.pending), color: sums.pending ? '#f59e0b' : undefined },
+                        { label: tx('Pending'), value: kes(sums.pending), color: sums.pending ? C.quiet : undefined },
                     ]}
                     filters={{
                         options: [
@@ -179,8 +180,8 @@ function PaymentSheet({ payment, onClose }: { payment: WholesalePayment | null; 
     const row = (label: string, value?: string | null) =>
         value ? (
             <View key={label} className="flex-row justify-between gap-3 py-2" style={{ gap: 12, borderBottomWidth: 1, borderColor: border }}>
-                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
-                <Text selectable className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{label}</Text>
+                <Text selectable className="flex-1 text-right" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
             </View>
         ) : null;
     const s = STATUS[statusOf(payment)] ?? { label: payment.status, tone: 'neutral' };

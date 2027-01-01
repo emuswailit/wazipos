@@ -11,6 +11,7 @@
 //   * Refresh ledger     sweep new pay-ins into payouts and check those being paid.
 // Backend: payments/utils/till_payouts_admin.py (superuser only).
 
+import { C } from '@/utils/looks';
 import jambopayAccountsApi, { errorOf, isOk, type TillPayout, type TillPayouts, type TillSetupCheck } from '@/api/jambopayAccountsApi';
 import { formatDateTime, useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,10 +20,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { t as tx, tr } from '@/utils/i18n';
 
-const RED = '#f43f5e';
-const GREEN = '#10b981';
-const AMBER = '#f59e0b';
-const BLUE = '#3b82f6';
+
+
+
+
 
 const FILTERS: { key: string; label: string }[] = [
     { key: 'OPEN', label: 'To pay' },
@@ -32,7 +33,7 @@ const FILTERS: { key: string; label: string }[] = [
     { key: 'NO_ACCOUNT', label: 'No account' },
     { key: 'PAID', label: 'Paid' },
 ];
-const STATUS_COLOR: Record<string, string> = { DUE: BLUE, AWAITING_OTP: '#8b5cf6', PROCESSING: AMBER, PAID: GREEN, FAILED: RED, NO_ACCOUNT: AMBER };
+const STATUS_COLOR: Record<string, string> = { get DUE() { return C.strong; }, get AWAITING_OTP() { return C.strong; }, get PROCESSING() { return C.quiet; }, get PAID() { return C.strong; }, get FAILED() { return C.danger; }, get NO_ACCOUNT() { return C.quiet; } };
 
 const money = (v: unknown) => `KES ${Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -114,7 +115,7 @@ export default function TillPayoutsPanel() {
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15, flex: 1 }}>{tx('Payouts from the system till')}</Text>
                 {loading ? <ActivityIndicator size="small" color={theme.primary} /> : null}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {tx('Older order money WaziPOS still holds is paid to each payee from the account it was collected into (till {value}); agent network commissions, bonuses and stocktaker pay are paid from the WaziPOS collection account, where token payments land. Each payout is released with the OTP JamboPay texts to the holder of the account it leaves: tap Request OTP, then type the code on that payout and Release. Nothing is paid without it.', { value: data?.till ?? '—' })}
             </Text>
 
@@ -124,7 +125,7 @@ export default function TillPayoutsPanel() {
                 <Figure label={tx('Due')} value={`${s.DUE?.count ?? 0} · ${money(s.DUE?.amount)}`} theme={theme} border={border} />
                 <Figure label={tx('Waiting for OTP')} value={`${s.AWAITING_OTP?.count ?? 0} · ${money(s.AWAITING_OTP?.amount)}`} theme={theme} border={border} />
                 <Figure label={tx('Being paid')} value={`${s.PROCESSING?.count ?? 0} · ${money(s.PROCESSING?.amount)}`} theme={theme} border={border} />
-                <Figure label={tx('Failed')} value={`${failed} · ${money(s.FAILED?.amount)}`} tone={failed ? RED : undefined} theme={theme} border={border} />
+                <Figure label={tx('Failed')} value={`${failed} · ${money(s.FAILED?.amount)}`} tone={failed ? C.danger : undefined} theme={theme} border={border} />
                 <Figure label={tx('No payout account')} value={`${s.NO_ACCOUNT?.count ?? 0} · ${money(s.NO_ACCOUNT?.amount)}`} theme={theme} border={border} />
             </View>
 
@@ -146,26 +147,26 @@ export default function TillPayoutsPanel() {
                     busy={busy === 'ALL'}
                     disabled={!!busy || !failed}
                     onPress={() => act('ALL', () => jambopayAccountsApi.retryAllFailed(status))}
-                    color={RED}
+                    color={C.danger}
                     theme={theme}
                     outline
                 />
             </View>
             <Button label={tx('Check till setup')} icon="medkit-outline" busy={busy === 'SETUP'} disabled={!!busy} onPress={checkSetup} color={theme.textDark} theme={theme} outline />
-            {message ? <Text style={{ color: message.ok ? GREEN : RED, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{message.text}</Text> : null}
+            {message ? <Text style={{ color: message.ok ? C.strong : C.danger, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{message.text}</Text> : null}
             {setup ? <SetupResult setup={setup} /> : null}
 
             {/* Filter */}
             <View className="flex-row flex-wrap rounded-xl p-1" style={{ backgroundColor: chipBg, alignSelf: 'flex-start' }}>
                 {FILTERS.map((f) => (
                     <Pressable key={f.key} onPress={() => setStatus(f.key)} className="px-3 h-8 rounded-lg justify-center" style={{ backgroundColor: status === f.key ? theme.panel : 'transparent' }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{tr(f.label)}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tr(f.label)}</Text>
                     </Pressable>
                 ))}
             </View>
 
             {data && data.rows.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, paddingVertical: 8 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, paddingVertical: 8 }}>
                     {status === 'OPEN' ? tx('Nothing owed from the till right now.') : tx('No payouts here.')}
                 </Text>
             ) : null}
@@ -193,10 +194,10 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 4 }}>
             <View className="flex-row items-center gap-2">
                 <View className="flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                        {row.payee ?? tx('Unknown payee')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>· {row.payee_kind_label}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
+                        {row.payee ?? tx('Unknown payee')} <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>· {row.payee_kind_label}</Text>
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1} selectable>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1} selectable>
                         {row.order_reference}
                         {row.source_account ? tx(' · from {value} {source_account}', { value: row.from_wazipos_account ? tx('WaziPOS account') : tx('till'), source_account: row.source_account }) : ''}
                         {row.account ? tx(' · to {account}', { account: row.account }) : ''}
@@ -205,22 +206,22 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(row.amount)}</Text>
-                    <Text style={{ color, fontFamily: theme.font.bold, fontSize: 11 }}>{row.status_label}</Text>
+                    <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{row.status_label}</Text>
                 </View>
             </View>
             {row.note ? (
-                <Text style={{ color: row.status === 'FAILED' ? RED : theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} selectable>
+                <Text style={{ color: row.status === 'FAILED' ? C.danger : theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} selectable>
                     {row.note}
                 </Text>
             ) : null}
             <View className="flex-row items-center gap-2">
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, flex: 1 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, flex: 1 }}>
                     {row.paid_at ? tx('Paid {paid_at}', { paid_at: formatDateTime(row.paid_at) }) : row.due_at ? tx('Due since {due_at}', { due_at: formatDateTime(row.due_at) }) : ''}
                 </Text>
                 {action ? (
                     <Pressable onPress={onRetry} disabled={disabled} className="flex-row items-center gap-1 px-3 h-8 rounded-lg" style={{ borderWidth: 1, borderColor: color, opacity: disabled && !busy ? 0.5 : 1 }}>
                         {busy ? <ActivityIndicator size="small" color={color} /> : <Ionicons name={row.status === 'PROCESSING' ? 'search-outline' : row.status === 'DUE' || row.status === 'AWAITING_OTP' ? 'chatbubble-ellipses-outline' : 'refresh-outline'} size={14} color={color} />}
-                        <Text style={{ color, fontFamily: theme.font.bold, fontSize: 12 }}>{action}</Text>
+                        <Text style={{ color, fontFamily: theme.font.bold, fontSize: 13 }}>{action}</Text>
                     </Pressable>
                 ) : null}
             </View>
@@ -243,10 +244,10 @@ function PayoutRow({ row, busy, disabled, onRetry, onRelease }: { row: TillPayou
                         }}
                         disabled={disabled || otp.length < 4}
                         className="flex-row items-center gap-1 px-3 h-9 rounded-lg"
-                        style={{ backgroundColor: GREEN, opacity: disabled || otp.length < 4 ? 0.5 : 1 }}
+                        style={{ backgroundColor: C.primary, opacity: disabled || otp.length < 4 ? 0.5 : 1 }}
                     >
                         <Ionicons name="lock-open-outline" size={14} color="#fff" />
-                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Release')}</Text>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Release')}</Text>
                     </Pressable>
                 </View>
             ) : null}
@@ -259,26 +260,26 @@ function SetupResult({ setup }: { setup: TillSetupCheck }) {
     const failed = setup.checks.some((c) => c.ok === false);
     return (
         <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg, gap: 6 }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Till setup')}</Text>
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Till setup')}</Text>
             {setup.checks.map((c) => (
                 <View key={c.key} className="flex-row items-start gap-2">
                     <Ionicons
                         name={c.ok === true ? 'checkmark-circle' : c.ok === false ? 'close-circle' : 'help-circle'}
                         size={16}
-                        color={c.ok === true ? GREEN : c.ok === false ? RED : AMBER}
+                        color={c.ok === true ? C.strong : c.ok === false ? C.danger : C.quiet}
                         style={{ marginTop: 1 }}
                     />
                     <View className="flex-1">
-                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{c.label}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{c.label}</Text>
                         {c.detail ? (
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} selectable>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} selectable>
                                 {c.detail}
                             </Text>
                         ) : null}
                     </View>
                 </View>
             ))}
-            <Text style={{ color: failed ? RED : theme.text, fontFamily: theme.font.bold, fontSize: 12.5, marginTop: 2 }} selectable>
+            <Text style={{ color: failed ? C.danger : theme.text, fontFamily: theme.font.bold, fontSize: 13.5, marginTop: 2 }} selectable>
                 {setup.verdict}
             </Text>
         </View>
@@ -288,7 +289,7 @@ function SetupResult({ setup }: { setup: TillSetupCheck }) {
 function Figure({ label, value, strong, tone, theme, border }: { label: string; value: string; strong?: boolean; tone?: string; theme: any; border: string }) {
     return (
         <View className="rounded-xl px-3 py-2" style={{ borderWidth: 1, borderColor: border, minWidth: 140, flexGrow: 1 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{label}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{label}</Text>
             <Text style={{ color: tone ?? theme.text, fontFamily: theme.font.bold, fontSize: strong ? 16 : 13 }}>{value}</Text>
         </View>
     );
@@ -306,7 +307,7 @@ function Button({
             accessibilityRole="button"
         >
             {busy ? <ActivityIndicator size="small" color={outline ? color : '#fff'} /> : <Ionicons name={icon} size={16} color={outline ? color : '#fff'} />}
-            <Text style={{ color: outline ? color : '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: outline ? color : '#fff', fontFamily: theme.font.bold, fontSize: 14 }}>{label}</Text>
         </Pressable>
     );
 }

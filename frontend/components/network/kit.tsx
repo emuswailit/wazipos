@@ -4,6 +4,7 @@
 // WaziPOS admins): page shell, cards, checklist, status pills, money stats, earnings tracker,
 // a searchable option picker and a "find a person" box. api/networkApi.ts, backend network/.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import networkApi, { day, errorOf, isOk, ksh, type Check, type EarningsSummary, type FoundPerson, type NetworkRole, type NetworkTerms, type Statement } from '@/api/networkApi';
 import { downloadNetworkCsv } from './openDocument';
@@ -15,37 +16,37 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { t as tx } from '@/utils/i18n';
 
 export const TONES = {
-    green: '#10b981',
-    amber: '#f59e0b',
-    red: '#f43f5e',
-    blue: '#0ea5e9',
-    violet: '#8b5cf6',
-    grey: '#94a3b8',
+    get green() { return C.strong; },
+    get amber() { return C.quiet; },
+    get red() { return C.danger; },
+    get blue() { return C.strong; },
+    get violet() { return C.strong; },
+    get grey() { return C.subtle; },
 };
 
 const STATUS_TONE: Record<string, string> = {
-    ACTIVE: TONES.green,
-    APPROVED: TONES.green,
-    PAID: TONES.green,
-    RETAINED: TONES.green,
-    PENDING: TONES.amber,
-    DRAFT: TONES.grey,
-    HELD: TONES.amber,
-    PAYING: TONES.blue,
-    ONBOARDED: TONES.blue,
-    DUE: TONES.blue,
-    OPEN: TONES.blue,
-    RESOLVED: TONES.green,
-    SUSPENDED: TONES.red,
-    REJECTED: TONES.red,
-    FAILED: TONES.red,
-    LAPSED: TONES.grey,
-    CLAWED_BACK: TONES.red,
-    CANCELLED: TONES.grey,
-    ENDED: TONES.grey,
-    CLOSED: TONES.grey,
-    LOST: TONES.grey,
-    SIGNED: TONES.green,
+    get ACTIVE() { return TONES.green; },
+    get APPROVED() { return TONES.green; },
+    get PAID() { return TONES.green; },
+    get RETAINED() { return TONES.green; },
+    get PENDING() { return TONES.amber; },
+    get DRAFT() { return TONES.grey; },
+    get HELD() { return TONES.amber; },
+    get PAYING() { return TONES.blue; },
+    get ONBOARDED() { return TONES.blue; },
+    get DUE() { return TONES.blue; },
+    get OPEN() { return TONES.blue; },
+    get RESOLVED() { return TONES.green; },
+    get SUSPENDED() { return TONES.red; },
+    get REJECTED() { return TONES.red; },
+    get FAILED() { return TONES.red; },
+    get LAPSED() { return TONES.grey; },
+    get CLAWED_BACK() { return TONES.red; },
+    get CANCELLED() { return TONES.grey; },
+    get ENDED() { return TONES.grey; },
+    get CLOSED() { return TONES.grey; },
+    get LOST() { return TONES.grey; },
+    get SIGNED() { return TONES.green; },
 };
 
 export function Page({ title, subtitle, loading, onRefresh, children }: { title: string; subtitle?: string; loading?: boolean; onRefresh?: () => void; children: React.ReactNode }) {
@@ -58,7 +59,7 @@ export function Page({ title, subtitle, loading, onRefresh, children }: { title:
         >
             <View style={{ gap: 4 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{title}</Text>
-                {subtitle ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>{subtitle}</Text> : null}
+                {subtitle ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 19 }}>{subtitle}</Text> : null}
             </View>
             {children}
         </ScrollView>
@@ -83,12 +84,12 @@ export function Card({ title, icon, right, children, tint }: { title?: string; i
 
 export function Muted({ children }: { children: React.ReactNode }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5, lineHeight: 18 }}>{children}</Text>;
+    return <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 18 }}>{children}</Text>;
 }
 
 export function Body({ children, bold }: { children: React.ReactNode; bold?: boolean }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.regular, fontSize: 13.5, lineHeight: 20 }}>{children}</Text>;
+    return <Text style={{ color: theme.text, fontFamily: bold ? theme.font.bold : theme.font.regular, fontSize: 14.5, lineHeight: 20 }}>{children}</Text>;
 }
 
 export function Pill({ status, label }: { status: string; label?: string }) {
@@ -96,7 +97,7 @@ export function Pill({ status, label }: { status: string; label?: string }) {
     const c = STATUS_TONE[status] ?? TONES.grey;
     return (
         <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: `${c}22` }}>
-            <Text style={{ color: c, fontFamily: theme.font.medium, fontSize: 11.5 }}>{label ?? status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (m) => m.toUpperCase())}</Text>
+            <Text style={{ color: c, fontFamily: theme.font.medium, fontSize: 13 }}>{label ?? status.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (m) => m.toUpperCase())}</Text>
         </View>
     );
 }
@@ -107,7 +108,7 @@ export function Stats({ items }: { items: { label: string; value: string; color?
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {items.map((s) => (
                 <View key={s.label} style={{ flexGrow: 1, minWidth: 140, padding: 12, borderRadius: 12, backgroundColor: t.chipBg, gap: 2 }}>
-                    <Text style={{ color: t.theme.textMuted, fontFamily: t.theme.font.regular, fontSize: 12 }}>{s.label}</Text>
+                    <Text style={{ color: t.theme.textMuted, fontFamily: t.theme.font.regular, fontSize: 13 }}>{s.label}</Text>
                     <Text style={{ color: s.color ?? t.theme.text, fontFamily: t.theme.font.bold, fontSize: 17 }}>{s.value}</Text>
                 </View>
             ))}
@@ -120,8 +121,8 @@ export function Row({ title, sub, right, onPress }: { title: string; sub?: strin
     const inner = (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: t.rowBorder }}>
             <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ color: t.theme.text, fontFamily: t.theme.font.medium, fontSize: 13.5 }}>{title}</Text>
-                {sub ? <Text style={{ color: t.theme.textMuted, fontFamily: t.theme.font.regular, fontSize: 12 }}>{sub}</Text> : null}
+                <Text style={{ color: t.theme.text, fontFamily: t.theme.font.medium, fontSize: 14.5 }}>{title}</Text>
+                {sub ? <Text style={{ color: t.theme.textMuted, fontFamily: t.theme.font.regular, fontSize: 13 }}>{sub}</Text> : null}
             </View>
             {right}
             {onPress ? <Ionicons name="chevron-forward" size={16} color={t.theme.textMuted} /> : null}
@@ -138,8 +139,8 @@ export function Checklist({ items, compact }: { items: Check[]; compact?: boolea
                 <View key={c.key} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
                     <Ionicons name={c.ok ? 'checkmark-circle' : 'ellipse-outline'} size={17} color={c.ok ? TONES.green : TONES.amber} style={{ marginTop: 1 }} />
                     <View style={{ flex: 1 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{c.label}</Text>
-                        {!c.ok && !compact ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{c.hint}</Text> : null}
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{c.label}</Text>
+                        {!c.ok && !compact ? <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{c.hint}</Text> : null}
                     </View>
                 </View>
             ))}
@@ -153,7 +154,7 @@ export function Banner({ tone = 'amber', children }: { tone?: keyof typeof TONES
     return (
         <View style={{ flexDirection: 'row', gap: 8, padding: 12, borderRadius: 12, backgroundColor: `${c}18` }}>
             <Ionicons name={tone === 'red' ? 'alert-circle' : tone === 'green' ? 'checkmark-circle' : 'information-circle'} size={17} color={c} />
-            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 12.5, lineHeight: 18 }}>{children}</Text>
+            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5, lineHeight: 18 }}>{children}</Text>
         </View>
     );
 }
@@ -170,7 +171,7 @@ export function Tabs<K extends string>({ value, options, onChange }: { value: K;
                         onPress={() => onChange(o.key)}
                         style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? t.theme.primary : t.chipBg }}
                     >
-                        <Text style={{ color: on ? '#fff' : t.theme.text, fontFamily: t.theme.font.medium, fontSize: 13 }}>
+                        <Text style={{ color: on ? '#fff' : t.theme.text, fontFamily: t.theme.font.medium, fontSize: 14 }}>
                             {o.label}
                             {o.count !== undefined ? ` · ${o.count}` : ''}
                         </Text>
@@ -200,7 +201,7 @@ export function OptionPicker({ label, options, value, onChange, required, placeh
     }, [options, q]);
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: t.theme.text, fontFamily: t.theme.font.medium, fontSize: 13 }}>
+            <Text style={{ color: t.theme.text, fontFamily: t.theme.font.medium, fontSize: 14 }}>
                 {label}
                 {required ? <Text style={{ color: TONES.red }}> *</Text> : null}
             </Text>
@@ -227,7 +228,7 @@ export function OptionPicker({ label, options, value, onChange, required, placeh
                                 }}
                                 style={{ paddingVertical: 9, paddingHorizontal: 6 }}
                             >
-                                <Text style={{ color: o.value === value ? t.theme.primary : t.theme.text, fontFamily: t.theme.font.regular, fontSize: 13.5 }}>{o.label}</Text>
+                                <Text style={{ color: o.value === value ? t.theme.primary : t.theme.text, fontFamily: t.theme.font.regular, fontSize: 14.5 }}>{o.label}</Text>
                             </Pressable>
                         ))}
                         {!shown.length ? <Muted>{tx('Nothing matches.')}</Muted> : null}

@@ -6,6 +6,7 @@
 //   Dine in   : book a table (date, time, how many), optionally with food ahead
 // then mobile-money payment (FoodPayment).
 
+import { C } from '@/utils/looks';
 import { type DeliveryOption } from '@/api/deliveriesApi';
 import diningApi, { errorText, isOk, SERVICE_META, type CustomRecipe, type FoodOrder, type MenuItem, type ServiceType } from '@/api/diningApi';
 import { AdminSheet, ChoiceChips, FormRow, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -161,15 +162,15 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
         }
     };
 
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 } as const;
 
     return (
         <AdminSheet visible={visible} onClose={onClose} title={placed ? t('Order placed') : t('Your order')} subtitle={restaurant.title} icon="restaurant-outline" width={560}>
             {placed ? (
                 <View style={{ gap: 14 }}>
-                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: 'rgba(16,185,129,0.10)' }}>
-                        <Ionicons name="checkmark-circle" size={22} color="#10b981" />
-                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
+                    <View className="flex-row items-center rounded-2xl p-3" style={{ gap: 10, backgroundColor: C.a(C.strong, 0.1) }}>
+                        <Ionicons name="checkmark-circle" size={22} color={C.strong} />
+                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                             {placed.service_type === 'DINE_IN' ? t('Table booked') : t('Order sent to the kitchen')} · {placed.reference}
                         </Text>
                     </View>
@@ -200,7 +201,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                     {/* Priced custom dishes: add them to this order */}
                     {quoted.length ? (
                         <View style={{ gap: 6 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('YOUR CUSTOM DISHES')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{t('YOUR CUSTOM DISHES')}</Text>
                             {quoted.map((r) => {
                                 const on = attached.includes(r.id);
                                 return (
@@ -211,10 +212,10 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                                         style={{ gap: 8, borderWidth: 1.5, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}0d` : 'transparent' }}
                                     >
                                         <Ionicons name={on ? 'checkbox' : 'square-outline'} size={19} color={on ? theme.primary : theme.textDark} />
-                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
-                                            {r.title} × {r.servings} <Text style={{ color: theme.textDark, fontSize: 11 }}>{t('custom')}</Text>
+                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
+                                            {r.title} × {r.servings} <Text style={{ color: theme.textDark, fontSize: 12.5 }}>{t('custom')}</Text>
                                         </Text>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(r.quoted_price)}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(r.quoted_price)}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -226,9 +227,9 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                         <View className="rounded-2xl p-3" style={{ borderWidth: 1, borderColor: border, gap: 6 }}>
                             {lines.map((l) => (
                                 <View key={l.item.id} className="flex-row items-center" style={{ gap: 8 }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{l.qty}×</Text>
-                                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>{l.item.title}</Text>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(Number(l.item.price) * l.qty)}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{l.qty}×</Text>
+                                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={1}>{l.item.title}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(Number(l.item.price) * l.qty)}</Text>
                                 </View>
                             ))}
                         </View>
@@ -243,7 +244,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                                 <CustomTextField label={t('Time')} value={time} onChangeText={setTime} placeholder="19:30" keyboardType="numbers-and-punctuation" />
                             </FormRow>
                             <View className="flex-row items-center justify-between gap-3">
-                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('People')}</Text>
+                                <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('People')}</Text>
                                 <Stepper value={party} onChange={(n) => setParty(Math.max(1, Math.min(50, n)))} />
                             </View>
                         </View>
@@ -251,20 +252,20 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
 
                     {service === 'DELIVERY' ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{t('DELIVER TO')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{t('DELIVER TO')}</Text>
                             <LocationPinPicker value={pin} onChange={setPin} height={180} />
                             {pin && !options && !optError ? <ActivityIndicator color={theme.primary} /> : null}
-                            {optError ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{optError}</Text> : null}
+                            {optError ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{optError}</Text> : null}
                             {(options ?? []).map((o) => {
                                 const active = option?.key === o.key;
                                 const via = o.legs.find((l) => l.kind !== 'TRANSIT')?.provider_title;
                                 return (
                                     <Pressable key={o.key} onPress={() => setOption(o)} className="flex-row items-center rounded-xl p-2.5" style={{ gap: 8, borderWidth: 1.5, borderColor: active ? theme.primary : border }}>
                                         <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={18} color={active ? theme.primary : theme.textDark} />
-                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                        <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                             {o.method === 'COURIER' ? t('Courier') : t('Rider')} · {via || t('delivery')} {t('· {number} km', { number: Number(o.legs[0]?.distance_km || 0).toLocaleString() })}
                                         </Text>
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(o.total)}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(o.total)}</Text>
                                     </Pressable>
                                 );
                             })}
@@ -282,7 +283,7 @@ export function FoodCheckout({ visible, onClose, restaurant, items, cart, initia
                         {service === 'DELIVERY' ? <Row label={t('Delivery')} value={option ? kes(deliveryFee) : '—'} /> : null}
                         <Row label={t('Total')} value={kes(total)} strong />
                     </View>
-                    {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                    {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                     <SheetButton
                         label={service === 'DINE_IN' ? (lines.length ? t('Book table & order') : t('Book table')) : t('Place order')}
                         icon={service === 'DINE_IN' ? 'calendar-outline' : 'checkmark-circle-outline'}

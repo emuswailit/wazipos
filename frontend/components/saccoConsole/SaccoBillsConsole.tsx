@@ -101,7 +101,7 @@ function MemberPicker({ sacco, value, onChange, exclude }: { sacco: string; valu
     return (
         <View style={{ gap: 4 }}>
             <CustomTextField label={tx('Find a member')} value={q} onChangeText={setQ} placeholder={tx('Name or phone')} />
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{value.length ? tx('{n} chosen', { n: value.length }) : tx('Nobody chosen yet')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{value.length ? tx('{n} chosen', { n: value.length }) : tx('Nobody chosen yet')}</Text>
             {found.slice(0, shown).map((m) => {
                 const on = value.includes(m.id);
                 return (
@@ -116,12 +116,12 @@ function MemberPicker({ sacco, value, onChange, exclude }: { sacco: string; valu
                         style={{ gap: 10, minHeight: 44 }}
                     >
                         <Ionicons name={on ? 'checkbox' : 'square-outline'} size={21} color={theme.primary} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>{m.name}</Text>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5 }}>{m.name}</Text>
                     </Pressable>
                 );
             })}
             {found.length > shown ? <SheetButton label={tx('Show more')} variant="secondary" onPress={() => setShown(shown + 50)} /> : null}
-            {!found.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('No member matches.')}</Text> : null}
+            {!found.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('No member matches.')}</Text> : null}
         </View>
     );
 }

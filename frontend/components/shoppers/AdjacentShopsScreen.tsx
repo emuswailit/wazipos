@@ -14,7 +14,7 @@
 
 import ApiResponseModal from '@/components/common/ApiResponseModal';
 import LocationFilterBar from '@/components/common/LocationFilterBar';
-import { FilterChips, SearchField, SegmentedControl, useListTokens } from '@/components/common/listScreen';
+import { FilterChips, SegmentedControl, useListTokens } from '@/components/common/listScreen';
 import { useAuth } from '@/context/AuthContext';
 import { useCategories } from '@/hooks/useCategories';
 import { deliveryHint, formatKm, useNearbyShops, type NearbyShop } from '@/hooks/useNearbyShops';
@@ -26,6 +26,7 @@ import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, Text, us
 import { Pressable } from '@/components/common/StablePressable';
 
 import { Button } from '@/components/common/Button';
+import { SearchBar } from '@/components/common/SearchBar';
 import LocalePickers from '@/components/common/LocalePicker';
 import { t, tn, t as tx } from '@/utils/i18n';
 import { CustomMapView } from './CustomMapView';
@@ -81,16 +82,16 @@ function Btn({
             accessibilityRole="button"
             accessibilityLabel={label}
             className="flex-row items-center justify-center rounded-xl px-3"
-            style={({ pressed }) => ({
+            style={{
                 minHeight: 42,
                 gap: 6,
                 flexGrow: grow ? 1 : 0,
                 flexShrink: 1,
-                opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+                opacity: disabled ? 0.5 : 1,
                 backgroundColor: primary ? theme.primary : 'transparent',
                 borderWidth: primary ? 0 : 1,
                 borderColor: border,
-            })}
+            }}
         >
             {icon ? <Ionicons name={icon} size={size + 3} color={primary ? '#fff' : theme.text} /> : null}
             <Text
@@ -105,87 +106,81 @@ function Btn({
     );
 }
 
-const KIND_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
-    product: 'pricetag-outline', service: 'cut-outline', dish: 'fast-food-outline', room: 'bed-outline', test: 'flask-outline',
-};
-
 function ShopCard({ shop, onOpen }: { shop: NearbyShop; onOpen: () => void }) {
     const { theme, border, chipBg } = useListTokens();
     const hint = deliveryHint(shop.distanceKm);
     const place = [shop.town, shop.subCountyTitle, shop.countyTitle].filter(Boolean).join(', ');
+    const kind = shop.isPharmacy ? t('Pharmacy') : TYPE_LABEL[shop.entityType] ? t(TYPE_LABEL[shop.entityType]) : shop.primaryCategory;
+    // One line about getting the goods: an icon and words, never a colour on its own.
+    const note: { icon: React.ComponentProps<typeof Ionicons>['name']; text: string } | null = !shop.openToday
+        ? { icon: 'moon-outline', text: `${t('Closed today')}${shop.closedNote ? ` · ${shop.closedNote}` : ''}` }
+        : !shop.takesDelivery
+            ? { icon: 'bag-handle-outline', text: t('Pickup only') }
+            : hint
+                ? { icon: shop.distanceKm !== null && shop.distanceKm < 5 ? 'walk-outline' : shop.distanceKm !== null && shop.distanceKm > 20 ? 'airplane-outline' : 'bicycle-outline', text: t(hint) }
+                : null;
     return (
         <Pressable
             onPress={onOpen}
             accessibilityRole="button"
             accessibilityLabel={t('Open {name}', { name: shop.name })}
-            className="rounded-2xl p-3"
-            style={({ pressed }) => ({ gap: 10, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, opacity: pressed ? 0.9 : 1 })}
+            style={{ flexGrow: 1, gap: 14, padding: 16, borderRadius: 22, backgroundColor: theme.panel, borderWidth: 1, borderColor: border, opacity: 1 }}
         >
-            <View className="flex-row" style={{ gap: 12 }}>
+            <View className="flex-row" style={{ gap: 14 }}>
                 {shop.image ? (
-                    <Image source={{ uri: shop.image }} style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: chipBg }} accessibilityIgnoresInvertColors />
+                    <Image source={{ uri: shop.image }} style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: chipBg }} accessibilityIgnoresInvertColors />
                 ) : (
-                    <View className="items-center justify-center" style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: shop.isPharmacy ? '#10b9811a' : `${theme.primary}14` }}>
-                        <Ionicons name={shop.isPharmacy ? 'medkit' : typeIcon(shop.entityType)} size={24} color={shop.isPharmacy || shop.isFarm ? '#10b981' : theme.primary} />
+                    <View className="items-center justify-center" style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: chipBg }}>
+                        <Ionicons name={shop.isPharmacy ? 'medkit' : typeIcon(shop.entityType)} size={27} color={theme.isDarkMode ? theme.primaryLight : theme.primary} />
                     </View>
                 )}
-                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }} numberOfLines={2}>
+                <View style={{ flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' }}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19, lineHeight: 23, letterSpacing: -0.3 }} numberOfLines={2}>
                         {shop.name}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
-                        {[shop.isPharmacy ? t('Pharmacy') : TYPE_LABEL[shop.entityType] ? t(TYPE_LABEL[shop.entityType]) : shop.primaryCategory, place].filter(Boolean).join(' · ')}
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5 }} numberOfLines={1}>
+                        {[kind, place].filter(Boolean).join(' · ')}
                     </Text>
-                    {shop.rating > 0 ? (
-                        <View className="flex-row items-center" style={{ gap: 3 }}>
-                            <Ionicons name="star" size={12} color="#f59e0b" />
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{shop.rating.toFixed(1)}</Text>
-                        </View>
-                    ) : null}
                 </View>
                 {shop.distanceKm !== null ? (
-                    <View className="items-end" style={{ gap: 2 }}>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>
-                            {shop.distanceKm < 1 ? `${Math.round(shop.distanceKm * 1000)} m` : tx('{value} km', { value: shop.distanceKm < 10 ? shop.distanceKm.toFixed(1) : Math.round(shop.distanceKm) })}
-                        </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('away')}</Text>
-                    </View>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17, lineHeight: 23 }} accessibilityLabel={`${formatKm(shop.distanceKm)} ${t('away')}`}>
+                        {shop.distanceKm < 1 ? `${Math.round(shop.distanceKm * 1000)} m` : tx('{value} km', { value: shop.distanceKm < 10 ? shop.distanceKm.toFixed(1) : Math.round(shop.distanceKm) })}
+                    </Text>
                 ) : null}
             </View>
             {shop.matches && shop.matches.count > 0 ? (
-                <View style={{ gap: 4 }}>
-                    {shop.matches.items.map((m) => (
-                        <View key={m.id} className="flex-row items-center" style={{ gap: 8 }}>
-                            <Ionicons name={KIND_ICON[m.kind] ?? 'pricetag-outline'} size={13} color={theme.primary} />
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
+                <View style={{ borderRadius: 16, backgroundColor: chipBg, paddingHorizontal: 14, paddingVertical: 4 }}>
+                    {shop.matches.items.map((m, i) => (
+                        <View key={m.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderColor: border }}>
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 15.5 }} numberOfLines={1}>
                                 {m.title}
                             </Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15.5 }}>
                                 {tx('KES {price}{value}', { price: m.price.toLocaleString(), value: m.unit ? ` ${m.unit}` : '' })}
                             </Text>
                         </View>
                     ))}
                     {shop.matches.count > shop.matches.items.length ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, paddingBottom: 10 }}>
                             {t('+{n} more', { n: shop.matches.count - shop.matches.items.length })}
                         </Text>
                     ) : null}
                 </View>
             ) : null}
-            {!shop.openToday ? (
-                <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: '#f59e0b1f' }}>
-                    <Ionicons name="moon-outline" size={13} color="#b45309" />
-                    <Text style={{ color: '#b45309', fontFamily: theme.font.bold, fontSize: 11.5 }}>{t('Closed today')}{shop.closedNote ? ` · ${shop.closedNote}` : ''}</Text>
-                </View>
-            ) : !shop.takesDelivery ? (
-                <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: chipBg }}>
-                    <Ionicons name="bag-handle-outline" size={13} color={theme.textDark} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('Pickup only')}</Text>
-                </View>
-            ) : hint ? (
-                <View className="flex-row items-center self-start rounded-full px-2.5 py-1" style={{ gap: 5, backgroundColor: chipBg }}>
-                    <Ionicons name={shop.distanceKm !== null && shop.distanceKm < 5 ? 'walk-outline' : shop.distanceKm !== null && shop.distanceKm > 20 ? 'airplane-outline' : 'bicycle-outline'} size={13} color={theme.textDark} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t(hint)}</Text>
+            {note || shop.rating > 0 ? (
+                <View className="flex-row items-center" style={{ gap: 8, marginTop: 'auto' }}>
+                    {note ? (
+                        <>
+                            <Ionicons name={note.icon} size={18} color={theme.textDark} />
+                            <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14.5 }}>{note.text}</Text>
+                        </>
+                    ) : null}
+                    {shop.rating > 0 ? (
+                        <>
+                            <Ionicons name="star" size={15} color={theme.text} />
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{shop.rating.toFixed(1)}</Text>
+                        </>
+                    ) : null}
                 </View>
             ) : null}
         </Pressable>
@@ -267,16 +262,16 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
 
     /* ---------------- location prompt ---------------- */
     const locationCard = !located ? (
-        <View className="rounded-2xl p-4" style={{ gap: 12, backgroundColor: asking ? theme.panel : 'rgba(245,158,11,0.08)', borderWidth: 1, borderColor: asking ? border : 'rgba(245,158,11,0.4)' }}>
+        <View className="rounded-2xl p-4" style={{ gap: 12, backgroundColor: asking ? theme.panel : theme.surfaceAlt, borderWidth: 1, borderColor: asking ? border : border }}>
             <View className="flex-row items-start" style={{ gap: 12 }}>
-                <View className="items-center justify-center" style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: asking ? `${theme.primary}14` : 'rgba(245,158,11,0.15)' }}>
-                    {asking ? <ActivityIndicator color={theme.primary} /> : <Ionicons name="location-outline" size={22} color="#d97706" />}
+                <View className="items-center justify-center" style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: asking ? `${theme.primary}14` : theme.panel }}>
+                    {asking ? <ActivityIndicator color={theme.primary} /> : <Ionicons name="location-outline" size={22} color={theme.primary} />}
                 </View>
                 <View style={{ flex: 1, gap: 3 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                         {t(asking ? 'Finding where you are…' : nearby.locationFailure?.usePhone ? 'Use your phone to see shops near you' : nearby.locationState === 'denied' ? 'Allow location to see shops near you' : 'Turn on location to see shops near you')}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {t(asking ? 'Allow location when asked. We use it to show the nearest shops and price delivery.' : nearby.locationMessage)}
                     </Text>
                 </View>
@@ -291,45 +286,69 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
         </View>
     ) : null;
 
-    const header = (
-        <View style={{ gap: 12 }}>
-            <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: width < 380 ? 20 : 24 }} numberOfLines={1}>
-                        {t(nearby.mode === 'NEARBY' ? 'Shops near you' : 'Shops by area')}
-                    </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
-                        {t(located ? 'Shops and pharmacies, nearest first' : 'Shops and pharmacies')}
-                    </Text>
-                </View>
-                {located ? (
-                    <View className="flex-row items-center rounded-full px-2.5 py-1" style={{ gap: 4, backgroundColor: 'rgba(16,185,129,0.12)' }}>
-                        <Ionicons name="navigate" size={12} color="#10b981" />
-                        <Text style={{ color: '#047857', fontFamily: theme.font.bold, fontSize: 11 }}>{t('Location on')}</Text>
+    const wide = width >= 900;
+    const page = { maxWidth: 1200, width: '100%', alignSelf: 'center' } as const;
+
+    /** The block of colour at the top: where you are, what you are looking for. */
+    const top = (
+        <View style={{ backgroundColor: theme.hero, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, paddingHorizontal: 16, paddingTop: wide ? 32 : 20, paddingBottom: wide ? 32 : 22 }}>
+            <View style={[page, { gap: wide ? 22 : 16 }]}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <View style={{ flexShrink: 1 }}>
+                        <Text style={{ color: '#fff', fontFamily: theme.font.black, fontSize: wide ? 46 : width < 380 ? 29 : 34, letterSpacing: -1 }}>
+                            {t(nearby.mode === 'NEARBY' ? 'Shops near you' : 'Shops by area')}
+                        </Text>
+                        <Text style={{ color: '#fff', opacity: 0.88, fontFamily: theme.font.regular, fontSize: wide ? 18 : 16 }}>
+                            {t(located ? 'Shops and pharmacies, nearest first' : 'Shops and pharmacies')}
+                        </Text>
                     </View>
-                ) : null}
-                {showDashboardButton ? (
-                    // The shopper's orders, prescriptions and spend (app/(accounts)/myDashboard).
-                    <Button variant="soft" size="sm" icon="stats-chart-outline" collapse fullWidth={false} accessibilityLabel={tx('My dashboard')} onPress={() => router.push('/myDashboard' as any)}>
-                        {tx('My dashboard')}
-                    </Button>
-                ) : null}
+                    <View className="flex-row flex-wrap items-center" style={{ gap: 10, width: wide ? undefined : '100%' }}>
+                        {/* Language and country (utils/i18n), on the home page as asked. */}
+                        <LocalePickers compact />
+                        {showDashboardButton ? (
+                            // The shopper's orders, prescriptions and spend (app/(accounts)/myDashboard).
+                            <Button variant="secondary" size="sm" icon="stats-chart-outline" collapse fullWidth={false} accessibilityLabel={tx('My dashboard')} onPress={() => router.push('/myDashboard' as any)}>
+                                {tx('My dashboard')}
+                            </Button>
+                        ) : null}
+                    </View>
+                </View>
+                <SearchBar value={query} onChangeText={setQuery} placeholder={tx('Eggs, haircut, pilau…')} size="auto" grow={false} style={{ height: 56, borderRadius: 18, backgroundColor: theme.panel, borderColor: 'transparent' }} />
             </View>
-            {/* Language and country (utils/i18n), on the home page as asked. */}
-            <LocalePickers compact />
+        </View>
+    );
+
+    const header = (
+        <View style={{ gap: 14 }}>
             {locationCard}
-            <SegmentedControl<'NEARBY' | 'COUNTY'>
-                variant="mobile"
-                value={nearby.mode}
-                onChange={(m) => {
-                    if (m === 'NEARBY' && !located) void nearby.requestLocation();
-                    else nearby.setMode(m);
-                }}
-                options={[
-                    { key: 'NEARBY', label: tx('Near me') },
-                    { key: 'COUNTY', label: tx('By county') },
-                ]}
-            />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={wide ? { width: 320 } : { flex: 1 }}>
+                    <SegmentedControl<'NEARBY' | 'COUNTY'>
+                        variant="mobile"
+                        value={nearby.mode}
+                        onChange={(m) => {
+                            if (m === 'NEARBY' && !located) void nearby.requestLocation();
+                            else nearby.setMode(m);
+                        }}
+                        options={[
+                            { key: 'NEARBY', label: tx('Near me') },
+                            { key: 'COUNTY', label: tx('By county') },
+                        ]}
+                    />
+                </View>
+                {wide ? <View style={{ flex: 1 }} /> : null}
+                <View style={{ width: 136 }}>
+                    <SegmentedControl<View_>
+                        variant="mobile"
+                        value={view}
+                        onChange={setView}
+                        options={[
+                            { key: 'LIST', label: tx('List') },
+                            { key: 'MAP', label: tx('Map') },
+                        ]}
+                    />
+                </View>
+            </View>
             {nearby.mode === 'COUNTY' ? (
                 <View style={{ zIndex: 50 }}>
                     <LocationFilterBar
@@ -346,19 +365,6 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
                     />
                 </View>
             ) : null}
-            <View className="flex-row items-center" style={{ gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                    <SearchField value={query} onChangeText={setQuery} placeholder={tx('Eggs, haircut, pilau…')} variant="mobile" />
-                </View>
-                <SegmentedControl<View_>
-                    value={view}
-                    onChange={setView}
-                    options={[
-                        { key: 'LIST', label: tx('List') },
-                        { key: 'MAP', label: tx('Map') },
-                    ]}
-                />
-            </View>
             <FilterChips<string>
                 value={category}
                 onChange={pickCategory}
@@ -385,16 +391,17 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
     return (
         <View style={{ flex: 1, backgroundColor: theme.background }}>
             {planId ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#8b5cf614', borderBottomWidth: 1, borderBottomColor: '#8b5cf633' }}>
-                    <Ionicons name="calendar" size={18} color="#8b5cf6" />
-                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={2}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: theme.surfaceAlt, borderBottomWidth: 1, borderBottomColor: border }}>
+                    <Ionicons name="calendar" size={18} color={theme.primary} />
+                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={2}>
                         {t('Choose a shop for “{plan}”. You’ll price it with that shop’s real products.', { plan: plan?.title ?? t('your plan') })}
                     </Text>
                 </View>
             ) : null}
             {view === 'MAP' ? (
                 <View style={{ flex: 1 }}>
-                    <View style={{ padding: 12, paddingBottom: 8, maxWidth: 1200, width: '100%', alignSelf: 'center', zIndex: 10 }}>{header}</View>
+                    {top}
+                    <View style={[page, { padding: 16, paddingBottom: 10, zIndex: 10 }]}>{header}</View>
                     <View style={{ flex: 1, minHeight: 300, marginHorizontal: 12, marginBottom: 12, borderRadius: 18, overflow: 'hidden', borderWidth: 1, borderColor: border, backgroundColor: chipBg }}>
                         <CustomMapView
                             ref={mapRef}
@@ -407,28 +414,31 @@ export default function AdjacentShopsScreen({ showDashboardButton = false }: { s
                 </View>
             ) : (
                 <ScrollView
-                    contentContainerStyle={{ padding: 12, paddingBottom: 32, gap: 12, maxWidth: 1200, width: '100%', alignSelf: 'center' }}
+                    contentContainerStyle={{ paddingBottom: 40 }}
                     keyboardShouldPersistTaps="handled"
                     refreshControl={<RefreshControl refreshing={nearby.loading && shown.length > 0} onRefresh={nearby.refresh} tintColor={theme.primary} />}
                 >
-                    {header}
-                    {shown.length ? (
-                        <>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase' }}>
-                                {tn(shown.length, '{n} shop', '{n} shops')}
-                                {nearby.loading ? ` · ${t('updating…')}` : ''}
-                            </Text>
-                            <View className="flex-row flex-wrap" style={{ margin: -6 }}>
-                                {shown.map((s) => (
-                                    <View key={s.id} style={{ width: `${100 / cols}%` as any, padding: 6 }}>
-                                        <ShopCard shop={s} onOpen={() => open(s)} />
-                                    </View>
-                                ))}
-                            </View>
-                        </>
-                    ) : (
-                        empty
-                    )}
+                    {top}
+                    <View style={[page, { padding: 16, gap: 14 }]}>
+                        {header}
+                        {shown.length ? (
+                            <>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 15 }}>
+                                    {tn(shown.length, '{n} shop', '{n} shops')}
+                                    {nearby.loading ? ` · ${t('updating…')}` : ''}
+                                </Text>
+                                <View className="flex-row flex-wrap" style={{ margin: -6 }}>
+                                    {shown.map((s) => (
+                                        <View key={s.id} style={{ width: `${100 / cols}%` as any, padding: 6 }}>
+                                            <ShopCard shop={s} onOpen={() => open(s)} />
+                                        </View>
+                                    ))}
+                                </View>
+                            </>
+                        ) : (
+                            empty
+                        )}
+                    </View>
                 </ScrollView>
             )}
             <ApiResponseModal

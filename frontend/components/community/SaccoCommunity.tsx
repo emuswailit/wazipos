@@ -12,6 +12,7 @@
 //                 part of them or months ahead (SaccoBills.tsx), paid by phone prompt into the sacco's
 //                 own wallet, or from your WaziPOS wallet while the sacco has none (approved with an OTP).
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import saccoApi, {
     errorOf,
@@ -175,7 +176,7 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
     return (
         <>
             <Hero eyebrow={tx('Due across your saccos')} title={money(due)} subtitle={due > 0 ? tx('Open a sacco to pay before the due dates.') : tx('You\'re up to date. 🎉')}>
-                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{count} sacco{value} · {paid} paid in total', { count: list.length, value: list.length === 1 ? '' : 's', paid: money(paid) })}
+                <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{count} sacco{value} · {paid} paid in total', { count: list.length, value: list.length === 1 ? '' : 's', paid: money(paid) })}
                 </Text>
             </Hero>
             {list.map((s) => (
@@ -186,7 +187,7 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
                         </View>
                         <View style={{ flex: 1, minWidth: 0 }}>
                             <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>{s.title}</Text>
-                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                            <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {/* REPLACED 2026-12-31 (My sacco): earlier code, kept for reference
                                 {tx('Member since {day} · {plans_count} plan{value}', { day: day(s.member_since), plans_count: s.plans_count, value: s.plans_count === 1 ? '' : 's' })}
                                 END REPLACED */}
@@ -207,7 +208,7 @@ function MySaccos({ onOpen, onFind }: { onOpen: (id: string) => void; onFind: ()
                         {/* REPLACED 2026-12-31 (My sacco): earlier code, kept for reference
                         <MiniStat label={tx('Due now')} value={Number(s.due_now) > 0 ? money(s.due_now) : 'Nothing'} tone={Number(s.due_now) > 0 ? '#f59e0b' : '#10b981'} />
                         END REPLACED */}
-                        <MiniStat label={tx('Due now')} value={owed(s) > 0 ? money(owed(s)) : tx('Nothing')} tone={owed(s) > 0 ? '#f59e0b' : '#10b981'} />
+                        <MiniStat label={tx('Due now')} value={owed(s) > 0 ? money(owed(s)) : tx('Nothing')} tone={owed(s) > 0 ? C.quiet : C.strong} />
                         <MiniStat label={tx('Next due')} value={s.next_due_on ? day(s.next_due_on) : '—'} />
                         <MiniStat label={tx('Paid')} value={money(s.total_paid, { compact: true })} />
                     </View>
@@ -221,8 +222,8 @@ function MiniStat({ label, value, tone }: { label: string; value: string; tone?:
     const t = useListTokens();
     return (
         <View className="rounded-xl px-3 py-2" style={{ flex: 1, backgroundColor: t.chipBg }}>
-            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 10.5 }}>{label}</Text>
-            <Text numberOfLines={1} style={{ color: tone ?? t.theme.text, fontFamily: t.theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ color: t.theme.textDark, fontFamily: t.theme.font.medium, fontSize: 12.5 }}>{label}</Text>
+            <Text numberOfLines={1} style={{ color: tone ?? t.theme.text, fontFamily: t.theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }
@@ -285,7 +286,7 @@ function FindSaccos({ onOpen }: { onOpen: (id: string) => void }) {
                                     <Pill label={tx('Requested')} tone="warning" />
                                 ) : s.accepts_join_requests ? (
                                     <Pressable onPress={() => setAsking(s)} className="rounded-full px-3 py-1.5" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{tx('Join')}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Join')}</Text>
                                     </Pressable>
                                 ) : (
                                     <Pill label={tx('By invite')} />
@@ -586,7 +587,7 @@ function SaccoDetail({ id, onBack }: { id: string; onBack?: () => void }) {
                                     {page ? <HeroAction label={tx('Other payment')} icon="add-circle-outline" onPress={() => setIntent({ title: tx('Other payment') })} /> : null}
                                     <HeroAction label={tx('My wallet')} icon="wallet-outline" onPress={() => router.push('/myWallet' as any)} />
                                 </View>
-                                {Number(bills?.paid_ahead) > 0 ? <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 12 }}>{tx('{amount} paid ahead', { amount: money(bills?.paid_ahead) })}</Text> : null}
+                                {Number(bills?.paid_ahead) > 0 ? <Text style={{ color: 'rgba(255,255,255,0.85)', fontFamily: theme.font.medium, fontSize: 13 }}>{tx('{amount} paid ahead', { amount: money(bills?.paid_ahead) })}</Text> : null}
                             </Hero>
                             <Overview sacco={home} onGo={setSection} onDue={setDue} />
                         </>
@@ -695,7 +696,7 @@ function PlanCard({
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{plan.title}</Text>
-                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {meta.label} · {scheduled ? `${money(plan.amount)} ${FREQUENCY_LABEL[plan.frequency].toLowerCase()}` : tx('any amount, any time')}
                         {plan.rotation_enabled ? tx(' · rotating') : ''}
                     </Text>
@@ -707,14 +708,14 @@ function PlanCard({
             {plan.enrolled && c ? (
                 <View style={{ gap: 6 }}>
                     <View className="flex-row justify-between gap-3">
-                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}</Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>
+                        <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Cycle {number} · due {day}', { number: c.number, day: day(c.due_on) })}</Text>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                             {money(c.my_paid)} / {money(per)}
                         </Text>
                     </View>
                     <Progress value={per ? Number(c.my_paid) / per : 0} tone={due > 0 ? 'warning' : 'success'} />
                     {c.recipient ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {tx('This cycle\'s pot goes to')} <Text style={{ color: theme.text, fontFamily: theme.font.bold }}>{c.recipient.member.name}</Text>
                         </Text>
                     ) : null}
@@ -739,18 +740,18 @@ function PlanCard({
                         <KV key={a.cycle} label={tx('Due {day}', { day: day(a.due_on) })} value={Number(a.paid) < Number(a.amount) ? tx('{value} of {value2}', { value: money(a.paid), value2: money(a.amount) }) : money(a.paid)} />
                     ))}
                     {plan.ends_on ? <KV label={tx('Last due date')} value={day(plan.ends_on)} /> : null}
-                    {plan.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{plan.description}</Text> : null}
+                    {plan.description ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{plan.description}</Text> : null}
                     {plan.arrears.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Earlier cycles you still owe')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Earlier cycles you still owe')}</Text>
                             {plan.arrears.map((a) => (
                                 <View key={a.cycle} className="flex-row items-center" style={{ gap: 10 }}>
-                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         {tx('Cycle {cycle} · {day}', { cycle: a.cycle, day: day(a.due_on) })}
                                     </Text>
-                                    <Text style={{ color: '#f43f5e', fontFamily: theme.font.bold, fontSize: 12.5 }}>{money(a.owed)}</Text>
+                                    <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 13.5 }}>{money(a.owed)}</Text>
                                     <Pressable onPress={() => payCycle(a.cycle, Number(a.owed))} className="rounded-full px-3 py-1" style={{ backgroundColor: theme.primary }}>
-                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 11.5 }}>{tx('Pay')}</Text>
+                                        <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Pay')}</Text>
                                     </Pressable>
                                 </View>
                             ))}
@@ -758,16 +759,16 @@ function PlanCard({
                     ) : null}
                     {plan.rotation_enabled && plan.upcoming.length ? (
                         <View style={{ gap: 8 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Rotation ahead')}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Rotation ahead')}</Text>
                             {plan.upcoming.map((u) => (
                                 <View key={u.number} className="flex-row items-center" style={{ gap: 10 }}>
                                     <View className="w-7 h-7 rounded-full items-center justify-center" style={{ backgroundColor: u.is_me ? theme.primary : t.chipBg }}>
-                                        <Text style={{ color: u.is_me ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>{u.number}</Text>
+                                        <Text style={{ color: u.is_me ? '#fff' : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>{u.number}</Text>
                                     </View>
-                                    <Text style={{ flex: 1, color: theme.text, fontFamily: u.is_me ? theme.font.bold : theme.font.medium, fontSize: 12.5 }}>
+                                    <Text style={{ flex: 1, color: theme.text, fontFamily: u.is_me ? theme.font.bold : theme.font.medium, fontSize: 13.5 }}>
                                         {u.is_me ? tx('You') : u.recipient?.member.name ?? '—'}
                                     </Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{day(u.due_on)}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{day(u.due_on)}</Text>
                                 </View>
                             ))}
                         </View>
@@ -795,8 +796,8 @@ export function PaymentRow({ payment: c, first, showMember }: { payment: SaccoPa
             subtitle={`${showMember || shares.length > 1 ? `${what} · ` : ''}${new Date(c.created).toLocaleString()}${c.reference ? ` · ${c.reference}` : ''}`}
             right={
                 <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{money(c.amount)}</Text>
-                    {Number(c.fee) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{tx('+ {fee} fee', { fee: money(c.fee) })}</Text> : null}
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{money(c.amount)}</Text>
+                    {Number(c.fee) > 0 ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('+ {fee} fee', { fee: money(c.fee) })}</Text> : null}
                     <Pill label={st.label} tone={st.tone} />
                 </View>
             }
@@ -853,14 +854,14 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
     };
 
     return (
-        <Card style={{ borderColor: '#f59e0b' }}>
+        <Card style={{ borderColor: C.quiet }}>
             <View className="flex-row items-center" style={{ gap: 10 }}>
-                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: '#f59e0b1f' }}>
-                    <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color="#f59e0b" />
+                <View className="w-10 h-10 rounded-xl items-center justify-center" style={{ backgroundColor: C.a(C.quiet, 0.12) }}>
+                    <Ionicons name={sent ? 'hourglass-outline' : 'lock-closed-outline'} size={19} color={C.quiet} />
                 </View>
                 <View style={{ flex: 1 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{sent ? tx('Sending your payment…') : tx('Approve with the OTP sent to your phone')}</Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {money(payment.amount)} · {payment.plan_title ?? payment.purpose ?? tx('payment')}
                         {payment.auto_requested ? tx(' · prepared by scheduled payments') : ''}
                     </Text>
@@ -885,7 +886,7 @@ function PinCard({ payment, onDone }: { payment: SaccoPayment; onDone: () => voi
                     </View>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('We\'ll confirm as soon as it lands. You can leave this screen.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('We\'ll confirm as soon as it lands. You can leave this screen.')}</Text>
             )}
         </Card>
     );

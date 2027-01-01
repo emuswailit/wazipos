@@ -38,19 +38,19 @@ export default function ReceiveAsPicker({ product, value, onChange, quantity }: 
     const q = Number(quantity || 0);
     return (
         <View style={{ gap: 6 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t('Received as')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Received as')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {rungs.map((r) => {
                     const on = current?.code === r.code;
                     return (
                         <Pressable key={r.code} onPress={() => onChange(r.code)} style={{ paddingHorizontal: 12, height: 32, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : border, justifyContent: 'center', backgroundColor: on ? `${theme.primary}14` : theme.panel }}>
-                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{r.name}</Text>
+                            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{r.name}</Text>
                         </Pressable>
                     );
                 })}
             </View>
             {ratio > 1 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('Quantity and prices per {name}.', { name: current?.name })} {q > 0 ? t('{q} {name}{value} = {value2} {value3} in stock.', { q, name: current?.name, value: q === 1 ? '' : 's', value2: q * ratio, value3: s?.plural || `${s?.name}s` }) : `1 ${current?.name} = ${ratio} ${s?.plural || `${s?.name}s`}.`}
                 </Text>
             ) : null}

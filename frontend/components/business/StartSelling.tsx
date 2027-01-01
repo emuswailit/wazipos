@@ -10,6 +10,7 @@
 // the new business menus appear straight away. Owners see their businesses
 // here and can add more (branches / new ventures) at any time.
 
+import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { locationRequired } from '@/utils/entityLocation';
 import CollectionWalletField, { COLLECTION_WALLET_INITIAL, toCollectionWallet } from '@/components/payouts/CollectionWalletField';
@@ -122,7 +123,7 @@ export default function StartSelling() {
             <View className="flex-1 items-center justify-center" style={{ backgroundColor: theme.background, gap: 10 }}>
                 {loadError ? (
                     <>
-                        <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{loadError}</Text>
+                        <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{loadError}</Text>
                         <SheetButton label={tx('Try again')} onPress={() => void load()} />
                     </>
                 ) : (
@@ -149,13 +150,13 @@ export default function StartSelling() {
                     <View style={{ gap: 12 }}>
                         <ProfileGapsCard />
                         {settingUp ? (
-                            <Pressable onPress={() => setWizard(true)} className="flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: 'rgba(245,158,11,0.08)', borderWidth: 1, borderColor: 'rgba(245,158,11,0.4)' }}>
-                                <Ionicons name="construct-outline" size={22} color="#d97706" />
+                            <Pressable onPress={() => setWizard(true)} className="flex-row items-center rounded-2xl p-4" style={{ gap: 12, backgroundColor: C.a(C.quiet, 0.08), borderWidth: 1, borderColor: C.a(C.quiet, 0.4) }}>
+                                <Ionicons name="construct-outline" size={22} color={C.quiet} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>
                                         {settingUp.approval === 'REJECTED' ? tx('{title} needs changes', { title: settingUp.title }) : settingUp.approval === 'PENDING' ? tx('{title} is awaiting approval', { title: settingUp.title }) : tx('Finish setting up {title}', { title: settingUp.title })}
                                     </Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{tx('Open the checklist to see what is left.')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{tx('Open the checklist to see what is left.')}</Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={18} color={theme.textDark} />
                             </Pressable>
@@ -178,7 +179,7 @@ export default function StartSelling() {
                     {owned.length > 0 ? (
                         <Pressable onPress={() => setAdding(false)} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4 }}>
                             <Ionicons name="chevron-back" size={16} color={theme.primary} />
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('Your businesses')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('Your businesses')}</Text>
                         </Pressable>
                     ) : null}
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 26 }}>{owned.length > 0 ? tx('Add a business') : tx('Start selling on WaziPOS')}</Text>
@@ -198,10 +199,10 @@ export default function StartSelling() {
                         const active = step === s.n;
                         return (
                             <View key={s.n} className="flex-1 flex-row items-center rounded-2xl px-3 py-2.5" style={{ gap: 8, backgroundColor: active ? `${theme.primary}12` : theme.panel, borderWidth: 1, borderColor: active ? theme.primary : border }}>
-                                <View className="w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: s.done ? '#10b981' : active ? theme.primary : border }}>
-                                    {s.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 12 }}>{s.n}</Text>}
+                                <View className="w-6 h-6 rounded-full items-center justify-center" style={{ backgroundColor: s.done ? C.primary : active ? theme.primary : border }}>
+                                    {s.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : <Text style={{ color: '#fff', fontFamily: theme.font.bold, fontSize: 13 }}>{s.n}</Text>}
                                 </View>
-                                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{s.label}</Text>
+                                <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{s.label}</Text>
                             </View>
                         );
                     })}
@@ -305,7 +306,7 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                 <View style={{ gap: 14 }}>
                     <View style={{ gap: 4 }}>
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 17 }}>{tx('Your passport')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {tx('Your phone, passport number and a photo of the passport page with your details. WaziPOS checks it before approving your business.')}
                         </Text>
                     </View>
@@ -323,31 +324,31 @@ function PassportStep({ readiness, onSaved, onNationalId }: { readiness: SellerR
                             if (picked) setDoc(picked);
                         }}
                         className="flex-row items-center rounded-2xl p-3"
-                        style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: doc || onFile ? '#10b981' : theme.primary, gap: 12 }}
+                        style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: doc || onFile ? C.strong : theme.primary, gap: 12 }}
                     >
                         <View className="rounded-xl items-center justify-center overflow-hidden" style={{ width: 88, height: 58, backgroundColor: `${theme.primary}10` }}>
                             {shown ? <Image source={{ uri: shown }} style={{ width: 88, height: 58 }} /> : <Ionicons name="camera-outline" size={24} color={theme.primary} />}
                         </View>
                         <View className="flex-1" style={{ gap: 2 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                 {doc ? tx('Document ready to upload') : onFile ? tx('Document on file') : tx('Upload your ID / passport *')}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {doc ? tx('{name} — tap to change', { name: doc.name }) : onFile ? tx('Tap to upload a newer copy') : tx('A clear photo of the page with your details. Required.')}
                             </Text>
                         </View>
                     </Pressable>
                     {errors.length ? (
-                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 3 }}>
+                        <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1), gap: 3 }}>
                             {errors.map((e) => (
-                                <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>• {e}</Text>
+                                <Text key={e} style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>• {e}</Text>
                             ))}
                         </View>
                     ) : null}
-                    {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{note}</Text> : null}
+                    {note ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{note}</Text> : null}
                     <SheetButton label={tx('Save & continue')} icon="arrow-forward" loading={f.isSubmitting} loadingLabel={tx('Saving…')} onPress={() => f.handleSubmit()} />
                     <Pressable onPress={onNationalId} hitSlop={8} style={{ alignSelf: 'center' }}>
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{tx('Use my Kenyan national ID instead')}</Text>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{tx('Use my Kenyan national ID instead')}</Text>
                     </Pressable>
                 </View>
             )}
@@ -390,10 +391,10 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
 
     return (
         <View style={{ gap: 8 }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.5 }}>{required ? tx('BUSINESS LOCATION *') : tx('BUSINESS LOCATION (OPTIONAL)')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.5 }}>{required ? tx('BUSINESS LOCATION *') : tx('BUSINESS LOCATION (OPTIONAL)')}</Text>
             <View className="flex-row rounded-2xl p-3" style={{ gap: 10, backgroundColor: `${theme.primary}0d`, borderWidth: 1, borderColor: `${theme.primary}33` }}>
                 <Ionicons name="location" size={18} color={theme.primary} style={{ marginTop: 1 }} />
-                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                     {retail
                         ? tx('Create a shop or pharmacy while you are standing in it, then tap "Use my current location". Buyers nearby, the shop front and deliveries all find you by this pin.')
                         : tx('Set where the business operates from — ideally while you are there, using "Use my current location". Deliveries are priced from this pin.')}
@@ -401,7 +402,7 @@ function BusinessLocation({ pin, onChange, retail, required = true }: { pin: Lat
             </View>
             <SheetButton label={pin && accuracy !== null ? tx('Update to my current location') : tx('Use my current location')} icon="navigate-outline" variant="secondary" loading={locating} loadingLabel={tx('Locating…')} onPress={() => void useHere()} />
             {pin && accuracy !== null ? (
-                <Text style={{ color: accuracy > 100 ? '#d97706' : '#10b981', fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                <Text style={{ color: accuracy > 100 ? C.quiet : C.strong, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {accuracy > 100
                         ? tx('Accurate to about {accuracy} m — move closer to a window or outdoors and try again, or adjust the pin.', { accuracy: Math.round(accuracy) })
                         : tx('Located to within about {accuracy} m.', { accuracy: Math.round(accuracy) })}
@@ -467,12 +468,12 @@ function EmailGate({ hasEmail, onConfirmed }: { hasEmail: boolean; onConfirmed: 
                 <Ionicons name="mail-outline" size={20} color={theme.primary} />
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{tx('Confirm your email first')}</Text>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 13, lineHeight: 19 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.regular, fontSize: 14, lineHeight: 19 }}>
                 {hasEmail
                     ? tx('A business needs a confirmed email. Open the link we emailed you, then come back here.')
                     : tx('A business needs a confirmed email. Add your email address to your profile, then open the link we send.')}
             </Text>
-            {msg ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{msg}</Text> : null}
+            {msg ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{msg}</Text> : null}
             {hasEmail ? (
                 <View className="flex-row" style={{ gap: 10 }}>
                     <SheetButton label={tx('I\'ve opened it')} variant="secondary" loading={busy === 'check'} loadingLabel={tx('Checking…')} disabled={!!busy} onPress={() => void check()} grow />
@@ -583,19 +584,19 @@ export function BusinessStep({
                                 {BUSINESS_STEPS.map((s, i) => (
                                     <Pressable key={s.key} disabled={i >= step} onPress={() => setStep(i)} style={{ flex: 1, gap: 6 }}>
                                         <View style={{ height: 5, borderRadius: 3, backgroundColor: i <= step ? theme.primary : border }} />
-                                        <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                                        <Text numberOfLines={1} style={{ color: i === step ? theme.primary : theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                                             {tr(s.label)}
                                         </Text>
                                     </Pressable>
                                 ))}
                             </View>
                             <View className="flex-row items-center justify-between gap-3" style={{ gap: 8 }}>
-                                <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text numberOfLines={1} style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {tx('Step {value} of {count}', { value: step + 1, count: BUSINESS_STEPS.length })}
                                     {who ? tx(' · Owner: {who}', { who }) : ''}
                                 </Text>
                                 <Pressable onPress={onEditProfile} hitSlop={8}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{tx('My details')}</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{tx('My details')}</Text>
                                 </Pressable>
                             </View>
                         </View>
@@ -617,7 +618,7 @@ export function BusinessStep({
                                 {popular.length && kinds.length > popular.length ? (
                                     <Pressable onPress={() => setAllKinds((v) => !v)} hitSlop={8} className="flex-row items-center self-start" style={{ gap: 4, marginTop: -4 }}>
                                         <Ionicons name={allKinds ? 'chevron-up' : 'chevron-down'} size={15} color={theme.primary} />
-                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                             {allKinds ? tx('Fewer kinds') : tx('More kinds ({count}): wholesale, transport, services…', { count: kinds.length - popular.length })}
                                         </Text>
                                     </Pressable>
@@ -672,8 +673,8 @@ export function BusinessStep({
                                             className="flex-row items-center px-3.5 py-3"
                                             style={{ gap: 10, borderTopWidth: i ? 1 : 0, borderColor: border }}
                                         >
-                                            <Text style={{ width: 88, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{r.k}</Text>
-                                            <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                            <Text style={{ width: 88, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{r.k}</Text>
+                                            <Text numberOfLines={2} style={{ flex: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                                                 {r.v}
                                             </Text>
                                             <Ionicons name="create-outline" size={15} color={theme.textDark} />
@@ -684,9 +685,9 @@ export function BusinessStep({
                         ) : null}
 
                         {errors.length ? (
-                            <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(244,63,94,0.10)', gap: 3 }}>
+                            <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: C.a(C.danger, 0.1), gap: 3 }}>
                                 {errors.map((e) => (
-                                    <Text key={e} style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                                    <Text key={e} style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                         • {e}
                                     </Text>
                                 ))}
@@ -724,7 +725,7 @@ function StepTitle({ theme, title, text }: { theme: any; title: string; text: st
     return (
         <View style={{ gap: 4 }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 19, letterSpacing: -0.2 }}>{title}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>
         </View>
     );
 }

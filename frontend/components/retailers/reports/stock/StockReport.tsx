@@ -3,6 +3,7 @@
 // What's on the shelf: value at cost and retail, margin, slow movers and
 // expiring lines, by category and per product. Kept on the device.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, formatDate, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import { usePaged } from '@/hooks/useCachedList';
@@ -92,7 +93,7 @@ const config: AdminListConfig<StockProductRow> = {
     badgesOf: badges,
     metaOf: (p) => t("{value} units · {value2}", { value: num(p.units), value2: p.last_sale ? `last sold ${formatDate(p.last_sale)}` : 'never sold' }),
     metaIcon: 'layers-outline',
-    metricOf: (p) => ({ value: money(p.retail_value), label: t("{value} margin", { value: pct(p.margin_percent) }), color: '#10b981' }),
+    metricOf: (p) => ({ value: money(p.retail_value), label: t("{value} margin", { value: pct(p.margin_percent) }), color: C.strong }),
     primaryColumn: { label: 'Product', flex: 2 },
     columns: [
         { key: 'cat', label: 'Category', flex: 1.2, render: (p) => p.category || '—' },
@@ -144,7 +145,7 @@ export default function StockReport() {
                 onPressItem={setViewing}
                 stats={[
                     { label: t('Cost value'), value: money(k?.cost_value) },
-                    { label: t('Retail value'), value: money(k?.retail_value), color: '#10b981' },
+                    { label: t('Retail value'), value: money(k?.retail_value), color: C.strong },
                     { label: t('Margin'), value: `${money(k?.potential_margin)} · ${pct(k?.margin_percent)}` },
                     { label: t('Units'), value: num(k?.total_units) },
                 ]}

@@ -6,6 +6,7 @@
 // each leg's cost and the total, plus "I'll collect it". Choosing saves the
 // option; its total becomes the order's delivery fee, paid with the order.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type DeliveryOption, type DeliveryOptionsResult } from '@/api/deliveriesApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { useRetailerOrdersSync } from '@/context/RetailerOrdersSyncContext';
@@ -149,7 +150,7 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                             {courier ? t('Courier · {value}', { value: via || t('courier') }) : t('Delivered to you · {value}', { value: via || t('delivery') })}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {courier ? t('Collect at {value}', { value: opt.collection_point?.title ?? t('the courier office nearest you') }) : t('Straight to your shop')}
                             {priceBasis(opt) ? ` · ${priceBasis(opt)}` : ''}
                         </Text>
@@ -160,7 +161,7 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
                     {opt.legs.map((leg, i) => (
                         <View key={i} className="flex-row items-center gap-2">
                             <Ionicons name={LEG_ICONS[leg.kind] ?? 'navigate-outline'} size={14} color={theme.textDark} />
-                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={2}>
+                            <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                                 {/* Long haul: the buyer picks only where to collect; the seller decides how it reaches the courier. */}
                                 {leg.kind === 'LOCAL'
                                         ? t('The seller arranges it (walking, rider or vehicle) · {distance_km} km', { distance_km: Number(leg.distance_km).toLocaleString() })
@@ -170,7 +171,7 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
                                         ? t('{value} to {value2} · {distance_km} km', { value: leg.provider_title ?? t('Courier'), value2: leg.to_title ?? t('your office'), distance_km: Number(leg.distance_km).toLocaleString() })
                                         : t('{label}{value} · {provider_title} · {mode_label} · {distance_km} km', { label: leg.label, value: leg.to_title ? ` (${leg.to_title})` : '', provider_title: leg.provider_title, mode_label: leg.mode_label.toLowerCase(), distance_km: Number(leg.distance_km).toLocaleString() })}
                             </Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('KES {cost}', { cost: formatKES(leg.cost) })}</Text>
                         </View>
                     ))}
                 </View>
@@ -182,9 +183,9 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
     return (
         <View style={{ gap: 8 }}>
             <View className="flex-row items-center justify-between gap-3">
-                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('HOW DO YOU WANT IT?')}</Text>
+                <Text style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('HOW DO YOU WANT IT?')}</Text>
                 {data?.chargeable_weight_kg ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('{chargeable_weight_kg} kg', { chargeable_weight_kg: Number(data.chargeable_weight_kg).toLocaleString() })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('{chargeable_weight_kg} kg', { chargeable_weight_kg: Number(data.chargeable_weight_kg).toLocaleString() })}</Text>
                 ) : null}
             </View>
 
@@ -195,24 +196,24 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
                     {radio(selected === PICKUP, PICKUP)}
                     <View className="flex-1 min-w-0">
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('I\'ll collect it')}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('From')} {order.wholesaler_title || t('the wholesaler')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('From')} {order.wholesaler_title || t('the wholesaler')}</Text>
                     </View>
-                    <Text style={{ color: '#10b981', fontFamily: theme.font.bold, fontSize: 14 }}>{t('Free')}</Text>
+                    <Text style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Free')}</Text>
                 </View>,
             )}
 
             {loading ? (
                 <View className="flex-row items-center gap-2 py-2">
                     <ActivityIndicator size="small" color={theme.primary} />
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Finding delivery options for your location…')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Finding delivery options for your location…')}</Text>
                 </View>
             ) : loadError ? (
                 <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{loadError}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{loadError}</Text>
                 </View>
             ) : data && data.options.length === 0 ? (
                 <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {data.unavailable_reason || t('No delivery to your location yet. You can collect the order.')}
                     </Text>
                 </View>
@@ -220,9 +221,9 @@ export function DeliveryOptionsPicker({ order, editable }: Props) {
                 data?.options.map(renderOption)
             )}
 
-            {saveError ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{saveError}</Text> : null}
+            {saveError ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{saveError}</Text> : null}
             {!editable ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{t('The delivery choice is fixed once payment starts.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('The delivery choice is fixed once payment starts.')}</Text>
             ) : null}
         </View>
     );

@@ -47,7 +47,7 @@ export function JoinRequests({ onAccepted }: { onAccepted: () => void }) {
     };
     if (error) return <Banner tone="danger" text={error} action={{ label: 'Try again', onPress: () => void reload() }} />;
     if (!data?.requests.length) return null;
-    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{text}</Text>;
+    const small = (text: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{text}</Text>;
     return (
         <Section title={t('Matatus asking to join')}>
             {data.requests.map((r) => (

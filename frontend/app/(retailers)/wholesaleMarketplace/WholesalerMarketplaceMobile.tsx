@@ -23,6 +23,7 @@
 // All indent mutations route through `useIndentBridge`, so an item
 // added here is visible on any other device once the WS frame lands.
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { useAuth } from '@/context/AuthContext';
 import type { RetailerIndentItem } from '@/databases/types';
@@ -141,8 +142,8 @@ export default function WholesalerMarketplaceMobile({
         if (currentOpenIndent) setCartSuccess(null);
     }, [currentOpenIndent?.remote_id]);
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const subtleBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
 
     /* ── Categories ────────────────────────────────────────── */
 
@@ -328,7 +329,7 @@ export default function WholesalerMarketplaceMobile({
                     style={{
                         marginLeft: 5,
                         fontFamily: theme.font.medium,
-                        fontSize: 10,
+                        fontSize: 12,
                         color: active
                             ? 'rgba(255,255,255,0.85)'
                             : theme.textDark,
@@ -409,7 +410,7 @@ export default function WholesalerMarketplaceMobile({
                             numberOfLines={1}
                             style={{
                                 fontFamily: theme.font.regular,
-                                fontSize: 11,
+                                fontSize: 12.5,
                                 color: theme.textDark,
                             }}
                         >
@@ -636,7 +637,7 @@ export default function WholesalerMarketplaceMobile({
                             {inStockOnly && (
                                 <Text
                                     style={{
-                                        fontSize: 8,
+                                        fontSize: 11,
                                         color: theme.primary,
                                         fontFamily:
                                             theme.font.bold,
@@ -650,7 +651,7 @@ export default function WholesalerMarketplaceMobile({
                         <Text
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: inStockOnly
                                     ? '#fff'
                                     : theme.textDark,
@@ -873,8 +874,8 @@ export default function WholesalerMarketplaceMobile({
                             paddingHorizontal: 5,
                             backgroundColor:
                                 pendingOpCount > 0
-                                    ? '#f59e0b'
-                                    : '#dc2626',
+                                    ? C.quietFill
+                                    : C.dangerFill,
                             borderWidth: 2,
                             borderColor: theme.background,
                             alignItems: 'center',
@@ -884,7 +885,7 @@ export default function WholesalerMarketplaceMobile({
                         <Text
                             style={{
                                 fontFamily: theme.font.bold,
-                                fontSize: 10,
+                                fontSize: 12,
                                 color: '#fff',
                                 lineHeight: 12,
                             }}

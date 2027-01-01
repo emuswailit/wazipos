@@ -1,5 +1,6 @@
 // components/retailers/customerOrders/CustomerOrdersWebView.tsx
 
+import { C } from '@/utils/looks';
 import { SearchBar } from '@/components/common/SearchBar';
 import { isTrueFlag } from '@/utils/flags';
 import { PaginationBar, type PageSize } from '@/components/common/PaginationBar';
@@ -179,18 +180,18 @@ interface StatusTint {
 }
 
 const STATUS_TINTS: Record<string, StatusTint> = {
-    DRAFT: { bg: 'rgba(148,163,184,0.15)', fg: '#94a3b8' },
-    PENDING: { bg: 'rgba(251,191,36,0.15)', fg: '#f59e0b' },
-    CONFIRMED: { bg: 'rgba(59,130,246,0.15)', fg: '#3b82f6' },
-    PROCESSING: { bg: 'rgba(124,58,237,0.15)', fg: '#7c3aed' },
-    PACKED: { bg: 'rgba(124,58,237,0.15)', fg: '#7c3aed' },
-    READY: { bg: 'rgba(59,130,246,0.15)', fg: '#3b82f6' },
-    COLLECTED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    DISPATCHED: { bg: 'rgba(3,105,161,0.15)', fg: '#0369a1' },
-    DELIVERED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    COMPLETED: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    COMPLETE: { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' },
-    CANCELLED: { bg: 'rgba(244,63,94,0.12)', fg: '#f43f5e' },
+    DRAFT: { bg: 'rgba(148,163,184,0.15)', get fg() { return C.subtle; } },
+    PENDING: { get bg() { return C.a(C.quiet, 0.15); }, get fg() { return C.quiet; } },
+    CONFIRMED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    PROCESSING: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    PACKED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    READY: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    COLLECTED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    DISPATCHED: { get bg() { return C.a(C.strong, 0.15); }, get fg() { return C.strong; } },
+    DELIVERED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    COMPLETED: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    COMPLETE: { get bg() { return C.a(C.strong, 0.12); }, get fg() { return C.strong; } },
+    CANCELLED: { get bg() { return C.a(C.danger, 0.12); }, get fg() { return C.danger; } },
 };
 
 export function statusTint(status: string): StatusTint {
@@ -198,7 +199,7 @@ export function statusTint(status: string): StatusTint {
     return (
         STATUS_TINTS[key] ?? {
             bg: 'rgba(148,163,184,0.15)',
-            fg: '#94a3b8',
+            fg: C.subtle,
         }
     );
 }
@@ -245,8 +246,8 @@ export function PaymentPill({
 }) {
     const { theme } = useAuth();
     const tint = paid
-        ? { bg: 'rgba(16,185,129,0.12)', fg: '#10b981' }
-        : { bg: 'rgba(244,63,94,0.12)', fg: '#f43f5e' };
+        ? { bg: C.a(C.strong, 0.12), fg: C.strong }
+        : { bg: C.a(C.danger, 0.12), fg: C.danger };
 
     return (
         <View
@@ -288,12 +289,11 @@ function customerInitials(name?: string | null): string {
 }
 
 /** Stable pastel colour per customer so avatars are easy to tell apart. */
-const AVATAR_TINTS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316'];
 function avatarTint(seed?: string | null): string {
     const s = String(seed || '');
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return AVATAR_TINTS[h % AVATAR_TINTS.length];
+    return h % 2 ? C.strong : C.quiet;
 }
 
 export function Avatar({ name, size = 32 }: { name?: string | null; size?: number }) {
@@ -335,12 +335,12 @@ export function UploadStatus({
 
     const error: string = String((order as any).sync_error || '').trim();
     const failed = !!error;
-    const color = failed ? '#e11d48' : '#b45309';
+    const color = failed ? C.danger : C.quiet;
 
     return (
         <View className="flex-row items-center gap-1.5 mt-1 flex-wrap">
             <Ionicons name={failed ? 'alert-circle' : 'cloud-upload-outline'} size={13} color={color} />
-            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 11, flexShrink: 1 }} numberOfLines={2}>
+            <Text style={{ color, fontFamily: theme.font.medium, fontSize: 12.5, flexShrink: 1 }} numberOfLines={2}>
                 {failed ? t('Upload failed: {error}', { error }) : t('Waiting to upload')}
             </Text>
             {failed && onRetry ? (
@@ -354,10 +354,10 @@ export function UploadStatus({
                     accessibilityLabel={t('Retry upload')}
                     hitSlop={6}
                     className="flex-row items-center gap-1 px-2 h-6 rounded-md border"
-                    style={{ borderColor: 'rgba(225,29,72,0.4)', opacity: retrying ? 0.5 : 1, ...webPointer }}
+                    style={{ borderColor: C.a(C.danger, 0.4), opacity: retrying ? 0.5 : 1, ...webPointer }}
                 >
-                    <Ionicons name="refresh" size={11} color="#e11d48" />
-                    <Text style={{ color: '#e11d48', fontFamily: theme.font.bold, fontSize: 11 }}>
+                    <Ionicons name="refresh" size={11} color={C.danger} />
+                    <Text style={{ color: C.danger, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                         {retrying ? t('Retrying…') : t('Retry')}
                     </Text>
                 </Pressable>
@@ -405,9 +405,9 @@ export function CustomerOrdersWebView({
     isUploading,
 }: CustomerOrdersViewProps) {
     const { theme, isDarkMode } = useAuth();
-    const borderColor = isDarkMode ? '#1e293b' : '#e2e8f0';
-    const headerBg = isDarkMode ? '#0b1220' : '#f8fafc';
-    const inputBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const headerBg = isDarkMode ? C.nightPanel : C.mist;
+    const inputBg = isDarkMode ? C.nightPanel : C.mist;
 
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState<PageSize>(25);
@@ -454,9 +454,9 @@ export function CustomerOrdersWebView({
                     <View className="flex-row items-center gap-1.5">
                         <View
                             className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: isConnected ? '#10b981' : '#f59e0b' }}
+                            style={{ backgroundColor: isConnected ? C.primary : C.quietFill }}
                         />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {isConnected ? t('Live') : t('Offline')}
                             {lastSynced ? ` · ${lastSynced}` : ''}
                         </Text>
@@ -465,11 +465,11 @@ export function CustomerOrdersWebView({
                     <View className="flex-1" />
 
                     <InlineStat label={t('Orders')} value={counts.total.toLocaleString()} />
-                    <InlineStat label={t('Unpaid')} value={counts.unpaid.toLocaleString()} color={counts.unpaid > 0 ? '#f43f5e' : undefined} />
+                    <InlineStat label={t('Unpaid')} value={counts.unpaid.toLocaleString()} color={counts.unpaid > 0 ? C.danger : undefined} />
                     <InlineStat
                         label={hasActiveFilter ? t('Value (filtered)') : t('Value')}
                         value={`KES ${formatKES(totalValue)}`}
-                        color="#10b981"
+                        color={C.strong}
                     />
 
                     <Pressable
@@ -481,7 +481,7 @@ export function CustomerOrdersWebView({
                         style={{ backgroundColor: theme.primary, opacity: refreshing ? 0.6 : 1, ...webPointer }}
                     >
                         <Ionicons name="refresh" size={14} color="#fff" />
-                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text className="text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
                             {refreshing ? t('Refreshing…') : t('Refresh')}
                         </Text>
                     </Pressable>
@@ -506,12 +506,12 @@ export function CustomerOrdersWebView({
 
                         {hasActiveFilter ? (
                             <Pressable onPress={clearFilters} hitSlop={6} style={webPointer}>
-                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear')}</Text>
+                                <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Clear')}</Text>
                             </Pressable>
                         ) : null}
 
                         <View className="flex-1" />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {counts.visible.toLocaleString()} {counts.visible === 1 ? t('order') : t('orders')}
                         </Text>
                     </View>
@@ -545,7 +545,7 @@ export function CustomerOrdersWebView({
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }}>
                                     {hasActiveFilter ? t('No matching orders') : t('No customer orders yet')}
                                 </Text>
-                                <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                                     {hasActiveFilter ? t('Try a different search or filter.') : t('New orders will appear here as they arrive.')}
                                 </Text>
                                 {hasActiveFilter && (
@@ -554,7 +554,7 @@ export function CustomerOrdersWebView({
                                         className="mt-4 px-4 h-9 rounded-xl items-center justify-center border"
                                         style={{ borderColor, ...webPointer }}
                                     >
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>{t('Clear filters')}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Clear filters')}</Text>
                                     </Pressable>
                                 )}
                             </View>
@@ -603,10 +603,10 @@ function InlineStat({ label, value, color }: { label: string; value: string; col
     return (
         <View
             className="flex-row items-center gap-1.5 px-3 h-8 rounded-lg"
-            style={{ backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9' }}
+            style={{ backgroundColor: isDarkMode ? C.nightPanel : C.mist }}
         >
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{label}</Text>
-            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{value}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{label}</Text>
+            <Text style={{ color: color ?? theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
         </View>
     );
 }
@@ -622,7 +622,7 @@ export function MethodFilter({
     counts: Record<PaymentMethodFilter, number>;
 }) {
     const { theme, isDarkMode } = useAuth();
-    const idleBorder = isDarkMode ? '#1e293b' : '#e2e8f0';
+    const idleBorder = isDarkMode ? C.nightLine : C.line;
     return (
         <View className="flex-row flex-wrap items-center gap-1.5">
             {PAYMENT_METHOD_FILTERS.map((m) => {
@@ -641,10 +641,10 @@ export function MethodFilter({
                         }}
                     >
                         <Ionicons name={tr(PAYMENT_METHOD_ICONS[m])} size={13} color={active ? theme.primary : theme.textDark} />
-                        <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text style={{ color: active ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
                             {tr(PAYMENT_METHOD_LABELS[m])}
                         </Text>
-                        <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 11, opacity: 0.8 }}>
+                        <Text style={{ color: active ? theme.primary : theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, opacity: 0.8 }}>
                             {counts?.[m] ?? 0}
                         </Text>
                     </Pressable>
@@ -656,7 +656,7 @@ export function MethodFilter({
 
 function SegmentedFilter({ onlyUnpaid, onToggle, unpaid }: { onlyUnpaid: boolean; onToggle: () => void; unpaid: number }) {
     const { theme, isDarkMode } = useAuth();
-    const trackBg = isDarkMode ? '#0f172a' : '#f1f5f9';
+    const trackBg = isDarkMode ? C.nightLine : C.mist;
     const options = [
         { key: 'all', label: t('All'), active: !onlyUnpaid },
         { key: 'unpaid', label: unpaid > 0 ? t('Unpaid · {unpaid}', { unpaid }) : t('Unpaid'), active: onlyUnpaid },
@@ -676,7 +676,7 @@ function SegmentedFilter({ onlyUnpaid, onToggle, unpaid }: { onlyUnpaid: boolean
                         ...webPointer,
                     }}
                 >
-                    <Text style={{ color: o.active ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>
+                    <Text style={{ color: o.active ? theme.text : theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>
                         {o.label}
                     </Text>
                 </Pressable>
@@ -702,7 +702,7 @@ function HeaderCell({
                 textAlign: align,
                 color: theme.textDark,
                 fontFamily: theme.font.bold,
-                fontSize: 11,
+                fontSize: 12.5,
                 letterSpacing: 0.4,
                 textTransform: 'uppercase',
                 paddingRight: align === 'right' ? 0 : 12,
@@ -734,7 +734,7 @@ function Row({
     const { theme, isDarkMode } = useAuth();
     const [hovered, setHovered] = useState(false);
 
-    const borderColor = isDarkMode ? '#1e293b' : '#f1f5f9';
+    const borderColor = isDarkMode ? C.nightLine : C.mist;
     const hoverBg = isDarkMode ? 'rgba(148,163,184,0.06)' : 'rgba(15,23,42,0.025)';
     const paid = toBool(item.is_paid);
     const itemCount = orderItemCount(item);
@@ -758,12 +758,12 @@ function Row({
             {/* Order # + date */}
             <View style={{ flex: COLS.order, paddingRight: 12 }}>
                 <View className="flex-row items-center gap-1.5">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                         {orderRef(item)}
                     </Text>
-                    {pendingUpload ? <Ionicons name="cloud-upload-outline" size={13} color="#f59e0b" /> : null}
+                    {pendingUpload ? <Ionicons name="cloud-upload-outline" size={13} color={C.quiet} /> : null}
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2 }} numberOfLines={1}>
                     {formatDate(item.created)}
                 </Text>
                 <UploadStatus order={item} onRetry={onRetryUpload} retrying={isUploading} />
@@ -773,11 +773,11 @@ function Row({
             <View style={{ flex: COLS.customer, paddingRight: 12 }} className="flex-row items-center gap-2.5">
                 <Avatar name={item.customer_name} size={32} />
                 <View className="flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                         {item.customer_name || t('Walk-in Customer')}
                     </Text>
                     {item.customer_phone ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 1 }} numberOfLines={1}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 1 }} numberOfLines={1}>
                             {item.customer_phone}
                         </Text>
                     ) : null}
@@ -786,7 +786,7 @@ function Row({
 
             {/* Items */}
             <Text
-                style={{ flex: COLS.items, textAlign: 'center', color: theme.text, fontFamily: theme.font.medium, fontSize: 13, paddingRight: 12 }}
+                style={{ flex: COLS.items, textAlign: 'center', color: theme.text, fontFamily: theme.font.medium, fontSize: 14, paddingRight: 12 }}
                 numberOfLines={1}
             >
                 {itemCount}
@@ -794,7 +794,7 @@ function Row({
 
             {/* Method */}
             <Text
-                style={{ flex: COLS.method, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, paddingRight: 12 }}
+                style={{ flex: COLS.method, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, paddingRight: 12 }}
                 numberOfLines={1}
             >
                 {item.selected_payment_method_title || '—'}
@@ -817,7 +817,7 @@ function Row({
 
             {/* Amount */}
             <Text
-                style={{ flex: COLS.amount, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}
+                style={{ flex: COLS.amount, textAlign: 'right', color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}
                 numberOfLines={1}
             >
                 {t('KES {orderAmount}', { orderAmount: formatKES(orderAmount(item)) })}

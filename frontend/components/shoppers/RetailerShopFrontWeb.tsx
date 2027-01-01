@@ -1,4 +1,5 @@
 // components/shoppers/RetailerShopFrontWeb.tsx
+import { C } from '@/utils/looks';
 import FollowButton from "@/components/broadcasts/FollowButton";
 import { Button } from '@/components/common/Button';
 import { ScreenTitle } from '@/components/common/ScreenTitle';
@@ -92,7 +93,7 @@ const GRID_GAP_MOBILE = 14;
 const HOVER_SCALE = 1.12;
 const HOVER_OUT_DELAY_MS = 60;
 const IMAGE_ASPECT_RATIO = 0.65;
-const SUCCESS = "#16a34a";
+
 const NARROW_COLUMNS = 2;
 
 const SORTS: { key: InventorySortKey; label: string }[] = [
@@ -114,7 +115,7 @@ const ProductImage: React.FC<{
         setErrored(false);
     }, [uri]);
     const showImage = uri && !errored;
-    const backdrop = isDarkMode ? "#111827" : "#f4f6f8";
+    const backdrop = isDarkMode ? C.nightPanel : C.mist;
 
     return (
         <View
@@ -216,19 +217,19 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
 
     const ctaBackground = outOfStock
         ? isDarkMode
-            ? "#1e293b"
-            : "#e2e8f0"
+            ? C.nightField
+            : C.line
         : onCart
-            ? SUCCESS
+            ? C.strong
             : isWeb && hovered
                 ? theme.primary
                 : isDarkMode
-                    ? "#1e40af"
+                    ? C.primary
                     : theme.primary;
     const ctaForeground = outOfStock
         ? isDarkMode
-            ? "#475569"
-            : "#94a3b8"
+            ? C.quiet
+            : C.subtle
         : "#fff";
     const ctaLabel = outOfStock
         ? tx('Unavailable')
@@ -289,8 +290,8 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                         <View
                             className="absolute top-2 left-2 px-2 py-1 rounded-full"
                             style={{
-                                backgroundColor: "#dc2626",
-                                shadowColor: "#dc2626",
+                                backgroundColor: C.dangerFill,
+                                shadowColor: C.danger,
                                 shadowOffset: { width: 0, height: 2 },
                                 shadowOpacity: 0.3,
                                 shadowRadius: 4,
@@ -308,8 +309,8 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                         <View
                             className="absolute top-2 right-2 min-w-[28px] h-7 rounded-full px-2 flex-row items-center justify-center"
                             style={{
-                                backgroundColor: SUCCESS,
-                                shadowColor: SUCCESS,
+                                backgroundColor: C.primary,
+                                shadowColor: C.strong,
                                 shadowOffset: { width: 0, height: 2 },
                                 shadowOpacity: 0.3,
                                 shadowRadius: 4,
@@ -335,7 +336,7 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                         >
                             <View
                                 className="px-2.5 py-1 rounded-full"
-                                style={{ backgroundColor: "#dc2626" }}
+                                style={{ backgroundColor: C.dangerFill }}
                             >
                                 <Text
                                     className="text-[10px] font-bold text-white tracking-widest uppercase"
@@ -372,7 +373,7 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                             className="text-[15px] font-bold tracking-tight"
                             style={{
                                 fontFamily: theme.font.bold,
-                                color: hasDiscount ? "#dc2626" : theme.text,
+                                color: hasDiscount ? C.danger : theme.text,
                             }}
                         >
                             {tx('KES {price}', { price: price.toFixed(0) })}
@@ -404,10 +405,10 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                             className="w-1.5 h-1.5 rounded-full mr-1.5"
                             style={{
                                 backgroundColor: outOfStock
-                                    ? "#dc2626"
+                                    ? C.dangerFill
                                     : lowStock
-                                        ? "#f59e0b"
-                                        : SUCCESS,
+                                        ? C.quietFill
+                                        : C.strong,
                             }}
                         />
                         <Text
@@ -415,9 +416,9 @@ const ProductCardBase: React.FC<ProductCardProps> = ({
                             style={{
                                 fontFamily: theme.font.medium,
                                 color: outOfStock
-                                    ? "#dc2626"
+                                    ? C.danger
                                     : lowStock
-                                        ? "#f59e0b"
+                                        ? C.quiet
                                         : theme.textDark,
                                 opacity: outOfStock || lowStock ? 1 : 0.85,
                             }}
@@ -473,7 +474,7 @@ const CategoriesRail: React.FC<{
     theme: AppTheme;
     isDarkMode: boolean;
 }> = ({ categories, selected, onSelect, theme, isDarkMode }) => {
-    const borderColor = isDarkMode ? "#1e293b" : "#e8edf2";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
     const all = categories.find((c) => c.name === "All");
     const rest = categories.filter((c) => c.name !== "All");
 
@@ -489,11 +490,11 @@ const CategoriesRail: React.FC<{
                 activeOpacity={0.8}
                 className={`flex-row items-center px-4 py-2.5 cursor-pointer ${!isFirst ? "border-t" : ""}`}
                 style={{
-                    borderTopColor: isDarkMode ? "#111827" : "#f4f6f8",
+                    borderTopColor: isDarkMode ? C.nightLine : C.mist,
                     backgroundColor: active
                         ? isDarkMode
-                            ? "rgba(59,130,246,0.08)"
-                            : "rgba(0,86,179,0.05)"
+                            ? C.a(C.strong, 0.08)
+                            : C.a(C.strong, 0.05)
                         : "transparent",
                 }}
             >
@@ -659,9 +660,9 @@ export default function RetailerShopFrontWeb({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cart.plan?.id, status, products]);
 
-    const borderColor = isDarkMode ? "#1e293b" : "#e8edf2";
-    const subtleBg = isDarkMode ? "#0f172a" : "#f1f5f9";
-    const subtleBorder = isDarkMode ? "#1e293b" : "#e2e8f0";
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const subtleBg = isDarkMode ? C.nightPanel : C.mist;
+    const subtleBorder = isDarkMode ? C.nightLine : C.line;
     const showThreeColumn = isDesktopWeb && windowWidth >= THREE_COLUMN_BREAKPOINT;
 
     const { H_PADDING, GRID_GAP } = useMemo(() => {
@@ -891,7 +892,7 @@ export default function RetailerShopFrontWeb({
                                 {/* Follow = favourite + consent to its messages (components/broadcasts). */}
                                 {retailerId ? <FollowButton entityId={String(retailerId)} entityTitle={retailerName ?? tx('this shop')} source="shop_front" compact /> : null}
                                 <View className="px-3 py-1.5 rounded-full" style={{ backgroundColor: subtleBg }}>
-                                    <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 12 }}>{tx('{count}{value} items', { count: filtered.length, value: filtered.length !== products.length ? ` / ${products.length}` : "" })}
+                                    <Text style={{ fontFamily: theme.font.semibold, color: theme.textDark, fontSize: 13 }}>{tx('{count}{value} items', { count: filtered.length, value: filtered.length !== products.length ? ` / ${products.length}` : "" })}
                                     </Text>
                                 </View>
                             </View>

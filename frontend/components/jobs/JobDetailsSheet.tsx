@@ -4,6 +4,7 @@
 // same sheet). Details are saved on the device, so a job opened before still
 // shows offline; applying needs a connection and says so.
 
+import { C } from '@/utils/looks';
 import jobsApi, { type CvSummary, type JobCard, type JobDetails } from '@/api/jobsApi';
 import { useRouter } from 'expo-router';
 import { pickImage } from '@/components/common/imagePicker';
@@ -150,13 +151,13 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
                         <View style={{ padding: 14, borderRadius: 16, backgroundColor: `${toneColor(theme, APP_STATUS_META[mine.status].tone)}14`, gap: 4 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Your application · {label}', { label: APP_STATUS_META[mine.status].label })}</Text>
                             {mine.status === 'INTERVIEW' && mine.interview_at ? (
-                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                                     {t('Interview {dateTime}{value}', { dateTime: fmtDateTime(mine.interview_at), value: mine.interview_location ? ` · ${mine.interview_location}` : '' })}
                                 </Text>
                             ) : (
-                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t('Sent {created} · we\'ll tell you by email and notification when it moves.', { created: fmtDate(mine.created, true) })}</Text>
+                                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{t('Sent {created} · we\'ll tell you by email and notification when it moves.', { created: fmtDate(mine.created, true) })}</Text>
                             )}
-                            {mine.message ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 13, marginTop: 4 }}>“{mine.message}”</Text> : null}
+                            {mine.message ? <Text style={{ color: theme.text, fontFamily: theme.font.regular, fontSize: 14, marginTop: 4 }}>“{mine.message}”</Text> : null}
                         </View>
                     ) : null}
 
@@ -179,9 +180,9 @@ export default function JobDetailsSheet({ visible, advertId, code, initial, onCl
                     <Section title={t('What we\'re looking for')} body={job?.requirements} />
                     <Section title={t('Benefits')} body={job?.benefits} />
                     {job && job.is_open && !job.is_employer ? (
-                        <Pressable onPress={() => { onClose(); router.push(`/myCv?advert=${job.id}&title=${encodeURIComponent(job.title)}` as any); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: '#8b5cf614', ...pointer }}>
-                            <Sparkles size={18} color="#8b5cf6" />
-                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t('Tailor my CV to this job with the AI assistant')}</Text>
+                        <Pressable onPress={() => { onClose(); router.push(`/myCv?advert=${job.id}&title=${encodeURIComponent(job.title)}` as any); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: C.a(C.strong, 0.08), ...pointer }}>
+                            <Sparkles size={18} color={C.strong} />
+                            <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{t('Tailor my CV to this job with the AI assistant')}</Text>
                         </Pressable>
                     ) : null}
                 </View>
@@ -198,8 +199,8 @@ function Fact({ icon: Icon, label, value }: { icon: any; label: string; value: s
                 <Icon size={16} color={theme.primary} strokeWidth={2.2} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 10.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5, marginTop: 1 }}>{value}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12.5, letterSpacing: 0.5, textTransform: 'uppercase' }}>{label}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5, marginTop: 1 }}>{value}</Text>
             </View>
         </View>
     );
@@ -307,7 +308,7 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
         <View style={{ gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16, backgroundColor: theme.primarySoft }}>
                 <Briefcase size={18} color={theme.primary} />
-                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={2}>
+                <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={2}>
                     {job.title} · {job.entity.title}
                 </Text>
                 <Pressable onPress={onBack} hitSlop={8} accessibilityLabel={t('Back to the job')} style={pointer}>
@@ -335,30 +336,30 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
 
             {myCvs.length ? (
                 <View style={{ gap: 8 }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6 }}>{t('ATTACH YOUR WAZIPOS CV')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6 }}>{t('ATTACH YOUR WAZIPOS CV')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                         {[...myCvs.map((c) => ({ id: c.id as string | null, label: c.title })), { id: null, label: t('None') }].map((o) => {
                             const on = waziCv === o.id;
                             return (
                                 <Pressable key={o.id ?? 'none'} onPress={() => setWaziCv(o.id)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primarySoft : theme.panel, justifyContent: 'center', ...pointer }}>
-                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{o.label}</Text>
+                                    <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{o.label}</Text>
                                 </Pressable>
                             );
                         })}
                     </View>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5 }}>{t('The employer gets a link to view and print it.')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{t('The employer gets a link to view and print it.')}</Text>
                 </View>
             ) : (
                 <Pressable onPress={() => router.push('/myCv' as any)} style={{ ...pointer }}>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('No CV yet? Build one with the AI assistant →')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('No CV yet? Build one with the AI assistant →')}</Text>
                 </Pressable>
             )}
 
             <Pressable onPress={() => void pickCv()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: cv ? theme.success : theme.border, backgroundColor: cv ? `${theme.success}10` : 'transparent', ...pointer }}>
                 {cv ? <FileText size={20} color={theme.success} /> : <Paperclip size={20} color={theme.textMuted} />}
                 <View style={{ flex: 1 }}>
-                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{cv ? cv.name : t('Attach your CV (optional)')}</Text>
-                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{Platform.OS === 'web' ? t('PDF, Word or a photo · up to 5 MB') : t('A clear photo of your CV · up to 5 MB')}</Text>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={1}>{cv ? cv.name : t('Attach your CV (optional)')}</Text>
+                    <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{Platform.OS === 'web' ? t('PDF, Word or a photo · up to 5 MB') : t('A clear photo of your CV · up to 5 MB')}</Text>
                 </View>
                 {cv ? (
                     <Pressable onPress={() => setCv(null)} hitSlop={8} accessibilityLabel={t('Remove CV')} style={pointer}>
@@ -369,7 +370,7 @@ function ApplyForm({ job, user, onBack, onDone }: { job: JobDetails; user: any; 
 
             {error ? <InlineNotice tone="danger" message={error} /> : null}
             <PrimaryCTA label={isOnline ? t('Send application') : t('Offline — connect to send')} icon={Send} onPress={() => void submit()} loading={busy} disabled={!isOnline} />
-            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 11.5, textAlign: 'center' }}>{t('{title} sees your name, contacts and what you enter here.', { title: job.entity.title })}
+            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13, textAlign: 'center' }}>{t('{title} sees your name, contacts and what you enter here.', { title: job.entity.title })}
             </Text>
         </View>
     );

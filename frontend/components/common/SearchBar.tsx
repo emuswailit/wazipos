@@ -42,8 +42,8 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
     const [focused, setFocused] = useState(false);
 
     const height = size === 'sm' ? s.smallHeight : s.height;
-    const fill = isDarkMode ? '#0f172a' : '#f1f5f9';
-    const focusFill = isDarkMode ? '#0b1530' : '#ffffff';
+    const fill = theme.surfaceAlt;
+    const focusFill = theme.panel;
 
     return (
         <View
@@ -58,9 +58,9 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
                     flexDirection: 'row',
                     alignItems: 'center',
                     paddingHorizontal: s.padX,
-                    borderRadius: height / 2,
+                    borderRadius: 14,
                     borderWidth: 1.5,
-                    borderColor: focused ? theme.primary : isDarkMode ? '#1e293b' : 'transparent',
+                    borderColor: focused ? theme.primary : isDarkMode ? theme.border : 'transparent',
                     backgroundColor: focused ? focusFill : fill,
                     ...(grow ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}),
                     ...(maxWidth ? { maxWidth } : {}),
@@ -77,7 +77,7 @@ export const SearchBar = forwardRef<TextInput, SearchBarProps>(function SearchBa
                 value={value}
                 onChangeText={onChangeText}
                 placeholder={placeholder}
-                placeholderTextColor={isDarkMode ? '#64748b' : '#94a3b8'}
+                placeholderTextColor={theme.textSubtle}
                 autoFocus={autoFocus}
                 autoCorrect={false}
                 autoCapitalize="none"

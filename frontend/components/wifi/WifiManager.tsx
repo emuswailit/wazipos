@@ -11,6 +11,7 @@
 // Shared list kit (cards on phones, table on wide screens), details beside the
 // list on wide screens, each list kept on the device for offline viewing.
 
+import { C } from '@/utils/looks';
 import { apiError, isOk } from '@/api/deliveriesApi';
 import wifiApi, { DURATION_LABELS, lengthLabel, type Duration, type WifiPayment, type WifiRouter, type WifiSubscription, type WifiTariff } from '@/api/wifiApi';
 import { useAlert } from '@/components/common/AlertProvider';
@@ -36,7 +37,7 @@ import { Formik } from 'formik';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import * as Yup from 'yup';
-
+
 import { useListVariant } from '@/components/common/listScreen/tokens';
 import { t as tx } from '@/utils/i18n';
 export type WifiTab = 'ROUTERS' | 'PACKAGES' | 'SUBSCRIPTIONS' | 'PAYMENTS';
@@ -168,7 +169,7 @@ const paymentsConfig: AdminListConfig<WifiPayment> = {
     ],
     metaOf: (p) => when(p.created),
     metaIcon: 'time-outline',
-    metricOf: (p) => ({ value: kes(p.amount), label: p.telco || tx('Mobile money'), color: p.status === 'SUCCESS' ? '#10b981' : undefined }),
+    metricOf: (p) => ({ value: kes(p.amount), label: p.telco || tx('Mobile money'), color: p.status === 'SUCCESS' ? C.strong : undefined }),
     primaryColumn: { label: 'Package', flex: 1.4 },
     columns: [
         { key: 'device', label: 'Device', flex: 1.1, render: (p) => p.mac_address || '—' },
@@ -325,12 +326,12 @@ export default function WifiManager({ tab }: { tab: Tab }) {
             : tab === 'PACKAGES'
               ? [{ label: tx('On sale'), value: String(tariffs.items.filter((t) => on(t.is_active)).length) }, { label: tx('Packages'), value: String(tariffs.items.length) }]
               : tab === 'SUBSCRIPTIONS'
-                ? [{ label: tx('Connected'), value: String(subs.items.filter(live).length), color: '#10b981' }, { label: tx('All time'), value: String(subs.items.length) }]
+                ? [{ label: tx('Connected'), value: String(subs.items.filter(live).length), color: C.strong }, { label: tx('All time'), value: String(subs.items.length) }]
                 : [
-                      { label: tx('Today'), value: kes(received.filter((p) => new Date(p.created).toDateString() === today).reduce((s, p) => s + Number(p.amount || 0), 0)), color: '#10b981' },
+                      { label: tx('Today'), value: kes(received.filter((p) => new Date(p.created).toDateString() === today).reduce((s, p) => s + Number(p.amount || 0), 0)), color: C.strong },
                       { label: tx('All received'), value: kes(received.reduce((s, p) => s + Number(p.amount || 0), 0)) },
                       { label: tx('Paid to you'), value: kes(received.filter(isWithOwner).reduce((s, p) => s + Number((p.paid_direct ? p.amount : p.payout?.amount) || 0), 0)) },
-                      { label: paysLive.connected ? tx('Live') : tx('Offline'), value: paysLive.connected ? '●' : '○', color: paysLive.connected ? '#10b981' : undefined },
+                      { label: paysLive.connected ? tx('Live') : tx('Offline'), value: paysLive.connected ? '●' : '○', color: paysLive.connected ? C.strong : undefined },
                   ];
 
     return (

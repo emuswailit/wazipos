@@ -1,5 +1,6 @@
 // components/wholesalers/orders/RetailerOrderDetailsModal.tsx
 
+import { C } from '@/utils/looks';
 import { isTrueFlag } from '@/utils/flags';
 import SaleTax from '@/components/taxes/SaleTax';
 import { useAuth } from '@/context/AuthContext';
@@ -37,19 +38,19 @@ export function RetailerOrderDetailsModal({
 }: Props) {
     const { theme, isDarkMode } = useAuth();
 
-    const borderColor = isDarkMode ? '#334155' : '#e2e8f0';
-    const dividerColor = isDarkMode ? '#334155' : '#f1f5f9';
-    const subBg = isDarkMode ? '#0f172a' : '#f8fafc';
+    const borderColor = isDarkMode ? C.nightLine : C.line;
+    const dividerColor = isDarkMode ? C.nightLine : C.mist;
+    const subBg = isDarkMode ? C.nightPanel : C.mist;
 
     const [showAllItems, setShowAllItems] = useState(false);
 
     /* -------- Derived -------- */
     const status = String(order?.status ?? '').toUpperCase();
     const statusTint = useMemo(() => {
-        if (status === 'DELIVERED') return '#10b981';
-        if (status === 'CANCELLED') return '#ef4444';
-        if (status === 'DRAFT') return '#f59e0b';
-        if (status === 'APPROVED') return '#0ea5e9';
+        if (status === 'DELIVERED') return C.strong;
+        if (status === 'CANCELLED') return C.danger;
+        if (status === 'DRAFT') return C.quiet;
+        if (status === 'APPROVED') return C.strong;
         return theme.primary;
     }, [status, theme.primary]);
 
@@ -127,7 +128,7 @@ export function RetailerOrderDetailsModal({
                                         color: statusTint,
                                         fontFamily:
                                             theme.font.bold,
-                                        fontSize: 10,
+                                        fontSize: 12,
                                     }}
                                 >
                                     {status}
@@ -319,7 +320,7 @@ export function RetailerOrderDetailsModal({
                                             color: theme.primary,
                                             fontFamily:
                                                 theme.font.bold,
-                                            fontSize: 10,
+                                            fontSize: 12,
                                         }}
                                     >
                                         {showAllItems
@@ -420,7 +421,7 @@ export function RetailerOrderDetailsModal({
                                 style={{
                                     color: theme.textDark,
                                     fontFamily: theme.font.bold,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                 }}
                             >
                                 {t('Close')}
@@ -469,8 +470,8 @@ function OrderItemRow({
                         width: 40,
                         height: 40,
                         backgroundColor: isDarkMode
-                            ? '#1e293b'
-                            : '#e2e8f0',
+                            ? C.nightField
+                            : C.line,
                     }}
                 >
                     {thumbnail ? (
@@ -492,7 +493,7 @@ function OrderItemRow({
                         style={{
                             color: theme.text,
                             fontFamily: theme.font.bold,
-                            fontSize: 13,
+                            fontSize: 14,
                         }}
                     >
                         {item.product_title ||
@@ -506,7 +507,7 @@ function OrderItemRow({
                                     color: theme.textDark,
                                     fontFamily:
                                         theme.font.mono,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                 }}
                             >
                                 {t('Batch {batch}', { batch: item.batch })}
@@ -518,7 +519,7 @@ function OrderItemRow({
                                     color: theme.textDark,
                                     fontFamily:
                                         theme.font.mono,
-                                    fontSize: 10,
+                                    fontSize: 12,
                                 }}
                             >
                                 {t('Exp {expiry_date}', { expiry_date: item.expiry_date })}
@@ -533,7 +534,7 @@ function OrderItemRow({
                         style={{
                             color: theme.text,
                             fontFamily: theme.font.bold,
-                            fontSize: 13,
+                            fontSize: 14,
                         }}
                     >{t('{purchased_quantity} × KES {unitPrice}', { purchased_quantity: item.purchased_quantity, unitPrice: unitPrice.toFixed(2) })}
                     </Text>
@@ -541,7 +542,7 @@ function OrderItemRow({
                         style={{
                             color: theme.primary,
                             fontFamily: theme.font.bold,
-                            fontSize: 12,
+                            fontSize: 13,
                             marginTop: 1,
                         }}
                     >
@@ -570,7 +571,7 @@ function SectionTitle({
             style={{
                 color: theme.textDark,
                 fontFamily: theme.font.bold,
-                fontSize: 10,
+                fontSize: 12,
                 marginTop: inline ? 0 : 8,
             }}
         >
@@ -594,7 +595,7 @@ function SummaryCell({
                 style={{
                     color: theme.textDark,
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                 }}
             >
                 {label}
@@ -631,7 +632,7 @@ function KeyValue({
                 style={{ flexShrink: 1,
                     color: theme.textDark,
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                 }}
             >
                 {label}
@@ -643,7 +644,7 @@ function KeyValue({
                     fontFamily: mono
                         ? theme.font.mono
                         : theme.font.medium,
-                    fontSize: 11,
+                    fontSize: 12.5,
                     flexShrink: 1,
                     marginLeft: 12,
                 }}
@@ -665,25 +666,25 @@ function MiniBadge({
 
     const bg =
         tone === 'success'
-            ? 'rgba(16,185,129,0.15)'
+            ? C.a(C.strong, 0.15)
             : tone === 'warning'
-                ? 'rgba(251,191,36,0.15)'
+                ? C.a(C.quiet, 0.15)
                 : isDarkMode
-                    ? '#0f172a'
-                    : '#f8fafc';
+                    ? C.nightPanel
+                    : C.mist;
     const border =
         tone === 'success'
-            ? 'rgba(16,185,129,0.3)'
+            ? C.a(C.strong, 0.3)
             : tone === 'warning'
-                ? 'rgba(251,191,36,0.3)'
+                ? C.a(C.quiet, 0.3)
                 : isDarkMode
-                    ? '#334155'
-                    : '#e2e8f0';
+                    ? C.nightLine
+                    : C.line;
     const color =
         tone === 'success'
-            ? '#10b981'
+            ? C.strong
             : tone === 'warning'
-                ? '#f59e0b'
+                ? C.quiet
                 : theme.textDark;
 
     return (
@@ -696,7 +697,7 @@ function MiniBadge({
                 style={{
                     color,
                     fontFamily: theme.font.bold,
-                    fontSize: 10,
+                    fontSize: 12,
                 }}
             >
                 {label}
@@ -712,8 +713,8 @@ function EmptyBlock({ message }: { message: string }) {
             className="rounded-xl p-4 items-center mb-3"
             style={{
                 backgroundColor: isDarkMode
-                    ? '#0f172a'
-                    : '#f8fafc',
+                    ? C.nightPanel
+                    : C.mist,
             }}
         >
             <Text

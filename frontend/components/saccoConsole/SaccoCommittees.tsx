@@ -4,6 +4,7 @@
 // Members see who sits on each. The sacco's administrator adds and removes people after an election;
 // nobody adds themselves. `can_change` and `cannot_change_why` come from the server.
 
+import { C } from '@/utils/looks';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -90,7 +91,7 @@ export function Committees({ sacco, manage = false }: { sacco: string; manage?: 
                                     right={
                                         manage && c.can_change ? (
                                             <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={tx('Remove {name}', { name: m.name })} onPress={() => start({ what: 'remove', seat: m })}>
-                                                <Ionicons name="person-remove-outline" size={18} color="#f43f5e" />
+                                                <Ionicons name="person-remove-outline" size={18} color={C.danger} />
                                             </Pressable>
                                         ) : undefined
                                     }
@@ -137,7 +138,7 @@ export function Committees({ sacco, manage = false }: { sacco: string; manage?: 
                 ) : null}
                 {doing?.what === 'remove' ? (
                     <>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>{tx('Their votes stay on record, but no longer count on loans still being decided.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>{tx('Their votes stay on record, but no longer count on loans still being decided.')}</Text>
                         <CustomTextField label={tx('Why are they leaving?')} value={note} onChangeText={setNote} placeholder={tx('e.g. End of term')} />
                     </>
                 ) : null}

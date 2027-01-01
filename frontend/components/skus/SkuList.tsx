@@ -4,6 +4,7 @@
 // business's own code, the reorder level, and whether buyers see it; see its deliveries
 // in the order they'll be sold (expiring first).
 
+import { C } from '@/utils/looks';
 import skusApi, { errorText, isOk, type SkuLineRow, type SkuRow, type StockMovementRow } from '@/api/skusApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminBadgePill, AdminSheet, SearchField, SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -48,7 +49,7 @@ export default function SkuList() {
         <>
             <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1000, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Items & prices')}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('Each item is one row however many deliveries it came in. Its price is the price of all its stock; sales and orders take the stock that expires first.')}
                 </Text>
                 <SearchField value={q} onChangeText={setQ} placeholder={tx('Name, code or barcode')} />
@@ -69,9 +70,9 @@ export default function SkuList() {
                             </Text>
                         </View>
                         <View className="flex-row items-center flex-wrap" style={{ gap: 6 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{r.code}</Text>
-                            <Text style={{ color: r.in_stock > 0 ? theme.text : '#dc2626', fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('· {in_stock} in stock', { in_stock: r.in_stock })}</Text>
-                            {r.next_expiry ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{tx('· next expiry {next_expiry}', { next_expiry: r.next_expiry })}</Text> : null}
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{r.code}</Text>
+                            <Text style={{ color: r.in_stock > 0 ? theme.text : C.danger, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('· {in_stock} in stock', { in_stock: r.in_stock })}</Text>
+                            {r.next_expiry ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('· next expiry {next_expiry}', { next_expiry: r.next_expiry })}</Text> : null}
                             {r.below_reorder ? <AdminBadgePill badge={{ label: tx('Reorder'), tone: 'warning' } as any} /> : null}
                             {!r.is_listed ? <AdminBadgePill badge={{ label: tx('Hidden from buyers'), tone: 'neutral' } as any} /> : null}
                             {r.supply_class !== 'OTC' ? <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription'), tone: 'danger' } as any} /> : null}
@@ -135,8 +136,8 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
     const toggle = (label: string, hint: string, value: boolean, onChange: (v: boolean) => void) => (
         <View className="flex-row items-center" style={{ gap: 10 }}>
             <View style={{ flex: 1 }}>
-                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{label}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{hint}</Text>
+                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }}>{label}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text>
             </View>
             <Switch value={value} onValueChange={onChange} />
         </View>
@@ -173,11 +174,11 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
                 {lines && !lines.length ? <Notice tone="info" text={tx('No stock left.')} /> : null}
                 {(lines ?? []).map((l, i) => (
                     <View key={l.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderColor: border }}>
-                        <Text style={{ width: 22, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12 }}>{i + 1}</Text>
+                        <Text style={{ width: 22, color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>{i + 1}</Text>
                         <View style={{ flex: 1 }}>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('{quantity} left', { quantity: l.quantity })}{l.batch ? tx(' · batch {batch}', { batch: l.batch }) : ''}
+                            <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('{quantity} left', { quantity: l.quantity })}{l.batch ? tx(' · batch {batch}', { batch: l.batch }) : ''}
                             </Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                 {[l.expiry_date ? `expires ${l.expiry_date}` : 'no expiry', l.received ? `received ${l.received.slice(0, 10)}` : null].filter(Boolean).join(' · ')}
                             </Text>
                         </View>
@@ -192,14 +193,14 @@ function SkuSheet({ row, onClose, onSaved }: { row: SkuRow; onClose: () => void;
                     return (
                         <View key={m.id} className="flex-row items-center" style={{ gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderColor: border }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>
                                     {m.kind_label}{m.reference ? ` · ${m.reference}` : ''}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[new Date(m.created).toLocaleString(), m.batch ? `batch ${m.batch}` : null, m.by].filter(Boolean).join(' · ')}
                                 </Text>
                             </View>
-                            <Text style={{ color: into ? '#10b981' : '#dc2626', fontFamily: theme.font.bold, fontSize: 13 }}>{m.description || m.quantity}</Text>
+                            <Text style={{ color: into ? C.strong : C.danger, fontFamily: theme.font.bold, fontSize: 14 }}>{m.description || m.quantity}</Text>
                         </View>
                     );
                 })}

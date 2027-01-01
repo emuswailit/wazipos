@@ -6,6 +6,7 @@
 // accepts under My deliveries and joins the team. A rider can work for several businesses.
 // Backend: logistics/utils/recruit.py (GetRiderPool, InviteRider, WithdrawRiderInvitation).
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, MODE_LABELS, type DeliveryMode, type RiderInvitation, type RiderPoolRow } from '@/api/deliveriesApi';
 import { useAlert } from '@/components/common/AlertProvider';
 import { SheetButton, useListTokens } from '@/components/common/listScreen';
@@ -93,7 +94,7 @@ export default function FindRiders({ invitations, onChanged }: { invitations: Ri
         }
     };
 
-    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 } as const;
+    const muted = { color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 } as const;
     const card = { padding: 14, gap: 6, borderRadius: 16, borderWidth: 1, borderColor: border, backgroundColor: theme.panel, ...cardShadow } as const;
     const chip = (key: string, on: boolean, label: string, onPress: () => void) => (
         <Pressable
@@ -103,7 +104,7 @@ export default function FindRiders({ invitations, onChanged }: { invitations: Ri
             accessibilityState={{ selected: on }}
             style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? theme.primary + '18' : 'transparent' }}
         >
-            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{label}</Text>
+            <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{label}</Text>
         </Pressable>
     );
 
@@ -119,7 +120,7 @@ export default function FindRiders({ invitations, onChanged }: { invitations: Ri
                     {invitations.map((i) => (
                         <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <View style={{ flex: 1 }}>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>{i.name}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{i.name}</Text>
                                 <Text style={muted}>
                                     {tx(i.mode_label)} · {i.status === 'PENDING' ? tx('Waiting for their answer') : tx('Declined')}
                                 </Text>
@@ -147,15 +148,15 @@ export default function FindRiders({ invitations, onChanged }: { invitations: Ri
                     keyboardType="phone-pad"
                     placeholder={tx('Or a rider you know: their phone number')}
                     placeholderTextColor={theme.textDark}
-                    style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: border, paddingHorizontal: 12, color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, backgroundColor: theme.panel }}
+                    style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: border, paddingHorizontal: 12, color: theme.text, fontFamily: theme.font.medium, fontSize: 14.5, backgroundColor: theme.panel }}
                 />
                 <SheetButton label={tx('Find')} icon="search-outline" variant="secondary" onPress={findPhone} />
             </View>
 
-            {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+            {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
             {loading ? <ActivityIndicator color={theme.primary} /> : null}
             {!loading && !error && riders?.length === 0 ? (
-                <Text style={{ ...muted, fontSize: 13, paddingVertical: 16, textAlign: 'center' }}>
+                <Text style={{ ...muted, fontSize: 14, paddingVertical: 16, textAlign: 'center' }}>
                     {tx('No verified riders here yet. Search further away, or ask a rider you know to open a WaziPOS account and find them by phone.')}
                 </Text>
             ) : null}

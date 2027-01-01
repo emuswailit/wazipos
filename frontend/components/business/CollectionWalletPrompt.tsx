@@ -7,6 +7,7 @@
 // (app/businessWallet: national ID with IPRS → SMS code → open); others are told to ask them.
 // Hidden once the account is open, and for business types that can't have one.
 
+import { C } from '@/utils/looks';
 import walletApi, { isOk, type BusinessWallet } from '@/api/walletApi';
 import { useAuth } from '@/context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +16,7 @@ import React, { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { t } from '@/utils/i18n';
 
-const AMBER = '#d97706';
+
 
 export default function CollectionWalletPrompt() {
     const { theme } = useAuth() as any;
@@ -40,15 +41,15 @@ export default function CollectionWalletPrompt() {
         if (status.has_payout_account) return null;
         const who = status.entity?.title || t('your business');
         return (
-            <View className="w-full rounded-2xl p-4" style={{ gap: 10, borderWidth: 2, borderColor: AMBER, backgroundColor: `${AMBER}14` }} accessibilityRole="alert">
+            <View className="w-full rounded-2xl p-4" style={{ gap: 10, borderWidth: 2, borderColor: C.quiet, backgroundColor: `${C.quiet}14` }} accessibilityRole="alert">
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>{t('Add a payout account for {name}', { name: who })}</Text>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                     {t('WaziPOS collects your M-Pesa, Airtel Money and online payments and pays them out to your payout account as soon as each payment goes through. Add one so your money is not kept waiting.')}
                 </Text>
                 <Pressable
                     onPress={() => router.push('/payoutAccounts?tab=payoutAccounts' as any)}
                     className="flex-row items-center justify-center rounded-xl h-12"
-                    style={{ gap: 6, backgroundColor: AMBER }}
+                    style={{ gap: 6, backgroundColor: C.quietFill }}
                     accessibilityRole="button"
                 >
                     <Ionicons name="add-circle-outline" size={18} color="#fff" />
@@ -67,18 +68,18 @@ export default function CollectionWalletPrompt() {
     return (
         <View
             className="w-full rounded-2xl p-4"
-            style={{ gap: 12, borderWidth: 2, borderColor: AMBER, backgroundColor: `${AMBER}14` }}
+            style={{ gap: 12, borderWidth: 2, borderColor: C.quiet, backgroundColor: `${C.quiet}14` }}
             accessibilityRole="alert"
         >
             <View className="flex-row items-start" style={{ gap: 12 }}>
-                <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: AMBER }}>
+                <View className="w-11 h-11 rounded-xl items-center justify-center" style={{ backgroundColor: C.quietFill }}>
                     <Ionicons name="storefront-outline" size={22} color="#fff" />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                     <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 16 }}>
                         {t('{name} is missing out on the online market', { name })}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>
                         {t('Without a collection account you can only take cash and credit sales. Open one to get:')}
                     </Text>
                 </View>
@@ -86,26 +87,26 @@ export default function CollectionWalletPrompt() {
             <View style={{ gap: 6, paddingLeft: 4 }}>
                 {missing.map((m) => (
                     <View key={m} className="flex-row items-center" style={{ gap: 8 }}>
-                        <Ionicons name="close-circle" size={16} color={AMBER} />
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>{m}</Text>
+                        <Ionicons name="close-circle" size={16} color={C.quiet} />
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>{m}</Text>
                     </View>
                 ))}
             </View>
             {canOpen ? (
                 <>
                     {waitingForCode ? (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {t('Enter the code we texted to {value} to open it.', { value: status.setup?.phone || t('your phone') })}
                         </Text>
                     ) : (
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, lineHeight: 18 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, lineHeight: 18 }}>
                             {t('It takes a few minutes: your national ID (checked with IPRS) and a mobile-money number. Payments then land straight in it.')}
                         </Text>
                     )}
                     <Pressable
                         onPress={() => router.push('/businessWallet' as any)}
                         className="flex-row items-center justify-center rounded-xl h-12"
-                        style={{ gap: 6, backgroundColor: AMBER }}
+                        style={{ gap: 6, backgroundColor: C.quietFill }}
                         accessibilityRole="button"
                     >
                         <Ionicons name={waitingForCode ? 'keypad-outline' : 'add-circle-outline'} size={18} color="#fff" />
@@ -115,7 +116,7 @@ export default function CollectionWalletPrompt() {
                     </Pressable>
                 </>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                     {t('Ask the business owner to open its collection account.')}
                 </Text>
             )}

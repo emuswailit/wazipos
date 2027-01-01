@@ -13,6 +13,7 @@
 // pharmacy yet can be sent by its owner to exactly ONE pharmacy ("Send to a
 // pharmacy"); once it has a pharmacy it can't be sent anywhere else.
 
+import { C } from '@/utils/looks';
 import { customerRxClient } from '@/api/retailerPrescriptionsApi';
 import { MobileMoneyGate } from '@/components/common/MobileMoneyGate';
 import RecordPaymentModal from '@/components/common/RecordPaymentModal';
@@ -377,17 +378,17 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                 </Text>
             </View>
 
-            <View className="flex-row rounded-xl p-3 mb-6 items-center" style={{ backgroundColor: settled ? 'rgba(16,185,129,0.10)' : 'rgba(245,158,11,0.12)' }}>
-                <Ionicons name={dispensed ? 'bag-check' : digitized ? 'checkmark-done-circle' : aiPending ? 'sparkles' : 'time-outline'} size={20} color={settled ? '#059669' : '#b45309'} />
-                <Text className="ml-2 flex-1" style={{ color: settled ? '#059669' : '#b45309', fontFamily: theme.font.bold, fontSize: 13 }}>
+            <View className="flex-row rounded-xl p-3 mb-6 items-center" style={{ backgroundColor: settled ? C.a(C.strong, 0.1) : C.a(C.quiet, 0.12) }}>
+                <Ionicons name={dispensed ? 'bag-check' : digitized ? 'checkmark-done-circle' : aiPending ? 'sparkles' : 'time-outline'} size={20} color={settled ? C.strong : C.quiet} />
+                <Text className="ml-2 flex-1" style={{ color: settled ? C.strong : C.quiet, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {statusText}
                 </Text>
             </View>
 
             {dispensed && longTerm ? (
-                <View className="flex-row rounded-xl p-3 mb-6 items-start" style={{ backgroundColor: 'rgba(59,130,246,0.10)' }}>
-                    <Ionicons name="calendar-outline" size={20} color="#2563eb" />
-                    <Text className="ml-2 flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <View className="flex-row rounded-xl p-3 mb-6 items-start" style={{ backgroundColor: C.a(C.strong, 0.1) }}>
+                    <Ionicons name="calendar-outline" size={20} color={C.strong} />
+                    <Text className="ml-2 flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14 }}>
                         {tr(FOLLOW_UP_ADVICE)}
                     </Text>
                 </View>
@@ -402,10 +403,10 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                             <View key={q.id} className="flex-row items-center rounded-xl p-3 border" style={{ borderColor: theme.border }}>
                                 <Ionicons name={delivers ? 'bicycle-outline' : 'storefront-outline'} size={18} color={theme.primary} />
                                 <View className="ml-2 flex-1">
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                                         {q.entity_title}
                                     </Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{fulfilmentText(q)}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{fulfilmentText(q)}</Text>
                                 </View>
                             </View>
                         );
@@ -416,20 +417,20 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
             {reminderNote || anyBought ? (
                 <Pressable onPress={openSchedule} className="flex-row items-center rounded-xl p-3 mb-6" style={{ backgroundColor: `${theme.primary}12` }}>
                     <Ionicons name="alarm-outline" size={20} color={theme.primary} />
-                    <Text className="ml-2 flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text className="ml-2 flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {reminderNote || t('See when to take each medicine and confirm every dose.')}
                     </Text>
-                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('Open schedule')}</Text>
+                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13.5 }}>{t('Open schedule')}</Text>
                 </Pressable>
             ) : null}
 
-            <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+            <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                 {t('Medicines ({count})', { count: items.length })}
             </Text>
 
             {items.length === 0 ? (
                 <View className="p-6 items-center rounded-xl border border-dashed" style={{ borderColor: theme.border }}>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{t('No medicines yet.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{t('No medicines yet.')}</Text>
                 </View>
             ) : (
                 items.map((med: any) => (
@@ -449,7 +450,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
             {/* Phones: checkout scrolls with the medicines (a fixed footer would squeeze the list). */}
             {!isLarge && groups.length ? (
                 <View className="mt-2 gap-2.5">
-                    <Text className="uppercase tracking-widest" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                    <Text className="uppercase tracking-widest" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                         {t('Checkout')}
                     </Text>
                     {checkoutCards}
@@ -458,7 +459,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
 
             {purchases.length ? (
                 <View className="mt-4">
-                    <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11 }}>
+                    <Text className="uppercase tracking-widest mb-3" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5 }}>
                         {t('Purchases ({count})', { count: purchases.length })}
                     </Text>
                     {purchases.map((p) => {
@@ -466,12 +467,12 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                         return (
                             <View key={p.id} className="rounded-xl border p-3 mb-2" style={{ borderColor: theme.border }}>
                                 <View className="flex-row items-center">
-                                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                                    <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                                         {p.entity_title}
                                     </Text>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(p.total)}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(p.total)}</Text>
                                 </View>
-                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {[
                                         when ? new Date(when).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '',
                                         p.delivery_method === 'DELIVERY' ? `Delivered · ${kes(p.shipping_cost)} shipping` : 'Collected in person',
@@ -480,7 +481,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                                         .filter(Boolean)
                                         .join(' · ')}
                                 </Text>
-                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {p.lines
                                         .map((l) => `${l.quantity} × ${itemTitle(items.find((m) => String(m.id) === String(l.prescription_item)))}`)
                                         .join(', ')}
@@ -564,7 +565,7 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                                                 style={{ backgroundColor: theme.primary, opacity: s.blocked ? 0.5 : 1 }}
                                             >
                                                 <Ionicons name="phone-portrait-outline" size={16} color="#fff" />
-                                                <Text className="ml-2 flex-1 text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                                                <Text className="ml-2 flex-1 text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                                                     {t('Pay by mobile money ·')} {s.method === 'DELIVERY' ? t('delivery') : t('collect')}
                                                 </Text>
                                                 {pricing && !s.priced ? (
@@ -584,28 +585,28 @@ export function UserPrescriptionDetailsModal({ item, onClose, onProceedToDispens
                                 // Nothing selected (e.g. the customer unticked everything): say how to pay.
                                 <View className="flex-row items-center px-4 py-3 rounded-xl" style={{ backgroundColor: `${theme.primary}12` }}>
                                     <Ionicons name="hand-left-outline" size={16} color={theme.primary} />
-                                    <Text className="ml-2 flex-1" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                    <Text className="ml-2 flex-1" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                                         {t('Select a medicine above to pay by mobile money')}
                                     </Text>
                                 </View>
                             ) : null}
                             <View className="flex-row justify-end gap-3">
                                 <Pressable onPress={onClose} className="px-5 py-2.5 rounded-xl border" style={{ borderColor: theme.border }}>
-                                    <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                    <Text className="uppercase tracking-wide" style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 14 }}>
                                         {t('Close')}
                                     </Text>
                                 </Pressable>
                                 {canSendToPharmacy ? (
                                     <Pressable onPress={() => setForwardOpen(true)} className="px-5 py-2.5 rounded-xl border flex-row items-center" style={{ borderColor: theme.primary }}>
                                         <Ionicons name="return-up-forward-outline" size={16} color={theme.primary} />
-                                        <Text className="ml-1.5" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
+                                        <Text className="ml-1.5" style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>
                                             {t('Send to a pharmacy')}
                                         </Text>
                                     </Pressable>
                                 ) : null}
                                 {onProceedToDispense ? (
                                     <Pressable onPress={() => (onProceedToDispense(item), onClose())} className="px-6 py-2.5 rounded-xl" style={{ backgroundColor: theme.primary }}>
-                                        <Text className="uppercase tracking-wide text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }}>
+                                        <Text className="uppercase tracking-wide text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }}>
                                             {t('Proceed to dispense')}
                                         </Text>
                                     </Pressable>
@@ -707,10 +708,10 @@ function CheckoutCard({
             >
                 <Ionicons name={icon} size={18} color={on ? theme.primary : theme.textDark} />
                 <View className="ml-2 flex-1 min-w-0">
-                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }} numberOfLines={1}>
+                    <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
                         {title}
                     </Text>
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }} numberOfLines={1}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
                         {sub}
                     </Text>
                 </View>
@@ -720,7 +721,7 @@ function CheckoutCard({
 
     return (
         <View className="rounded-xl border p-3 gap-2" style={{ borderColor: theme.border, backgroundColor: theme.surfaceAlt }}>
-            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>{t('{entity_title} · {lineCount} item{value}', { entity_title: quotation.entity_title, lineCount, value: lineCount === 1 ? '' : 's' })}
+            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>{t('{entity_title} · {lineCount} item{value}', { entity_title: quotation.entity_title, lineCount, value: lineCount === 1 ? '' : 's' })}
             </Text>
 
             {canChoose ? (
@@ -736,7 +737,7 @@ function CheckoutCard({
             ) : (
                 <View className="flex-row items-start">
                     <Ionicons name="storefront-outline" size={16} color={theme.textDark} />
-                    <Text className="ml-2 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text className="ml-2 flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {quotation.pickup_required
                             ? t('The pharmacy asks you to collect in person{value}. No delivery fee.', { value: quotation.pickup_reason ? `: ${quotation.pickup_reason}` : t(' for advice on your medicines') })
                             : preview?.delivery_error || t('Collect in person at the pharmacy. Delivery isn’t available for this prescription.')}
@@ -745,9 +746,9 @@ function CheckoutCard({
             )}
 
             {preview?.error ? (
-                <Text style={{ color: '#dc2626', fontFamily: theme.font.medium, fontSize: 12 }}>{preview.error}</Text>
+                <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{preview.error}</Text>
             ) : (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                     {t('Medicines {itemsTotal}', { itemsTotal: kes(itemsTotal) })}
                     {method === 'DELIVERY' ? t(' + delivery {value}', { value: priced ? kes(shipping) : '…' }) : ''}
                 </Text>
@@ -762,7 +763,7 @@ function CheckoutCard({
                     style={{ backgroundColor: theme.primary, opacity: blocked ? 0.5 : 1 }}
                 >
                     <Ionicons name="phone-portrait-outline" size={16} color="#fff" />
-                    <Text className="ml-2 flex-1 text-white" style={{ fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                    <Text className="ml-2 flex-1 text-white" style={{ fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                         {t('Pay by mobile money')}
                     </Text>
                     {pricing && !priced ? (
@@ -775,7 +776,7 @@ function CheckoutCard({
                 </Pressable>
                 </MobileMoneyGate>
             ) : (
-                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>
                     {t('Total {value}', { value: pricing && !priced ? '…' : kes(total) })}
                 </Text>
             )}
@@ -811,19 +812,19 @@ function MedicineOffers({
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={2}>
                 {itemTitle(med)}
             </Text>
-            <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text className="mt-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {[med.dose ? `Dose ${med.dose}` : '', med.days ? `${med.days} days` : '', required ? `Prescribed ${required}` : ''].filter(Boolean).join(' · ') || t('No dosing details')}
                 {' · '}
                 {partial ? t('can be bought in part') : t('full dose only')}
             </Text>
             {bought ? (
-                <Text className="mt-1" style={{ color: '#059669', fontFamily: theme.font.bold, fontSize: 12 }}>{t('{bought} bought', { bought })}{paidFrom.length ? t(' from {entity_title}', { entity_title: paidFrom[0].entity_title }) : ''}
+                <Text className="mt-1" style={{ color: C.strong, fontFamily: theme.font.bold, fontSize: 13 }}>{t('{bought} bought', { bought })}{paidFrom.length ? t(' from {entity_title}', { entity_title: paidFrom[0].entity_title }) : ''}
                     {fullyBought ? t(' · complete') : required ? t(' · {max} left to buy', { max: Math.max(0, required - bought) }) : ''}
                 </Text>
             ) : null}
 
             {fullyBought ? null : offers.length === 0 ? (
-                <Text className="mt-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text className="mt-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('Not quoted yet.')}
                 </Text>
             ) : (
@@ -842,16 +843,16 @@ function MedicineOffers({
                                 >
                                     <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={18} color={on ? theme.primary : theme.textDark} />
                                     <View className="flex-1 ml-2 min-w-0">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }} numberOfLines={1}>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }} numberOfLines={1}>
                                             {quotation.entity_title}
                                         </Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={1}>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                                             {[line.product_title, line.batch ? `batch ${line.batch}` : '', line.expiry_date ? `exp ${line.expiry_date}` : ''].filter(Boolean).join(' · ')}
                                         </Text>
                                     </View>
                                     <View className="items-end">
-                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(unit)}</Text>
-                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>{t('× {quantity} available', { quantity: line.quantity })}</Text>
+                                        <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(unit)}</Text>
+                                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('× {quantity} available', { quantity: line.quantity })}</Text>
                                     </View>
                                 </Pressable>
                                 {on && partial && pick ? (
@@ -889,7 +890,7 @@ function QtyStepper({ value, max, onChange, unitPrice }: { value: number; max: n
             {btn('remove', value <= 1, value - 1)}
             <Text style={{ minWidth: 32, textAlign: 'center', color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{value}</Text>
             {btn('add', value >= max, value + 1)}
-            <Text className="ml-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text className="ml-2" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {t('of {max} · {kes}', { max, kes: kes(value * unitPrice) })}
             </Text>
         </View>

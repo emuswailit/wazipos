@@ -6,6 +6,7 @@
 // The server anonymises and deactivates the account; legal records are kept
 // (wazipos.co.ke/data-deletion).
 
+import { C } from '@/utils/looks';
 import verifyApi from '@/api/verifyApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
 import { AdminSheet, SheetButton, useListTokens, webPointer } from '@/components/common/listScreen';
@@ -83,7 +84,7 @@ export default function DeleteAccountCard() {
     return (
         <>
             <Pressable onPress={() => void start()} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 18, paddingVertical: 8, paddingHorizontal: 12, ...webPointer }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13, textDecorationLine: 'underline' }}>{t('Delete my account')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 14, textDecorationLine: 'underline' }}>{t('Delete my account')}</Text>
             </Pressable>
 
             {open ? (
@@ -93,7 +94,7 @@ export default function DeleteAccountCard() {
                     title={t('Delete my account')}
                     subtitle={t('This can\'t be undone')}
                     icon="trash-outline"
-                    accent="#ef4444"
+                    accent={C.danger}
                     width={520}
                     footer={
                         <View className="flex-row flex-wrap" style={{ gap: 10 }}>
@@ -110,11 +111,11 @@ export default function DeleteAccountCard() {
                         <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 21 }}>
                             {t('Your name, phone, email, ID details and photos are wiped, and you are signed out on every device.')}
                         </Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 20 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 20 }}>
                             {t('Kenyan law requires us to keep payment, payout, tax and pharmacy dispensing records for a set period. They stay, without your details, then are deleted.')}
                         </Text>
                         <Pressable onPress={() => router.push('/data-deletion' as any)} accessibilityRole="link" style={webPointer}>
-                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Read more about deletion')}</Text>
+                            <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Read more about deletion')}</Text>
                         </Pressable>
 
                         {loading ? <ActivityIndicator color={theme.primary} /> : null}
@@ -134,7 +135,7 @@ export default function DeleteAccountCard() {
                                 <CustomTextField label={t('Code')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} placeholder="123456" />
                                 <CustomTextField label={t('Type DELETE to confirm')} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" />
                                 <Pressable onPress={() => void sendCode()} disabled={busy === 'send'} style={webPointer}>
-                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>{t('Send a new code')}</Text>
+                                    <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 14 }}>{t('Send a new code')}</Text>
                                 </Pressable>
                             </View>
                         ) : null}

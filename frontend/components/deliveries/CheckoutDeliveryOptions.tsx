@@ -6,6 +6,7 @@
 // leg's cost and the total. The chosen option key goes with the order; the
 // server re-prices it and that total is the delivery fee paid with the order.
 
+import { C } from '@/utils/looks';
 import deliveriesApi, { apiError, isOk, type DeliveryOption } from '@/api/deliveriesApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -83,7 +84,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
 
     if (!hasPin) {
         return (
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                 {t('Share your location to see delivery options and prices.')}
             </Text>
         );
@@ -92,11 +93,11 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
         return (
             <View className="flex-row items-center gap-2 py-2">
                 <ActivityIndicator size="small" color={theme.primary} />
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('Finding delivery options…')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('Finding delivery options…')}</Text>
             </View>
         );
     }
-    if (error) return <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12 }}>{error}</Text>;
+    if (error) return <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13 }}>{error}</Text>;
 
     // ---------------------------------------------------------
     // NOTE: If you see this block, it means the backend 
@@ -106,7 +107,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
     if (options && options.length === 0) {
         return (
             <View className="rounded-xl px-3 py-2.5" style={{ backgroundColor: chipBg }}>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                     {t('This shop can\'t deliver to your location yet. Choose pickup instead.')}
                 </Text>
             </View>
@@ -128,7 +129,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
             {tier ? (
                 <View className="flex-row items-center gap-1.5">
                     <Ionicons name="navigate-outline" size={14} color={theme.textDark} />
-                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                    <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                         {t('You\'re')} {km < 1 ? `${Math.round(km * 1000)} m` : t('{km} km', { km: km.toFixed(1) })} {t('away: {tier} can bring it.', { tier: tier.toLowerCase() })}
                     </Text>
                 </View>
@@ -151,10 +152,10 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                             <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? theme.primary : theme.textDark} />
                             <Ionicons name={icon as any} size={18} color={active ? theme.primary : theme.textDark} />
                             <View className="flex-1 min-w-0">
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }} numberOfLines={1}>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }} numberOfLines={1}>
                                     {opt.group_label ?? (courier ? t('Courier') : t('Delivered to you'))} · {via || (courier ? t('courier') : t('delivery'))}
                                 </Text>
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                     {courier ? t('Collect at {value}', { value: opt.legs[opt.legs.length - 1]?.to_title ?? t('the office nearest you') }) : t('Straight to your location')}
                                     {priceBasis(opt) ? ` · ${priceBasis(opt)}` : ''}
                                 </Text>
@@ -163,7 +164,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                         </View>
                         {opt.legs.map((leg, i) => (
                             <View key={i} className="flex-row items-center gap-2" style={{ paddingLeft: 28 }}>
-                                <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }} numberOfLines={2}>
+                                <Text className="flex-1" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
                                     {/* Long haul: the buyer picks only where to collect; the seller decides how it reaches the courier. */}
                                     {leg.kind === 'LOCAL'
                                         ? t('The seller arranges it (walking, rider or vehicle) · {distance_km} km', { distance_km: Number(leg.distance_km).toLocaleString() })
@@ -173,7 +174,7 @@ export function CheckoutDeliveryOptions({ retailerId, latitude, longitude, lines
                                             ? t('{value} to {value2} · {distance_km} km', { value: leg.provider_title ?? t('Courier'), value2: leg.to_title ?? t('your office'), distance_km: Number(leg.distance_km).toLocaleString() })
                                             : t('{label} · {provider_title} · {mode_label} · {distance_km} km', { label: leg.label, provider_title: leg.provider_title, mode_label: leg.mode_label.toLowerCase(), distance_km: Number(leg.distance_km).toLocaleString() })}
                                 </Text>
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 11.5 }}>{kes(leg.cost)}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13 }}>{kes(leg.cost)}</Text>
                             </View>
                         ))}
                         {active ? <CourierOfficePicker option={opt} busy={loading} onPick={(id) => setOffice({ id, courier: opt.courier })} /> : null}

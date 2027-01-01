@@ -5,6 +5,7 @@
 // desk adds them to an in-house guest's bill from the Stays screen; the guest
 // pays the whole bill (room, services, food, drinks) once.
 
+import { C } from '@/utils/looks';
 import { errorText, isOk } from '@/api/diningApi';
 import hotelApi, { type HotelService } from '@/api/hotelApi';
 import { CustomTextField } from '@/components/common/CustomTextField';
@@ -56,11 +57,11 @@ export default function HotelServices() {
                     <Text style={{ flexShrink: 1, color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Services')}</Text>
                     <SheetButton label={tx('Add service')} icon="add" onPress={() => setEdit({ unit_label: 'each', is_available: true })} />
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                     {tx('Charged to a guest\'s room from Stays. The guest pays room, services, food and drinks on one bill.')}
                 </Text>
                 {rows === null && !error ? <ActivityIndicator color={theme.primary} /> : null}
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium }}>{error}</Text> : null}
                 {rows && rows.length ? <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search services…')} /> : null}
                 {q.trim() && !shown.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium }}>{tx('No services match “{q}”.', { q: q.trim() })}</Text> : null}
                 {shown.map((s) => (
@@ -68,7 +69,7 @@ export default function HotelServices() {
                         <Ionicons name="shirt-outline" size={19} color={theme.primary} />
                         <View style={{ flex: 1 }}>
                             <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{s.title}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[s.category, s.unit_label].filter(Boolean).join(' · ')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[s.category, s.unit_label].filter(Boolean).join(' · ')}</Text>
                         </View>
                         {!s.is_available ? <AdminBadgePill badge={{ label: tx('Off'), tone: 'neutral' }} /> : null}
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(s.price)}</Text>
@@ -76,11 +77,11 @@ export default function HotelServices() {
                 ))}
                 {rows && unused.length ? (
                     <View style={{ gap: 8, marginTop: 6 }}>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12, letterSpacing: 0.5 }}>{tx('QUICK ADD')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 13, letterSpacing: 0.5 }}>{tx('QUICK ADD')}</Text>
                         <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                             {unused.map((s) => (
                                 <Pressable key={s.title} onPress={() => setEdit({ ...s, is_available: true })} style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: border }}>
-                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 12.5 }}>+ {s.title}</Text>
+                                    <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }}>+ {s.title}</Text>
                                 </Pressable>
                             ))}
                         </View>
@@ -134,7 +135,7 @@ function ServiceSheet({ service, onClose, onSaved }: { service: Partial<HotelSer
                     <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tx('Offered now')}</Text>
                     <Switch value={v.is_available} onValueChange={(x) => set('is_available', x)} />
                 </View>
-                {error ? <Text style={{ color: '#f43f5e', fontFamily: theme.font.medium, fontSize: 12.5 }}>{error}</Text> : null}
+                {error ? <Text style={{ color: C.danger, fontFamily: theme.font.medium, fontSize: 13.5 }}>{error}</Text> : null}
                 <SheetButton label={tx('Save')} icon="checkmark" loading={busy} onPress={() => void save()} />
             </View>
         </AdminSheet>

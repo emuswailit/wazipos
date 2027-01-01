@@ -10,6 +10,7 @@
 //
 // Needs a development / store build made after app.json was changed; it doesn't work in Expo Go.
 
+import { C } from '@/utils/looks';
 import { rider as askRider } from '@/api/ridesApi';
 import { storageService } from '@/hooks/storage';
 import { t } from '@/utils/i18n';
@@ -71,7 +72,7 @@ export async function startTracking(next: Pace): Promise<boolean> {
                 foregroundService: {
                     notificationTitle: next === 'RIDING' ? t('You are on a ride') : t('You are online for WaziPOS'),
                     notificationBody: next === 'RIDING' ? t('Your passenger can see where you are.') : t('Your location is used to offer you work nearby. Go offline to stop.'),
-                    notificationColor: '#2a6ff3',
+                    notificationColor: C.strong,
                     killServiceOnDestroy: true,
                 },
             });

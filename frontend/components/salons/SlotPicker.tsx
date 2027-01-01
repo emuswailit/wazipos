@@ -128,7 +128,7 @@ export default function SlotPicker({
                 <View style={{ gap: 8 }}>
                     {title('1. Services')}
                     <SearchField variant="mobile" value={q} onChangeText={setQ} placeholder={tx('Search services…')} />
-                    {q.trim() && !matching.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No services match “{q}”.', { q: q.trim() })}</Text> : null}
+                    {q.trim() && !matching.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No services match “{q}”.', { q: q.trim() })}</Text> : null}
                     {shownServices.map((s) => {
                         const on = picked.includes(s.id);
                         return (
@@ -140,7 +140,7 @@ export default function SlotPicker({
                                 <Ionicons name={on ? 'checkbox' : 'square-outline'} size={20} color={on ? theme.primary : theme.textDark} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{s.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {[s.category, `about ${minutesLabel(s.duration_minutes)}`].filter(Boolean).join(' · ')}
                                     </Text>
                                 </View>
@@ -175,7 +175,7 @@ export default function SlotPicker({
 
             <View style={{ gap: 8 }}>
                 {title('Time')}
-                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Tick a service above — its free times show here.')}</Text> : null}
+                {!picked.length ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('Tick a service above — its free times show here.')}</Text> : null}
                 {loading ? <ActivityIndicator color={theme.primary} /> : null}
                 {error ? <Notice text={error} /> : null}
                 {!loading && picked.length && !error && slots.length === 0 ? <Notice text={tx('No free times that day — try another day, or anyone free.')} tone="info" /> : null}
@@ -183,7 +183,7 @@ export default function SlotPicker({
                     ? Object.entries(groups).map(([label, list]) =>
                           list.length ? (
                               <View key={label} style={{ gap: 6 }}>
-                                  <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12 }}>{label}</Text>
+                                  <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13 }}>{label}</Text>
                                   <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                                       {list.map((s) => (
                                           <Chip
@@ -199,7 +199,7 @@ export default function SlotPicker({
                       )
                     : null}
                 {picked.length && meta.duration ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                         {tx('Takes about {minutesLabel} · {price}', { minutesLabel: minutesLabel(meta.duration), price: kes(meta.price) })}
                     </Text>
                 ) : null}

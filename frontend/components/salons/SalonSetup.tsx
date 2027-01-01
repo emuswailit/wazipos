@@ -80,7 +80,7 @@ export default function SalonSetup() {
                                 <Ionicons name="cut-outline" size={18} color={theme.primary} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{s.title}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[s.category, `about ${minutesLabel(s.duration_minutes)}`].filter(Boolean).join(' · ')}</Text>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[s.category, `about ${minutesLabel(s.duration_minutes)}`].filter(Boolean).join(' · ')}</Text>
                                 </View>
                                 {!s.is_available ? <AdminBadgePill badge={{ label: tx('Off'), tone: 'neutral' }} /> : null}
                                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{kes(s.price)}</Text>
@@ -102,7 +102,7 @@ export default function SalonSetup() {
                                 <Ionicons name="person-circle-outline" size={22} color={theme.primary} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{s.name}</Text>
-                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                                         {[s.chair ? `Chair ${s.chair}` : null, s.work_days && s.work_days.length < 7 ? s.work_days.map((d) => DAY_NAMES[d]).join(' ') : null, s.shift_starts && s.shift_ends ? `${s.shift_starts}–${s.shift_ends}` : null, s.services?.length ? `${s.services.length} service${s.services.length === 1 ? '' : 's'}` : null, s.specialties].filter(Boolean).join(' · ') || tx('All days, all services')}
                                     </Text>
                                 </View>
@@ -146,7 +146,7 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
         <View className="flex-row items-center" style={{ gap: 10 }}>
             <View style={{ flex: 1 }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{label}</Text>
-                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{hint}</Text> : null}
+                {hint ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{hint}</Text> : null}
             </View>
             <Switch value={value} onValueChange={onChange} />
         </View>
@@ -221,9 +221,9 @@ function HoursForm({ settings, stylists, kind, onSaved }: { settings: SalonSetti
                 <View style={{ flex: 1 }}>
                     {named ? (
                         <View style={{ gap: 4, paddingTop: 4 }}>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{terms.attendants}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{terms.attendants}</Text>
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18 }}>{tx('{count} listed', { count: active.length })}</Text>
-                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tx('Who\'s on duty comes from each one\'s days and shift.')}</Text>
+                            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('Who\'s on duty comes from each one\'s days and shift.')}</Text>
                         </View>
                     ) : (
                         <CustomTextField label={tx('{attendants} on duty', { attendants: terms.attendants })} hint={tx('People working at a time')} value={v.attendants} onChangeText={(t) => set('attendants', t)} keyboardType="number-pad" />
@@ -252,18 +252,18 @@ function HoursForm({ settings, stylists, kind, onSaved }: { settings: SalonSetti
                     <CustomTextField label={tx('Closes (HH:MM)')} value={v.closes_at} onChangeText={(t) => set('closes_at', t)} placeholder="20:00" />
                 </View>
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Days open')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Days open')}</Text>
             <View className="flex-row flex-wrap" style={{ gap: 8 }}>
                 {DAY_NAMES.map((d, i) => (
                     <Chip key={d} label={d} active={v.open_days.includes(i)} onPress={() => set('open_days', v.open_days.includes(i) ? v.open_days.filter((x) => x !== i) : [...v.open_days, i].sort())} />
                 ))}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Different hours on some days (e.g. Sunday)')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Different hours on some days (e.g. Sunday)')}</Text>
             {v.open_days.map((i) => {
                 const special = v.day_hours[String(i)];
                 return (
                     <View key={i} className="flex-row items-center" style={{ gap: 8, paddingVertical: 4, borderBottomWidth: 1, borderColor: border }}>
-                        <Text style={{ width: 44, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{tr(DAY_NAMES[i])}</Text>
+                        <Text style={{ width: 44, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{tr(DAY_NAMES[i])}</Text>
                         {special ? (
                             <>
                                 <View style={{ flex: 1 }}>
@@ -273,18 +273,18 @@ function HoursForm({ settings, stylists, kind, onSaved }: { settings: SalonSetti
                                 <View style={{ flex: 1 }}>
                                     <CustomTextField value={special.closes} onChangeText={(t) => setDay(i, 'closes', t)} placeholder="16:00" />
                                 </View>
-                                <Text onPress={() => setDay(i, 'off')} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Usual')}</Text>
+                                <Text onPress={() => setDay(i, 'off')} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Usual')}</Text>
                             </>
                         ) : (
                             <>
-                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{v.opens_at} – {v.closes_at}</Text>
-                                <Text onPress={() => setDay(i, 'opens', v.opens_at)} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Change')}</Text>
+                                <Text style={{ flex: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{v.opens_at} – {v.closes_at}</Text>
+                                <Text onPress={() => setDay(i, 'opens', v.opens_at)} style={{ color: theme.primary, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Change')}</Text>
                             </>
                         )}
                     </View>
                 );
             })}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{tx('Daily break — nobody is booked then (optional)')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{tx('Daily break — nobody is booked then (optional)')}</Text>
             <View className="flex-row" style={{ gap: 10 }}>
                 <View style={{ flex: 1 }}>
                     <CustomTextField label={tx('From')} value={v.break_starts} onChangeText={(t) => set('break_starts', t)} placeholder="13:00" />
@@ -391,7 +391,7 @@ function StylistSheet({ stylist, chairs, services, kind, team, onClose, onSaved 
             setBusy(false);
         }
     };
-    const label = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 12.5 }}>{t}</Text>;
+    const label = (t: string) => <Text style={{ color: theme.textDark, fontFamily: theme.font.semibold, fontSize: 13.5 }}>{t}</Text>;
     return (
         <AdminSheet visible onClose={onClose} title={`${stylist ? 'Edit' : tx("Add a")} ${terms.attendant.toLowerCase()}`} icon="person-outline" width={520}>
             <View style={{ gap: 12 }}>

@@ -4,6 +4,7 @@
 // marketplace. When searching by product, the matching items and their
 // prices are listed on the card.
 
+import { C } from '@/utils/looks';
 import type { DiscoveredWholesaler } from '@/api/wholesaleDiscoveryApi';
 import { useListTokens, webPointer } from '@/components/common/listScreen';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,8 +13,8 @@ import { Image, Text, View } from 'react-native';
 import { Pressable } from '@/components/common/StablePressable';
 import { t } from '@/utils/i18n';
 
-const PHARMA = { label: 'Pharmaceutical', color: '#0ea5e9' };
-const GENERAL = { label: 'General', color: '#8b5cf6' };
+const PHARMA = { label: 'Pharmaceutical', get color() { return C.strong; } };
+const GENERAL = { label: 'General', get color() { return C.strong; } };
 
 const kes = (v: unknown) => `KES ${(Number(v) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -41,14 +42,14 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
             accessibilityRole="button"
             accessibilityLabel={t('Open {title}\'s marketplace', { title: item.title })}
             className="rounded-2xl border p-3.5"
-            style={({ pressed }) => ({
+            style={{
                 backgroundColor: theme.panel,
                 borderColor: cardBorder,
-                opacity: pressed ? 0.92 : 1,
-                transform: [{ scale: pressed ? 0.99 : 1 }],
+                opacity: 1,
+                transform: [{ scale: 1 }],
                 ...cardShadow,
                 ...webPointer,
-            })}
+            }}
         >
             <View className="flex-row items-center gap-3">
                 {item.image ? (
@@ -64,24 +65,24 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
                         <Text className="flex-shrink" style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 15 }} numberOfLines={1}>
                             {item.title}
                         </Text>
-                        {item.is_verified ? <Ionicons name="checkmark-circle" size={15} color="#10b981" accessibilityLabel={t('Verified')} /> : null}
+                        {item.is_verified ? <Ionicons name="checkmark-circle" size={15} color={C.strong} accessibilityLabel={t('Verified')} /> : null}
                     </View>
-                    <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }} numberOfLines={1}>
+                    <Text className="mt-0.5" style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={1}>
                         {place || t('Location not set')}
                     </Text>
                     <View className="flex-row items-center flex-wrap gap-1.5 mt-1.5">
                         <View className="px-2 py-0.5 rounded-full" style={{ backgroundColor: `${type.color}14` }}>
-                            <Text style={{ color: type.color, fontFamily: theme.font.bold, fontSize: 10.5 }}>{type.label}</Text>
+                            <Text style={{ color: type.color, fontFamily: theme.font.bold, fontSize: 12.5 }}>{type.label}</Text>
                         </View>
                         {distance ? (
                             <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full" style={{ backgroundColor: chipBg }}>
                                 <Ionicons name="navigate" size={10} color={theme.textDark} />
-                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 10.5 }}>{distance}</Text>
+                                <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{distance}</Text>
                             </View>
                         ) : null}
                         <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full" style={{ backgroundColor: chipBg }}>
                             <Ionicons name="cube-outline" size={10} color={theme.textDark} />
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 10.5 }}>{t('{products_in_stock} in stock', { products_in_stock: item.products_in_stock.toLocaleString() })}
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>{t('{products_in_stock} in stock', { products_in_stock: item.products_in_stock.toLocaleString() })}
                             </Text>
                         </View>
                     </View>
@@ -95,17 +96,17 @@ export function WholesalerCard({ item, onOpen, highlightProducts }: { item: Disc
                     {item.product_matches.map((m) => (
                         <View key={m.product} className="flex-row items-center gap-2">
                             <Ionicons name="pricetag-outline" size={12} color={theme.primary} />
-                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={1}>
+                            <Text className="flex-1" style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={1}>
                                 {m.title}
                             </Text>
-                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 13.5 }}>
                                 {kes(m.unit_price)}
-                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11 }}>/{m.unit || t('unit')}</Text>
+                                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>/{m.unit || t('unit')}</Text>
                             </Text>
                         </View>
                     ))}
                     {extraMatches > 0 ? (
-                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 12 }}>
+                        <Text style={{ color: theme.primary, fontFamily: theme.font.bold, fontSize: 13 }}>
                             +{extraMatches} {t('more matching product')}{extraMatches === 1 ? '' : 's'}
                         </Text>
                     ) : null}

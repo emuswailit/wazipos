@@ -18,6 +18,7 @@
 //   - Tap the selected offer   →  deselect it and remove from the indent
 //   - Blur the quantity field  →  update the quantity on the saved row
 
+import { C } from '@/utils/looks';
 import { AdminAvatarTile, AdminBadgePill, AdminSheet, SheetButton, useListTokens, webNoOutline, webPointer } from '@/components/common/listScreen';
 import type {
     RetailerOutOfStockNormalized,
@@ -310,7 +311,7 @@ export function OutOfStockOffersModal({
                 <>
                     <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         {busy ? <ActivityIndicator size="small" color={theme.primary} /> : null}
-                        <Text numberOfLines={2} style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text numberOfLines={2} style={{ flexShrink: 1, color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {busy ? tx('Saving…') : footerStatus}
                         </Text>
                     </View>
@@ -319,17 +320,17 @@ export function OutOfStockOffersModal({
             }
         >
             {/* Target indent */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, backgroundColor: indentLabel ? chipBg : 'rgba(245,158,11,0.10)' }}>
-                <Ionicons name={indentLabel ? 'document-text-outline' : 'sparkles-outline'} size={18} color={indentLabel ? theme.primary : '#d97706'} />
-                <Text style={{ flex: 1, color: indentLabel ? theme.text : '#b45309', fontFamily: theme.font.medium, fontSize: 13 }} numberOfLines={2}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12, backgroundColor: indentLabel ? chipBg : C.a(C.quiet, 0.1) }}>
+                <Ionicons name={indentLabel ? 'document-text-outline' : 'sparkles-outline'} size={18} color={indentLabel ? theme.primary : C.quiet} />
+                <Text style={{ flex: 1, color: indentLabel ? theme.text : C.quiet, fontFamily: theme.font.medium, fontSize: 14 }} numberOfLines={2}>
                     {indentLabel ? tx('Saving to indent {indentLabel}', { indentLabel }) : tx('A new indent will be created when you pick an offer.')}
                 </Text>
             </View>
 
             {errorText ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, backgroundColor: 'rgba(244,63,94,0.08)' }}>
-                    <Ionicons name="alert-circle" size={17} color="#e11d48" />
-                    <Text style={{ flex: 1, color: '#e11d48', fontFamily: theme.font.medium, fontSize: 13 }}>{errorText}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14, padding: 12, backgroundColor: C.a(C.danger, 0.08) }}>
+                    <Ionicons name="alert-circle" size={17} color={C.danger} />
+                    <Text style={{ flex: 1, color: C.danger, fontFamily: theme.font.medium, fontSize: 14 }}>{errorText}</Text>
                 </View>
             ) : null}
 
@@ -363,7 +364,7 @@ export function OutOfStockOffersModal({
                     />
                     <StepButton icon="add" disabled={busy} onPress={() => setQuantityText(String(parsedQuantity + 1))} />
                 </View>
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 4 }}>
                     {selectionIsSaved ? tx('Change the quantity, then tap Update quantity.') : tx('Pre-filled from the request. Pick an offer to save it.')}
                 </Text>
                 {selectionIsSaved && selectedOffer && parsedQuantity > 0 && savedItemsByOfferId[selectedOffer.id]?.required_quantity !== parsedQuantity ? (
@@ -377,7 +378,7 @@ export function OutOfStockOffersModal({
                 {offers.length === 0 ? (
                     <View style={{ alignItems: 'center', gap: 6, borderRadius: 16, paddingVertical: 24, backgroundColor: chipBg }}>
                         <Ionicons name="storefront-outline" size={22} color={theme.textDark} />
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tx('No wholesaler has this in stock yet.')}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>{tx('No wholesaler has this in stock yet.')}</Text>
                     </View>
                 ) : (
                     offers.map((o) => (
@@ -385,7 +386,7 @@ export function OutOfStockOffersModal({
                     ))
                 )}
                 {offers.length > 0 ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 4 }}>{tx('Tap an offer to add it to the indent; tap it again to remove it.')}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 4 }}>{tx('Tap an offer to add it to the indent; tap it again to remove it.')}</Text>
                 ) : null}
             </View>
         </AdminSheet>
@@ -398,7 +399,7 @@ export function OutOfStockOffersModal({
 
 function SectionLabel({ text }: { text: string }) {
     const { theme } = useListTokens();
-    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>{text}</Text>;
+    return <Text style={{ color: theme.textDark, fontFamily: theme.font.bold, fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase', marginLeft: 4 }}>{text}</Text>;
 }
 
 function StepButton({ icon, onPress, disabled }: { icon: 'add' | 'remove'; onPress: () => void; disabled?: boolean }) {
@@ -462,16 +463,16 @@ function OfferRow({
                     </Text>
                     {saved ? <AdminBadgePill badge={{ label: tx('Saved'), tone: 'success', icon: 'checkmark' }} /> : null}
                 </View>
-                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginTop: 2 }}>
+                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 2 }}>
                     {supplier}
                 </Text>
-                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5, marginTop: 1 }}>{tx('{number} in stock{value}', { number: Number(offer.current_unit_quantity ?? 0).toLocaleString(), value: offer.unit_of_receipt ? ` · ${offer.unit_of_receipt}` : '' })}
+                <Text numberOfLines={1} style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginTop: 1 }}>{tx('{number} in stock{value}', { number: Number(offer.current_unit_quantity ?? 0).toLocaleString(), value: offer.unit_of_receipt ? ` · ${offer.unit_of_receipt}` : '' })}
                 </Text>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
                 <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14 }}>{tx('KES {money}', { money: formatMoney(offer.final_unit_selling_price ?? offer.unit_selling_price) })}</Text>
                 {hasDiscount ? (
-                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginTop: 2, textDecorationLine: 'line-through' }}>{tx('KES {unit_selling_price}', { unit_selling_price: formatMoney(offer.unit_selling_price) })}</Text>
+                    <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginTop: 2, textDecorationLine: 'line-through' }}>{tx('KES {unit_selling_price}', { unit_selling_price: formatMoney(offer.unit_selling_price) })}</Text>
                 ) : null}
             </View>
             <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={20} color={selected ? theme.primary : theme.textDark} />

@@ -2,6 +2,7 @@
 // (pharmacies, agrovets): every prescription-only and controlled item sold, who bought it,
 // on whose prescription, the batch and who sold it. Read-only; for inspections.
 
+import { C } from '@/utils/looks';
 import boutiqueApi, { errorText, isOk, type DispensingRow } from '@/api/boutiqueApi';
 import { DateField } from '@/components/common/DateField';
 import { AdminBadgePill, ResponsiveRecords, SearchField, useListTokens, type RecordColumn } from '@/components/common/listScreen';
@@ -62,7 +63,7 @@ export default function DispensingRegister() {
     return (
         <ScrollView style={{ flex: 1, backgroundColor: theme.background }} contentContainerStyle={{ padding: 14, gap: 12, maxWidth: 1400, width: '100%', alignSelf: 'center' }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 22 }}>{tx('Dispensing register')}</Text>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14 }}>
                 {tx('Prescription-only and controlled items sold at the counter — recorded automatically at each sale.')}
             </Text>
             <SearchField value={q} onChangeText={setQ} placeholder={tx('Item, buyer or prescriber')} />
@@ -92,19 +93,19 @@ export default function DispensingRegister() {
                             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14, flex: 1 }}>{r.product_title} × {Number(r.quantity)}</Text>
                             <AdminBadgePill badge={{ label: r.supply_class === 'CONTROLLED' ? tx('Controlled') : tx('Prescription'), tone: r.supply_class === 'CONTROLLED' ? 'danger' : 'warning' } as any} />
                         </View>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>
                             {new Date(r.created).toLocaleString()} · {r.order_number || tx('order')}{r.batch ? tx(' · batch {batch}', { batch: r.batch }) : ''}{r.dispensed_by ? tx(' · by {dispensed_by}', { dispensed_by: r.dispensed_by }) : ''}
                         </Text>
-                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                        <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                             {tx('Buyer:')} {[r.buyer_name, r.buyer_phone, r.buyer_id_number ? `ID ${r.buyer_id_number}` : null].filter(Boolean).join(' · ')}
                         </Text>
                         {r.prescriber_name || r.prescription_ref ? (
-                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5 }}>
                                 {tx('Prescription:')} {[r.prescriber_name, r.prescriber_reg_no ? `reg ${r.prescriber_reg_no}` : null, r.prescription_ref ? `ref ${r.prescription_ref}` : null].filter(Boolean).join(' · ')}
                             </Text>
                         ) : null}
-                        {r.species || r.purpose ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12 }}>{[r.species, r.purpose].filter(Boolean).join(' · ')}</Text> : null}
-                        {r.withdrawal_note ? <Text style={{ color: '#d97706', fontFamily: theme.font.semibold, fontSize: 12 }}>{r.withdrawal_note}</Text> : null}
+                        {r.species || r.purpose ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{[r.species, r.purpose].filter(Boolean).join(' · ')}</Text> : null}
+                        {r.withdrawal_note ? <Text style={{ color: C.quiet, fontFamily: theme.font.semibold, fontSize: 13 }}>{r.withdrawal_note}</Text> : null}
                     </View>
                 )}
             />

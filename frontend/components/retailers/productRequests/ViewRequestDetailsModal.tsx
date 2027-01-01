@@ -4,6 +4,7 @@
 // each requested line with the wholesaler offers it received.
 // (Requests that need a decision open OfferReviewModal instead.)
 
+import { C } from '@/utils/looks';
 import { AdminBadgePill, AdminDetailsSheet, formatDate, textOr, useListTokens, type AdminBadge, type BadgeTone } from '@/components/common/listScreen';
 import type { ProductRequest, ProductRequestItem, ProductRequestOffer } from '@/databases/types';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,7 +43,7 @@ export function ViewRequestDetailsModal({ visible, request, onClose }: Props) {
             badges={badges}
             stats={[
                 { label: t('Lines'), value: String(request.total_line_count ?? items.length) },
-                { label: t('Fulfilled'), value: `${request.fulfilled_line_count ?? 0}/${request.total_line_count ?? items.length}`, color: (request.fulfilled_line_count ?? 0) > 0 ? '#10b981' : undefined },
+                { label: t('Fulfilled'), value: `${request.fulfilled_line_count ?? 0}/${request.total_line_count ?? items.length}`, color: (request.fulfilled_line_count ?? 0) > 0 ? C.strong : undefined },
                 { label: t('Offers'), value: String(offers) },
             ]}
             sections={[
@@ -79,7 +80,7 @@ export function EmptyNote({ text }: { text: string }) {
     const { theme, chipBg } = useListTokens();
     return (
         <View style={{ borderRadius: 14, padding: 12, backgroundColor: chipBg }}>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, textAlign: 'center' }}>{text}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, textAlign: 'center' }}>{text}</Text>
         </View>
     );
 }
@@ -125,7 +126,7 @@ export function LineHeader({ line }: { line: ProductRequestItem }) {
                 {Number(line.confirmed_quantity) > 0 ? <AdminBadgePill badge={{ label: t("{confirmed_quantity} confirmed", { confirmed_quantity: line.confirmed_quantity }), tone: 'success' }} /> : null}
             </View>
             {line.note?.trim() ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }} numberOfLines={3}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }} numberOfLines={3}>
                     “{line.note.trim()}”
                 </Text>
             ) : null}
@@ -151,23 +152,23 @@ export function OfferSummary({ offer, right }: { offer: ProductRequestOffer; rig
                 </Text>
                 {right ?? <AdminBadgePill badge={offerBadge(offer)} />}
             </View>
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 23 }}>{facts.join(' · ')}</Text>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5, marginLeft: 23 }}>{facts.join(' · ')}</Text>
             {offer.is_placement ? (
                 <View style={{ marginLeft: 23, flexDirection: 'row' }}>
                     <AdminBadgePill badge={{ label: t('Consignment'), tone: 'violet' }} />
                 </View>
             ) : null}
             {offer.response_note?.trim() ? (
-                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 23 }} numberOfLines={3}>
+                <Text style={{ color: theme.text, fontFamily: theme.font.medium, fontSize: 13.5, marginLeft: 23 }} numberOfLines={3}>
                     “{offer.response_note.trim()}”
                 </Text>
             ) : null}
             {offer.retailer_response_note?.trim() ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12, marginLeft: 23 }} numberOfLines={2}>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, marginLeft: 23 }} numberOfLines={2}>
                     {t('You: {retailer_response_note}', { retailer_response_note: offer.retailer_response_note.trim() })}
                 </Text>
             ) : null}
-            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11, marginLeft: 23, opacity: 0.8 }}>
+            <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5, marginLeft: 23, opacity: 0.8 }}>
                 {t('Offered {created}', { created: formatDate(offer.created) })}
                 {offer.retailer_confirmed_at ? t(' · Confirmed {retailer_confirmed_at}', { retailer_confirmed_at: formatDate(offer.retailer_confirmed_at) }) : ''}
             </Text>
@@ -182,7 +183,7 @@ function RequestLineCard({ line }: { line: ProductRequestItem }) {
         <View style={{ borderRadius: 18, padding: 14, gap: 10, backgroundColor: chipBg }}>
             <LineHeader line={line} />
             {offers.length === 0 ? (
-                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 12.5 }}>{t('No offers yet.')}</Text>
+                <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13.5 }}>{t('No offers yet.')}</Text>
             ) : (
                 offers.map((o, i) => (
                     <View key={o.id} style={{ paddingTop: 10, borderTopWidth: 1, borderTopColor: divider }}>

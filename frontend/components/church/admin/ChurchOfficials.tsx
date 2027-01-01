@@ -122,7 +122,7 @@ function Settings({ state }: { state: ChurchAdminState }) {
                     value={listed ? 'yes' : 'no'}
                     onChange={(v) => setListed(v === 'yes')}
                 />
-                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>{t('Address, phone and map location come from the business details (Business tab).')}</Text>
+                <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>{t('Address, phone and map location come from the business details (Business tab).')}</Text>
                 {error ? <InlineNotice tone="danger" message={error} /> : null}
                 <PrimaryCTA label={t('Save')} onPress={() => void save()} loading={busy} disabled={busy} />
             </Card>
@@ -180,7 +180,7 @@ function Officials({ state }: { state: ChurchAdminState }) {
                             <Chip label={o.office_label} color={o.office === 'ADMIN' ? theme.success : theme.primary} />
                             {o.group ? <Chip label={o.group.name} color={theme.success} /> : null}
                         </View>
-                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 12 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
+                        <Text style={{ color: theme.textMuted, fontFamily: theme.font.medium, fontSize: 13 }}>{[o.phone, o.added_by ? `by ${o.added_by}` : null, `since ${fmtDate(o.since)}`].filter(Boolean).join(' · ')}</Text>
                     </View>
                     {canRemove(o) ? <SoftButton label={t('Remove')} icon={Trash2} tone="danger" onPress={() => remove(o)} /> : null}
                 </Card>

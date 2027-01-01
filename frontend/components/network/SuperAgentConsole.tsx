@@ -288,7 +288,7 @@ function MoveSheet({ agents, businesses, from: initialFrom, onClose, onMoved }: 
                             return (
                                 <Pressable key={b.id} onPress={() => toggle(b.entity)} style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingVertical: 6 }}>
                                     <Text style={{ fontSize: 16, color: on ? TONES.green : TONES.grey }}>{on ? '☑' : '☐'}</Text>
-                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 13.5 }}>
+                                    <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.regular, fontSize: 14.5 }}>
                                         {b.title} · {b.status_label}
                                     </Text>
                                 </Pressable>

@@ -121,7 +121,7 @@ export default function ClaimSheet({ policy, onClose, onFiled }: { policy: Polic
 
                     <Pressable onPress={() => void pick()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: file ? theme.success : theme.border, ...pointer }}>
                         {file ? <FileText size={20} color={theme.success} /> : <Paperclip size={20} color={theme.textMuted} />}
-                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 13.5 }} numberOfLines={1}>{file ? file.name : tx('Add a photo or PDF (receipt, hospital note, police abstract)')}</Text>
+                        <Text style={{ flex: 1, color: theme.text, fontFamily: theme.font.semibold, fontSize: 14.5 }} numberOfLines={1}>{file ? file.name : tx('Add a photo or PDF (receipt, hospital note, police abstract)')}</Text>
                         {file ? (
                             <Pressable onPress={() => setFile(null)} hitSlop={8} style={pointer}>
                                 <X size={16} color={theme.textMuted} />
@@ -131,13 +131,13 @@ export default function ClaimSheet({ policy, onClose, onFiled }: { policy: Polic
 
                     {estimate ? (
                         <View style={{ padding: 14, borderRadius: 16, backgroundColor: `${theme.success}12`, gap: 6 }}>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 12 }}>{tx('Estimated payout')}</Text>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.semibold, fontSize: 13 }}>{tx('Estimated payout')}</Text>
                             <Text style={{ color: theme.success, fontFamily: theme.font.bold, fontSize: 26, letterSpacing: -0.4 }}>{kes(estimate.payable)}</Text>
-                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12.5 }}>
+                            <Text style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13.5 }}>
                                 {tx('Covered {covered}', { covered: kes(estimate.covered) })}{estimate.excess ? tx(' − excess {excess}', { excess: kes(estimate.excess) }) : ''}{tx('. Confirmed after review.')}
                             </Text>
                             {estimate.notes.map((n) => (
-                                <Text key={n} style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 12 }}>{n}</Text>
+                                <Text key={n} style={{ color: theme.textMuted, fontFamily: theme.font.regular, fontSize: 13 }}>{n}</Text>
                             ))}
                         </View>
                     ) : null}

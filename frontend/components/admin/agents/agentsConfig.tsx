@@ -2,6 +2,7 @@
 //
 // How an agent (and an agent's commission) shows in the admin and agent lists.
 
+import { C } from '@/utils/looks';
 import type { Agent, AgentCommission } from '@/api/agentsApi';
 import { formatDate, textOr, type AdminBadge, type AdminListConfig } from '@/components/admin/kit';
 import { formatKES } from '@/components/admin/subscriptionPayments/subscriptionPaymentsConfig';
@@ -30,7 +31,7 @@ export const agentsConfig: AdminListConfig<Agent> = {
     ],
     metaOf: (a) => (a.created ? t("Since {value}", { value: formatDate(a.created) }) : null),
     metaIcon: 'calendar-outline',
-    metricOf: (a) => ({ value: formatKES(a.commission_pending), label: 'owed', color: Number(a.commission_pending) > 0 ? '#f59e0b' : undefined }),
+    metricOf: (a) => ({ value: formatKES(a.commission_pending), label: 'owed', color: Number(a.commission_pending) > 0 ? C.quiet : undefined }),
     primaryColumn: { label: 'Agent', flex: 2.2 },
     columns: [
         { key: 'rate', label: 'Commission', flex: 0.9, render: (a) => percent(a.commission_percentage) },
@@ -71,7 +72,7 @@ export const commissionsConfig: AdminListConfig<AgentCommission> = {
     badgesOf: (c) => [commissionStatusBadge(c)],
     metaOf: (c) => formatDate(c.created),
     metaIcon: 'calendar-outline',
-    metricOf: (c) => ({ value: formatKES(c.amount), label: t('your share'), color: '#10b981' }),
+    metricOf: (c) => ({ value: formatKES(c.amount), label: t('your share'), color: C.strong }),
     primaryColumn: { label: 'Business', flex: 2 },
     columns: [
         { key: 'date', label: 'Paid on', flex: 1, render: (c) => formatDate(c.created) },

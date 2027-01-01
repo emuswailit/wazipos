@@ -1,3 +1,4 @@
+import { C } from '@/utils/looks';
 // utils/saccoActivities.ts
 //
 // What a sacco does: Savings, Matatu, Bodaboda (one or more). Mirrors backend saccos/activities.py.
@@ -8,9 +9,9 @@
 export type SaccoActivity = 'SAVINGS' | 'MATATU' | 'BODABODA';
 
 export const SACCO_ACTIVITIES: { value: SaccoActivity; title: string; hint: string; icon: string; color: string }[] = [
-    { value: 'SAVINGS', title: 'Savings', hint: 'Members save, contribute and borrow together', icon: 'wallet-outline', color: '#10b981' },
-    { value: 'MATATU', title: 'Matatu', hint: 'Matatus, buses, shuttles and tuktuks: routes, fares and crew', icon: 'bus-outline', color: '#0ea5e9' },
-    { value: 'BODABODA', title: 'Bodaboda', hint: "Riders and the sacco's pool of motorcycles", icon: 'bicycle-outline', color: '#f59e0b' },
+    { value: 'SAVINGS', title: 'Savings', hint: 'Members save, contribute and borrow together', icon: 'wallet-outline', get color() { return C.strong; } },
+    { value: 'MATATU', title: 'Matatu', hint: 'Matatus, buses, shuttles and tuktuks: routes, fares and crew', icon: 'bus-outline', get color() { return C.strong; } },
+    { value: 'BODABODA', title: 'Bodaboda', hint: "Riders and the sacco's pool of motorcycles", icon: 'bicycle-outline', get color() { return C.quiet; } },
 ];
 
 export const PICK_ACTIVITY = 'Pick what this sacco does: Savings, Matatu or Bodaboda (one or more).';

@@ -8,6 +8,7 @@
 // optional stock-take help by the agent's onboarders. Retailers, wholesalers,
 // restaurants and hotels only (AGENT_ENTITY_TYPES). Same list, details and form as Admin -> Entities.
 
+import { C } from '@/utils/looks';
 import { agentMeApi, agentUsersApi, type EntityOnboarding, type Onboarder } from '@/api/agentsApi';
 import { AdminListView, DetailsDock, formatDate, SheetButton, textOr } from '@/components/admin/kit';
 import { percent } from '@/components/admin/agents/agentsConfig';
@@ -336,7 +337,7 @@ export default function AgentEntitiesList() {
                     onEditItem={openEdit}
                     stats={[
                         { label: t('Entities'), value: entities.length.toLocaleString() },
-                        { label: t('Subscribed'), value: entities.filter((e) => String(e.is_subscribed).toLowerCase() === 'true').length.toLocaleString(), color: '#8b5cf6' },
+                        { label: t('Subscribed'), value: entities.filter((e) => String(e.is_subscribed).toLowerCase() === 'true').length.toLocaleString(), color: C.strong },
                         { label: t('Your users'), value: owners.length.toLocaleString() },
                         { label: t('Your rate'), value: percent(rate) },
                     ]}

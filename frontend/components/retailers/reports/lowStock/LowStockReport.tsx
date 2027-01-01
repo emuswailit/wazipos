@@ -3,6 +3,7 @@
 // What to reorder: urgency, suggested quantities, the best wholesale offer for
 // each product and the total by supplier. Kept on the device.
 
+import { C } from '@/utils/looks';
 import retailersApi from '@/api/retailersApi';
 import { AdminListView, ConfigDetailsSheet, DetailsDock, formatDate, type AdminBadge, type AdminListConfig } from '@/components/common/listScreen';
 import { usePaged } from '@/hooks/useCachedList';
@@ -156,10 +157,10 @@ export interface LowStockReportData {
 /* ------------------------------------------------------------- list */
 
 const URGENCY: Record<LowStockUrgency, { label: string; tone: AdminBadge['tone']; color: string }> = {
-    OUT: { label: 'Out of stock', tone: 'danger', color: '#dc2626' },
-    CRITICAL: { label: 'Critical', tone: 'danger', color: '#f43f5e' },
-    WARNING: { label: 'Low', tone: 'warning', color: '#f59e0b' },
-    SOON: { label: 'Reorder soon', tone: 'info', color: '#3b82f6' },
+    OUT: { label: 'Out of stock', tone: 'danger', get color() { return C.danger; } },
+    CRITICAL: { label: 'Critical', tone: 'danger', get color() { return C.danger; } },
+    WARNING: { label: 'Low', tone: 'warning', get color() { return C.quiet; } },
+    SOON: { label: 'Reorder soon', tone: 'info', get color() { return C.strong; } },
 };
 const RANK: Record<LowStockUrgency, number> = { OUT: 0, CRITICAL: 1, WARNING: 2, SOON: 3 };
 
@@ -237,9 +238,9 @@ export default function LowStockReport() {
                 onPressItem={setViewing}
                 stats={[
                     { label: t('To reorder'), value: num(k?.reorder_count) },
-                    { label: t('Out of stock'), value: num(k?.out_of_stock_count), color: '#dc2626' },
+                    { label: t('Out of stock'), value: num(k?.out_of_stock_count), color: C.danger },
                     { label: t('Est. cost'), value: money(k?.estimated_total_cost) },
-                    { label: t('Savings on deals'), value: money(k?.estimated_savings_on_orders), color: '#10b981' },
+                    { label: t('Savings on deals'), value: money(k?.estimated_savings_on_orders), color: C.strong },
                 ]}
                 filters={{
                     options: [
@@ -266,7 +267,7 @@ export default function LowStockReport() {
                                 <BreakdownCard
                                     title={t('By category')}
                                     icon="grid-outline"
-                                    accent="#8b5cf6"
+                                    accent={C.strong}
                                     rows={shareRows(rep.category_rollup, (c) => Number(c.total_cost), (c) => ({ label: c.category || t('Uncategorised'), value: money(c.total_cost), sub: t('{count} products · {total_units} units', { count: c.count, total_units: num(c.total_units) }) }))}
                                 />
                             </>

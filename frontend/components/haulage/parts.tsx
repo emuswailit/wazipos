@@ -2,6 +2,7 @@
 
 // REPLACED 2026-12-31 (independent matatus and trip tokens): earlier code, kept for reference
 // import { LOADS, type CheckStatus, type GoodsType, type HaulVehicle } from '@/api/haulageApi';
+import { C } from '@/utils/looks';
 import { type CheckStatus, type HaulVehicle, type VehicleKind } from '@/api/haulageApi';
 import { useListTokens } from '@/components/common/listScreen';
 import { webPointer } from '@/components/common/listScreen/tokens';
@@ -76,7 +77,7 @@ export function TypeTiles<K extends VehicleKind>({ kinds, value, onChange }: { k
                     >
                         <MaterialCommunityIcons name={TYPE_ICON[k]} size={34} color={on ? theme.primary : theme.textDark} />
                         <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 14.5 }}>{typeName(k)}</Text>
-                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 11.5 }}>{tr(TYPE_USE[k])}</Text>
+                        <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13 }}>{tr(TYPE_USE[k])}</Text>
                     </Pressable>
                 );
             })}
@@ -98,7 +99,7 @@ export function Quick({ options, value, onPick, suffix = '' }: { options: string
                         accessibilityRole="button"
                         style={{ minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: on ? theme.primary : border, backgroundColor: on ? `${theme.primary}14` : 'transparent', ...webPointer }}
                     >
-                        <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }}>{`${o}${suffix}`}</Text>
+                        <Text style={{ color: on ? theme.primary : theme.text, fontFamily: theme.font.semibold, fontSize: 14 }}>{`${o}${suffix}`}</Text>
                     </Pressable>
                 );
             })}
@@ -124,8 +125,8 @@ export function Plate({ text }: { text: string }) {
     const { theme } = useListTokens();
     const shown = text.replace(/^([A-Z]{3})(\d)/, '$1 $2');
     return (
-        <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 6, borderWidth: 1.5, borderColor: '#0f172a', backgroundColor: '#fff' }}>
-            <Text style={{ color: '#0f172a', fontFamily: theme.font.bold, fontSize: 13.5, letterSpacing: 0.6 }}>{shown}</Text>
+        <View style={{ alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 6, borderWidth: 1.5, borderColor: C.ink, backgroundColor: '#fff' }}>
+            <Text style={{ color: C.ink, fontFamily: theme.font.bold, fontSize: 14.5, letterSpacing: 0.6 }}>{shown}</Text>
         </View>
     );
 }
@@ -135,7 +136,7 @@ export function Lead({ title, text }: { title: string; text?: string }) {
     return (
         <View style={{ gap: 3 }}>
             <Text style={{ color: theme.text, fontFamily: theme.font.bold, fontSize: 18, letterSpacing: -0.2 }}>{title}</Text>
-            {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 13, lineHeight: 19 }}>{text}</Text> : null}
+            {text ? <Text style={{ color: theme.textDark, fontFamily: theme.font.medium, fontSize: 14, lineHeight: 19 }}>{text}</Text> : null}
         </View>
     );
 }

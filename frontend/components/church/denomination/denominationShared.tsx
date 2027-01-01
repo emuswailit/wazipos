@@ -100,7 +100,7 @@ export function DenominationGate({ state, children }: { state: DenominationState
                         const on = o.id === state.org;
                         return (
                             <Pressable key={o.id} onPress={() => !on && state.pick(o.id)} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ paddingHorizontal: 12, height: 34, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? theme.primary : theme.surfaceAlt, ...pointer }}>
-                                <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 13 }} numberOfLines={1}>{o.title}</Text>
+                                <Text style={{ color: on ? '#fff' : theme.text, fontFamily: theme.font.semibold, fontSize: 14 }} numberOfLines={1}>{o.title}</Text>
                             </Pressable>
                         );
                     })}
