@@ -10,6 +10,9 @@ backend/
 docker/
 frontend-js/
 frontend-jsx/
+_shelve_tmp/
+*.zip
+*.tgz
 .idea/
 .vscode/
 .expo/
@@ -40,6 +43,9 @@ frontend/expo-env.d.ts
 frontend/ios/
 frontend/android/
 frontend/.kotlin/
+
+# the Windows desktop app (Electron): its own build, installers and web copy
+frontend/desktop/
 
 # editor and agent folders and notes
 frontend/.vscode/
