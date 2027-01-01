@@ -148,7 +148,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     const businessType = businessTypeOf(user);
     // A sacco's menu follows what it does: savings, matatus, bodabodas (utils/saccoActivities).
     const does = saccoActivitiesOf(user);
-    // "My sacco" shows to people who belong to one (utils/mySaccos).
+    // "Saccos" shows to everyone who belongs to one (utils/mySaccos).
     const inSacco = useMySaccos().length > 0;
     // "Business wallet" shows to people with a part in it (utils/businessWalletAccess).
     const seesBusinessWallet = useBusinessWalletAccess().visible;
@@ -156,7 +156,7 @@ export default function SidebarNavigationList({ onCloseSidebarTrigger }: NavList
     const authorizedRoutes = useMemo(
         () =>
             menuForBusinessType(businessType, undefined, does).filter(
-                (item) => item.showInSidebar && hasAccessPermission(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.saccoPeopleOnly || inSacco) && (!item.businessWalletOnly || seesBusinessWallet)
+                (item) => item.showInSidebar && (hasAccessPermission(item.allowedRoles, item.superuserOnly) || (!!item.saccoPeopleToo && inSacco)) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.businessWalletOnly || seesBusinessWallet)
             ),
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [userRolesArray, hidden, businessType, superuser, does, inSacco, seesBusinessWallet]

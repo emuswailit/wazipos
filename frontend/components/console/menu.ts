@@ -46,7 +46,7 @@ export function useConsoleMenu() {
     const superuser = isSuperUser(user);
     const businessType = businessTypeOf(user);
     const does = saccoActivitiesOf(user);
-    // "My sacco" shows to people who belong to one (utils/mySaccos).
+    // "Saccos" shows to everyone who belongs to one (utils/mySaccos).
     const inSacco = useMySaccos().length > 0;
     // "Business wallet" shows to people with a part in it (utils/businessWalletAccess).
     const seesBusinessWallet = useBusinessWalletAccess().visible;
@@ -56,7 +56,7 @@ export function useConsoleMenu() {
             superuserOnly ? superuser : allowed.includes('Anyone') || allowed.some((r) => roles.includes(r));
 
         const sections: ConsoleSection[] = menuForBusinessType(businessType, undefined, does)
-            .filter((item) => item.showInSidebar && may(item.allowedRoles, item.superuserOnly) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.saccoPeopleOnly || inSacco) && (!item.businessWalletOnly || seesBusinessWallet))
+            .filter((item) => item.showInSidebar && (may(item.allowedRoles, item.superuserOnly) || (!!item.saccoPeopleToo && inSacco)) && !(item.hideKey && hidden.includes(item.hideKey)) && (!item.businessWalletOnly || seesBusinessWallet))
             .map((item) => {
                 const tint = item.tint || FALLBACK_TINT;
                 const tiles = (item.subRoutes ?? [])

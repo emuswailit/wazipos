@@ -56,10 +56,11 @@ interface SidebarRoute {
     superuserOnly?: boolean;
 
     /**
-     * Shown only to people who belong to a sacco, as a member, rider, vehicle owner or crew,
-     * whichever business they are signed in to (utils/mySaccos). The server decides what they see.
+     * Shown to people who belong to a sacco too, whatever their roles: a member, rider, vehicle
+     * owner or crew, whichever business they are signed in to (utils/mySaccos). Its items keep
+     * their own roles. The server decides what they see.
      */
-    saccoPeopleOnly?: boolean;
+    saccoPeopleToo?: boolean;
 
     /**
      * Only for people who may see the wallet of the business they are signed in to
@@ -452,30 +453,20 @@ export const SIDEBAR_NAV_MANIFEST: SidebarRoute[] = [
         businessWalletOnly: true,
     },
     {
-        // My sacco: the person's own bills, savings, statement, bike or vehicles and notices at their
-        // sacco, without switching to it (backend saccos/member_home.py). Not for sacco-less owners.
-        id: 142,
-        title: 'My sacco',
-        route: '/mySacco',
-        allowedRoles: ['Anyone'],
-        showInSidebar: true,
-        icon: 'UsersRound',
-        tint: TINTS.emerald,
-        saccoPeopleOnly: true,
-    },
-    {
-        // Community: pay your saccos (shares, savings, welfare, subscription, loan repayment…)
-        // from your WaziPOS wallet straight to the sacco (backend saccos/community.py).
+        // Saccos, all in one place: your own page at each sacco (bills, savings, statement, vehicles;
+        // backend saccos/member_home.py), finding one to join, and running one.
+        // Riders, vehicle owners and crew of a sacco see it too, whichever business they are signed in to.
         id: 32,
-        title: 'Community',
+        title: 'Saccos',
         titleFor: { Sacco: 'Sacco', Charity: 'Charity' },
         route: '/community',
         allowedRoles: COMMUNITY_EVERYONE,
         showInSidebar: true,
         icon: 'HeartHandshake',
         tint: TINTS.emerald,
+        saccoPeopleToo: true,
         subRoutes: [
-            { id: 1, title: 'My saccos', route: '/community', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'UsersRound', tint: TINTS.emerald },
+            { id: 1, title: 'My saccos', route: '/mySacco', allowedRoles: ['Anyone'], showInSidebar: true, icon: 'UsersRound', tint: TINTS.emerald },
             { id: 2, title: 'Find a sacco', route: '/community?tab=find', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: true, icon: 'Search', tint: TINTS.emerald },
             // Charities: verified charities and their donation campaigns; give from your wallet or M-Pesa.
             { id: 5, title: 'Charities', route: '/community?tab=charities', allowedRoles: COMMUNITY_EVERYONE, showInSidebar: CHARITY_MODULE_ENABLED, icon: 'HeartHandshake', tint: TINTS.emerald },

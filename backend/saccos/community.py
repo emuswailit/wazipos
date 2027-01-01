@@ -1551,7 +1551,7 @@ def send_scheduled_requests(today=None):
             if owed < MIN_AMOUNT or SaccoContributions.objects.filter(member=e.member, cycle=c, status__in=["AWAITING_PIN", "PENDING"]).exists():
                 continue
             brand = brand_of(plan.sacco)
-            where = f"at {brand.where}" if brand else "in Community > My saccos"
+            where = f"at {brand.where}" if brand else "under Saccos > My saccos"
             if pays_by_phone(plan.sacco):  # paid by phone: remind only, the member starts the prompt
                 made += 1
                 _sms(e.member.user, f"KES {owed:,.0f} to {plan.sacco.title} ({plan.title}) is due today. Pay {where}.", brand, plan.sacco)

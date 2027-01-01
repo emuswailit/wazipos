@@ -1,11 +1,11 @@
 // components/community/SaccoCommunity.tsx
 //
-// Community → Saccos (every signed-in user, api/saccoCommunityApi.ts):
-//   My saccos     every sacco you belong to (you can be in many) and what is due
+// Saccos (every signed-in user, api/saccoCommunityApi.ts):
+//   My saccos     (/mySacco) every sacco you belong to (you can be in many) and what is due; in just one,
+//                 straight to its page
 //   Find a sacco  search listed saccos and ask to join
 //   Requests      your requests to join
-//   My sacco      (/mySacco) the same page straight away: for members, bodaboda riders, vehicle owners and
-//                 crew, whichever business they are signed in to. Its tabs follow what the sacco does and
+//                 For members, bodaboda riders, vehicle owners and crew, whichever business they are signed in to. Its tabs follow what the sacco does and
 //                 what the person is there (backend saccos/member_home.py; MemberSacco.tsx).
 //   A sacco       its plans (shares, savings, welfare, subscription, loan repayment…)
 //                 with this cycle's due, arrears, the rotation ahead and reminders; your bills, any
@@ -45,7 +45,7 @@ import { rememberMySaccos, useMySaccos } from '@/utils/mySaccos';
 import { CharitiesHome, CharityScreen, MyGiving } from '@/components/community/Charities';
 import { CHARITY_MODULE_ENABLED } from '@/utils/navigationData';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { t as tx } from '@/utils/i18n';
@@ -99,13 +99,14 @@ export default function SaccoCommunity({ mine = false }: { mine?: boolean }) {
                 <MySaccos onOpen={setOpen} onFind={() => router.push('/community?tab=find' as any)} />
             </Screen>
         );
+    // Your own saccos have one home, /mySacco; older links to /community land there.
+    if (tab === 'MINE' && !tabOf[String(params.tab || '')]) return <Redirect href={'/mySacco' as any} />;
     return (
-        <Screen title={tx('Community')} subtitle={CHARITY_MODULE_ENABLED ? tx('Your saccos and the charities you support.') : tx('Your saccos: bills, payments and plans.')}>
+        <Screen title={CHARITY_MODULE_ENABLED ? tx('Saccos and charities') : tx('Find a sacco')} subtitle={tx('Search for a sacco, ask to join and follow your requests.')}>
             <Tabs<Tab>
                 value={tab}
                 onChange={setTab}
                 options={[
-                    { value: 'MINE', label: tx('My saccos'), icon: 'people-outline' },
                     { value: 'FIND', label: tx('Find a sacco'), icon: 'search-outline' },
                     { value: 'REQUESTS', label: tx('Requests'), icon: 'mail-outline' },
                     ...(CHARITY_MODULE_ENABLED
@@ -116,7 +117,6 @@ export default function SaccoCommunity({ mine = false }: { mine?: boolean }) {
                         : []),
                 ]}
             />
-            {tab === 'MINE' ? <MySaccos onOpen={setOpen} onFind={() => setTab('FIND')} /> : null}
             {tab === 'FIND' ? <FindSaccos onOpen={setOpen} /> : null}
             {tab === 'REQUESTS' ? <MyRequests /> : null}
             {CHARITY_MODULE_ENABLED && tab === 'CHARITIES' ? <CharitiesHome onOpen={setCharity} /> : null}

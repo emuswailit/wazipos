@@ -484,7 +484,7 @@ function PlanEditor({ sacco, plan, onClose, onSaved }: { sacco: string; plan: Pl
                 description,
             });
             if (isOk(res)) {
-                alert(tx('Saved'), mandatory ? tx('Every active member is in this plan.') : tx('Members can join it from Community.'), undefined, 'success');
+                alert(tx('Saved'), mandatory ? tx('Every active member is in this plan.') : tx('Members can join it from My saccos.'), undefined, 'success');
                 onSaved();
             } else setErr(errorOf(res, tx("Could not save the plan.")));
         } finally {
@@ -920,7 +920,7 @@ function Settings({ data, onChanged }: { data: Console; onChanged: () => void })
             <Card>
                 <CustomTextField label={tx('About the sacco')} value={about} onChangeText={setAbout} multiline placeholder={tx('Shown in Find a sacco')} />
                 <CustomTextField label={tx('Registration number')} value={reg} onChangeText={setReg} placeholder={tx('e.g. CS/12345')} />
-                <ToggleRow label={tx('Listed in Find a sacco')} hint={tx('People can find the sacco in Community.')} value={listed} onChange={setListed} />
+                <ToggleRow label={tx('Listed in Find a sacco')} hint={tx('People can find the sacco and ask to join.')} value={listed} onChange={setListed} />
                 <ToggleRow label={tx('Take requests to join')} hint={tx('Officials approve each request.')} value={requests} onChange={setRequests} />
                 <SheetButton label={tx('Save details')} icon="save-outline" loading={busy} onPress={save} />
             </Card>

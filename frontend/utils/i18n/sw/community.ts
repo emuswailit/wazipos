@@ -110,6 +110,9 @@ const SW: Record<string, string> = {
     "We'll confirm as soon as it lands. You can leave this screen.": "Tutathibitisha mara tu zitakapofika. Unaweza kuondoka kwenye skrini hii.",
     /* My sacco (components/community/MemberSacco.tsx, ProfileSaccosCard.tsx) */
     "My sacco": "Sacco yangu",
+    "Saccos": "Sacco",
+    "Saccos and charities": "Sacco na mashirika ya hisani",
+    "Search for a sacco, ask to join and follow your requests.": "Tafuta sacco, omba kujiunga na ufuatilie maombi yako.",
     "What I have paid in": "Nilichokilipa",
     "Dues to pay": "Ada za kulipa",
     "What your sacco charges each vehicle.": "Kiasi ambacho sacco yako inatoza kila gari.",
