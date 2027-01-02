@@ -50,6 +50,13 @@ export function resetSessionEnded() {
 export function sessionEndedReason(status?: number, data?: any): string | null {
     if (status !== 401 || !data) return null;
     const code = data.code ?? data.detail?.code;
+    // The sign-in ran out (24 hours): the server refuses the old token, or the app already dropped it
+    // (hooks/storage.ts getToken) and sent none. Ignored when nobody is signed in (AuthContext).
+    if (code === 'token_not_valid' || (!code && /credentials were not provided/i.test(String(data.detail ?? '')))) {
+        return t('Your sign-in has expired. Please sign in again.');
+    }
+    // Blocked by WaziPOS (Admin, Users, Block).
+    if (code === 'user_inactive') return t('Your account is blocked. Contact WaziPOS support.');
     if (code !== SESSION_ENDED) return null;
     const detail = typeof data.detail === 'string' ? data.detail : data.detail?.detail;
     return String(detail || t("You were signed out. Please sign in again."));

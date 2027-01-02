@@ -156,6 +156,8 @@ export interface UsersApi {
     sendEmailVerification: (user: string) => Promise<ApiResponse<any>>;
     /** WaziPOS support only: unlock and send a new password to the registered phone + email. */
     unlockUser?: (user: string) => Promise<ApiResponse<any>>;
+    /** WaziPOS admins only: block (false: can't sign in, signed out everywhere) or unblock. */
+    setActive?: (user: string, is_active: boolean) => Promise<ApiResponse<any>>;
 }
 
 export default {
@@ -169,6 +171,7 @@ export default {
     sendEmailVerification: (user: string) => call('AdminSendEmailVerification', { user }),
     /** Lift a password-reset lock; a new password goes to the registered phone and email. */
     unlockUser: (user: string) => call('AdminUnlockUser', { user }),
+    setActive: (user: string, is_active: boolean) => call('AdminSetUserActive', { user, is_active }),
     /** Public: the person opened the emailed link (/verify-email?u=&t=). */
     confirmEmail: (user: string, token: string): Promise<ApiResponse<any>> =>
         clientOpen.post('/authentication/users/consent', { action: 'ConfirmEmail', user, token }),

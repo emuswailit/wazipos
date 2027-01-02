@@ -69,7 +69,7 @@ export function userBadges(u: AdminUser): AdminBadge[] {
     if (e) out.push(e);
     out.push(consentBadge(u));
     out.push(...holdingsBadges(u));
-    out.push(u.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Inactive', tone: 'neutral' });
+    out.push(u.is_active ? { label: 'Active', tone: 'success', icon: 'ellipse' } : { label: 'Blocked', tone: 'danger', icon: 'ban-outline' });
     if (u.identifier_type) out.push({ label: u.identifier_type === 'Passport' ? 'Passport' : 'National ID', tone: 'info', icon: 'id-card-outline' });
     if (u.is_staff) out.push({ label: 'Staff', tone: 'violet', icon: 'shield-outline' });
     return out;

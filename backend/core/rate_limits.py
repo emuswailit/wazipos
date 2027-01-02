@@ -89,6 +89,37 @@ def hit(scope, who, rules):
     return None
 
 
+def over(scope, who, rules):
+    """Like hit(), without counting: a message once any rule's maximum has been reached."""
+    if not who:
+        return None
+    base = f"rl:{scope}:{_ident(who)}"
+    r = _redis()
+    for window, limit in rules:
+        key = f"{base}:{window}"
+        try:
+            count = int((r.get(key) if r is not None else cache.get(key)) or 0)
+        except Exception:
+            count = int(cache.get(key) or 0)
+        if count >= limit:
+            return f"Too many attempts. Please try again in {_human(window)}."
+    return None
+
+
+def clear(scope, who, rules):
+    """Forget the attempts counted by hit()."""
+    if not who:
+        return
+    keys = [f"rl:{scope}:{_ident(who)}:{window}" for window, _ in rules]
+    cache.delete_many(keys)
+    r = _redis()
+    if r is not None:
+        try:
+            r.delete(*keys)
+        except Exception:
+            log.warning("rate limit: Redis unavailable, counters not cleared")
+
+
 def daily_budget(name):
     """Spend one unit of a platform-wide daily budget. None when allowed, else a message."""
     env_key, default = DAILY_CAPS[name]

@@ -1158,6 +1158,18 @@ def adminUsersAPIView(request):
         if errors or not sent:
             return custom_errors_response(1, "Link not sent", errors or ["The email could not be sent"])
         return custom_success_message(0, "Verification link emailed", au.admin_user_out(target, request), "user")
+    if action == "AdminSetUserActive":
+        # Block or unblock: {user, is_active}. Only active users can sign in.
+        target = models.Users.objects.filter(id=request.data.get("user")).first()
+        if not target:
+            return custom_errors_response(1, "Not done", ["User for provided ID does not exist"])
+        active = str(request.data.get("is_active")).lower()
+        if active not in ("true", "false"):
+            return custom_errors_response(1, "Not done", ["Say whether the account is active: true or false"])
+        errors = au.set_user_active(target, request.user, active == "true")
+        if errors:
+            return custom_errors_response(1, "Not done", errors)
+        return custom_success_message(0, "User unblocked" if active == "true" else "User blocked", au.admin_user_out(target, request), "user")
     if action == "AdminUnlockUser":
         # Support: lift a password-reset lock and send a new password to the registered phone + email.
         from authentication.utils.password_reset import unlock_and_new_password
@@ -2924,8 +2936,11 @@ class SelfRegisterView(CreateModelMixin, generics.GenericAPIView):
             errors.append("Enter your last name")
         if not phone and not country_errors:
             errors.append("Enter a valid phone number, e.g. 0712345678")
-        if not email or "@" not in email:
-            errors.append("Enter a valid email address")
+        from core.real_email import email_problem
+
+        bad_email = email_problem(email)
+        if bad_email:
+            errors.append(bad_email)
         if len(password) < 8:
             errors.append("Use a password of at least 8 characters")
         if get("accepted_terms").lower() not in ("true", "1", "yes"):
@@ -3245,7 +3260,7 @@ class ShopFrontAPIView(generics.GenericAPIView):
 
         splitted = decrypted_data.split(':')
 
-        user = authenticate(phone_or_email=splitted[0], password=splitted[1])
+        user = authenticate(request, phone_or_email=splitted[0], password=splitted[1])
         # roles = []
 
         if user:
@@ -3304,7 +3319,7 @@ class SendOTPAPIView(generics.GenericAPIView):
     def post(self, request):
         phone = request.data.get("phone")
         password = request.data.get("password")
-        user = authenticate(phone_or_email=phone, password=password)
+        user = authenticate(request, phone_or_email=phone, password=password)
         if user:
             sent = sms_utils.send_sms_code(user)
             if sent:
@@ -3490,7 +3505,7 @@ class VerifyOTPAPIView(generics.GenericAPIView):
         otp = request.data.get("otp")
         password = request.data.get("password")
         print("phone", phone)
-        user = authenticate(phone_or_email=phone, password=password)
+        user = authenticate(request, phone_or_email=phone, password=password)
         if user:
             try:    
                 validate = user.authenticate(int(otp))
@@ -3621,8 +3636,19 @@ class LoginAPIView(generics.GenericAPIView):
         _locked = _pr_lock_message(_pr_find_user(phone_or_email))
         if _locked:
             return JsonResponse(data={"response_code": 1, "response_message": _locked}, status=status.HTTP_200_OK)
-        user = authenticate(phone_or_email=phone_or_email, password=password)
+        # Too many wrong passwords (core/login_limits.py).
+        from core.login_limits import limit_message
 
+        _limited = limit_message(request, phone_or_email)
+        if _limited:
+            return JsonResponse(data={"response_code": 1, "response_message": _limited}, status=status.HTTP_200_OK)
+        user = authenticate(request, phone_or_email=phone_or_email, password=password)
+        if user is None:
+            from authentication.utils.admin_users import blocked_message
+
+            _blocked = blocked_message(phone_or_email, password)
+            if _blocked:
+                return JsonResponse(data={"response_code": 1, "response_message": _blocked}, status=status.HTTP_200_OK)
 
         roles = []
         if user:
@@ -4801,6 +4827,7 @@ def login_user(request):
         form = forms.LoginForm(request.POST)
         if form.is_valid():
             user = authenticate(
+                request,
                 phone_or_email=form.cleaned_data["phone_or_email"],
                 password=form.cleaned_data["password"],
             )

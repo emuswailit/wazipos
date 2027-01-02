@@ -202,6 +202,71 @@ def owner_email_errors(owner, *, own=False, acting_user=None) -> list:
             else f"The owner's email isn't confirmed: have them open the link sent to {owner.email} (send a new one if needed)"]
 
 
+BLOCKED_MESSAGE = "Your account is blocked. Contact WaziPOS support."
+
+
+def _deleted(user):
+    return str(user.email or "").endswith("@deleted.wazipos.co.ke")
+
+
+def active_change_errors(target, admin, active):
+    """Why `admin` may not block (active False) or unblock this account; [] when they may."""
+    if not is_platform_admin(admin):
+        return ["Only WaziPOS admins can block or unblock an account"]
+    if target.pk == admin.pk:
+        return ["You can't block your own account"]
+    if target.is_superuser:
+        return ["A super admin's account can't be blocked from here"]
+    if target.is_staff and not admin.is_superuser:
+        return ["Only a super admin can block or unblock WaziPOS staff"]
+    if active and _deleted(target):
+        return ["This account was deleted by its owner and can't be switched back on"]
+    return []
+
+
+def set_user_active(target, admin, active):
+    """
+    AdminSetUserActive: block (is_active False) or unblock an account. A blocked person can't sign in,
+    every device they are signed in on is signed out, and they are told by email. Returns errors.
+    """
+    errors = active_change_errors(target, admin, active)
+    if errors or bool(target.is_active) == active:
+        return errors
+    with transaction.atomic():
+        models.Users.objects.filter(pk=target.pk).update(is_active=active)
+        target.is_active = active
+        after_active_change(target, admin)
+    return []
+
+
+def after_active_change(target, admin):
+    from authentication.utils import sessions
+    from core.notify import notify_users
+    from utils.logging import create_log
+
+    active = bool(target.is_active)
+    if not active:
+        sessions.end(models.UserSessions.objects.filter(user=target, ended_at__isnull=True), models.UserSessions.EndReason.ADMIN)
+    create_log("info", f"Account {target.pk} {'unblocked' if active else 'blocked'} by {admin.pk}")
+    if active:
+        notify_users([target], "Your account is active again", ["WaziPOS unblocked your account. You can sign in again."])
+    else:
+        notify_users([target], "Your account is blocked", [
+            "WaziPOS blocked your account. You can't sign in, and your devices have been signed out.",
+            "If you think this is a mistake, contact WaziPOS: info@wazipos.co.ke or +254 700 829 309.",
+        ])
+
+
+def blocked_message(identifier, password):
+    """For the sign-in screen: why a right password was refused. None otherwise, so nobody else learns of it."""
+    identifier = str(identifier or "").strip()
+    if not identifier or not password:
+        return None
+    qs = models.Users.objects.filter(email=identifier.lower()) if "@" in identifier else models.Users.objects.filter(phone=identifier)
+    user = qs.filter(is_active=False).first()
+    return BLOCKED_MESSAGE if user is not None and user.check_password(password) else None
+
+
 def user_identity_response(save, target, request):
     """
     {Agent,Admin}GetUserIdentity / SaveUserIdentity: someone's ID or passport number and photos, given for
@@ -537,6 +602,10 @@ def admin_save_user(data, files, admin, user=None, creating_agent=None, entity_l
     if gender and gender not in ("Female", "Male", "Other"):
         errors.append("Pick a valid gender")
     dob = _clean(data, "date_of_birth") or None
+    if user is not None and not entity_locked and "is_active" in data:
+        active = str(data.get("is_active")).lower() in ("true", "1", "yes")
+        if active != bool(user.is_active):
+            errors += active_change_errors(user, admin, active)
 
     if errors:
         return errors, None, None
@@ -584,11 +653,16 @@ def admin_save_user(data, files, admin, user=None, creating_agent=None, entity_l
         user.entity = target_entity
         if not user.country_id and target_entity.country_id:
             user.country_id = target_entity.country_id
-        if "is_active" in data:
-            user.is_active = str(data.get("is_active")).lower() in ("true", "1", "yes")
+        active_changed = False
+        if "is_active" in data and (creating or not entity_locked):  # agents can't block or unblock anyone
+            active = str(data.get("is_active")).lower() in ("true", "1", "yes")
+            active_changed = not creating and active != bool(user.is_active)
+            user.is_active = active
         if creating:
             user.accepted_terms = "false"
         user.save()
+        if active_changed:
+            after_active_change(user, admin)
         if creating:
             user.roles.add(client_role)
 

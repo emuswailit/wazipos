@@ -31,7 +31,8 @@ class UserNamePhoneAuthBackend(ModelBackend):
 
             if locked_until(user):
                 return None
-            if user.check_password(password):
+            # Only active users sign in: a blocked account never does (Admin, Users, Block).
+            if user.check_password(password) and self.user_can_authenticate(user):
                 return user
             else:
                 return None

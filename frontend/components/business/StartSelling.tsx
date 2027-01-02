@@ -10,6 +10,7 @@
 // the new business menus appear straight away. Owners see their businesses
 // here and can add more (branches / new ventures) at any time.
 
+import { describeResponse } from '@/utils/apiFeedback';
 import { C } from '@/utils/looks';
 import { TAXES_ACTIVE } from '@/utils/taxes';
 import { locationRequired } from '@/utils/entityLocation';
@@ -69,7 +70,7 @@ const businessSchema = Yup.object({
 const errorsOf = (res: any, fallback: string): string[] => {
     const errs = res?.data?.errors;
     if (Array.isArray(errs) && errs.length) return errs.map(String);
-    return [res?.data?.response_message || res?.problem || fallback];
+    return [res?.data?.response_message || describeResponse(res, fallback).message];
 };
 
 export default function StartSelling() {

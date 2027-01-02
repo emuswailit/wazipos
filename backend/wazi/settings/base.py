@@ -132,6 +132,7 @@ INSTALLED_APPS = [
 ]
 
 AUTHENTICATION_BACKENDS = (
+    "core.login_limits.LoginLimitBackend",  # first: too many wrong passwords
     "django.contrib.auth.backends.ModelBackend",
     "authentication.backends.UserNamePhoneAuthBackend",
 )

@@ -1014,7 +1014,7 @@ class LoginAPIView(generics.GenericAPIView):
         current_employment = None
         phone_or_email = request.data.get("phone_or_email")
         password = request.data.get("password")
-        user = authenticate(phone_or_email=phone_or_email, password=password)
+        user = authenticate(request, phone_or_email=phone_or_email, password=password)
         roles = []
 
         if user:

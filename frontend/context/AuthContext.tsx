@@ -11,6 +11,7 @@ import React, {
     useContext,
     useEffect,
     useMemo,
+    useRef,
     useState,
 } from 'react';
 import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from 'react-native';
@@ -558,9 +559,12 @@ export function AuthProvider({
     const logoutLocal = useCallback(() => signOut(false), [signOut]);
 
     /* -------- Signed out elsewhere: one device at a time (utils/sessionEvents.ts) -------- */
+    const signedIn = useRef(false);
+    signedIn.current = !!user;
     useEffect(
         () =>
             onSessionEnded((reason) => {
+                if (!signedIn.current) return resetSessionEnded(); // just browsing: nothing to sign out of
                 if (Platform.OS === 'web' && typeof window !== 'undefined') window.alert(reason);
                 else Alert.alert(t('Signed out'), reason);
                 void logoutLocal();

@@ -18,6 +18,8 @@ from django.contrib import admin
 from django.urls import path, include,re_path
 from django.conf.urls.static import static
 from django.conf import settings
+from django.http import JsonResponse
+from decouple import config
 from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
@@ -38,14 +40,22 @@ schema_view = get_schema_view(
     permission_classes=(permissions.AllowAny,),
 )
 
-urlpatterns = [
-    ## Swagger out
-    # Swagger
+
+def api_home(request):
+    return JsonResponse({"service": "WaziPOS", "status": "ok"})
+
+
+# The list of every API address is private: set API_DOCS=True in backend/.env to see it on your own computer.
+API_DOCS = config("API_DOCS", default=False, cast=bool)
+docs_urls = [
     path("", schema_view.with_ui("swagger", cache_timeout=0), name="schema-swagger-ui"),
+    path("redoc/", schema_view.with_ui("redoc", cache_timeout=0), name="schema-redoc"),
+]
+
+urlpatterns = (docs_urls if API_DOCS else [path("", api_home, name="api-home")]) + [
     path("api/v1/subscriptions/",include("subscriptions.urls")),
     # re_path(r'^.*$', index),
     # path("", index),
-    path("redoc/", schema_view.with_ui("redoc", cache_timeout=0), name="schema-redoc"),
     path("api/v1/ussd/", include("ussd.urls")),
     path("admin/", admin.site.urls),
     # Test email's button (python manage.py send_test_email): signed, read-only server check.

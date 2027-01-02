@@ -136,6 +136,42 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
         [api, upsert],
     );
 
+    /* ---------------- Block / unblock ---------------- */
+    // Only active users can sign in (backend utils/admin_users.py set_user_active).
+    const [blocking, setBlocking] = useState<string | null>(null);
+    const setActive = useCallback(
+        async (u: AdminUser, active: boolean) => {
+            if (!api.setActive) return;
+            const name = u.name || u.phone || u.email || '';
+            const question = active
+                ? t('Unblock {name}? They can sign in again.', { name })
+                : t('Block {name}? They can\'t sign in, and every device they are signed in on is signed out now.', { name });
+            const ok = Platform.OS === 'web'
+                ? window.confirm(question)
+                : await new Promise<boolean>((resolve) =>
+                      Alert.alert(active ? t('Unblock user') : t('Block user'), question, [
+                          { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
+                          { text: active ? t('Unblock') : t('Block'), style: active ? 'default' : 'destructive', onPress: () => resolve(true) },
+                      ]),
+                  );
+            if (!ok) return;
+            setBlocking(u.id);
+            try {
+                const res: any = await api.setActive(u.id, active);
+                if (res.ok && String(res.data?.response_code) === '0') {
+                    upsert(res.data.user);
+                    setViewing((cur) => (cur && cur.id === u.id ? res.data.user : cur));
+                    tell(active ? t('{name} can sign in again.', { name }) : t('{name} is blocked and signed out.', { name }));
+                } else tell(errorText(res, active ? t('Could not unblock the user.') : t('Could not block the user.')));
+            } catch (e: any) {
+                tell(e?.message || t('Could not reach the server.'));
+            } finally {
+                setBlocking(null);
+            }
+        },
+        [api, upsert],
+    );
+
     /* ---------------- Filtering ---------------- */
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -246,14 +282,28 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                         onClose={() => setViewing(null)}
                         onEdit={(item) => { setViewing(null); openEdit(item); }}
                         actions={
-                            !isAgent && viewing && api.unlockUser && isLocked(viewing) ? (
-                                <SheetButton
-                                    label={unlocking === viewing.id ? t('Unlocking…') : t('Unlock & send new password')}
-                                    icon="lock-open-outline"
-                                    onPress={() => void unlock(viewing)}
-                                    disabled={unlocking === viewing.id}
-                                    grow={!isLarge}
-                                />
+                            !isAgent && viewing ? (
+                                <>
+                                    {api.unlockUser && isLocked(viewing) ? (
+                                        <SheetButton
+                                            label={unlocking === viewing.id ? t('Unlocking…') : t('Unlock & send new password')}
+                                            icon="lock-open-outline"
+                                            onPress={() => void unlock(viewing)}
+                                            disabled={unlocking === viewing.id}
+                                            grow={!isLarge}
+                                        />
+                                    ) : null}
+                                    {api.setActive ? (
+                                        <SheetButton
+                                            label={viewing.is_active ? t('Block user') : t('Unblock user')}
+                                            icon={viewing.is_active ? 'ban-outline' : 'checkmark-circle-outline'}
+                                            variant="secondary"
+                                            onPress={() => void setActive(viewing, !viewing.is_active)}
+                                            disabled={blocking === viewing.id}
+                                            grow={!isLarge}
+                                        />
+                                    ) : null}
+                                </>
                             ) : isAgent && viewing ? (
                                 <SheetButton
                                     label={viewing.has_payout_account ? t('Payout account') : t('Add payout account')}
@@ -287,6 +337,9 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                         ...(api.unlockUser && isLocked(u)
                             ? [{ icon: 'lock-open-outline' as const, label: t('Unlock & send new password'), onPress: () => void unlock(u), tone: 'primary' as const }]
                             : []),
+                        ...(!isAgent && api.setActive
+                            ? [{ icon: u.is_active ? ('ban-outline' as const) : ('checkmark-circle-outline' as const), label: u.is_active ? t('Block user') : t('Unblock user'), onPress: () => void setActive(u, !u.is_active), tone: (u.is_active ? 'danger' : 'primary') as any }]
+                            : []),
                         { icon: 'create-outline', label: t('Edit user'), onPress: () => openEdit(u), tone: 'primary' },
                     ]}
                     stats={[
@@ -301,7 +354,7 @@ export default function AdminUsersList({ mode = 'admin' }: { mode?: 'admin' | 'a
                             { key: 'ALL', label: t('All'), icon: 'apps-outline', count: users.length },
                             ...(counts.locked ? [{ key: 'LOCKED' as Filter, label: t('Locked'), icon: 'lock-closed-outline' as const, count: counts.locked }] : []),
                             { key: 'ACTIVE', label: t('Active'), icon: 'ellipse', count: counts.active },
-                            { key: 'INACTIVE', label: t('Inactive'), icon: 'pause-circle-outline', count: users.length - counts.active },
+                            { key: 'INACTIVE', label: t('Blocked'), icon: 'ban-outline', count: users.length - counts.active },
                             { key: 'PHONE_TODO', label: t('Phone unconfirmed'), icon: 'phone-portrait-outline', count: counts.phoneTodo },
                             { key: 'EMAIL_TODO', label: t('Email unconfirmed'), icon: 'mail-outline', count: counts.emailTodo },
                             { key: 'CONFIRMED', label: t('Consent given'), icon: 'shield-checkmark-outline', count: counts.confirmed },

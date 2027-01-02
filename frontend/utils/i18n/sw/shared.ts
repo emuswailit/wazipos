@@ -436,6 +436,7 @@ const SW: Record<string, string> = {
     "Take photo": "Piga picha",
     "Slow connection": "Muunganisho wa polepole",
     "Session expired": "Kipindi kimeisha",
+    "Your sign-in has expired. Please sign in again.": "Muda wa kuingia kwako umeisha. Tafadhali ingia tena.",
     "Please sign in again to continue.": "Tafadhali ingia tena ili uendelee.",
     "Slow down": "Punguza kasi",
     "Price discount": "Punguzo la bei",

@@ -125,6 +125,11 @@ def _typed_email(value):
         validate_email(email)
     except ValidationError:
         raise SocialError("Enter a valid email address.")
+    from core.real_email import email_problem
+
+    problem = email_problem(email)
+    if problem:
+        raise SocialError(problem)
     if Users.objects.filter(email=email).exists():
         raise SocialError("This email already has a WaziPOS account. Sign in with your email and password.")
     return email

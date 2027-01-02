@@ -338,9 +338,11 @@ export default function AdminUserEditModal({ visible, onClose, initialData, subm
                                 </FormSection>
                                 )}
 
-                                <FormSection title={tx('Status')}>
-                                    <SwitchField name="is_active" label={tx('Active')} hint={tx('Inactive users can\'t sign in.')} />
-                                </FormSection>
+                                {hideEntity ? null : (
+                                    <FormSection title={tx('Status')}>
+                                        <SwitchField name="is_active" label={tx('Active')} hint={tx('Switch off to block: they can\'t sign in and are signed out everywhere.')} />
+                                    </FormSection>
+                                )}
                             </>
                         ) : null}
 
